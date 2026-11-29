@@ -187,7 +187,8 @@ v11BootFirebase() → waitForFirebase → check syncMeta/schema
   "id": "uuid",
   "nom": "string",
   "couleur": "string (hex)",
-  "actif": "boolean"
+  "actif": "boolean",
+  "terroirFribourg": "boolean (facultatif)"
 }
 ```
 
@@ -211,6 +212,9 @@ v11BootFirebase() → waitForFirebase → check syncMeta/schema
   ]
 }
 ```
+
+Les quantités de recette sont exprimées par litre. L’unité « bâton » accepte aussi
+les saisies « bâtons », « baton » et « batons ».
 
 ### Clients
 ```json
@@ -583,20 +587,21 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **« ✓ Stock » (v12.4) :** passe en « produite » les commandes en attente couvertes par le stock libre, par date de livraison. Les bouteilles des commandes déjà « produites » (pas encore livrées, donc toujours dans les lots) leur restent réservées et ne comptent pas comme libres.
 
 ### 3.5 Production (v13.2)
-- **Deux modes** (`thecol_filter_productionMode`) : « Commandes » (auto) et « Manuel » (bouteilles saisies pour le stock).
+- **Deux modes** (`thecol_filter_productionMode`) : « Commandes » (auto) et « Manuel » (formats par contenance croissante, total des litres par arôme actualisé pendant la saisie).
 - **Plan commun** `buildProductionPlan()` : utilisé par la page, le tableau de bord (« Production à lancer ») et le jumeau 3D. En mode auto, les bouteilles à produire sont les manques de `planAttributionCommandes` (commandes « produites » d'abord, puis par date de livraison, lots vendables à la livraison, `dureeVieMinJours` du client) — la même règle que la page Stock.
 - **Commandes à couvrir** : seules les commandes avec un manque sont listées, avec case à cocher. Une commande décochée sort du plan mais garde le stock qui lui est réservé.
 - **Brassins** : un par arôme, triés par échéance (première livraison non couverte). Volume brassé = litres en bouteilles arrondis au demi-litre supérieur, découpé par `getProductionRecipients()`. Les bouteilles de chaque format sont réparties entre récipients au prorata des litres (plus forts restes, total exact). Curseur par récipient (les autres compensent).
 - **Planning de l'atelier** (`planifierAtelier`) : récipients placés sur `ATELIER_CUVES` cuves et les casseroles `ATELIER_CASSEROLES_L`, fournée après fournée (premier poste libre de la première fournée qui a de la place ; une casserole sans plaque libre prend une cuve libre).
+- **Déplacement des récipients** : glisser-déposer ou sélectionner le poste de départ puis celui d’arrivée. Un poste d’arrivée occupé déclenche un échange si les deux volumes tiennent dans leur poste de destination. Déplacement et échange fonctionnent entre les fournées du plan courant.
 - **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
 - **Validation** (`showProductionModal` → `finaliserProductionFormats`) : un récipient (« Produite ») ou tout le brassin (« Produire tout »). La fenêtre affiche postes, n° de lot et DLV/DLC prévus, bouteilles modifiables, ingrédients à peser, déduction d'inventaire en direct et les commandes en attente que la production rend entièrement couvertes (`commandesPretesApresProduction`, attribution rejouée avec les lots simulés) : celles cochées passent « produite ». En mode manuel, les quantités produites sortent de la saisie.
 - **Journal des productions** (`getProductionsJournal`) : entrées `PROD-` groupées par `productionId` (12 dernières). « Annuler la production » (menu ⋯, `annulerProduction`) tant que toutes les bouteilles sont encore dans leurs lots et qu'aucune commande liée n'est livrée : lots diminués (supprimés à 0), ingrédients rendus à leurs lots fournisseur, contenants rendus, commandes liées remises « en attente », entrées `PROD-` retirées. Les productions antérieures à v13.2 (sans `contenants`) et les lots saisis à la main ne s'annulent pas.
 
 ### 3.6 Paramètres
 - **Employés:** CRUD, activer/désactiver
-- **Arômes:** CRUD, couleur, activer/désactiver
+- **Arômes:** CRUD, couleur, activer/désactiver, case « Terroir Fribourg ». La case remplace l’acide citrique standard par l’article d’inventaire « Acide citrique terroir » dans la recette utilisée, la simulation et la déduction de production.
 - **Formats:** CRUD
-- **Recettes:** CRUD par arôme, liste ingrédients
+- **Recettes:** CRUD par arôme. Le formulaire « Nouvel arôme » propose Eau, Sucre, Thé noir et Acide citrique par litre, avec les quantités à renseigner et les ingrédients spécifiques à ajouter. La recette peut être enregistrée avec l’arôme ou complétée ensuite dans les paramètres.
 - **Clients:** CRUD, activer/désactiver ; « Effacer les clients sans commande » supprime en masse les clients non référencés (les clients liés à une commande sont conservés, comme pour une suppression unitaire)
 - **Sauvegarde & Restauration:** export JSON de toutes les tables ; « Restaurer depuis JSON » affiche un bilan (ajouts, modifications, suppressions par table) à confirmer et télécharge une sauvegarde de l'état actuel avant d'écrire (v12.4)
 

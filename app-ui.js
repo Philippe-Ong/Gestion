@@ -204,7 +204,8 @@ CLICK_HANDLERS['export-bl-pdf'] = (el) => exportPreparedBL(el.getAttribute('data
 // ---------------------------------------------------------------------------
 CLICK_HANDLERS['production-mode'] = (el) => setProductionMode(el.getAttribute('data-value'));
 CLICK_HANDLERS['production-select'] = (el) => productionSelect(el.getAttribute('data-value'));
-CLICK_HANDLERS['production-manual-reset'] = () => { productionManualQuantities = {}; productionVolumes = {}; renderProduction(); };
+CLICK_HANDLERS['production-manual-reset'] = () => { productionManualQuantities = {}; productionVolumes = {}; productionAffectations = null; renderProduction(); };
+CLICK_HANDLERS['production-poste'] = (el) => choisirPosteProduction(el.dataset.poste);
 CLICK_HANDLERS['production-stats'] = () => showProductionStatsModal();
 CLICK_HANDLERS['production-reveal'] = (el) => stockRevealSection(el.getAttribute('data-target'), true);
 CLICK_HANDLERS['production-goto'] = (el) => { window.location.hash = el.getAttribute('data-href') || '#production'; };
@@ -256,6 +257,8 @@ CLICK_HANDLERS['save-employe'] = (el, e) => saveEmploye(e, el.getAttribute('data
 CLICK_HANDLERS['save-arome'] = (el, e) => saveArome(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['save-format'] = (el, e) => saveFormat(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['save-recette'] = (el, e) => saveRecette(e, el.getAttribute('data-id') || '');
+CLICK_HANDLERS['ajouter-ingredient'] = (el) => addIngredient(el.form);
+CLICK_HANDLERS['retirer-ingredient'] = (el) => el.closest('.ingredient-row')?.remove();
 CLICK_HANDLERS['save-client'] = (el, e) => saveClient(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['sync-recettes-inventaire'] = () => syncRecettesInventaire();
 CLICK_HANDLERS['export-clients-excel'] = () => exportClientsExcel();

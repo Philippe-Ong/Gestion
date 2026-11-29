@@ -44,6 +44,7 @@ const renderParametres = () => {
                             <div class="settings-item-info">
                                 <span class="color-dot" style="background: ${safeColor(a.couleur)}"></span>
                                 <span>${escapeHtml(a.nom)}</span>
+                                ${a.terroirFribourg ? '<span class="badge badge-default">Terroir Fribourg</span>' : ''}
                                 ${a.actif ? '' : '<span class="badge badge-default">Inactif</span>'}
                             </div>
                             <div class="settings-item-actions">
@@ -286,11 +287,22 @@ const showAromeModal = (id = null) => {
                     Actif
                 </label>
             </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="terroirFribourg" ${arome?.terroirFribourg ? 'checked' : ''}>
+                    Terroir Fribourg
+                </label>
+            </div>
+            ${id ? '' : ingredientsFormHtml(recetteModele(), 'Renseignez les quantités pour enregistrer la recette avec l’arôme.')}
         </form>
     `, `
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
         <button class="btn btn-primary" data-click="save-arome" data-id="${escapeHtml(id || '')}">Enregistrer</button>
-    `);
+    `, id ? '' : 'large');
+    const form = document.getElementById('aromeForm');
+    form.elements.terroirFribourg.addEventListener('change', (e) => {
+        actualiserAcideRecette(form, e.target.checked);
+    });
 };
 
 const saveArome = (event, id) => {
@@ -299,31 +311,38 @@ const saveArome = (event, id) => {
         const form = document.getElementById('aromeForm');
         if (!form?.reportValidity()) return;
         const formData = new FormData(form);
-
+        const aromes = DB.get('aromes');
+        const aromeId = id || (form.dataset.nouvelAromeId ||= generateId());
+        const index = aromes.findIndex(a => a.id === aromeId);
+        if (id && index < 0) {
+            showToast('Cet arôme n’est plus disponible.', 'error');
+            return;
+        }
+        const ancienNom = aromes[index]?.nom;
         const arome = {
-            id: id || generateId(),
+            ...aromes[index],
+            id: aromeId,
             nom: formData.get('nom'),
             couleur: formData.get('couleur'),
-            actif: form.querySelector('input[name="actif"]').checked
+            actif: formData.has('actif'),
+            terroirFribourg: formData.has('terroirFribourg')
         };
-
-        const aromes = DB.get('aromes');
-        let ancienNom = null;
-        if (id) {
-            const index = aromes.findIndex(a => a.id === id);
-            ancienNom = aromes[index]?.nom || null;
-            aromes[index] = arome;
-        } else {
-            aromes.push(arome);
+        let ingredients = null;
+        if (!id && formData.getAll('ingredientQuantite').some(q => q !== '')) {
+            ingredients = lireIngredientsRecette(form, arome);
+            if (!ingredients) return;
         }
-        DB.set('aromes', aromes);
+        if (index < 0) aromes.push(arome);
+        else aromes[index] = arome;
+        if (!DB.set('aromes', aromes)) return;
         // Répercute le renommage sur les lots/historique/livraisons (référencés par nom)
         if (id && ancienNom && ancienNom !== arome.nom) {
             cascadeRenameLots('arome', ancienNom, arome.nom);
         }
+        if (ingredients && !enregistrerRecetteArome(form, arome, ingredients)) return;
 
         modal.hide();
-        showToast('Arôme enregistré');
+        showToast(ingredients ? 'Arôme et recette enregistrés' : 'Arôme enregistré');
         renderParametres();
     } catch (e) {
         console.error('Error saving arome:', e);
@@ -443,183 +462,159 @@ const deleteFormat = (id) => {
 };
 
 // Settings - Recettes
+const recetteModele = (terroir = false) => [
+    { nom: 'Eau', unite: 'L' },
+    { nom: 'Sucre', unite: 'g' },
+    { nom: 'Thé noir', unite: 'g' },
+    { nom: terroir ? NOM_ACIDE_TERROIR : NOM_ACIDE_CITRIQUE, unite: 'g' }
+];
+
+const ingredientRowHtml = (ing = {}) => `
+    <div class="ingredient-row">
+        <input type="text" name="ingredientNom" value="${escapeHtml(ing.nom || '')}" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+        <input type="number" name="ingredientQuantite" value="${ing.quantite == null ? '' : safeNumAttr(ing.quantite)}" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+        <input type="text" name="ingredientUnite" value="${escapeHtml(displayUnit(ing.unite) || '')}" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+        <button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×</button>
+    </div>`;
+
+const ingredientsFormHtml = (ingredients, aide = '') => {
+    const inventaire = DB.get('inventaire');
+    const noms = inventaire.filter(i => i.categorie === 'consommable').map(i => i.nom);
+    return `
+        <fieldset class="form-group recette-ingredients">
+            <legend>Ingrédients pour 1 litre</legend>
+            ${aide ? `<p class="text-muted">${escapeHtml(aide)}</p>` : ''}
+            <datalist id="ingredientSuggestions">${noms.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
+            <datalist id="ingredientUnites">${CANONICAL_UNITS.map(u => `<option value="${escapeHtml(u)}"></option>`).join('')}</datalist>
+            <div class="recette-ingredient-rows">
+                ${ingredients.map(ing => ingredientRowHtml(ing)).join('')}
+            </div>
+            <button type="button" class="btn btn-sm btn-secondary mt-4" data-click="ajouter-ingredient">+ Ajouter un ingrédient</button>
+        </fieldset>`;
+};
+
+const addIngredient = (form) => {
+    const container = form?.querySelector('.recette-ingredient-rows');
+    if (!container) return;
+    container.insertAdjacentHTML('beforeend', ingredientRowHtml());
+    container.lastElementChild.querySelector('input').focus();
+};
+
+const actualiserAcideRecette = (form, terroir) => {
+    form.querySelectorAll('[name="ingredientNom"]').forEach(input => {
+        if (estAcideCitrique(input.value)) input.value = terroir ? NOM_ACIDE_TERROIR : NOM_ACIDE_CITRIQUE;
+    });
+};
+
+const lireIngredientsRecette = (form, arome) => {
+    const ingredients = [];
+    for (const row of form.querySelectorAll('.ingredient-row')) {
+        const nom = row.querySelector('[name="ingredientNom"]').value.trim();
+        const quantiteSaisie = row.querySelector('[name="ingredientQuantite"]').value;
+        const uniteSaisie = row.querySelector('[name="ingredientUnite"]').value;
+        if (!nom || !quantiteSaisie || !uniteSaisie.trim()) {
+            showToast('Veuillez compléter tous les ingrédients.', 'error');
+            return null;
+        }
+        const quantite = Number(quantiteSaisie);
+        if (!Number.isFinite(quantite) || quantite <= 0) {
+            showToast(`La quantité de ${nom} doit être supérieure à zéro.`, 'error');
+            return null;
+        }
+        const unite = displayUnit(uniteSaisie);
+        if (!isValidUnit(unite)) {
+            showToast(`Unité invalide pour ${nom} (${uniteSaisie}).`, 'error');
+            return null;
+        }
+        ingredients.push({ nom: arome.terroirFribourg && estAcideCitrique(nom) ? NOM_ACIDE_CITRIQUE : nom, quantite, unite });
+    }
+    return ingredients;
+};
+
+const enregistrerRecetteArome = (form, arome, ingredients, id = '') => {
+    const recettes = DB.get('recettes');
+    const recetteId = id || (form.dataset.nouvelleRecetteId ||= generateId());
+    const index = recettes.findIndex(r => r.id === recetteId);
+    if (id && index < 0) {
+        showToast('Cette recette n’est plus disponible.', 'error');
+        return false;
+    }
+    if (recettes.some(r => r.aromeId === arome.id && r.id !== recetteId)) {
+        showToast('Une recette existe déjà pour cet arôme.', 'error');
+        return false;
+    }
+    const recette = { ...recettes[index], id: recetteId, aromeId: arome.id, nom: arome.nom, ingredients };
+    if (index < 0) recettes.push(recette);
+    else recettes[index] = recette;
+    if (!DB.set('recettes', recettes)) return false;
+
+    const inventaire = DB.get('inventaire');
+    const manquants = recetteAvecAcideTerroir(recette, arome).ingredients
+        .filter(i => !isWaterIngredient(i.nom) && !findInventaireItemByName(inventaire, i.nom));
+    if (manquants.length) {
+        showToast(`Ingrédients absents de l’inventaire : ${manquants.map(i => i.nom).join(', ')}.`, 'warning');
+    }
+    return true;
+};
+
 const showRecetteModal = (id = null) => {
     const aromes = DB.get('aromes');
     const recettes = DB.get('recettes');
     const recette = id ? recettes.find(r => r.id === id) : null;
-
-    if (aromes.length === 0) {
-        showToast('Veuillez d\'abord ajouter des aromes', 'error');
+    if (id && !recette) {
+        showToast('Cette recette n’est plus disponible.', 'error');
         return;
     }
-
-    const inventaire = DB.get('inventaire') || [];
-    const consumableNames = inventaire.filter(i => i.categorie === 'consommable').map(i => i.nom);
-    const suggestionsId = 'ingredientSuggestions';
-    const suggestionsList = consumableNames.length > 0
-        ? `<datalist id="${suggestionsId}">${consumableNames.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>`
-        : '';
-
-    const ingredientsHtml = recette ? recette.ingredients.map((ing, idx) => `
-        <div class="ingredient-row">
-            <input type="text" name="ingredients[${idx}][nom]" value="${escapeHtml(ing.nom)}" placeholder="Ingrédient" list="${suggestionsId}" required>
-            <input type="number" name="ingredients[${idx}][quantite]" value="${escapeHtml(safeNumAttr(ing.quantite))}" placeholder="Qté" step="0.01" min="0.01" required>
-            <input type="text" name="ingredients[${idx}][unite]" value="${escapeHtml(displayUnit(ing.unite))}" placeholder="Unité" required>
-            <button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" onclick="this.parentElement.remove()" aria-label="Retirer cet ingrédient">×</button>
-        </div>
-    `).join('') : `<div class="ingredient-row"><input type="text" name="ingredients[0][nom]" placeholder="Ingrédient" list="${suggestionsId}" required><input type="number" name="ingredients[0][quantite]" placeholder="Qté" step="0.01" min="0.01" required><input type="text" name="ingredients[0][unite]" placeholder="Unité" required><button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" onclick="this.parentElement.remove()" aria-label="Retirer cet ingrédient">×</button></div>`;
-
-    // Filter out aromes that already have a recipe (except the one being edited)
-    const availableAromes = aromes.filter(a => {
-        if (!a.actif) return false;
-        if (recette && recette.aromeId === a.id) return true;
-        const existingRecipe = recettes.find(r => r.aromeId === a.id);
-        return !existingRecipe;
-    });
+    const disponibles = recette
+        ? aromes.filter(a => a.id === recette.aromeId)
+        : aromes.filter(a => a.actif !== false && !recettes.some(r => r.aromeId === a.id));
+    if (disponibles.length === 0) {
+        showToast('Aucun arôme disponible pour cette recette.', 'warning');
+        return;
+    }
+    const arome = disponibles[0];
+    const ingredients = recette ? recetteAvecAcideTerroir(recette, arome).ingredients : recetteModele(arome.terroirFribourg);
 
     modal.show(id ? 'Modifier recette' : 'Nouvelle recette', `
         <form id="recetteForm">
             <div class="form-group">
-                <label>Arôme (recette pour 1 litre)</label>
-                <select name="aromeId" required ${id ? 'disabled' : ''}>
-                    ${availableAromes.length === 0 && !recette ? '<option value="">Aucun arôme disponible</option>' :
-                      aromes.filter(a => {
-                          if (!a.actif) return false;
-                          if (recette && recette.aromeId === a.id) return true;
-                          const existingRecipe = recettes.find(r => r.aromeId === a.id);
-                          return !existingRecipe;
-                      }).map(a => `<option value="${escapeHtml(a.id)}" ${recette?.aromeId === a.id ? 'selected' : ''}>${escapeHtml(a.nom)}</option>`).join('')}
+                <label for="recetteArome">Arôme</label>
+                <select id="recetteArome" name="aromeId" required ${id ? 'disabled' : ''}>
+                    ${disponibles.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nom)}</option>`).join('')}
                 </select>
-                ${id ? '<input type="hidden" name="aromeId" value="' + escapeHtml(recette.aromeId) + '">' : ''}
             </div>
-            <div class="form-group">
-                <label>Ingrédients (pour 1 litre de cet arôme)</label>
-                ${suggestionsList}
-                <div id="ingredientsContainer" style="display: flex; flex-direction: column; gap: 8px;">
-                    ${ingredientsHtml}
-                </div>
-                <button type="button" class="btn btn-sm btn-secondary mt-4" onclick="addIngredient()">+ Ajouter ingrédient</button>
-            </div>
+            ${ingredientsFormHtml(ingredients || [])}
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
-        <button class="btn btn-primary" data-click="save-recette" data-id="${escapeHtml(id || '')}">Enregistrer</button>
-    `);
-};
-
-const addIngredient = () => {
-    const container = document.getElementById('ingredientsContainer');
-    const index = container.querySelectorAll('.ingredient-row').length;
-
-    const div = document.createElement('div');
-    div.className = 'ingredient-row';
-    div.innerHTML = `
-        <input type="text" name="ingredients[${index}][nom]" placeholder="Ingrédient" list="ingredientSuggestions" required>
-        <input type="number" name="ingredients[${index}][quantite]" placeholder="Qté" step="0.01" min="0.01" required>
-        <input type="text" name="ingredients[${index}][unite]" placeholder="Unité" required>
-        <button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" onclick="this.parentElement.remove()" aria-label="Retirer cet ingrédient">×</button>
-    `;
-    container.appendChild(div);
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button type="button" class="btn btn-primary" data-click="save-recette" data-id="${escapeHtml(id || '')}">Enregistrer</button>
+    `, 'large');
+    const form = document.getElementById('recetteForm');
+    form.elements.aromeId.addEventListener('change', (e) => {
+        actualiserAcideRecette(form, disponibles.find(a => a.id === e.target.value)?.terroirFribourg);
+    });
 };
 
 const saveRecette = (event, id) => {
     const reenable = disableSaveBtn(event);
-    const form = document.getElementById('recetteForm');
-    if (!form) {
-        showToast('Formulaire de recette introuvable', 'error');
-        if (reenable) reenable();
-        return;
-    }
-    const formData = new FormData(form);
-
-    const ingredients = [];
-    const incompleteIngredients = [];
-    const invalidQuantities = [];
-    const invalidUnits = [];
-    const rows = document.querySelectorAll('.ingredient-row');
-    rows.forEach((row, idx) => {
-        const nom = row.querySelector(`input[name="ingredients[${idx}][nom]"]`)?.value || row.querySelector('[name*="nom"]')?.value;
-        const quantite = row.querySelector(`input[name="ingredients[${idx}][quantite]"]`)?.value || row.querySelector('[name*="quantite"]')?.value;
-        const rawUnite = row.querySelector(`input[name="ingredients[${idx}][unite]"]`)?.value || row.querySelector('[name*="unite"]')?.value;
-
-        if (!nom || !quantite || !rawUnite) {
-            incompleteIngredients.push(`Ingrédient ${idx + 1}`);
+    try {
+        const form = document.getElementById('recetteForm');
+        const arome = form && DB.get('aromes').find(a => a.id === form.elements.aromeId.value);
+        if (!arome) {
+            showToast('Arôme de recette invalide.', 'error');
             return;
         }
-
-        const quantiteValue = Number(quantite);
-        if (!Number.isFinite(quantiteValue) || quantiteValue <= 0) {
-            invalidQuantities.push(nom);
-            return;
-        }
-
-        const unite = displayUnit(rawUnite);
-        if (!isValidUnit(unite)) {
-            invalidUnits.push(`${nom} (${rawUnite})`);
-            return;
-        }
-        ingredients.push({ nom, quantite: quantiteValue, unite });
-    });
-
-    if (incompleteIngredients.length > 0) {
-        showToast('Veuillez compléter tous les ingrédients', 'error');
+        const ingredients = lireIngredientsRecette(form, arome);
+        if (!ingredients || !enregistrerRecetteArome(form, arome, ingredients, id)) return;
+        modal.hide();
+        showToast('Recette enregistrée');
+        renderParametres();
+    } catch (e) {
+        console.error('Erreur lors de l’enregistrement de la recette :', e);
+        showToast('Erreur lors de l’enregistrement de la recette.', 'error');
+    } finally {
         if (reenable) reenable();
-        return;
     }
-    if (invalidQuantities.length > 0) {
-        showToast(`La quantité doit être supérieure à zéro: ${invalidQuantities.join(', ')}`, 'error');
-        if (reenable) reenable();
-        return;
-    }
-    if (invalidUnits.length > 0) {
-        showToast(`Unité invalide: ${invalidUnits.join(', ')}`, 'error');
-        if (reenable) reenable();
-        return;
-    }
-
-    const inventaire = DB.get('inventaire') || [];
-    const missingIngredients = ingredients.filter(ing => {
-        if (isWaterIngredient(ing.nom)) return false;
-        return !findInventaireItemByName(inventaire, ing.nom);
-    });
-    if (missingIngredients.length > 0) {
-        showToast(`Ingrédient(s) absents de l'inventaire: ${missingIngredients.map(i => i.nom).join(', ')}`, 'warning');
-    }
-
-    // Get aromeId from select or hidden input
-    let aromeId = formData.get('aromeId');
-    if (!aromeId) {
-        const hiddenInput = form.querySelector('input[name="aromeId"][type="hidden"]');
-        aromeId = hiddenInput?.value;
-    }
-
-    const recettes = DB.get('recettes');
-    const arome = DB.get('aromes').find(a => a.id === aromeId);
-    if (!arome) {
-        showToast('Arôme de recette invalide', 'error');
-        if (reenable) reenable();
-        return;
-    }
-
-    const recette = {
-        id: id || generateId(),
-        aromeId: aromeId,
-        nom: arome.nom,
-        ingredients
-    };
-
-    if (id) {
-        const index = recettes.findIndex(r => r.id === id);
-        recettes[index] = recette;
-    } else {
-        recettes.push(recette);
-    }
-    DB.set('recettes', recettes);
-
-    if (reenable) reenable();
-    modal.hide();
-    showToast('Recette enregistrée');
-    renderParametres();
 };
 
 const deleteRecette = (id) => {
@@ -634,12 +629,14 @@ const deleteRecette = (id) => {
 
 const syncRecettesInventaire = () => {
     const recettes = DB.get('recettes') || [];
+    const aromes = DB.get('aromes');
     const inventaire = DB.get('inventaire') || [];
 
     const uniqueIngredients = new Map();
 
     recettes.forEach(recette => {
-        (recette.ingredients || []).forEach(ing => {
+        const arome = aromes.find(a => a.id === recette.aromeId);
+        (recetteAvecAcideTerroir(recette, arome).ingredients || []).forEach(ing => {
             if (isWaterIngredient(ing.nom)) return;
             const normalized = normalizeName(ing.nom);
             if (!uniqueIngredients.has(normalized)) {

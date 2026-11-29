@@ -138,18 +138,19 @@ const getCommandeStatutLabel = (statut) => ({
 }[statut] || statut || '');
 
 // Unit Normalization & Conversion
-const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)'];
+const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton'];
 const UNIT_ALIASES = {
     'gr': 'g', 'gramme': 'g', 'grammes': 'g',
     'ml': 'mL', 'millilitre': 'mL', 'millilitres': 'mL',
     'l': 'L', 'litre': 'L', 'litres': 'L',
-    'kilogramme': 'kg', 'kilogrammes': 'kg'
+    'kilogramme': 'kg', 'kilogrammes': 'kg',
+    'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton'
 };
 const UNIT_FAMILY = {
     'g': 'mass', 'kg': 'mass',
     'mL': 'volume', 'L': 'volume',
     'pcs': 'count', 'caisse(s)': 'count',
-    'm': 'length'
+    'm': 'length', 'bâton': 'stick'
 };
 const CONVERSION_FACTORS = {
     mass: { gToKg: 0.001, kgToG: 1000 },

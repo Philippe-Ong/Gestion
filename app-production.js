@@ -16,6 +16,8 @@ let productionFocusTarget = null; // 'selectAll' | 'deselectAll' | commandeId
 let productionMode = null; // 'auto' | 'manuel' — initialisé paresseusement depuis le filtre persistant
 let productionManualQuantities = {}; // { `${aromeId}|${formatId}`: nombre de bouteilles }
 let productionVolumes = {}; // litres réglés au curseur : { [clé du brassin]: [litres par récipient] }
+let productionAffectations = null;
+let productionPosteSelectionne = null;
 
 const roundHalfLiter = (value) => Math.round((parseFloat(value) || 0) * 2) / 2;
 // Volume à brasser : arrondi au demi-litre SUPÉRIEUR (jamais moins que les bouteilles)
@@ -104,10 +106,25 @@ const majRecipientsBrassin = (brassin) => {
 };
 
 // Postes de l'atelier pour une fournée : les cuves, puis les casseroles des plaques
-const atelierPostesVides = () => ({
-    cuves: Array.from({ length: CONSTANTS.ATELIER_CUVES }, (_, i) => ({ kind: 'cuve', numero: i + 1, capacite: CONSTANTS.CUVE_MAX_L, recipient: null })),
-    casseroles: CONSTANTS.ATELIER_CASSEROLES_L.map((capacite, i) => ({ kind: 'casserole', numero: i + 1, capacite, recipient: null }))
+const atelierPostesVides = (fournee) => ({
+    numero: fournee,
+    cuves: Array.from({ length: CONSTANTS.ATELIER_CUVES }, (_, i) => ({ kind: 'cuve', fournee, numero: i + 1, capacite: CONSTANTS.CUVE_MAX_L, recipient: null })),
+    casseroles: CONSTANTS.ATELIER_CASSEROLES_L.map((capacite, i) => ({ kind: 'casserole', fournee, numero: i + 1, capacite, recipient: null }))
 });
+
+const productionPosteId = (poste) => `${poste.fournee}-${poste.kind}-${poste.numero}`;
+
+const affecterPosteProduction = (poste, recipient) => {
+    poste.recipient = recipient;
+    if (!recipient) return;
+    recipient.type = poste.kind;
+    recipient.capacite = poste.capacite;
+    recipient.fournee = poste.fournee;
+    recipient.posteId = productionPosteId(poste);
+    recipient.posteKind = poste.kind;
+    recipient.posteNumero = poste.numero;
+    recipient.poste = poste.kind === 'cuve' ? `Cuve ${poste.numero}` : `Casserole ${poste.capacite} L`;
+};
 
 // Place les récipients des brassins (déjà triés par échéance) sur les postes :
 // premier poste libre de la première fournée qui a de la place. Une casserole va
@@ -124,26 +141,17 @@ const planifierAtelier = (brassins) => {
         return f.cuves.find(p => !p.recipient) || null;
     };
     brassins.forEach(b => b.recipients.forEach(r => {
-        let fournee = null;
         let poste = null;
         for (const f of fournees) {
             poste = placer(f, r);
-            if (poste) { fournee = f; break; }
+            if (poste) break;
         }
         if (!poste) {
-            fournee = { numero: fournees.length + 1, ...atelierPostesVides() };
+            const fournee = atelierPostesVides(fournees.length + 1);
             fournees.push(fournee);
             poste = placer(fournee, r);
         }
-        poste.recipient = r;
-        if (poste.kind === 'cuve' && r.type !== 'cuve') {
-            r.type = 'cuve';
-            r.capacite = poste.capacite;
-        }
-        r.fournee = fournee.numero;
-        r.posteKind = poste.kind;
-        r.posteNumero = poste.numero;
-        r.poste = poste.kind === 'cuve' ? `Cuve ${poste.numero}` : `Casserole ${poste.capacite} L`;
+        affecterPosteProduction(poste, r);
     }));
     return fournees;
 };
@@ -152,7 +160,7 @@ const planifierAtelier = (brassins) => {
 // commandes retenues, null = toutes), manuel ({ `${aromeId}|${formatId}`: bt }),
 // volumes (réglages des curseurs), attribution (résultat de planAttributionCommandes
 // déjà calculé). Ne lit que la base, n'écrit rien.
-const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, volumes = {}, referenceDate = new Date(), attribution = null } = {}) => {
+const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, volumes = {}, affectations = null, referenceDate = new Date(), attribution = null } = {}) => {
     const aromes = DB.get('aromes') || [];
     const formats = DB.get('formats') || [];
     const recettes = DB.get('recettes') || [];
@@ -163,7 +171,7 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
         if (!besoins.has(key)) {
             besoins.set(key, {
                 key, arome, format, aromeNom: arome.nom, formatNom: format.nom,
-                contenanceCl: Number(format.contenanceCl) || resolveFormatContenance(format.nom, formats) || 0,
+                contenanceCl: productionFormatCl(format, formats),
                 demande: 0, aProduire: 0, commandes: []
             });
         }
@@ -214,7 +222,7 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
 
     const brassins = [...parArome.entries()].map(([key, liste]) => {
         const arome = liste[0].arome;
-        liste.sort((a, b) => b.contenanceCl - a.contenanceCl);
+        liste.sort((a, b) => a.contenanceCl - b.contenanceCl);
         const litres = Math.round(liste.reduce((s, b) => s + b.aProduire * b.contenanceCl / 100, 0) * 1000) / 1000;
         const volume = ceilHalfLiter(litres);
         const parCommande = new Map();
@@ -227,7 +235,7 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
             .map(({ commande }) => parCommande.get(commande.id));
         return {
             key, arome, aromeNom: arome.nom, couleur: safeColor(arome.couleur),
-            recette: recettes.find(r => r.aromeId === arome.id) || null,
+            recette: recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome.id), arome),
             besoins: liste, litres, volume,
             bouteilles: liste.reduce((s, b) => s + b.aProduire, 0),
             commandes: cmds,
@@ -238,23 +246,38 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
     }).sort((a, b) => (a.echeance ?? 9999) - (b.echeance ?? 9999) || b.volume - a.volume);
 
     const fournees = planifierAtelier(brassins);
+    const postes = new Map(fournees.flatMap(f => [...f.cuves, ...f.casseroles]).map(p => [productionPosteId(p), p]));
+    const cleAffectations = JSON.stringify(brassins.map(b => [b.key, b.volume, b.recipients.length]));
+    const destinations = affectations?.cle === cleAffectations ? affectations.destinations : null;
+    let indexPoste = 0;
 
-    // Réglages des curseurs : repris tant que le brassin garde le même volume
-    // et le même nombre de récipients
-    brassins.forEach(b => {
+    const reglages = brassins.map(b => {
         const reglage = volumes[b.key];
-        if (Array.isArray(reglage) && reglage.length === b.recipients.length
-            && roundHalfLiter(reglage.reduce((s, v) => s + v, 0)) === roundHalfLiter(b.recipients.reduce((s, r) => s + r.litres, 0))
-            && reglage.every((v, i) => v >= 0.5 && v <= b.recipients[i].capacite)) {
-            b.recipients.forEach((r, i) => { r.litres = roundHalfLiter(reglage[i]); });
-        }
-        majRecipientsBrassin(b);
+        const litres = Array.isArray(reglage) && reglage.length === b.recipients.length
+            && roundHalfLiter(reglage.reduce((s, v) => s + v, 0)) === b.volume
+            && reglage.every(v => v >= 0.5) ? reglage : b.recipients.map(r => r.litres);
+        return b.recipients.map((r, i) => {
+            const poste = postes.get(destinations?.[indexPoste]);
+            indexPoste++;
+            return { recipient: r, litres: litres[i], poste };
+        });
     });
+    const affectationsValides = destinations && reglages.flat().every(r => r.poste && r.litres <= r.poste.capacite);
+    if (affectationsValides) postes.forEach(p => { p.recipient = null; });
+    reglages.forEach(groupe => {
+        if (affectationsValides || groupe.every(r => r.litres <= r.recipient.capacite)) {
+            groupe.forEach(({ recipient, litres, poste }) => {
+                recipient.litres = roundHalfLiter(litres);
+                if (affectationsValides) affecterPosteProduction(poste, recipient);
+            });
+        }
+    });
+    brassins.forEach(majRecipientsBrassin);
 
     const matieres = controlerMatieresProduction(brassins);
     const retenues = commandes.filter(c => c.retenue && c.aProduire > 0);
     return {
-        mode, brassins, fournees, commandes, matieres,
+        mode, brassins, fournees, commandes, matieres, postes, cleAffectations,
         totaux: {
             litres: brassins.reduce((s, b) => s + b.litres, 0),
             volume: brassins.reduce((s, b) => s + b.volume, 0),
@@ -295,15 +318,20 @@ const computeProductionPlan = () => {
         mode: productionMode === 'manuel' ? 'manuel' : 'auto',
         selection: productionSelectedCommandes,
         manuel: productionManualQuantities,
-        volumes: productionVolumes
+        volumes: productionVolumes,
+        affectations: productionAffectations
     });
+    if (productionAffectations?.cle !== plan.cleAffectations) productionAffectations = null;
     productionPlannerState = plan;
     return plan;
 };
 
 // --- Rendu de la page ---
 
-const prodFmtL = (l) => `${(Math.round((Number(l) || 0) * 10) / 10).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} L`;
+const prodFmtL = (l) => `${(Number(l) || 0).toLocaleString('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 3 })} L`;
+
+const productionFormatCl = (format, formats = []) => Number(format.contenanceCl) || resolveFormatContenance(format.nom, formats);
+const trierFormatsProduction = (formats) => formats.slice().sort((a, b) => productionFormatCl(a) - productionFormatCl(b));
 
 // « liv. jeu. 30.10 » / « en retard (lun. 20.10) » ; classe d'urgence
 const prodEcheanceHtml = (dateLivraison) => {
@@ -429,7 +457,7 @@ const productionCommandesHtml = (plan) => {
 // Mode manuel : une ligne par arôme actif, un champ par format actif
 const productionManualHtml = () => {
     const aromesActifs = getActive('aromes');
-    const formatsActifs = getActive('formats');
+    const formatsActifs = trierFormatsProduction(getActive('formats'));
     if (aromesActifs.length === 0 || formatsActifs.length === 0) {
         return `<section class="stock-section"><div class="commande-empty">Ajoutez des arômes et des formats dans les Paramètres pour saisir une production.</div></section>`;
     }
@@ -441,7 +469,10 @@ const productionManualHtml = () => {
                 <button type="button" class="btn btn-sm btn-secondary stock-section-action" data-click="production-manual-reset">Tout remettre à zéro</button>
             </div>
             <div class="stock-group prod-manual" id="productionManual">
-                ${aromesActifs.map(arome => `
+                ${aromesActifs.map(arome => {
+                    const litres = formatsActifs.reduce((total, f) => total
+                        + (productionManualQuantities[`${arome.id}|${f.id}`] || 0) * productionFormatCl(f) / 100, 0);
+                    return `
                     <div class="prod-manual-row">
                         <span class="prod-manual-arome"><span class="aroma-tile-dot" style="background:${safeColor(arome.couleur)}"></span>${escapeHtml(arome.nom)}</span>
                         <div class="prod-manual-fields">
@@ -453,12 +484,18 @@ const productionManualHtml = () => {
                                     <span>${escapeHtml(format.nom)}</span>
                                     <input type="number" min="0" step="1" inputmode="numeric" placeholder="0"
                                            data-manual-key="${escapeHtml(key)}"
+                                           data-format-cl="${safeNumAttr(productionFormatCl(format))}"
                                            aria-label="${escapeHtml(`${arome.nom} ${format.nom}, bouteilles`)}"
                                            value="${val ? escapeHtml(String(val)) : ''}">
                                   </label>`;
                             }).join('')}
                         </div>
-                    </div>`).join('')}
+                        <div class="prod-manual-field prod-manual-total">
+                            <span>Total litres</span>
+                            <output aria-label="${escapeHtml(`Total litres, ${arome.nom}`)}">${escapeHtml(prodFmtL(litres))}</output>
+                        </div>
+                    </div>`;
+                }).join('')}
             </div>
         </section>`;
 };
@@ -472,21 +509,24 @@ const productionAtelierHtml = (plan) => {
         const nom = p.kind === 'cuve' ? `Cuve ${p.numero}` : `Cass. ${p.capacite} L`;
         const detail = r ? `${b?.aromeNom || ''} · ${prodFmtL(r.litres)}` : 'libre';
         return `
-            <div class="dash-poste${r ? '' : ' is-idle'}" role="listitem" aria-label="${escapeHtml(`${nom} : ${detail}`)}">
+            <button type="button" class="dash-poste prod-poste${r ? '' : ' is-idle'}" data-click="production-poste"
+                    data-poste="${productionPosteId(p)}" draggable="${!!r}" aria-pressed="false"
+                    aria-label="${escapeHtml(`Fournée ${p.fournee}, ${nom}, ${detail}`)}">
                 <span class="dash-vessel dash-vessel--${p.kind}" aria-hidden="true">
                     <span class="dash-vessel-fill" style="height:${fill}%;--fill:${safeColor(b?.couleur)}"></span>
                 </span>
                 <span class="dash-poste-name" aria-hidden="true">${escapeHtml(nom)}</span>
                 <span class="dash-poste-sub" aria-hidden="true">${escapeHtml(r ? (b?.aromeNom || '') : 'Libre')}</span>
                 ${r ? `<span class="dash-poste-sub prod-poste-l" aria-hidden="true">${escapeHtml(prodFmtL(r.litres))}</span>` : ''}
-            </div>`;
+            </button>`;
     };
     return `
-        <section class="stock-section" aria-labelledby="prodAtelierTitle">
+        <section class="stock-section" id="productionAtelier" aria-labelledby="prodAtelierTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="prodAtelierTitle">Planning de l'atelier</h2>
                 <span class="stock-section-meta">${escapeHtml(`${dashPlural(plan.fournees.length, 'fournée')} · ${CONSTANTS.ATELIER_CUVES} cuves ${CONSTANTS.CUVE_MAX_L} L, casseroles ${CONSTANTS.ATELIER_CASSEROLES_L.join(' L et ')} L`)}</span>
             </div>
+            <p class="prod-atelier-aide">Glissez un récipient vers un autre poste ou sélectionnez les deux postes.</p>
             <div class="prod-fournees">
                 ${plan.fournees.map(f => {
                     const postes = [...f.cuves, ...f.casseroles];
@@ -497,7 +537,7 @@ const productionAtelierHtml = (plan) => {
                             <span class="stock-group-title">Fournée ${f.numero}<span class="stock-group-format"> · ${f.numero === 1 ? 'à lancer' : 'ensuite'}</span></span>
                             <span class="stock-group-meta">${escapeHtml(`${postes.filter(p => p.recipient).length}/${postes.length} postes · ${prodFmtL(litres)}`)}</span>
                         </div>
-                        <div class="dash-postes prod-postes" role="list" aria-label="${escapeHtml(`Postes de la fournée ${f.numero}`)}">${postes.map(poste).join('')}</div>
+                        <div class="dash-postes prod-postes" role="group" aria-label="${escapeHtml(`Postes de la fournée ${f.numero}`)}">${postes.map(poste).join('')}</div>
                     </div>`;
                 }).join('')}
             </div>
@@ -710,6 +750,7 @@ const setProductionMode = (mode) => {
     if (productionMode === next) return;
     productionMode = next;
     productionVolumes = {};
+    productionAffectations = null;
     DB.setFilter('productionMode', next);
     renderProduction();
 };
@@ -717,6 +758,7 @@ const setProductionMode = (mode) => {
 // Mode manuel : recalcule le plan et ne remplace que les chiffres et les
 // résultats, sans reconstruire la grille de saisie (focus préservé)
 const refreshProductionResults = () => {
+    productionPosteSelectionne = null;
     const plan = computeProductionPlan();
     const kpiEl = document.getElementById('productionKpi');
     if (kpiEl) kpiEl.innerHTML = productionKpiHtml(plan);
@@ -725,6 +767,7 @@ const refreshProductionResults = () => {
 };
 
 const renderProduction = () => {
+    productionPosteSelectionne = null;
     if (productionMode === null) {
         productionMode = DB.getFilter('productionMode') === 'manuel' ? 'manuel' : 'auto';
     }
@@ -747,12 +790,48 @@ const renderProduction = () => {
 
 const attacherProductionEvents = () => {
     const content = document.getElementById('content');
-    if (content && !content.__prodSlider) {
+    if (content && !content.__prodEvents) {
         // Délégué une seule fois sur #content : survit aux re-rendus partiels
-        content.__prodSlider = true;
+        content.__prodEvents = true;
         content.addEventListener('input', (e) => {
             const slider = e.target.closest?.('.cuve-slider[data-brassin]');
             if (slider) rebalanceRecipients(slider.dataset.brassin, parseInt(slider.dataset.recipientIndex, 10), parseFloat(slider.value));
+        });
+        content.addEventListener('change', (e) => {
+            if (!e.target.matches?.('.cuve-slider')) return;
+            const atelier = document.getElementById('productionAtelier');
+            if (atelier) {
+                productionPosteSelectionne = null;
+                atelier.outerHTML = productionAtelierHtml(productionPlannerState);
+            }
+        });
+        content.addEventListener('dragstart', (e) => {
+            const poste = e.target.closest?.('.prod-poste[draggable="true"]');
+            if (!poste || !e.dataTransfer) return;
+            e.dataTransfer.setData('application/x-thecol-poste', poste.dataset.poste);
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        content.addEventListener('dragover', (e) => {
+            const poste = e.target.closest?.('.prod-poste');
+            if (!poste || !e.dataTransfer?.types.includes('application/x-thecol-poste')) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            poste.classList.add('is-drop-target');
+        });
+        content.addEventListener('dragleave', (e) => {
+            const poste = e.target.closest?.('.prod-poste');
+            if (poste && !poste.contains(e.relatedTarget)) poste.classList.remove('is-drop-target');
+        });
+        content.addEventListener('drop', (e) => {
+            const poste = e.target.closest?.('.prod-poste');
+            const origine = e.dataTransfer?.getData('application/x-thecol-poste');
+            if (!poste || !origine) return;
+            e.preventDefault();
+            poste.classList.remove('is-drop-target');
+            deplacerRecipientProduction(origine, poste.dataset.poste);
+        });
+        content.addEventListener('dragend', () => {
+            content.querySelectorAll('.prod-poste.is-drop-target').forEach(p => p.classList.remove('is-drop-target'));
         });
     }
     document.querySelectorAll('#productionManual input[data-manual-key]').forEach(input => {
@@ -762,6 +841,10 @@ const attacherProductionEvents = () => {
             const v = Math.max(0, parseInt(e.target.value, 10) || 0);
             if (v > 0) productionManualQuantities[key] = v;
             else delete productionManualQuantities[key];
+            const ligne = e.target.closest('.prod-manual-row');
+            const litres = [...ligne.querySelectorAll('[data-manual-key]')].reduce((total, champ) => total
+                + (productionManualQuantities[champ.dataset.manualKey] || 0) * Number(champ.dataset.formatCl) / 100, 0);
+            ligne.querySelector('output').textContent = prodFmtL(litres);
             refreshProductionResults();
         });
     });
@@ -779,6 +862,39 @@ const attacherProductionEvents = () => {
             .find(c => c.dataset.commandeId === productionFocusTarget)?.focus();
     }
     productionFocusTarget = null;
+};
+
+const deplacerRecipientProduction = (origine, destination) => {
+    const plan = productionPlannerState;
+    const source = plan?.postes.get(origine);
+    const cible = plan?.postes.get(destination);
+    if (!source?.recipient || !cible || source === cible) return;
+    const a = source.recipient;
+    const b = cible.recipient;
+    if (a.litres > cible.capacite || (b && b.litres > source.capacite)) {
+        showToast('Le volume dépasse la capacité d’un des postes.', 'warning');
+        return;
+    }
+    affecterPosteProduction(source, b);
+    affecterPosteProduction(cible, a);
+    productionAffectations = {
+        cle: plan.cleAffectations,
+        destinations: plan.brassins.flatMap(brassin => brassin.recipients.map(r => r.posteId))
+    };
+    productionPosteSelectionne = null;
+    document.getElementById('productionResults').innerHTML = productionResultsHtml(plan);
+    document.querySelector(`.prod-poste[data-poste="${productionPosteId(cible)}"]`)?.focus();
+};
+
+const choisirPosteProduction = (id) => {
+    if (productionPosteSelectionne && productionPosteSelectionne !== id) {
+        deplacerRecipientProduction(productionPosteSelectionne, id);
+        return;
+    }
+    productionPosteSelectionne = productionPosteSelectionne === id || !productionPlannerState?.postes.get(id)?.recipient ? null : id;
+    document.querySelectorAll('.prod-poste').forEach(p => {
+        p.setAttribute('aria-pressed', String(p.dataset.poste === productionPosteSelectionne));
+    });
 };
 
 // Sélection des commandes : un Set explicite dès la première modification
@@ -863,6 +979,18 @@ const normalizeName = (value) => {
         .normalize('NFD')
         .replace(/[̀-ͯ]/g, '')
         .replace(/[^a-z0-9]/g, '');
+};
+
+const NOM_ACIDE_CITRIQUE = 'Acide citrique';
+const NOM_ACIDE_TERROIR = 'Acide citrique terroir';
+const estAcideCitrique = (nom) => ['acidecitrique', 'acidecitriqueterroir'].includes(normalizeName(nom));
+
+const recetteAvecAcideTerroir = (recette, arome) => {
+    if (!recette || !arome?.terroirFribourg || !Array.isArray(recette.ingredients)) return recette || null;
+    return {
+        ...recette,
+        ingredients: recette.ingredients.map(ing => estAcideCitrique(ing.nom) ? { ...ing, nom: NOM_ACIDE_TERROIR } : ing)
+    };
 };
 
 const findInventaireItemByName = (items, nom) => {
@@ -959,7 +1087,7 @@ const productionSaisie = (form) => {
     return {
         producedByFormat,
         totalBouteilles: producedByFormat.reduce((s, p) => s + p.quantite, 0),
-        litresProduit: producedByFormat.reduce((s, p) => s + ((Number(p.format.contenanceCl) || 0) * p.quantite) / 100, 0)
+        litresProduit: producedByFormat.reduce((s, p) => s + productionFormatCl(p.format, formats) * p.quantite / 100, 0)
     };
 };
 
@@ -972,7 +1100,7 @@ const showProductionModal = (brassinKey, recipientIndex = null) => {
     }
     const prefill = {};
     recipients.forEach(r => Object.entries(r.bouteilles || {}).forEach(([fid, n]) => { prefill[fid] = (prefill[fid] || 0) + n; }));
-    const formats = (DB.get('formats') || []).filter(f => f.actif !== false || prefill[f.id] > 0);
+    const formats = trierFormatsProduction((DB.get('formats') || []).filter(f => f.actif !== false || prefill[f.id] > 0));
     const volume = recipients.reduce((s, r) => s + r.litres, 0);
     const capacite = recipients.reduce((s, r) => s + r.capacite, 0);
     const ingredients = calculerIngredientsRecipient(b.recette, volume);
@@ -1100,7 +1228,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const aromes = DB.get('aromes') || [];
     const recettes = DB.get('recettes') || [];
     const arome = aromes.find(a => a.nom === aromeNom);
-    const recette = recettes.find(r => r.aromeId === arome?.id);
+    const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
     const warnings = [];
     const ingredients = [];
     const contenants = [];

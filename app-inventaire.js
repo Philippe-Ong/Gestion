@@ -873,7 +873,7 @@ const showInventaireModal = (categorie, id = null) => {
     const item = id ? items.find(i => i.id === id) : null;
     if (id && !item) return;
     const cat = item?.categorie || categorie || 'consommable';
-    const unites = ['pcs', 'kg', 'L', 'mL', 'g', 'm', 'caisse(s)'];
+    const unites = ['pcs', 'kg', 'L', 'mL', 'g', 'm', 'caisse(s)', 'bâton'];
     const uniteBloquee = !!item && invLotsEnStock(item).length > 0;
 
     modal.show(item ? 'Modifier l\'article' : (cat === 'equipement' ? 'Nouvel équipement' : 'Nouvel article'), `

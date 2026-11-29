@@ -668,6 +668,11 @@ select {
     flex-shrink: 0;
 }
 
+.recette-ingredients { border: 0; padding: 0; min-width: 0; }
+.recette-ingredients legend { font-weight: 600; margin-bottom: 6px; }
+.recette-ingredients p { margin-bottom: 8px; }
+.recette-ingredient-rows { display: grid; gap: 8px; }
+
 input[type="checkbox"] {
     width: 16px;
     height: 16px;
@@ -1177,9 +1182,9 @@ input[type="checkbox"] {
 /* Saisie manuelle */
 .prod-manual { padding: 4px 0; }
 .prod-manual-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(0, max-content) minmax(84px, max-content);
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px 14px;
     padding: 10px 14px;
 }
@@ -1188,8 +1193,7 @@ input[type="checkbox"] {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: 1 1 140px;
-    min-width: 140px;
+    min-width: 0;
     font-size: 14px;
     font-weight: 600;
 }
@@ -1215,6 +1219,15 @@ input[type="checkbox"] {
     text-align: center;
 }
 .prod-manual-field input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.prod-manual-total { text-align: right; }
+.prod-manual-total output {
+    min-height: 36px;
+    display: grid;
+    align-items: center;
+    color: var(--text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
 
 /* Planning de l'atelier */
 .prod-fournees {
@@ -1225,6 +1238,23 @@ input[type="checkbox"] {
 .prod-fournee { margin-bottom: 0; }
 .prod-postes { margin: 0 14px 14px; }
 .prod-poste-l { color: var(--text-light); font-variant-numeric: tabular-nums; }
+.prod-atelier-aide { margin: 0 0 10px; color: var(--text-light); font-size: 13px; }
+.prod-poste {
+    min-height: 94px;
+    justify-content: end;
+    padding: 4px 1px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+.prod-poste[draggable="true"] { cursor: grab; }
+.prod-poste:hover, .prod-poste:focus-visible, .prod-poste[aria-pressed="true"], .prod-poste.is-drop-target {
+    border-color: var(--primary);
+    background: var(--primary-tint);
+}
 
 /* Brassins */
 .prod-brassin-head .btn { flex-shrink: 0; }
@@ -1354,7 +1384,8 @@ input[type="checkbox"] {
     .prod-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .prod-fournees { grid-template-columns: minmax(0, 1fr); }
     .prod-cmd-actions { margin-left: 0; }
-    .prod-manual-arome { flex-basis: 100%; }
+    .prod-manual-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .prod-manual-arome { grid-column: 1 / -1; }
     .prod-manual-fields { width: 100%; }
     .prod-manual-field { flex: 1; }
     .prod-manual-field input { width: 100%; min-height: 40px; }
@@ -1364,6 +1395,7 @@ input[type="checkbox"] {
     .prod-recipient-list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 420px) {
+    .prod-postes.dash-postes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .prod-mat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .prod-mat-name { grid-column: 1 / -1; }
     .prod-mat-num { text-align: left; }
