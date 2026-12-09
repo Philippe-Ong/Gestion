@@ -1762,7 +1762,7 @@ const v11StartListener = (table) => {
                 if (page !== 'jumeau' && page !== 'dashboard' && page !== 'stock' && page !== 'commandes' &&
                     page !== 'pointage' && page !== 'livraisons' && page !== 'production' &&
                     page !== 'inventaire' && page !== 'parametres' && page !== 'archives' &&
-                    page !== 'historique' && page !== 'comptabilite') return;
+                    page !== 'historique' && page !== 'comptabilite' && page !== 'hygiene') return;
                 _renderCurrentViewSafe();
             }, 300);
         }, (error) => {

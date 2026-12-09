@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=13.9&amp;rev=3ec981b9">
+    <link rel="stylesheet" href="styles.css?v=14.0&amp;rev=6d170fdd">
 </head>
 <body class="body--locked">
     <aside class="sidebar">
@@ -70,6 +70,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                 Inventaire
             </a>
+            <a href="#hygiene" class="nav-item" data-page="hygiene">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                Hygiène
+            </a>
             <a href="#comptabilite" class="nav-item" data-page="comptabilite">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10.5" x2="8" y2="10.5"/><line x1="12" y1="10.5" x2="12" y2="10.5"/><line x1="16" y1="10.5" x2="16" y2="10.5"/><line x1="8" y1="14.5" x2="8" y2="14.5"/><line x1="12" y1="14.5" x2="12" y2="14.5"/><line x1="16" y1="14.5" x2="16" y2="18"/><line x1="8" y1="18" x2="12" y2="18"/></svg>
                 Comptabilité
@@ -99,7 +103,7 @@
                     <span class="cmdk-trigger-label">Actions</span>
                     <kbd class="cmdk-trigger-key">Ctrl K</kbd>
                 </button>
-                <span style="font-size: 11px; color: var(--text-lighter);">v13.9</span>
+                <span style="font-size: 11px; color: var(--text-lighter);">v14.0</span>
                 <button id="syncBtn" class="btn btn-sm btn-secondary" onclick="window.forceFirebaseSync()" style="display:none;">
                     🔄 Sync
                 </button>
@@ -193,6 +197,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
             <span>Inventaire</span>
         </a>
+        <a href="#hygiene" class="bottom-sheet-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            <span>Hygiène</span>
+        </a>
         <a href="#comptabilite" class="bottom-sheet-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10.5" x2="8" y2="10.5"/><line x1="12" y1="10.5" x2="12" y2="10.5"/><line x1="16" y1="10.5" x2="16" y2="10.5"/><line x1="8" y1="14.5" x2="8" y2="14.5"/><line x1="12" y1="14.5" x2="12" y2="14.5"/><line x1="16" y1="14.5" x2="16" y2="18"/><line x1="8" y1="18" x2="12" y2="18"/></svg>
             <span>Comptabilité</span>
@@ -284,19 +292,20 @@
             if (err) { err.textContent = 'Erreur de connexion au service. Vérifiez votre réseau.'; err.style.display = 'block'; }
         }
     </script>
-    <script src="app-core.js?v=13.9&amp;rev=2fc4524c"></script>
-    <script src="app-sync.js?v=13.9&amp;rev=1adc9a09"></script>
-    <script src="app-ui.js?v=13.9&amp;rev=638797da"></script>
-    <script src="app-dashboard.js?v=13.9&amp;rev=580a8f38"></script>
-    <script src="app-jumeau.js?v=13.9&amp;rev=cb28e894"></script>
-    <script src="app-stock.js?v=13.9&amp;rev=232a5851"></script>
-    <script src="app-pointage.js?v=13.9&amp;rev=6c0966ee"></script>
-    <script src="app-commandes.js?v=13.9&amp;rev=2084fa2b"></script>
-    <script src="app-livraisons.js?v=13.9&amp;rev=355fd970"></script>
-    <script src="app-production.js?v=13.9&amp;rev=4b6e79fb"></script>
-    <script src="app-inventaire.js?v=13.9&amp;rev=5584831a"></script>
-    <script src="app-parametres.js?v=13.9&amp;rev=db9553e4"></script>
-    <script src="app-sauvegardes.js?v=13.9&amp;rev=f31cd7c4"></script>
-    <script src="app.js?v=13.9&amp;rev=853b7e60"></script>
+    <script src="app-core.js?v=14.0&amp;rev=d50f88ba"></script>
+    <script src="app-sync.js?v=14.0&amp;rev=868604ad"></script>
+    <script src="app-ui.js?v=14.0&amp;rev=834b8fb7"></script>
+    <script src="app-dashboard.js?v=14.0&amp;rev=776e22cd"></script>
+    <script src="app-jumeau.js?v=14.0&amp;rev=7345f3f8"></script>
+    <script src="app-stock.js?v=14.0&amp;rev=232a5851"></script>
+    <script src="app-pointage.js?v=14.0&amp;rev=826dc075"></script>
+    <script src="app-commandes.js?v=14.0&amp;rev=9895a942"></script>
+    <script src="app-livraisons.js?v=14.0&amp;rev=355fd970"></script>
+    <script src="app-production.js?v=14.0&amp;rev=0cc29e79"></script>
+    <script src="app-hygiene.js?v=14.0&amp;rev=ece3e03e"></script>
+    <script src="app-inventaire.js?v=14.0&amp;rev=687f1fdf"></script>
+    <script src="app-parametres.js?v=14.0&amp;rev=ae2af726"></script>
+    <script src="app-sauvegardes.js?v=14.0&amp;rev=cc3aa2e5"></script>
+    <script src="app.js?v=14.0&amp;rev=853b7e60"></script>
 </body>
 </html>

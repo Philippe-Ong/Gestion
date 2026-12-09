@@ -300,7 +300,7 @@ const resolveCommandeFormat = (item, formats) => {
 };
 
 // Toutes les tables persistées
-const ALL_TABLES = ['employees', 'aromes', 'formats', 'recettes', 'clients', 'lots', 'commandes', 'pointages', 'inventaire', 'livraisons', 'history', 'todos', 'compta_exercices', 'compta_ecritures'];
+const ALL_TABLES = ['employees', 'aromes', 'formats', 'recettes', 'clients', 'lots', 'commandes', 'pointages', 'inventaire', 'livraisons', 'history', 'todos', 'compta_exercices', 'compta_ecritures', 'hygiene'];
 
 // Trie les commandes par date de livraison croissante (dates invalides en dernier,
 // ordre d'origine en cas d'égalité). Renvoie des paires { commande, index }.

@@ -207,8 +207,6 @@ CLICK_HANDLERS['production-select'] = (el) => productionSelect(el.getAttribute('
 CLICK_HANDLERS['production-manual-reset'] = () => { productionManualQuantities = {}; productionVolumes = {}; productionAffectations = null; renderProduction(); };
 CLICK_HANDLERS['production-poste'] = (el) => choisirPosteProduction(el.dataset.poste);
 CLICK_HANDLERS['production-stats'] = () => showProductionStatsModal();
-CLICK_HANDLERS['production-reveal'] = (el) => stockRevealSection(el.getAttribute('data-target'), true);
-CLICK_HANDLERS['production-goto'] = (el) => { window.location.hash = el.getAttribute('data-href') || '#production'; };
 CLICK_HANDLERS['production-produire'] = (el) => showProductionModal(el.getAttribute('data-brassin'),
     el.hasAttribute('data-index') ? Number(el.getAttribute('data-index')) : null);
 CLICK_HANDLERS['production-valider'] = (el, e) => validerProduction(e);
@@ -660,7 +658,7 @@ const navigateTo = (page) => {
         document.querySelectorAll('[data-page="stock"]').forEach(el => el.classList.add('active'));
     }
     // Pages du menu « Plus » : allumer le bouton Plus
-    const morePages = ['dashboard', 'pointage', 'livraisons', 'inventaire', 'comptabilite', 'parametres'];
+    const morePages = ['dashboard', 'pointage', 'livraisons', 'inventaire', 'hygiene', 'comptabilite', 'parametres'];
     if (morePages.includes(page)) {
         document.getElementById('moreNavBtn')?.classList.add('active');
     }
@@ -676,6 +674,7 @@ const navigateTo = (page) => {
         production: 'Production',
         historique: 'Historique',
         inventaire: 'Inventaire',
+        hygiene: 'Hygiène',
         comptabilite: 'Comptabilité',
         parametres: 'Paramètres'
     };
@@ -693,6 +692,7 @@ const navigateTo = (page) => {
         production: renderProduction,
         historique: renderHistorique,
         inventaire: renderInventaire,
+        hygiene: renderHygiene,
         comptabilite: renderComptabilite,
         parametres: renderParametres
     };
@@ -749,6 +749,7 @@ const PALETTE_PAGES = [
     { page: 'livraisons', label: 'Livraisons (BL)', keys: 'G L' },
     { page: 'pointage', label: 'Pointage des heures', keys: 'G H' },
     { page: 'inventaire', label: 'Inventaire', keys: 'G I' },
+    { page: 'hygiene', label: 'Hygiène — contrôles et fiches' },
     { page: 'comptabilite', label: 'Comptabilité — journal, bilan, créances', keys: 'G F' },
     { page: 'archives', label: 'Archives des commandes', keys: 'G A' },
     { page: 'parametres', label: 'Paramètres', keys: 'G R' }

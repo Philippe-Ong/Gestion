@@ -299,7 +299,7 @@ const buildDashboardTrends = (m, periode, mesure) => {
 const dashEmptyHtml = (icon, title, text, tone = 'good') => `
     <div class="dash-empty dash-empty--${tone}">
         <span class="dash-empty-icon">${dashIcon(icon)}</span>
-        <div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div>
+        <div><strong>${escapeHtml(title)}</strong>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>
     </div>`;
 
 // `sub` est du HTML déjà échappé par l'appelant (il peut contenir une icône)
@@ -372,11 +372,6 @@ const dashKpisHtml = (m) => {
             tone: lotsAlerte ? 'danger' : lotsSurveiller ? 'warning' : ''
         }),
         dashTileHtml({
-            href: '#pointage', icon: 'equipe', label: 'Équipe',
-            value: `${k.presents}/${k.effectif}`, unit: 'sur place',
-            sub: escapeHtml(m.minutesEquipe > 0 ? `${twinFmtDuration(m.minutesEquipe)} pointées aujourd'hui` : "Personne n'a pointé aujourd'hui")
-        }),
-        dashTileHtml({
             href: '#archives', icon: 'ventes', label: 'Livré ce mois',
             value: caDispo ? formatChf(m.mois.ca).replace(/^CHF\s*/, '') : twinFmtInt(m.mois.bt),
             unit: caDispo ? 'CHF' : 'bt', unitFirst: caDispo,
@@ -413,7 +408,7 @@ const dashPrioritesHtml = (m) => {
                 ${items.length ? `<span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>` : ''}
             </div>
             <div class="dash-panel-body">
-                ${items.length === 0 ? dashEmptyHtml('check', "Rien d'urgent", 'Aucune commande en retard, aucun lot ni consommable à surveiller.') : `
+                ${items.length === 0 ? dashEmptyHtml('check', "Rien d'urgent") : `
                     <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
                     ${reste.length ? `
                         <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
@@ -471,7 +466,7 @@ const dashLivraisonsHtml = (m) => {
                 </div>
                 ${liste.length
                     ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>`
-                    : dashEmptyHtml('check', 'Aucune livraison sous 7 jours', m.plusTard.length ? 'Les prochaines commandes sont prévues plus tard.' : 'Aucune commande en cours.')}
+                    : dashEmptyHtml('check', 'Aucune livraison sous 7 jours')}
             </div>
             <div class="dash-panel-foot">
                 <span>${escapeHtml(pied)}</span>
@@ -525,7 +520,7 @@ const dashProductionHtml = (m) => {
             <div class="dash-panel-body">
                 <div class="dash-postes" role="list" aria-label="Postes de l'atelier">${postes.map(poste).join('')}</div>
                 ${prod.aromes.length === 0
-                    ? dashEmptyHtml('check', 'Rien à produire', 'Le stock vendable couvre toutes les commandes en cours.')
+                    ? dashEmptyHtml('check', 'Rien à produire')
                     : `<ul class="dash-prod-list">${prod.aromes.map(row).join('')}</ul>`}
             </div>
             <div class="dash-panel-foot">
@@ -542,14 +537,14 @@ const dashEquipeHtml = (m) => {
     const k = m.twin.kpis;
     const etat = (s) => {
         if (s.present) return `Sur place depuis ${s.since} · ${twinFmtDuration(s.minutes)}`;
-        return s.minutes > 0 ? `${twinFmtDuration(s.minutes)} pointées aujourd'hui` : "Pas de pointage aujourd'hui";
+        return s.minutes > 0 ? `${twinFmtDuration(s.minutes)} pointées aujourd'hui` : '';
     };
     const row = (s) => `
         <li class="dash-member">
             <span class="dash-avatar${s.present ? ' is-present' : ''}" style="--avatar:${safeColor(s.couleur)}" aria-hidden="true">${escapeHtml(s.initiales)}</span>
             <span class="dash-member-main">
                 <span class="dash-member-name">${escapeHtml(s.nom)}</span>
-                <span class="dash-member-sub">${escapeHtml(etat(s))}</span>
+                ${etat(s) ? `<span class="dash-member-sub">${escapeHtml(etat(s))}</span>` : ''}
             </span>
             <button type="button" class="btn btn-sm ${s.present ? 'btn-secondary' : 'btn-primary'}" data-click="${s.present ? 'twin-clock-out' : 'twin-clock-in'}" data-id="${escapeHtml(s.employeId)}"
                 aria-label="${escapeHtml(`${s.present ? 'Pointer le départ' : "Pointer l'arrivée"} de ${s.nom}`)}">${s.present ? 'Départ' : 'Arrivée'}</button>
@@ -563,7 +558,7 @@ const dashEquipeHtml = (m) => {
             <div class="dash-panel-body">
                 ${staff.length
                     ? `<ul class="dash-team">${staff.map(row).join('')}</ul>`
-                    : dashEmptyHtml('equipe', 'Aucun employé actif', 'Ajoute ton équipe dans Paramètres › Employés.', 'neutral')}
+                    : dashEmptyHtml('equipe', 'Aucun employé actif', '', 'neutral')}
             </div>
             <div class="dash-panel-foot">
                 <span>${escapeHtml(m.minutesEquipe > 0 ? `Total aujourd'hui : ${twinFmtDuration(m.minutesEquipe)}` : '')}</span>
@@ -595,7 +590,7 @@ const dashTodosHtml = (m) => {
             </form>
             ${m.todos.length
                 ? `<ul class="dash-todo-list">${[...ouvertes, ...faites].map(row).join('')}</ul>`
-                : '<p class="dash-muted">Aucune tâche. Ajoute-en une ci-dessus.</p>'}
+                : ''}
         </section>`;
 };
 
@@ -711,7 +706,7 @@ const dashTendancesHtml = (t) => {
                 ${dashStatHtml('Bouteilles produites', twinFmtInt(t.produites))}
             </div>
             ${t.totals.livraisons === 0
-                ? dashEmptyHtml('ventes', 'Aucune livraison sur la période', 'Les commandes livrées apparaîtront ici, avec le CA calculé depuis les tarifs clients.', 'neutral')
+                ? ''
                 : `
                 <div class="dash-trends-body">
                     <div class="dash-trends-chart">

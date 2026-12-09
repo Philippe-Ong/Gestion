@@ -762,7 +762,7 @@ const renderPointage = () => {
             ${vide ? '' : pageToolbar(actions, `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`)}
             ${vide ? `
                 <div class="empty-state">
-                    <p>Aucun employé pour l'instant. Ajoutez l'équipe dans Paramètres › Employés pour saisir des heures.</p>
+                    <p>Aucun employé.</p>
                     <a href="#parametres" class="btn btn-primary">Paramètres</a>
                 </div>` : contenu()}
         </div>

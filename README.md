@@ -4,7 +4,18 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v13.8**
+**v14.0**
+
+### Hygiène
+
+Les contrôles des fiches d’autocontrôle se saisissent dans l’app, cuve par cuve, pendant la production.
+
+- **Confirmer** dans le Planning de l’atelier (page Production) fige les cuves et casseroles du plan. Les contrôles se saisissent ensuite dans la page **Hygiène** : une carte par récipient, avec les contrôles dans l’ordre du procédé : contenu de la cuve (≥ 95 °C), tête de bouteille (≥ 75 °C), pH (≤ 4,4) et nettoyage de la cuve. Viennent ensuite le lave-vaisselle (≥ 50 °C avant, au milieu et à la fin), le sol et la température de la pièce (< 25 °C, une fois par semaine).
+- Chaque mesure est enregistrée avec la date et la personne choisie. Une valeur hors limite est signalée et se reprend avec « Nouvelle mesure », qui s’ajoute sans effacer l’ancienne.
+- **Reconfirmer** met les cuves à jour si le plan change et garde celles déjà contrôlées. **Terminer** clôt la production.
+- La page **Production** a trois onglets : **Commandes**, **Manuel** et **Journal** (le journal des productions). Elle ne montre plus les tuiles de chiffres ni le bloc « À traiter » : le plan commence directement par les commandes à couvrir.
+- **Moins de texte** : plus de tuile Équipe au tableau de bord, ni de phrases de conseil ou d’explication dans les états vides et les fenêtres (« Ajoute-en une ci-dessus », « Pas de pointage aujourd’hui », « Glissez un récipient… », notes sous les prix d’achat, etc.).
+- La page **Hygiène** a trois onglets : **Productions** (les contrôles en cours), **Historique** (les productions contrôlées, avec le détail et le lot produit) et **Fiches de contrôle** (les 7 fiches de contrôle avec les mêmes titres que les modèles Word, pour un mois ou une année, exportables en Excel).
 
 ### Atelier 3D
 
@@ -225,7 +236,7 @@ Refonte de la page Stock : ce qui est libre, ce qui est promis, ce qui doit part
 
 Refonte du tableau de bord : un cockpit du jour, puis les chiffres et tendances.
 
-- **🎯 Cockpit du jour** — Un en-tête qui résume la journée, des raccourcis (+ Commande, + Lot, Pointage) et cinq tuiles cliquables : à produire, livraisons sous 7 jours, stock vendable, équipe sur place, livré ce mois (comparé aux mêmes jours du mois précédent).
+- **🎯 Cockpit du jour** — Un en-tête qui résume la journée, des raccourcis (+ Commande, + Lot, Pointage) et quatre tuiles cliquables : à produire, livraisons sous 7 jours, stock vendable, livré ce mois (comparé aux mêmes jours du mois précédent).
 - **🚨 Priorités** — Commandes en retard ou urgentes, lots expirés, invendables ou à DLV proche, consommables sous le seuil et pointages restés ouverts, du plus critique au moins critique ; un clic ouvre directement la commande, le stock filtré, l'article ou la clôture du pointage.
 - **🚚 Livraisons · 7 jours** — Les 7 prochains jours d'un coup d'œil (un jour ouvre les commandes de ce jour) et les prochaines livraisons, retards en tête.
 - **🧪 Production à lancer** — Les 4 cuves et 2 casseroles de l'atelier remplies selon le plan, puis par arôme : litres, bouteilles, postes, échéance et recette manquante.

@@ -1869,7 +1869,6 @@ const bilanMatiereCommandeHtml = (commande, montant, ouverte, aromes, formats) =
             ${manquants.length ? `<p class="trace-note">Données manquantes ou incompatibles : ${escapeHtml(manquants.join(', '))}.</p>` : ''}
             ${!ouverte && !complet ? '<p class="trace-note">Coût indisponible : au moins un lot livré n’a pas de coût enregistré.</p>' : ''}
             ${!prixConnus ? '<p class="trace-note">Au moins un article facturé est sans tarif.</p>' : ''}
-            <p class="trace-note">${ouverte ? 'Estimation pour une nouvelle production de la commande entière, aux prix d’achat disponibles. ' : ''}Ingrédients et emballages, hors main-d’œuvre et autres charges.</p>
         </section>`;
 };
 

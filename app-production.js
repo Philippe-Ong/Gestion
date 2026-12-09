@@ -344,78 +344,6 @@ const prodPosteLabel = (r) => `F${r.fournee} · ${r.poste}`;
 // Date du journal : horodatage (dateAdded), ou date seule pour les anciennes entrées
 const prodFmtDate = (d) => (!d ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(d) ? formatDate(dateOnly(d)) : formatDateTime(d));
 
-const productionKpiHtml = (plan) => {
-    const t = plan.totaux;
-    const tile = (valeur, label, sub = '') => `
-        <div class="prod-kpi">
-            <span class="prod-kpi-value">${escapeHtml(valeur)}</span>
-            <span class="prod-kpi-label">${escapeHtml(label)}</span>
-            ${sub ? `<span class="prod-kpi-sub">${escapeHtml(sub)}</span>` : ''}
-        </div>`;
-    const postes = CONSTANTS.ATELIER_CUVES + CONSTANTS.ATELIER_CASSEROLES_L.length;
-    return `
-        <div class="prod-kpis">
-            ${tile(prodFmtL(t.litres), 'À produire', `${twinFmtInt(t.bouteilles)} bt`)}
-            ${tile(twinFmtInt(plan.brassins.length), plan.brassins.length > 1 ? 'Brassins' : 'Brassin', dashPlural(t.recipients, 'récipient'))}
-            ${tile(twinFmtInt(plan.fournees.length), plan.fournees.length > 1 ? 'Fournées' : 'Fournée',
-                plan.fournees.length ? `${plan.fournees[0].cuves.concat(plan.fournees[0].casseroles).filter(p => p.recipient).length}/${postes} postes en 1re` : 'atelier libre')}
-            ${plan.mode === 'manuel'
-                ? tile(twinFmtInt(plan.matieres.lignes.filter(l => l.manque).length), 'Matières en manque', `${plan.matieres.lignes.length} article(s) utilisés`)
-                : tile(twinFmtInt(t.commandes), t.commandes > 1 ? 'Commandes à couvrir' : 'Commande à couvrir', `${plan.commandes.length} ouverte(s)`)}
-        </div>`;
-};
-
-const productionAlertsHtml = (plan) => {
-    const items = [];
-    if (plan.mode !== 'manuel') {
-        const retard = plan.commandes.filter(c => c.retenue && c.aProduire > 0 && (twinDaysUntil(c.commande.dateLivraison) ?? 0) < 0);
-        if (retard.length) {
-            items.push({
-                level: 'danger', icon: 'horloge',
-                title: `En retard · ${dashPlural(retard.length, 'commande')} à produire`,
-                text: retard.slice(0, 3).map(c => `#${getCommandeNumero(c.commande)} ${getClientLabel(c.client)}`).join(', ') + (retard.length > 3 ? '…' : ''),
-                attrs: { 'data-click': 'production-reveal', 'data-target': 'prodCommandesTitle' }
-            });
-        }
-    }
-    const sansRecette = plan.brassins.filter(b => !b.recette);
-    if (sansRecette.length) {
-        items.push({
-            level: 'warning', icon: 'attention',
-            title: `Recette manquante · ${sansRecette.map(b => b.aromeNom).join(', ')}`,
-            text: 'Ingrédients ni calculés ni déduits de l\'inventaire : ajoutez la recette dans les Paramètres',
-            attrs: { 'data-click': 'production-goto', 'data-href': '#parametres' }
-        });
-    }
-    const manques = plan.matieres.lignes.filter(l => l.manque);
-    if (manques.length) {
-        items.push({
-            level: 'danger', icon: 'stock',
-            title: `Matières insuffisantes · ${dashPlural(manques.length, 'article')}`,
-            text: manques.slice(0, 3).map(l => `${l.item.nom} (manque ${invFmtQte(-l.apres, l.item.unite)})`).join(', ') + (manques.length > 3 ? '…' : ''),
-            attrs: { 'data-click': 'production-reveal', 'data-target': 'prodMatieresTitle' }
-        });
-    }
-    const autres = [...new Set(plan.brassins.flatMap(b => b.alertes || []))];
-    if (autres.length) {
-        items.push({
-            level: 'warning', icon: 'info',
-            title: `À vérifier dans l'inventaire · ${dashPlural(autres.length, 'point')}`,
-            text: autres.slice(0, 3).join(' · ') + (autres.length > 3 ? '…' : ''),
-            attrs: { 'data-click': 'production-goto', 'data-href': '#inventaire' }
-        });
-    }
-    if (plan.fournees.length > 1) {
-        items.push({
-            level: 'info', icon: 'production',
-            title: `${plan.fournees.length} fournées nécessaires`,
-            text: `L'atelier (${CONSTANTS.ATELIER_CUVES} cuves, ${CONSTANTS.ATELIER_CASSEROLES_L.length} casseroles) ne suffit pas en une fois : les brassins les plus urgents passent en premier`,
-            attrs: { 'data-click': 'production-reveal', 'data-target': 'prodAtelierTitle' }
-        });
-    }
-    return dashAlertesSectionHtml(items, 'prodAlertsTitle');
-};
-
 // Mode auto : commandes qui demandent une production (case = retenue dans le plan)
 const productionCommandesHtml = (plan) => {
     const aProduire = plan.commandes.filter(c => c.aProduire > 0);
@@ -459,7 +387,7 @@ const productionManualHtml = () => {
     const aromesActifs = getActive('aromes');
     const formatsActifs = trierFormatsProduction(getActive('formats'));
     if (aromesActifs.length === 0 || formatsActifs.length === 0) {
-        return `<section class="stock-section"><div class="commande-empty">Ajoutez des arômes et des formats dans les Paramètres pour saisir une production.</div></section>`;
+        return `<section class="stock-section"><div class="commande-empty">Aucun arôme ou format actif.</div></section>`;
     }
     return `
         <section class="stock-section" aria-labelledby="prodManualTitle">
@@ -525,8 +453,8 @@ const productionAtelierHtml = (plan) => {
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="prodAtelierTitle">Planning de l'atelier</h2>
                 <span class="stock-section-meta">${escapeHtml(`${dashPlural(plan.fournees.length, 'fournée')} · ${CONSTANTS.ATELIER_CUVES} cuves ${CONSTANTS.CUVE_MAX_L} L, casseroles ${CONSTANTS.ATELIER_CASSEROLES_L.join(' L et ')} L`)}</span>
+                <button type="button" class="btn btn-sm btn-primary stock-section-action" data-click="hyg-confirmer">${hygieneProductionsOuvertes().some(p => p.date === getLocalDateISOString()) ? 'Reconfirmer' : 'Confirmer'}</button>
             </div>
-            <p class="prod-atelier-aide">Glissez un récipient vers un autre poste ou sélectionnez les deux postes.</p>
             <div class="prod-fournees">
                 ${plan.fournees.map(f => {
                     const postes = [...f.cuves, ...f.casseroles];
@@ -616,22 +544,18 @@ const productionMatieresHtml = (plan) => {
             </div>
             ${lignes.length
                 ? `<div class="stock-group"><ul class="prod-mat-list">${lignes.map(row).join('')}</ul></div>`
-                : '<div class="commande-empty">Aucun article de l\'inventaire n\'est concerné (recettes ou contenants absents).</div>'}
+                : '<div class="commande-empty">Aucun article de l\'inventaire n\'est concerné.</div>'}
         </section>`;
 };
 
 const productionResultsHtml = (plan) => {
     if (plan.brassins.length === 0) {
         return `
-            ${productionAlertsHtml(plan)}
             <section class="stock-section">
-                ${dashEmptyHtml('check', 'Rien à produire', plan.mode === 'manuel'
-                    ? 'Saisissez des quantités ci-dessus pour calculer les brassins.'
-                    : 'Le stock vendable couvre les commandes retenues.')}
+                ${dashEmptyHtml('check', 'Rien à produire')}
             </section>`;
     }
     return `
-        ${productionAlertsHtml(plan)}
         ${productionAtelierHtml(plan)}
         <section class="stock-section" aria-labelledby="prodBrassinsTitle">
             <div class="stock-section-head">
@@ -745,9 +669,23 @@ const productionJournalHtml = () => {
         </section>`;
 };
 
+// Onglets de la page : Commandes / Manuel (le plan) ou Journal
+const productionVueJournal = () => DB.getFilter('production_vue') === 'journal';
+
 const setProductionMode = (mode) => {
+    if (mode === 'journal') {
+        if (productionVueJournal()) return;
+        DB.setFilter('production_vue', 'journal');
+        renderProduction();
+        return;
+    }
+    const depuisJournal = productionVueJournal();
+    if (depuisJournal) DB.setFilter('production_vue', 'plan');
     const next = mode === 'manuel' ? 'manuel' : 'auto';
-    if (productionMode === next) return;
+    if (productionMode === next) {
+        if (depuisJournal) renderProduction();
+        return;
+    }
     productionMode = next;
     productionVolumes = {};
     productionAffectations = null;
@@ -755,13 +693,11 @@ const setProductionMode = (mode) => {
     renderProduction();
 };
 
-// Mode manuel : recalcule le plan et ne remplace que les chiffres et les
+// Mode manuel : recalcule le plan et ne remplace que les
 // résultats, sans reconstruire la grille de saisie (focus préservé)
 const refreshProductionResults = () => {
     productionPosteSelectionne = null;
     const plan = computeProductionPlan();
-    const kpiEl = document.getElementById('productionKpi');
-    if (kpiEl) kpiEl.innerHTML = productionKpiHtml(plan);
     const resultsEl = document.getElementById('productionResults');
     if (resultsEl) resultsEl.innerHTML = productionResultsHtml(plan);
 };
@@ -771,19 +707,23 @@ const renderProduction = () => {
     if (productionMode === null) {
         productionMode = DB.getFilter('productionMode') === 'manuel' ? 'manuel' : 'auto';
     }
-    const plan = computeProductionPlan();
-    const modeToggleHtml = `
-        <div class="segmented-filter" role="group" aria-label="Mode de calcul">
-            <button type="button" class="segment ${productionMode !== 'manuel' ? 'active' : ''}" data-click="production-mode" data-value="auto" aria-pressed="${productionMode !== 'manuel'}">Commandes</button>
-            <button type="button" class="segment ${productionMode === 'manuel' ? 'active' : ''}" data-click="production-mode" data-value="manuel" aria-pressed="${productionMode === 'manuel'}">Manuel</button>
+    const vue = productionVueJournal() ? 'journal' : productionMode;
+    const segment = (value, label) => `
+            <button type="button" class="segment ${vue === value ? 'active' : ''}" data-click="production-mode" data-value="${value}" aria-pressed="${vue === value}">${label}</button>`;
+    const ongletsHtml = `
+        <div class="segmented-filter" role="group" aria-label="Vue">${segment('auto', 'Commandes')}${segment('manuel', 'Manuel')}${segment('journal', 'Journal')}
         </div>`;
+    const toolbar = pageToolbar('<button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques</button>', ongletsHtml);
 
+    if (vue === 'journal') {
+        safeRender(`${toolbar}${productionJournalHtml()}`);
+        return;
+    }
+    const plan = computeProductionPlan();
     safeRender(`
-        ${pageToolbar('<button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques</button>', modeToggleHtml)}
-        <div id="productionKpi">${productionKpiHtml(plan)}</div>
+        ${toolbar}
         ${productionMode === 'manuel' ? productionManualHtml() : productionCommandesHtml(plan)}
         <div id="productionResults">${productionResultsHtml(plan)}</div>
-        ${productionJournalHtml()}
     `);
     attacherProductionEvents();
 };
@@ -1200,7 +1140,7 @@ const majProductionModal = () => {
             ${notes.length ? `<ul class="prod-modal-notes">${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
             ${coutsHtml ? `<h4 class="prod-modal-h">Coût matières par bouteille</h4>
                 <ul class="ingredient-list">${coutsHtml}</ul>
-                ${prixManquants.length ? `<p class="text-muted">Données manquantes ou incompatibles : ${escapeHtml(prixManquants.join(', '))}. Vérifiez les recettes et les prix d’achat dans l’inventaire.</p>` : ''}` : ''}`;
+                ${prixManquants.length ? `<p class="text-muted">Données manquantes ou incompatibles : ${escapeHtml(prixManquants.join(', '))}.</p>` : ''}` : ''}`;
     }
 
     const cmdEl = document.getElementById('prodModalCommandes');
