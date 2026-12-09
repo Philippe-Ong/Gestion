@@ -293,7 +293,7 @@ const showAromeModal = (id = null) => {
                     Terroir Fribourg
                 </label>
             </div>
-            ${id ? '' : ingredientsFormHtml(recetteModele(), 'Renseignez les quantités pour enregistrer la recette avec l’arôme.')}
+            ${id ? '' : ingredientsFormHtml(recetteModele())}
         </form>
     `, `
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
@@ -477,13 +477,12 @@ const ingredientRowHtml = (ing = {}) => `
         <button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×</button>
     </div>`;
 
-const ingredientsFormHtml = (ingredients, aide = '') => {
+const ingredientsFormHtml = (ingredients) => {
     const inventaire = DB.get('inventaire');
     const noms = inventaire.filter(i => i.categorie === 'consommable').map(i => i.nom);
     return `
         <fieldset class="form-group recette-ingredients">
             <legend>Ingrédients pour 1 litre</legend>
-            ${aide ? `<p class="text-muted">${escapeHtml(aide)}</p>` : ''}
             <datalist id="ingredientSuggestions">${noms.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
             <datalist id="ingredientUnites">${CANONICAL_UNITS.map(u => `<option value="${escapeHtml(u)}"></option>`).join('')}</datalist>
             <div class="recette-ingredient-rows">

@@ -8,7 +8,7 @@ const FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'app-core.js', 'app-sync.js', 'app-ui.js', 'app-dashboard.js', 'app-jumeau.js',
   'app-stock.js', 'app-pointage.js', 'app-commandes.js', 'app-livraisons.js',
-  'app-production.js', 'app-inventaire.js', 'app-parametres.js', 'app-sauvegardes.js', 'app.js'
+  'app-production.js', 'app-hygiene.js', 'app-inventaire.js', 'app-parametres.js', 'app-sauvegardes.js', 'app.js'
 ];
 const DIRS = ['templates', 'icons', 'vendor'];
 

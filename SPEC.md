@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v13.7
+- Application web monopage ThéCol Gestion, version v14.0
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -23,8 +23,8 @@ arrière-plan.
 ## 2. Structure des données
 
 ### Tables synchronisées (ALL_TABLES)
-Les 14 tables persistées dans localStorage et synchronisées avec Firebase Firestore :
-`employees`, `aromes`, `formats`, `recettes`, `clients`, `lots`, `commandes`, `pointages`, `inventaire`, `livraisons`, `history`, `todos`, `compta_exercices`, `compta_ecritures`.
+Les 15 tables persistées dans localStorage et synchronisées avec Firebase Firestore :
+`employees`, `aromes`, `formats`, `recettes`, `clients`, `lots`, `commandes`, `pointages`, `inventaire`, `livraisons`, `history`, `todos`, `compta_exercices`, `compta_ecritures`, `hygiene`.
 
 ### Tables modifiées localement (legacy, pré-v11)
 Clé localStorage hors `ALL_TABLES` : `thecol_dirty_tables`.
@@ -514,6 +514,43 @@ Reprise du classeur « Comptabilité SàRL » (modèle suisse Buchhaltung v2.4),
 ```
 `ligne` est la ligne Excel du journal (12 à 1619) : c'est le n° d'écriture **et** le n° de facture (« paye la facture 599 du 02.10 »). Une nouvelle écriture prend `max(ligne) + 1` de son exercice (déterminé par sa date). Une facture est une écriture au débit de `compteCreances`, une dette une écriture au crédit de `compteDettes` ; elle est ouverte tant qu'elle n'a pas de `regle` (`ecritureId` = écriture de paiement, vide pour « Marquer comme payée » ou à l'import). `piece` reprend les colonnes des feuilles Créance-client (Facture texte, De, Payable jusqu'à, avertissements) et Dette fournisseur (texte, En faveur de, Échue le). Supprimer une écriture de paiement rouvre la pièce qu'elle réglait.
 
+### Hygiène (v14.0)
+Autocontrôle repris des 7 fiches de contrôle et de l'analyse de dangers. Une seule table, `hygiene`, avec deux sortes d'enregistrements.
+
+**Production confirmée** — créée par « Confirmer » dans le planificateur, figée ensuite :
+```json
+{
+  "id": "uuid",
+  "type": "production",
+  "date": "date (jour de la confirmation)",
+  "confirmeLe": "datetime ISO",
+  "cloture": "datetime ISO ('' tant que la production n'est pas terminée)",
+  "cuves": [
+    { "id": "uuid", "poste": "Cuve 1 | Casserole 9 L", "posteKind": "cuve|casserole", "posteNumero": "number", "fournee": "number", "arome": "string (nom)", "litres": "number" }
+  ]
+}
+```
+
+**Mesure** — ajout seul : une valeur hors limite se corrige par une nouvelle mesure, l'ancienne reste au registre :
+```json
+{
+  "id": "uuid",
+  "type": "mesure",
+  "controle": "temp|tete|ph|net|lv|sol|piece",
+  "valeur": "number (temp, tete, ph, lv, piece uniquement)",
+  "moment": "avant|milieu|fin (lave-vaisselle)",
+  "remarque": "string (facultatif, nettoyages)",
+  "date": "date",
+  "heure": "datetime ISO",
+  "par": "string (nom de l'employé)",
+  "parId": "uuid",
+  "productionId": "uuid (sauf pièce)",
+  "cuveId": "uuid (contrôles d'une cuve)"
+}
+```
+
+Limites (`HYGIENE_REGLES`, analyse de dangers) : contenu de la cuve ≥ 95 °C (point 7), tête de bouteille ≥ 75 °C après retournement de 15 min (point 9), pH ≤ 4,4 (point 12), lave-vaisselle ≥ 50 °C avant, au milieu et à la fin de la production (point 8), pièce < 25 °C une fois par semaine (point 13). Une valeur hors limite est seulement signalée (« Hors limite », « Nouvelle mesure ») : pas de minuterie ni de texte de mesure à prendre (choix de l'utilisateur).
+
 ## 3. Pages/Vues
 
 ### Navigation principale
@@ -522,7 +559,8 @@ Reprise du classeur « Comptabilité SàRL » (modèle suisse Buchhaltung v2.4),
 - Stock
 - Pointage (heures)
 - Commandes
-- Production (plan, atelier, matières, journal)
+- Production (plan, atelier, matières, journal, confirmation des cuves pour l'hygiène)
+- Hygiène (`#hygiene`)
 - Comptabilité (`#comptabilite`)
 - Paramètres (employés, aromes, recettes, clients)
 
@@ -547,14 +585,14 @@ Vue 3D de l'atelier, reconstruite par `buildTwinModel()` (lecture seule) à chaq
 ### 3.1 Tableau de bord (v12.6)
 Cockpit du jour puis « Chiffres & tendances ». Rendu en lecture seule par `renderDashboard()` à partir de `buildDashboardModel()`, qui réutilise `buildTwinModel()` (mêmes règles que le jumeau 3D) ; le jumeau reste la page d'accueil.
 - **En-tête** : salutation, date, résumé (priorités critiques, commandes à livrer sous 7 jours, litres à produire) ; actions « + Commande » (`showCommandeModal`), « + Lot » (`showNouveauLotModal`), « Pointage ».
-- **Tuiles** (liens vers la page concernée) : À produire (litres, bouteilles, postes occupés) ; Livraisons · 7 j (commandes `en_attente` / `produite` en retard ou dues dans les 7 jours ; retards, sinon prêtes / total) ; Stock vendable (lots expirés, invendables ou à DLV proche, sinon bouteilles produites sur 7 jours d'après les entrées `PROD-`) ; Équipe (sur place / effectif actif, heures pointées du jour) ; Livré ce mois (CA des commandes livrées depuis le 1er, comparé aux mêmes jours du mois précédent ; en bouteilles quand aucun tarif n'est connu).
+- **Tuiles** (liens vers la page concernée) : À produire (litres, bouteilles, postes occupés) ; Livraisons · 7 j (commandes `en_attente` / `produite` en retard ou dues dans les 7 jours ; retards, sinon prêtes / total) ; Stock vendable (lots expirés, invendables ou à DLV proche, sinon bouteilles produites sur 7 jours d'après les entrées `PROD-`)  ; Livré ce mois (CA des commandes livrées depuis le 1er, comparé aux mêmes jours du mois précédent ; en bouteilles quand aucun tarif n'est connu).
 - **Priorités** : alertes du jumeau (commandes en retard ou urgentes, lots expirés / invendables / DLV proche, consommables sous le seuil ou bas) et départs oubliés (`pointagesAClore`, même règle que la page Pointage), triés critique → attention → à surveiller (icône + libellé, jamais la couleur seule) ; 6 visibles puis « Voir N autres ». Chaque ligne ouvre l'action existante : `show-commande-details`, `twin-goto-stock` (stock filtré), `show-inventaire-modal`, `cloturer-pointage`. Les besoins de production ont leur propre carte.
 - **Livraisons · 7 jours** : bande des 7 jours (commandes et bouteilles par jour ; un jour ouvre Commandes filtrée sur ce jour via `weekCalendarSelectedDate`) puis les 6 prochaines commandes, retards en tête.
 - **Production à lancer** : les postes de l'atelier (4 cuves, 2 casseroles) remplis à la couleur de l'arôme selon le plan du jumeau, puis par arôme : litres, bouteilles, postes (ou « Fournée N »), recette manquante, échéance du manque et détail par format ; « Planifier » ouvre le planificateur.
 - **Équipe** : pointer l'arrivée ou le départ (`clockInEmployee` / `clockOutEmployee`).
 - **À faire** : tâches (`todos`) ; « Effacer les terminées » demande confirmation et relit la table après l'attente. La saisie en cours et le focus clavier survivent aux re-rendus temps réel.
 - **Chiffres & tendances** : commandes livrées, datées par `dateLivraisonEffective` (repli sur `dateLivraison`) ; période 12 semaines (lundi → dimanche) ou 12 mois et mesure CA ou bouteilles (CA désactivé sans tarif), préférences locales `thecol_filter_dash_periode` / `thecol_filter_dash_mesure`. Chiffres de la fenêtre : CA (livraisons sans tarif signalées), bouteilles livrées (+ ventes directes `VENTE-`), livraisons, panier moyen, bouteilles produites (`PROD-`). Histogramme à une série (période en cours plus claire ; infobulle au survol, au toucher ou au clavier avec ← → ; tableau « Voir les données »), meilleurs clients (5) et ventes par arôme (6, part en %).
-- **Mise en page** : requêtes de conteneur (`container: dash`) — 5 tuiles et cartes sur 2 colonnes quand la largeur le permet, 1 colonne sur téléphone.
+- **Mise en page** : requêtes de conteneur (`container: dash`) — 4 tuiles (2 colonnes, 4 sur grand écran ; plus de tuile Équipe depuis v14.0) et cartes sur 2 colonnes quand la largeur le permet, 1 colonne sur téléphone.
 
 ### 3.2 Gestion du Stock
 - Page organisée en quatre zones (v12.7) :
@@ -587,6 +625,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **« ✓ Stock » (v12.4) :** passe en « produite » les commandes en attente couvertes par le stock libre, par date de livraison. Les bouteilles des commandes déjà « produites » (pas encore livrées, donc toujours dans les lots) leur restent réservées et ne comptent pas comme libres.
 
 ### 3.5 Production (v13.2)
+- **Page (v14.0)** : trois onglets, « Commandes » et « Manuel » (les deux modes du plan) et « Journal » (le journal des productions seul ; `thecol_filter_production_vue`). Le plan commence directement par les commandes à couvrir (ou la saisie manuelle), sans tuiles de chiffres ni bloc « À traiter » (choix de l'utilisateur).
 - **Deux modes** (`thecol_filter_productionMode`) : « Commandes » (auto) et « Manuel » (formats par contenance croissante, total des litres par arôme actualisé pendant la saisie).
 - **Plan commun** `buildProductionPlan()` : utilisé par la page, le tableau de bord (« Production à lancer ») et le jumeau 3D. En mode auto, les bouteilles à produire sont les manques de `planAttributionCommandes` (commandes « produites » d'abord, puis par date de livraison, lots vendables à la livraison, `dureeVieMinJours` du client) — la même règle que la page Stock.
 - **Commandes à couvrir** : seules les commandes avec un manque sont listées, avec case à cocher. Une commande décochée sort du plan mais garde le stock qui lui est réservé.
@@ -595,6 +634,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **Déplacement des récipients** : glisser-déposer ou sélectionner le poste de départ puis celui d’arrivée. Un poste d’arrivée occupé déclenche un échange si les deux volumes tiennent dans leur poste de destination. Déplacement et échange fonctionnent entre les fournées du plan courant.
 - **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
 - **Validation** (`showProductionModal` → `finaliserProductionFormats`) : un récipient (« Produite ») ou tout le brassin (« Produire tout »). La fenêtre affiche postes, n° de lot et DLV/DLC prévus, bouteilles modifiables, ingrédients à peser, déduction d'inventaire en direct et les commandes en attente que la production rend entièrement couvertes (`commandesPretesApresProduction`, attribution rejouée avec les lots simulés) : celles cochées passent « produite ». En mode manuel, les quantités produites sortent de la saisie.
+- **Confirmer (v14.0)** (`confirmerProductionHygiene`, bouton du Planning de l'atelier, seul élément d'hygiène de la page Production) : fige les récipients occupés du plan (toutes fournées) dans une production `hygiene`, à contrôler dans la page Hygiène. « Reconfirmer » remplace les cuves de la production du jour par le plan actuel en gardant celles déjà contrôlées (même poste, fournée et arôme : même identifiant) ; une production d'un autre jour encore ouverte est terminée d'abord.
 - **Journal des productions** (`getProductionsJournal`) : entrées `PROD-` groupées par `productionId` (12 dernières). « Annuler la production » (menu ⋯, `annulerProduction`) tant que toutes les bouteilles sont encore dans leurs lots et qu'aucune commande liée n'est livrée : lots diminués (supprimés à 0), ingrédients rendus à leurs lots fournisseur, contenants rendus, commandes liées remises « en attente », entrées `PROD-` retirées. Les productions antérieures à v13.2 (sans `contenants`) et les lots saisis à la main ne s'annulent pas.
 
 ### 3.6 Paramètres
@@ -612,6 +652,12 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **Import** (`lireComptaExcel` → `analyserComptaClasseur` → `planComptaImport`) : feuilles reconnues par leur nom (Donnée de base, Plan de Compte, Bilan d'ouverture, Journal, Créance-client, Dette fournisseur), positions fixes du modèle. Ajout et mise à jour seulement, jamais de suppression : les écritures déjà présentes (même ligne, même contenu) sont ignorées, celles modifiées dans le fichier ne sont remplacées que sur demande, comme le plan et le bilan d'ouverture d'un exercice existant. Une pièce listée dans le fichier reste ouverte ; une pièce du fichier absente de la liste est réglée (paiement retrouvé par « facture N » / « N du jj.mm » dans les libellés). Lignes à vérifier : dates hors exercice, comptes inconnus, montants manquants. Réimporter le classeur exporté ne change rien.
 - **Export** (`exporterComptaExcel`) : `templates/compta_template.xlsx` est le classeur d'origine vidé de ses données (formules, styles et feuilles conservés, calcChain et métadonnées SharePoint retirés, `fullCalcOnLoad`). Le Journal n'y garde que la ligne 12 : l'export recopie ses formules (noms de comptes et grand livre en T) sur les lignes 12 à 1619, en formules simples — Excel refuse les formules partagées qui citent une autre feuille. Les valeurs calculées (noms, bilans, résultat, totaux, créances, dettes) sont écrites en cache pour un affichage correct en mode protégé. Créance-client et Dette fournisseur listent les pièces ouvertes à la fin de l'exercice. Fichier « Comptabilité SàRL <année>.xlsx », ouvert sur les dernières écritures.
 - **Nouvel exercice** (`creerComptaExercice`) : plan repris, bilan d'ouverture = bilan final, résultat ajouté au compte « Report » (2200).
+
+### 3.8 Hygiène (v14.0)
+`renderHygiene()` (`#hygiene`), trois onglets (`hygiene_vue`) :
+- **Productions** : les contrôles d'une production non terminée, s'il y en a une — une carte par récipient avec, dans l'ordre du procédé, le contenu de la cuve, la tête de bouteille, le pH et le nettoyage (possible dès que le contenu est conforme) ; puis lave-vaisselle (avant, milieu, fin), sol et pièce ; mesures saisies au nom de la personne choisie (« Par », employés actifs, présents d'après le pointage ; `thecol_filter_hygiene_par`) ; en-tête sans compteur de contrôles ; « Terminer » ferme la production (confirmation s'il manque des contrôles) — sinon, la température de la pièce de la semaine ; seules la date et la personne sont affichées pour une mesure, pas l'heure.
+- **Historique** : le tableau des productions contrôlées (date et personnes, cuves et arômes, conformité par contrôle : « n/n », « corrigé » ou « hors limite », nettoyages) avec « Détails » (toutes les valeurs, cuve par cuve, et le lot produit ce jour-là pour l'arôme, d'après le journal `PROD-`) et le menu ⋯ (Terminer / Rouvrir ; retirer la confirmation tant qu'aucune mesure n'est enregistrée).
+- **Fiches de contrôle** : les 7 fiches avec les titres des modèles Word (températures du contenu des cuves, des têtes de bouteilles, pH, lave-vaisselle, nettoyages cuves, nettoyages sol, pièce), leurs colonnes plus cuve, arôme et personne, pour un mois ou une année (`hygiene_periode`). « Exporter » écrit un classeur Excel, une feuille par fiche, avec la date et la conformité de chaque mesure.
 
 ## 4. Design
 

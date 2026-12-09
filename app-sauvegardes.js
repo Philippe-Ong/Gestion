@@ -64,7 +64,8 @@ const validateImportData = (data) => {
         livraisons: ['caissesVertesLivrees', 'caissesNoiresLivrees'],
         history: ['quantity'],
         compta_exercices: ['annee'],
-        compta_ecritures: ['annee', 'ligne', 'montant']
+        compta_ecritures: ['annee', 'ligne', 'montant'],
+        hygiene: ['valeur']
     };
     const nestedFields = {
         recettes: { ingredients: true },
@@ -117,7 +118,8 @@ const IMPORT_TABLE_LABELS = {
     employees: 'employés', aromes: 'arômes', formats: 'formats', recettes: 'recettes',
     clients: 'clients', lots: 'lots', commandes: 'commandes', pointages: 'pointages',
     inventaire: 'articles d\'inventaire', livraisons: 'BL', history: 'mouvements d\'historique', todos: 'tâches',
-    compta_exercices: 'exercices comptables', compta_ecritures: 'écritures comptables'
+    compta_exercices: 'exercices comptables', compta_ecritures: 'écritures comptables',
+    hygiene: 'contrôles d\'hygiène'
 };
 
 // Bilan d'une restauration par rapport aux données locales : ce que DB.set

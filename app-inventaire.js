@@ -97,7 +97,6 @@ const showInventairePrixModal = (id) => {
     modal.show(`Prix d’achat · ${item.nom}`, `
         <form id="invPrixForm" data-unite="${escapeHtml(unite)}">
             ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
-            <p class="text-muted">Saisissez le prix d’une unité. Ce prix sert de référence pour les stocks sans prix de lot. Laissez vide si le prix est inconnu ou saisissez 0 si l’article est gratuit.</p>
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
@@ -621,8 +620,7 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
                 </div>
                 <div class="form-group">
                     <label for="recPrix" id="recPrixLabel">Prix d’achat du lot en CHF (facultatif)</label>
-                    <input type="number" id="recPrix" name="prixAchat" min="0" step="any" inputmode="decimal" aria-describedby="recPrixAide">
-                    <small class="text-muted" id="recPrixAide">Ce prix s’applique à tout le lot fournisseur. Laissez vide pour conserver son prix ou utiliser le prix de référence.</small>
+                    <input type="number" id="recPrix" name="prixAchat" min="0" step="any" inputmode="decimal">
                 </div>
             </div>
         </form>
@@ -733,8 +731,7 @@ const showCorrigerLotModal = (itemId, lotId) => {
                 <label for="corrLotQte">Quantité restante comptée (${escapeHtml(unite)})</label>
                 <input type="number" id="corrLotQte" name="quantite" min="0" step="any" inputmode="decimal" value="${safeNumAttr(actuel)}" required>
             </div>
-            ${lot ? `${invChampPrixAchat('corrLotPrix', unite, lot.prixAchat ? prixAchatDansUnite(item, unite, lot) : null)}
-                <p class="text-muted">Laissez le prix vide pour utiliser le prix de référence de l’article.</p>` : ''}
+            ${lot ? `${invChampPrixAchat('corrLotPrix', unite, lot.prixAchat ? prixAchatDansUnite(item, unite, lot) : null)}` : ''}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="inventaire-lots" data-id="${escapeHtml(itemId)}">Retour</button>
