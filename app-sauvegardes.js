@@ -4,7 +4,9 @@ const exportAllData = () => {
     ALL_TABLES.forEach(table => {
         data[table] = DB.get(table) || [];
     });
-    data.syncConflicts = v11GetQueue().filter(op => op.blockedReason);
+    const queue = v11GetQueue();
+    data.syncConflicts = queue.filter(op => op.blockedReason);
+    data.syncPending = queue.filter(op => !op.blockedReason);
     const json = JSON.stringify(data, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const date = new Date().toISOString().split('T')[0];
@@ -30,14 +32,24 @@ const _importSnapshotLocalStorage = (keys) => {
     return snap;
 };
 const _importRestoreLocalStorage = (snap) => {
-    for (const k of Object.keys(snap)) {
-        const entry = snap[k];
-        if (entry.existed) {
-            try { localStorage.setItem(k, entry.raw); }
-            catch (e) { console.error('Import rollback: setItem failed for', k, e); }
-        } else {
-            localStorage.removeItem(k);
+    const keys = Object.keys(snap);
+    const delta = key => (snap[key].raw?.length || 0) - (localStorage.getItem(key)?.length || 0);
+    try {
+        keys.sort((a, b) => delta(a) - delta(b));
+        for (const key of keys) {
+            const { raw, existed } = snap[key];
+            if (localStorage.getItem(key) === raw) continue;
+            try {
+                if (existed) localStorage.setItem(key, raw);
+                else localStorage.removeItem(key);
+            } catch (e) {
+                console.error('Import rollback: échec de restauration', key, e);
+            }
         }
+        return keys.every(key => localStorage.getItem(key) === snap[key].raw);
+    } catch (e) {
+        console.error('Import rollback: vérification impossible', e);
+        return false;
     }
 };
 const _importCloneLocalCache = () => {
@@ -124,13 +136,14 @@ const IMPORT_TABLE_LABELS = {
 
 // Bilan d'une restauration par rapport aux données locales : ce que DB.set
 // enverra au cloud (ajouts, modifications, suppressions par table).
-const _importBilan = (data, tables) => {
+const _importBilan = (data, tables, snapshot) => {
     let ajouts = 0;
     let modifications = 0;
     let suppressions = 0;
     const detail = [];
     for (const table of tables) {
-        const actuels = new Map(DB.get(table).map(r => [r.id, r]));
+        const records = JSON.parse(snapshot['thecol_' + table].raw ?? '[]');
+        const actuels = new Map(records.map(r => [r.id, r]));
         const idsFichier = new Set();
         for (const rec of data[table]) {
             idsFichier.add(rec.id);
@@ -155,6 +168,7 @@ const _importAppliquer = (data, tablesToImport) => {
         const cacheSnap = _importCloneLocalCache();
         const versionsSnap = _importCloneVersions();
         const memoryProtectedSnap = new Set(V11._memoryProtectedTables);
+        const activeListeners = Object.keys(V11._listeners);
 
         let count = 0;
         let failed = false;
@@ -182,15 +196,22 @@ const _importAppliquer = (data, tablesToImport) => {
             // Restaurer localStorage (tables + métadonnées V11) en écrivant
             // directement, sans repasser par DB.set (qui enfilerait de
             // nouvelles opérations V11 et piétinerait le rollback).
-            _importRestoreLocalStorage(snap);
+            const restored = _importRestoreLocalStorage(snap);
             // Restaurer les caches mémoire V11 depuis les clones capturés.
             V11._localCache = cacheSnap;
             V11._versions = versionsSnap;
+            if (!restored) {
+                tablesToImport.forEach(v11ProtectTable);
+                showToast('Retour à l’état initial incomplet. Synchronisation suspendue. Conservez la sauvegarde téléchargée et vérifiez les données.', 'error');
+                return;
+            }
             V11._memoryProtectedTables = memoryProtectedSnap;
-            showToast(
-                `Restauration annulée : une erreur est survenue pendant l'écriture des tables. Aucune modification n'a été appliquée.`,
-                'error'
-            );
+            v11GetQueue();
+            for (const table of activeListeners) {
+                if (!V11._listeners[table] && !v11StartListener(table)) V11._syncIssues.set(table, 'abonnement indisponible');
+            }
+            v11UpdateSyncStatus();
+            showToast('Restauration annulée. Les données locales et la file ont retrouvé leur état initial.', 'error');
             // Pas de router(), pas de toast de succès.
             return;
         }
@@ -206,8 +227,11 @@ const _importAppliquer = (data, tablesToImport) => {
 const importAllData = (event) => {
     const file = event.target.files[0];
     if (!file) return;
+    const session = _appSessionGen;
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onerror = () => showToast('Lecture de la sauvegarde impossible.', 'error');
+    reader.onload = async (e) => {
+        if (session !== _appSessionGen) return;
         let data;
         try {
             data = JSON.parse(e.target.result);
@@ -236,21 +260,48 @@ const importAllData = (event) => {
 
         // Chaque table du fichier remplace la table actuelle sur tous les appareils :
         // bilan avant confirmation, puis sauvegarde de l'état actuel avant écriture.
-        const bilan = _importBilan(data, tablesToImport);
-        confirmDialog(
-            `Restaurer « ${file.name} » ? Les données actuelles seront remplacées sur tous les appareils : `
-            + `${bilan.ajouts} ajout(s), ${bilan.modifications} modification(s), ${bilan.suppressions} suppression(s)`
-            + `${bilan.detailSuppressions ? ` (${bilan.detailSuppressions})` : ''}. `
-            + 'Une sauvegarde JSON de l\'état actuel sera d\'abord téléchargée.',
-            { danger: true, confirmLabel: 'Restaurer', title: 'Restaurer une sauvegarde' }
-        ).then(ok => {
-            if (!ok) {
-                showToast('Restauration annulée', 'warning');
+        const keys = tablesToImport.map(table => 'thecol_' + table);
+        const archived = [data.syncConflicts, data.syncPending].reduce((total, ops) => total + (Array.isArray(ops) ? ops.length : 0), 0);
+        let changes = '';
+        try {
+            while (session === _appSessionGen) {
+                const snapshot = _importSnapshotLocalStorage(keys);
+                const bilan = _importBilan(data, tablesToImport, snapshot);
+                const ok = await confirmDialog(
+                    changes + `Restaurer « ${file.name} » sur tous les appareils ? `
+                    + `${bilan.ajouts} ajout(s), ${bilan.modifications} modification(s), ${bilan.suppressions} suppression(s)`
+                    + `${bilan.detailSuppressions ? ` (${bilan.detailSuppressions})` : ''}. `
+                    + (archived ? `Les ${archived} opération(s) archivées dans ce fichier ne seront pas rejouées. ` : '')
+                    + 'Une sauvegarde JSON de l’état actuel sera d’abord téléchargée.',
+                    { danger: true, confirmLabel: 'Restaurer', title: changes ? 'Vérifier le nouveau bilan' : 'Restaurer une sauvegarde' }
+                );
+                if (session !== _appSessionGen) return;
+                if (!ok) {
+                    showToast('Restauration annulée', 'warning');
+                    return;
+                }
+                const changed = tablesToImport.filter(table => {
+                    const key = 'thecol_' + table;
+                    return localStorage.getItem(key) !== snapshot[key].raw;
+                });
+                if (changed.length) {
+                    const labels = changed.map(table => IMPORT_TABLE_LABELS[table] || table);
+                    changes = `Données modifiées depuis le dernier bilan (${labels.join(', ')}). Vérifiez les nouvelles différences. `;
+                    continue;
+                }
+                const blocked = v11GetQueue().some(op => op.blockedReason && tablesToImport.includes(op.table));
+                if (blocked || tablesToImport.some(table => V11._memoryProtectedTables.has(table))) {
+                    showToast('Restauration suspendue. Vérifiez les conflits et le stockage des tables concernées.', 'error');
+                    return;
+                }
+                exportAllData();
+                _importAppliquer(data, tablesToImport);
                 return;
             }
-            exportAllData();
-            _importAppliquer(data, tablesToImport);
-        });
+        } catch (err) {
+            console.error('Import: préparation de la restauration impossible', err);
+            showToast('Restauration annulée. Vérifiez les données locales et la sauvegarde.', 'error');
+        }
     };
     reader.readAsText(file);
     event.target.value = '';
