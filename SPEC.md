@@ -458,9 +458,9 @@ validation, y compris pour les anciennes données locales.
   "numeroBL": "string (RESTAURE- uniquement, v11.12 — n° du BL supprimé, jamais réattribué)",
   "dateLivraison": "datetime ou date (RESTAURE- uniquement, v11.12 — date de la livraison annulée)",
   "productionId": "string (PROD- du planificateur, v12.9 — commun aux formats d'une même production)",
-  "ingredients": "[{ itemId, article, unite, numLot, fournisseur, quantite }] (PROD-, v12.9 ; itemId v13.2)",
+  "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite }] (PROD-, v12.9 ; itemId v13.2)",
   "litres": "number (PROD-, v13.2 — litres en bouteilles de toute la production)",
-  "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides et bouchons déduits)",
+  "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides, bouchons et étiquettes effectivement déduits)",
   "commandes": "[{ id, numero }] (PROD-, v13.2 — commandes passées « produite » par cette production)"
 }
 ```
@@ -632,7 +632,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **Brassins** : un par arôme, triés par échéance (première livraison non couverte). Volume brassé = litres en bouteilles arrondis au demi-litre supérieur, découpé par `getProductionRecipients()`. Les bouteilles de chaque format sont réparties entre récipients au prorata des litres (plus forts restes, total exact). Curseur par récipient (les autres compensent).
 - **Planning de l'atelier** (`planifierAtelier`) : récipients placés sur `ATELIER_CUVES` cuves et les casseroles `ATELIER_CASSEROLES_L`, fournée après fournée (premier poste libre de la première fournée qui a de la place ; une casserole sans plaque libre prend une cuve libre).
 - **Déplacement des récipients** : glisser-déposer ou sélectionner le poste de départ puis celui d’arrivée. Un poste d’arrivée occupé déclenche un échange si les deux volumes tiennent dans leur poste de destination. Déplacement et échange fonctionnent entre les fournées du plan courant.
-- **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
+- **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, une étiquette par bouteille, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
 - **Validation** (`showProductionModal` → `finaliserProductionFormats`) : un récipient (« Produite ») ou tout le brassin (« Produire tout »). La fenêtre affiche postes, n° de lot et DLV/DLC prévus, bouteilles modifiables, ingrédients à peser, déduction d'inventaire en direct et les commandes en attente que la production rend entièrement couvertes (`commandesPretesApresProduction`, attribution rejouée avec les lots simulés) : celles cochées passent « produite ». En mode manuel, les quantités produites sortent de la saisie.
 - **Confirmer (v14.0)** (`confirmerProductionHygiene`, bouton du Planning de l'atelier, seul élément d'hygiène de la page Production) : fige les récipients occupés du plan (toutes fournées) dans une production `hygiene`, à contrôler dans la page Hygiène. « Reconfirmer » remplace les cuves de la production du jour par le plan actuel en gardant celles déjà contrôlées (même poste, fournée et arôme : même identifiant) ; une production d'un autre jour encore ouverte est terminée d'abord.
 - **Journal des productions** (`getProductionsJournal`) : entrées `PROD-` groupées par `productionId` (12 dernières). « Annuler la production » (menu ⋯, `annulerProduction`) tant que toutes les bouteilles sont encore dans leurs lots et qu'aucune commande liée n'est livrée : lots diminués (supprimés à 0), ingrédients rendus à leurs lots fournisseur, contenants rendus, commandes liées remises « en attente », entrées `PROD-` retirées. Les productions antérieures à v13.2 (sans `contenants`) et les lots saisis à la main ne s'annulent pas.
@@ -709,6 +709,8 @@ Voir §3.5 (v13.2). Répartition d'un brassin en récipients (`getProductionReci
    - **"Bouchons 50cl/100cl"** pour les formats ≥ 50 cl
    - Une marge de 5 % est ajoutée au nombre de bouchons déduits
    - Ces articles sont créés ou migrés automatiquement depuis l'ancien nom "Capsules" par `syncRecettesInventaire`
+
+8. **Étiquettes.** Une bouteille produite déduit une étiquette, tous formats confondus et sans marge. Prévision, achats et production utilisent le consommable « Étiquettes » en pièces. S’il manque ou si son unité est incompatible, la confirmation indique la fiche à vérifier. Le coût comprend déjà une étiquette par bouteille. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris pour les anciennes productions.
 
 ### Pointage
 1. Après le travail : toucher sa case du jour (ou « + Saisir des heures »)

@@ -1284,6 +1284,9 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const bouchonPetitItem = findInventaireItemByName(inventaire, nomPetit);
     const bouchonGrandItem = findInventaireItemByName(inventaire, nomGrand);
     const etiquettes = findInventaireItemByName(inventaire, 'Étiquettes');
+    const nbEtiquettes = btPetitBouchon + btGrandBouchon;
+    const erreurEtiquettes = nbEtiquettes > 0 && (!etiquettes || etiquettes.categorie === 'equipement' || normalizeUnit(etiquettes.unite) !== 'pcs')
+        ? 'Vérifiez le consommable « Étiquettes » en pièces dans l’inventaire.' : '';
     const couts = new Map();
 
     producedByFormat.forEach(({ format, quantite }) => {
@@ -1310,6 +1313,9 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         couts.set(format.id, { unitaire: manquants.size || !estMontantConnu(unitaire) ? null : unitaire, manquants });
     });
 
+    if (erreurEtiquettes) warnings.push(erreurEtiquettes);
+    else if (nbEtiquettes > 0) deduireContenant(etiquettes, nbEtiquettes);
+
     if (bouchonsPetitsNecessaires > 0) {
         if (bouchonPetitItem) deduireContenant(bouchonPetitItem, bouchonsPetitsNecessaires);
         else warnings.push('Bouchons 25cl absents de l\'inventaire');
@@ -1320,7 +1326,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     }
 
     warnings.push(...alertesLots);
-    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots, manquesLots };
+    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots, manquesLots, erreurEtiquettes };
 };
 
 // Annule une production pour incohérence d'unités (premier élément + nombre restant)
@@ -1355,6 +1361,10 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     })) {
         majProductionModal();
         showToast('Les matières ont changé. Vérifiez les lots et les quantités actualisés avant de confirmer.', 'warning');
+        return false;
+    }
+    if (controle.erreurEtiquettes) {
+        showToast(controle.erreurEtiquettes, 'error');
         return false;
     }
     if (controle.manquesLots.size) {
@@ -1502,7 +1512,7 @@ const annulerProduction = async (productionId) => {
 
     const ok = await confirmDialog(
         `Annuler la production ${prod.aromeNom} du ${prodFmtDate(prod.date)} (lot #${formatLotNumero(prod.numLot)}, ${prod.quantite} bt) ? `
-        + 'Les bouteilles sortent du stock, les ingrédients, bouteilles vides et bouchons reviennent à l\'inventaire'
+        + 'Les bouteilles sortent du stock. Les ingrédients et les emballages enregistrés pour cette production reviennent à l’inventaire'
         + (prod.commandes.length ? ` et ${prod.commandes.map(c => `#${c.numero}`).join(', ')} repasse${prod.commandes.length > 1 ? 'nt' : ''} « en attente »` : '')
         + '. La production disparaît du journal.',
         { danger: true, title: 'Annuler une production', confirmLabel: 'Annuler la production', cancelLabel: 'Garder' }
