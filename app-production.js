@@ -1551,11 +1551,12 @@ const annulerProduction = async (productionId) => {
 
     for (const ligne of [...actuelle.ingredients, ...actuelle.contenants]) {
         const item = ligne.itemId ? inventaire.find(i => i.id === ligne.itemId) : findInventaireItemByName(inventaire, ligne.article);
-        if (!item || (ligne.unite && normalizeUnit(item.unite) !== normalizeUnit(ligne.unite))) {
+        const qte = item && ligne.unite && normalizeUnit(item.unite) !== normalizeUnit(ligne.unite)
+            ? convertirSoldeInv(ligne.quantite, ligne.unite, item.unite) : Number(ligne.quantite);
+        if (!item || !Number.isFinite(qte) || qte < 0) {
             showToast(`Annulation impossible. Vérifiez l’article ${ligne.article} et son unité.`, 'error');
             return;
         }
-        const qte = Number(ligne.quantite) || 0;
         if (ligne.numLot) {
             const lot = trouverLotIngredient(item, ligne);
             if (!lot || lot.dateRetrait) {

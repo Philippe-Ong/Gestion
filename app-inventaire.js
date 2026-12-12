@@ -945,6 +945,42 @@ const showRappelFournisseurModal = (itemId, lotId) => {
 
 // Ajouter ou modifier un article (nom, unité, seuil). La quantité d'un article
 // existant ne change que par Réception, Ajuster ou les lots.
+const convertirSoldeInv = (valeur, source, cible) => {
+    const quantite = Number(valeur);
+    if (!Number.isFinite(quantite)) return null;
+    const convertie = convertQuantity(quantite, source, cible);
+    if (!Number.isFinite(convertie) || !Number.isSafeInteger(Math.round(convertie * 10000))) return null;
+    const arrondie = arrondiInv(convertie);
+    return Math.abs(arrondie - convertie) <= 1e-12 * Math.abs(convertie) ? arrondie : null;
+};
+
+const convertirArticleInventaire = (item, cible, seuil) => {
+    const source = displayUnit(item.unite);
+    const article = { ...item, seuilAlerte: seuil };
+    if (source === cible) return article;
+    if (!isValidUnit(cible) || invLotsEnStock(item).length) return null;
+    article.unite = cible;
+    if (Number(item.quantite) === 0 && seuil === 0 && !item.prixAchat && !item.lots?.length) return article;
+    article.quantite = convertirSoldeInv(item.quantite, source, cible);
+    article.seuilAlerte = convertirSoldeInv(seuil, source, cible);
+    if (article.quantite === null || article.seuilAlerte === null) return null;
+    if (item.lots?.length) {
+        article.lots = [];
+        for (const lot of item.lots) {
+            const copie = { ...lot };
+            for (const champ of ['quantite', 'quantiteRecue']) {
+                if (lot[champ] == null) continue;
+                copie[champ] = convertirSoldeInv(lot[champ], source, cible);
+                if (copie[champ] === null) return null;
+            }
+            article.lots.push(copie);
+        }
+    }
+    return article;
+};
+
+const messageConversionInventaire = 'Conversion impossible sans perte. Vérifiez l’unité, le stock et le seuil d’alerte.';
+
 const showInventaireModal = (categorie, id = null) => {
     const items = DB.get('inventaire') || [];
     const item = id ? items.find(i => i.id === id) : null;
@@ -974,7 +1010,7 @@ const showInventaireModal = (categorie, id = null) => {
             </div>
             ${cat === 'equipement' ? '' : `<div class="form-row">
                 <div class="form-group">
-                    <label for="invSeuil">Seuil d'alerte</label>
+                    <label for="invSeuil">Seuil d’alerte${item ? ` en ${escapeHtml(displayUnit(item.unite))}` : ''}</label>
                     <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
                 </div>
                 <div class="form-group">
@@ -984,11 +1020,30 @@ const showInventaireModal = (categorie, id = null) => {
                     </select>
                 </div>
             </div>`}
+            ${item ? '<p id="invConversion" class="trace-alert" role="status" hidden></p>' : ''}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-inventaire-item" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+    if (item) {
+        const form = document.getElementById('inventaireForm');
+        form.articleInitial = item;
+        const unite = document.getElementById('invUnite');
+        const seuil = document.getElementById('invSeuil');
+        const note = document.getElementById('invConversion');
+        const actualiser = () => {
+            const cible = displayUnit(unite.value);
+            note.hidden = cible === displayUnit(item.unite);
+            if (note.hidden) return;
+            const article = convertirArticleInventaire(item, cible, Number(seuil?.value || 0));
+            note.textContent = article
+                ? `Après conversion · stock ${invFmtQte(article.quantite, cible)}${seuil ? ' · seuil ' + invFmtQte(article.seuilAlerte, cible) : ''}`
+                : messageConversionInventaire;
+        };
+        unite.addEventListener('change', actualiser);
+        seuil?.addEventListener('input', actualiser);
+    }
 };
 
 const saveInventaireItem = (event, id) => {
@@ -1020,9 +1075,18 @@ const saveInventaireItem = (event, id) => {
                 renderCurrentView();
                 return;
             }
-            item.nom = nom;
-            if (formData.has('unite')) item.unite = displayUnit(formData.get('unite'));
-            if (formData.has('seuilAlerte')) item.seuilAlerte = parseFloat(formData.get('seuilAlerte')) || 0;
+            if (!v11Equal(form.articleInitial, item)) {
+                showToast('La fiche ou le stock a changé. Rouvrez l’article avant de le modifier.', 'warning');
+                return;
+            }
+            const cible = displayUnit(formData.get('unite') || item.unite);
+            const seuil = Number(formData.get('seuilAlerte') ?? item.seuilAlerte ?? 0);
+            const article = convertirArticleInventaire(item, cible, seuil);
+            if (!article) {
+                showToast(messageConversionInventaire, 'error');
+                return;
+            }
+            Object.assign(item, article, { nom });
             if (bouteilleCl) item.bouteilleCl = bouteilleCl;
             else if (formData.has('bouteilleCl')) delete item.bouteilleCl;
         } else {
@@ -1036,10 +1100,14 @@ const saveInventaireItem = (event, id) => {
                 ...(bouteilleCl ? { bouteilleCl } : {})
             });
         }
-        DB.set('inventaire', items);
+        const conversion = id && displayUnit(form.articleInitial.unite) !== displayUnit(items.find(i => i.id === id).unite);
+        if (conversion) {
+            if (!DB.setMany({ inventaire: items }, 'conversion d’unité')) return;
+        } else if (!DB.set('inventaire', items)) return;
 
         modal.hide();
-        showToast('Article enregistré');
+        if (conversion) showToast('Conversion enregistrée sur cet appareil. Synchronisation en attente.', 'warning');
+        else showToast('Article enregistré');
         renderCurrentView();
     } catch (e) {
         console.error('Error saving inventaire item:', e);
