@@ -14,53 +14,6 @@ const exportAllData = () => {
     showToast('Sauvegarde créée');
 };
 
-// Import all data from JSON
-// ---------------------------------------------------------------------------
-// Capture l'état local (localStorage + caches mémoire V11) AVANT toute écriture,
-// puis applique les DB.set séquentiellement. Si une étape échoue (DB.set renvoie
-// autre chose que true ou lève), rollback synchrone immédiat : restauration des
-// valeurs brutes localStorage (clé absente si elle n'existait pas au départ),
-// de V11._localCache, V11._versions, queue, versions, invalid tables et
-// _memoryProtectedTables. Aucune ré-entrée dans DB.set pendant le rollback.
-// ---------------------------------------------------------------------------
-const _importSnapshotLocalStorage = (keys) => {
-    const snap = {};
-    for (const k of keys) {
-        const raw = localStorage.getItem(k);
-        snap[k] = { existed: raw !== null, raw };
-    }
-    return snap;
-};
-const _importRestoreLocalStorage = (snap) => {
-    const keys = Object.keys(snap);
-    const delta = key => (snap[key].raw?.length || 0) - (localStorage.getItem(key)?.length || 0);
-    try {
-        keys.sort((a, b) => delta(a) - delta(b));
-        for (const key of keys) {
-            const { raw, existed } = snap[key];
-            if (localStorage.getItem(key) === raw) continue;
-            try {
-                if (existed) localStorage.setItem(key, raw);
-                else localStorage.removeItem(key);
-            } catch (e) {
-                console.error('Import rollback: échec de restauration', key, e);
-            }
-        }
-        return keys.every(key => localStorage.getItem(key) === snap[key].raw);
-    } catch (e) {
-        console.error('Import rollback: vérification impossible', e);
-        return false;
-    }
-};
-const _importCloneLocalCache = () => {
-    const out = {};
-    for (const t of Object.keys(V11._localCache || {})) {
-        out[t] = JSON.parse(JSON.stringify(V11._localCache[t]));
-    }
-    return out;
-};
-const _importCloneVersions = () => JSON.parse(JSON.stringify(V11._versions || {}));
-
 const validateImportData = (data) => {
     const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
     const hasField = (record, field) => Object.prototype.hasOwnProperty.call(record, field);
@@ -161,62 +114,9 @@ const _importBilan = (data, tables, snapshot) => {
 // Écriture des tables restaurées, une fois la restauration confirmée.
 const _importAppliquer = (data, tablesToImport) => {
     try {
-        // ----- SNAPSHOT pré-écriture : tout ce que DB.set peut modifier -----
-        const dataKeys = tablesToImport.map(t => 'thecol_' + t);
-        const metaKeys = [V11.QUEUE_KEY, V11.VERSIONS_KEY, V11_INVALID_TABLES_KEY];
-        const snap = _importSnapshotLocalStorage([...dataKeys, ...metaKeys]);
-        const cacheSnap = _importCloneLocalCache();
-        const versionsSnap = _importCloneVersions();
-        const memoryProtectedSnap = new Set(V11._memoryProtectedTables);
-        const activeListeners = Object.keys(V11._listeners);
-
-        let count = 0;
-        let failed = false;
-        // Séquentiel (pas forEach) pour court-circuiter dès qu'un appel
-        // renvoie autre chose que true ou lève.
-        for (const table of tablesToImport) {
-            let result;
-            try {
-                result = DB.set(table, data[table]);
-            } catch (writeErr) {
-                console.error('Import rollback:', writeErr);
-                failed = true;
-                break;
-            }
-            if (result !== true) {
-                console.error('Import rollback: DB.set a retourné une valeur inattendue pour', table, result);
-                failed = true;
-                break;
-            }
-            count++;
-        }
-
-        if (failed) {
-            // -------- ROLLBACK synchrone --------
-            // Restaurer localStorage (tables + métadonnées V11) en écrivant
-            // directement, sans repasser par DB.set (qui enfilerait de
-            // nouvelles opérations V11 et piétinerait le rollback).
-            const restored = _importRestoreLocalStorage(snap);
-            // Restaurer les caches mémoire V11 depuis les clones capturés.
-            V11._localCache = cacheSnap;
-            V11._versions = versionsSnap;
-            if (!restored) {
-                tablesToImport.forEach(v11ProtectTable);
-                showToast('Retour à l’état initial incomplet. Synchronisation suspendue. Conservez la sauvegarde téléchargée et vérifiez les données.', 'error');
-                return;
-            }
-            V11._memoryProtectedTables = memoryProtectedSnap;
-            v11GetQueue();
-            for (const table of activeListeners) {
-                if (!V11._listeners[table] && !v11StartListener(table)) V11._syncIssues.set(table, 'abonnement indisponible');
-            }
-            v11UpdateSyncStatus();
-            showToast('Restauration annulée. Les données locales et la file ont retrouvé leur état initial.', 'error');
-            // Pas de router(), pas de toast de succès.
-            return;
-        }
-
-        showToast(`${count} tables restaurées`);
+        const changes = Object.fromEntries(tablesToImport.map(table => [table, data[table]]));
+        if (!DB.setMany(changes)) return;
+        showToast(`${tablesToImport.length} table(s) restaurée(s)`);
         router();
     } catch (err) {
         console.error('Import rollback:', err);
@@ -265,7 +165,7 @@ const importAllData = (event) => {
         let changes = '';
         try {
             while (session === _appSessionGen) {
-                const snapshot = _importSnapshotLocalStorage(keys);
+                const snapshot = snapshotLocalStorage(keys);
                 const bilan = _importBilan(data, tablesToImport, snapshot);
                 const ok = await confirmDialog(
                     changes + `Restaurer « ${file.name} » sur tous les appareils ? `

@@ -1183,8 +1183,7 @@ const saveLot = (event) => {
 
         history.unshift(buildLotHistoryEntry('PROD', targetLot, quantite));
 
-        DB.set('lots', lots);
-        DB.set('history', history);
+        if (!DB.setMany({ lots, history })) return;
 
         modal.hide();
         showToast('Lot créé avec succès');
@@ -1254,8 +1253,7 @@ const confirmDeleteLot = (id) => {
             : buildLotHistoryEntry('SORTIE', lot, restant, extra));
     }
     lots.splice(index, 1);
-    DB.set('lots', lots);
-    DB.set('history', history);
+    if (!DB.setMany({ lots, history })) return;
     modal.hide();
     showToast(restant > 0 ? `Lot supprimé — ${restant} bt journalisée(s) : ${SORTIE_MOTIFS[motif]}` : 'Lot supprimé');
     renderCurrentView();
@@ -1390,8 +1388,7 @@ const vendreLot = async (lotId) => {
         lots.splice(lotIndex, 1);
     }
 
-    DB.set('lots', lots);
-    DB.set('history', history);
+    if (!DB.setMany({ lots, history })) return;
     modal.hide();
     showToast(`${quantite} bouteille(s) sortie(s) du stock — ${SORTIE_MOTIFS[motif]}`);
     renderCurrentView();
@@ -1438,8 +1435,7 @@ const sortirLotsPerimes = async (ids) => {
         renderCurrentView();
         return;
     }
-    DB.set('lots', restants);
-    DB.set('history', history);
+    if (!DB.setMany({ lots: restants, history })) return;
     showToast(`${dashPlural(nbLots, 'lot sorti', 'lots sortis')} du stock — ${twinFmtInt(total)} bt, ${SORTIE_MOTIFS.destruction}`);
     renderCurrentView();
 };
@@ -2206,7 +2202,7 @@ const confirmBloquerLot = (numLot) => {
         showToast('Aucun stock à bloquer pour ce lot', 'warning');
         return;
     }
-    DB.set('lots', lots);
+    if (!DB.set('lots', lots)) return;
     showToast(`Lot #${formatLotNumero(numLot)} bloqué (${count} format(s))`, 'warning');
     renderCurrentView();
     showLotRappelModal(numLot);
@@ -2226,7 +2222,7 @@ const debloquerLot = (numLot) => {
                 count++;
             });
             if (count > 0) {
-                DB.set('lots', lots);
+                if (!DB.set('lots', lots)) return;
                 showToast(`Lot #${formatLotNumero(numLot)} débloqué`);
                 renderCurrentView();
             }
@@ -2364,8 +2360,7 @@ const saveEditLot = (event, lotId) => {
                 histChanged = true;
             }
 
-            DB.set('lots', lots);
-            if (histChanged) DB.set('history', history);
+            if (!DB.setMany({ lots, ...(histChanged ? { history } : {}) })) return;
             modal.hide();
             showToast(delta !== 0 ? `Lot modifié — ajustement de ${delta > 0 ? '+' : '−'}${Math.abs(delta)} bt journalisé` : 'Lot modifié');
             renderCurrentView();

@@ -391,6 +391,36 @@ const v11ClearTableInvalid = (table) => {
     localStorage.setItem(V11_INVALID_TABLES_KEY, JSON.stringify(list));
 };
 
+const snapshotLocalStorage = (keys) => {
+    const snap = {};
+    for (const k of keys) {
+        const raw = localStorage.getItem(k);
+        snap[k] = { existed: raw !== null, raw };
+    }
+    return snap;
+};
+const restoreLocalStorageSnapshot = (snap) => {
+    const keys = Object.keys(snap);
+    const delta = key => (snap[key].raw?.length || 0) - (localStorage.getItem(key)?.length || 0);
+    try {
+        keys.sort((a, b) => delta(a) - delta(b));
+        for (const key of keys) {
+            const { raw, existed } = snap[key];
+            if (localStorage.getItem(key) === raw) continue;
+            try {
+                if (existed) localStorage.setItem(key, raw);
+                else localStorage.removeItem(key);
+            } catch (e) {
+                console.error('Stockage local, échec de restauration', key, e);
+            }
+        }
+        return keys.every(key => localStorage.getItem(key) === snap[key].raw);
+    } catch (e) {
+        console.error('Stockage local, vérification impossible', e);
+        return false;
+    }
+};
+
 // Data Storage with Firebase sync
 const DB = {
     // Prevents re-entrant sync when a snapshot writes to localStorage
@@ -484,6 +514,76 @@ const DB = {
         }
 
         return true;
+    },
+
+    setMany: (changes) => {
+        const tables = Object.keys(changes);
+        if (!tables.length) return true;
+        if (DB._skipSync || !(V11._isReady || V11._bootstrapping || V11._migrating)) {
+            showToast('Enregistrement suspendu pendant l’initialisation de la synchronisation.', 'warning');
+            return false;
+        }
+        const protectedBefore = new Set(V11._memoryProtectedTables);
+        const activeListeners = Object.keys(V11._listeners);
+        let snapshot;
+        const cache = {};
+        const versions = {};
+        try {
+            const queue = v11GetQueue();
+            for (const table of tables) {
+                if (!ALL_TABLES.includes(table) || !v11ValidateTable(table, changes[table]).valid) {
+                    showToast(`Enregistrement refusé. Vérifiez les données de « ${table} ».`, 'error');
+                    return false;
+                }
+                const blocked = queue.filter(op => op.table === table && op.blockedReason);
+                const current = blocked.length ? DB.get(table) : [];
+                const conflict = blocked.some(op => v11Equal(
+                    current.find(r => r.id === op.recordId),
+                    changes[table].find(r => r.id === op.recordId)
+                ) === false);
+                if (V11._memoryProtectedTables.has(table) || conflict) {
+                    showToast(`Enregistrement suspendu. Vérifiez la synchronisation de « ${table} ».`, 'error');
+                    return false;
+                }
+            }
+            for (const table of tables) {
+                if (V11._localCache[table]) cache[table] = V11._localCache[table];
+                if (V11._versions[table]) versions[table] = V11._versions[table];
+            }
+            snapshot = snapshotLocalStorage([
+                ...tables.map(table => 'thecol_' + table),
+                V11.QUEUE_KEY, V11.VERSIONS_KEY, V11_INVALID_TABLES_KEY
+            ]);
+            for (const table of tables) {
+                if (DB.set(table, changes[table]) !== true) throw new Error(`Écriture refusée pour « ${table} »`);
+            }
+            return true;
+        } catch (e) {
+            console.error('[V11] Enregistrement groupé impossible', e);
+            if (!snapshot) {
+                showToast('État initial illisible. Enregistrement annulé.', 'error');
+                return false;
+            }
+            for (const table of tables) {
+                if (cache[table]) V11._localCache[table] = cache[table];
+                else delete V11._localCache[table];
+                if (versions[table]) V11._versions[table] = versions[table];
+                else delete V11._versions[table];
+            }
+            if (!restoreLocalStorageSnapshot(snapshot)) {
+                tables.forEach(v11ProtectTable);
+                showToast('Retour à l’état initial incomplet. Synchronisation suspendue. Vérifiez les données avant toute nouvelle saisie.', 'error');
+                return false;
+            }
+            V11._memoryProtectedTables = protectedBefore;
+            v11GetQueue();
+            for (const table of activeListeners) {
+                if (!V11._listeners[table] && !v11StartListener(table)) V11._syncIssues.set(table, 'abonnement indisponible');
+            }
+            v11UpdateSyncStatus();
+            showToast('Enregistrement annulé. Les données locales et la file ont retrouvé leur état initial.', 'error');
+            return false;
+        }
     },
 
     // Called by real-time listeners — updates localStorage WITHOUT triggering sync
