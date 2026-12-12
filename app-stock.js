@@ -1197,10 +1197,10 @@ const saveLot = (event) => {
 
         history.unshift(buildLotHistoryEntry('PROD', targetLot, quantite));
 
-        if (!DB.setMany({ lots, history })) return;
+        if (!DB.setMany({ lots, history }, 'ajout')) return;
 
         modal.hide();
-        showToast('Lot créé avec succès');
+        showToast('Lot enregistré sur cet appareil. Vérifiez son numéro après synchronisation.', 'warning');
         if (dateOverridden) {
             showToast('Dates du lot existant reprises (DLV/DLC) pour conserver le même numéro de lot', 'warning');
         }
@@ -1267,7 +1267,7 @@ const confirmDeleteLot = (id) => {
             : buildLotHistoryEntry('SORTIE', lot, restant, extra));
     }
     lots.splice(index, 1);
-    if (!DB.setMany({ lots, history })) return;
+    if (!DB.setMany({ lots, history }, 'suppression')) return;
     modal.hide();
     showToast(restant > 0 ? `Lot supprimé — ${restant} bt journalisée(s) : ${SORTIE_MOTIFS[motif]}` : 'Lot supprimé');
     renderCurrentView();
@@ -1465,7 +1465,7 @@ const sortirLotsPerimes = async (ids) => {
         renderCurrentView();
         return;
     }
-    if (!DB.setMany({ lots: restants, history })) return;
+    if (!DB.setMany({ lots: restants, history }, 'retrait des lots périmés')) return;
     showToast(`${dashPlural(nbLots, 'lot sorti', 'lots sortis')} du stock — ${twinFmtInt(total)} bt, ${SORTIE_MOTIFS.destruction}`);
     renderCurrentView();
 };
@@ -2232,8 +2232,8 @@ const confirmBloquerLot = (numLot) => {
         showToast('Aucun stock à bloquer pour ce lot', 'warning');
         return;
     }
-    if (!DB.set('lots', lots)) return;
-    showToast(`Lot #${formatLotNumero(numLot)} bloqué (${count} format(s))`, 'warning');
+    if (!DB.setMany({ lots }, 'blocage')) return;
+    showToast(`Lot #${formatLotNumero(numLot)} bloqué localement. Synchronisation en attente pour ${count} format(s).`, 'warning');
     renderCurrentView();
     showLotRappelModal(numLot);
 };
@@ -2252,8 +2252,8 @@ const debloquerLot = (numLot) => {
                 count++;
             });
             if (count > 0) {
-                if (!DB.set('lots', lots)) return;
-                showToast(`Lot #${formatLotNumero(numLot)} débloqué`);
+                if (!DB.setMany({ lots }, 'déblocage')) return;
+                showToast(`Déblocage du lot #${formatLotNumero(numLot)} en attente de synchronisation.`, 'warning');
                 renderCurrentView();
             }
         }
@@ -2390,7 +2390,7 @@ const saveEditLot = (event, lotId) => {
                 histChanged = true;
             }
 
-            if (!DB.setMany({ lots, ...(histChanged ? { history } : {}) })) return;
+            if (!DB.setMany({ lots, ...(histChanged ? { history } : {}) }, 'correction')) return;
             modal.hide();
             showToast(delta !== 0 ? `Lot modifié — ajustement de ${delta > 0 ? '+' : '−'}${Math.abs(delta)} bt journalisé` : 'Lot modifié');
             renderCurrentView();

@@ -1407,7 +1407,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
             return false;
         }
     }
-    if (!DB.setMany({ inventaire, lots, history, ...(marquees.length ? { commandes } : {}) })) return false;
+    if (!DB.setMany({ inventaire, lots, history, ...(marquees.length ? { commandes } : {}) }, 'production')) return false;
     return { warnings, numLot, commandes: marquees };
 };
 
@@ -1448,7 +1448,7 @@ const validerProduction = async (event) => {
         delete productionVolumes[brassinKey];
 
         const cmds = result.commandes.length ? ` · ${result.commandes.map(c => `#${c.numero}`).join(', ')} produite${result.commandes.length > 1 ? 's' : ''}` : '';
-        showToast(`Production confirmée : ${totalBouteilles} bt, lot #${formatLotNumero(result.numLot)}${cmds}`);
+        showToast(`Production en attente de synchronisation · ${totalBouteilles} bt, lot provisoire #${formatLotNumero(result.numLot)}${cmds}`, 'warning');
         if (result.warnings.length > 0) {
             showToast(`Attention: ${result.warnings[0]}${result.warnings.length > 1 ? ` (+${result.warnings.length - 1})` : ''}`, 'warning');
         }
@@ -1535,7 +1535,7 @@ const annulerProduction = async (productionId) => {
         lots, inventaire,
         history: history.filter(h => !(String(h.id || '').startsWith('PROD-') && h.productionId === productionId)),
         ...(remises.length ? { commandes } : {})
-    })) return;
-    showToast(`Production annulée : ${actuelle.quantite} bt retirées du lot #${formatLotNumero(actuelle.numLot)}`);
+    }, 'annulation de production')) return;
+    showToast(`Annulation en attente de synchronisation · ${actuelle.quantite} bt du lot #${formatLotNumero(actuelle.numLot)}`, 'warning');
     renderCurrentView();
 };

@@ -340,6 +340,13 @@ const v11SaveStockMovement = (action, data, snapshot, queue) => {
         id: generateId(), type: 'stock', action, table: main.table, recordId: main.recordId,
         timestamp: Date.now(), changes
     };
+    if (action === 'production' || action === 'ajout') {
+        const number = main.record?.numLot;
+        const existing = JSON.parse(snapshot.thecol_lots.raw || '[]');
+        if (number && !existing.some(l => normLotNumero(getLotNumero(l)) === normLotNumero(number))) {
+            op.provisional = number;
+        }
+    }
     if (!v11SetQueue([...queue, op])) throw new Error('Mouvement non enregistré dans la file');
     for (const table of tables) localStorage.setItem('thecol_' + table, JSON.stringify(data[table]));
     if (window.firebaseReady && window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
@@ -981,8 +988,104 @@ const v11StockRefusal = (message) => {
     throw error;
 };
 
-const v11StockRecord = (op, change, remote) => {
+const v11ApplyInventoryDelta = (base, local, remote) => {
+    const refuse = () => v11StockRefusal(`Stock ou lots fournisseur à vérifier pour « ${base.nom} ».`);
+    if (!remote || !local || base.unite !== remote.unite || base.nom !== remote.nom) refuse();
+    const applyQuantity = (before, after, current) => {
+        const previous = Number(before);
+        const localAmount = Number(after);
+        const available = Number(current);
+        if (![previous, localAmount, available].every(Number.isFinite)) refuse();
+        const next = arrondiInv(available + localAmount - previous);
+        if (next < 0 && next < available && next < localAmount) refuse();
+        return next;
+    };
+    const updated = { ...remote, quantite: applyQuantity(base.quantite, local.quantite, remote.quantite) };
+    if ((local.lots?.length || 0) !== (base.lots?.length || 0)) refuse();
+    if (base.lots?.length && !Array.isArray(remote.lots)) refuse();
+    if (remote.lots) updated.lots = remote.lots.map(lot => ({ ...lot }));
+    for (const [index, lot] of (base.lots || []).entries()) {
+        const after = local.lots[index];
+        if (lot.quantite === after.quantite) continue;
+        const matches = updated.lots.filter(l => lot.id ? l.id === lot.id :
+            l.numLot === lot.numLot && l.fournisseur === lot.fournisseur && l.dateReception === lot.dateReception);
+        const target = matches[0];
+        if (matches.length !== 1 || target.numLot !== lot.numLot || target.fournisseur !== lot.fournisseur ||
+            target.dateLimite !== lot.dateLimite || target.dateRetrait !== lot.dateRetrait) refuse();
+        target.quantite = applyQuantity(lot.quantite, after.quantite, target.quantite);
+        if (target.quantite < 0) refuse();
+    }
+    const untracked = item => arrondiInv(item.quantite - invLotsEnStock(item).reduce((s, l) => s + Number(l.quantite), 0));
+    if (untracked(updated) < Math.min(0, untracked(remote), untracked(local))) refuse();
+    return updated;
+};
+
+const v11InitialLotNumber = async counterRef => {
+    const { getDoc, getDocs } = window.firebaseApi;
+    const counter = await getDoc(counterRef);
+    if (!v11ServerSnapshot(counter)) throw new Error('Compteur de lots non confirmé');
+    if (counter.exists()) return 0;
+    const sources = ['lots', 'history', 'commandes', 'livraisons'];
+    const values = await Promise.all(sources.map(async table => {
+        const snap = await getDocs(v11GetRecordsCollRef(table));
+        if (!v11ServerSnapshot(snap)) throw new Error('Lecture des numéros historiques non confirmée');
+        const docs = [];
+        snap.forEach(doc => docs.push(doc));
+        const valid = v11ValidateSnapshotBuffer(docs, table);
+        if (!valid.valid) throw new Error(valid.reason);
+        return valid.records;
+    }));
+    return maxLotNumero(...values);
+};
+
+const v11LotLockRef = numero => window.firebaseApi.doc(
+    window.firebaseDb, V11.SYNC_META_COLLECTION, 'blocage-lot-' + encodeURIComponent(normLotNumero(numero))
+);
+
+const v11ReadLotLocks = async (transaction, lots) => {
+    const numbers = [...new Set(lots.map(lot => normLotNumero(getLotNumero(lot))))];
+    const locks = new Map();
+    await Promise.all(numbers.map(async number => {
+        const snap = await transaction.get(v11LotLockRef(number));
+        if (snap.exists()) locks.set(number, snap.data());
+    }));
+    return locks;
+};
+
+const v11StockRecord = (op, change, remote, locks) => {
     const { table, base, record } = change;
+    if (table === 'inventaire' && base && !v11Equal(base, remote) &&
+        (op.action === 'production' || op.action === 'annulation de production')) {
+        return v11ApplyInventoryDelta(base, record, remote);
+    }
+    if (table === 'lots') {
+        const source = base || record;
+        const lock = locks.get(normLotNumero(getLotNumero(source)));
+        const blocking = op.action === 'blocage';
+        const releasing = op.action === 'déblocage';
+        if (blocking || releasing) {
+            if (!remote) return null;
+            if (normLotNumero(getLotNumero(source)) !== normLotNumero(getLotNumero(remote))) {
+                v11StockRefusal('Le numéro du lot a changé.');
+            }
+            if (blocking) {
+                return { ...remote, bloque: true, dateBlocage: record.dateBlocage, motifBlocage: record.motifBlocage };
+            }
+            if (remote.dateBlocage !== base.dateBlocage || (lock && lock.dateBlocage !== base.dateBlocage)) {
+                v11StockRefusal('Le blocage du lot a changé. Vérifiez le rappel.');
+            }
+            const released = { ...remote };
+            delete released.bloque;
+            delete released.motifBlocage;
+            delete released.dateBlocage;
+            return released;
+        }
+        if (lock && ['vente', 'production', 'ajout'].includes(op.action)) v11StockRefusal('Ce numéro de lot est bloqué.');
+        if (op.action === 'restitution' && lock) {
+            if (!v11Equal(base, remote)) v11StockRefusal('Le lot à restituer a changé.');
+            return { ...record, bloque: true, dateBlocage: lock.dateBlocage, motifBlocage: lock.motifBlocage };
+        }
+    }
     if (table === 'lots' && (op.action === 'vente' || op.action === 'sortie')) {
         if (!remote || !base) v11StockRefusal('Le lot n’est plus disponible.');
         const amount = Number(base.quantite) - Number(record?.quantite ?? 0);
@@ -1008,33 +1111,94 @@ const v11CommitStock = async (op, session) => {
     const db = window.firebaseDb;
     const proofRef = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
     const refs = op.changes.map(c => v11GetRecordRef(c.table, c.recordId));
+    const counterRef = doc(db, V11.SYNC_META_COLLECTION, 'numbering-lots');
+    const initial = op.provisional ? await v11InitialLotNumber(counterRef) : 0;
+    if (session !== _appSessionGen || !window.firebaseReady) return null;
     return runTransaction(db, async transaction => {
         const [proof, ...docs] = await Promise.all([proofRef, ...refs].map(ref => transaction.get(ref)));
-        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return null;
         const current = docs.map((snap, index) => {
             if (!snap.exists()) return null;
             const value = snap.data();
             if (value?.record?.id !== op.changes[index].recordId) throw new Error('Document de stock distant invalide');
             return value.record;
         });
-        if (proof.exists()) return { records: current, conflict: proof.data().conflict };
-        let records;
-        try {
-            records = op.changes.map((change, i) => v11StockRecord(op, change, current[i]));
-        } catch (error) {
-            if (!error.stockConflict) throw error;
-            transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt: new Date().toISOString() });
-            return { records: current, conflict: error.message };
+        if (proof.exists()) {
+            const saved = proof.data();
+            return { records: current, conflict: saved.conflict, numero: saved.numero };
         }
+        let numero = null;
+        if (op.provisional) {
+            const counter = await transaction.get(counterRef);
+            const previous = counter.exists() ? counter.data().lastNumber : initial;
+            const next = Math.max(Number(op.provisional), previous + 1);
+            if (!Number.isSafeInteger(previous) || !Number.isSafeInteger(next) || next <= 0) throw new Error('Compteur de lots invalide');
+            numero = String(next).padStart(6, '0');
+        }
+        const changes = numero ? op.changes.map(change => {
+            if (!['lots', 'history'].includes(change.table) || !change.record) return change;
+            return { ...change, record: { ...change.record, numLot: numero } };
+        }) : op.changes;
+        const lotChanges = changes.filter(c => c.table === 'lots');
+        const locks = await v11ReadLotLocks(transaction, lotChanges.map(c => c.record || c.base));
+        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return null;
+        let records;
         const version = Date.now();
         const updatedAt = new Date(version).toISOString();
+        try {
+            records = changes.map((change, i) => v11StockRecord(op, change, current[i], locks));
+        } catch (error) {
+            if (!error.stockConflict) throw error;
+            transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt });
+            return { records: current, conflict: error.message };
+        }
+        if (numero) transaction.set(counterRef, { lastNumber: Number(numero) });
+        if (op.action === 'blocage' || op.action === 'déblocage') {
+            const lot = lotChanges[0].record;
+            const ref = v11LotLockRef(getLotNumero(lot));
+            if (lot.bloque) transaction.set(ref, { dateBlocage: lot.dateBlocage, motifBlocage: lot.motifBlocage });
+            else transaction.delete(ref);
+        }
         records.forEach((record, index) => {
             if (record === null) transaction.delete(refs[index]);
             else transaction.set(refs[index], { record, _version: version, updatedAt });
         });
-        transaction.set(proofRef, { action: op.action, updatedAt });
-        return { records, version };
+        transaction.set(proofRef, { action: op.action, updatedAt, numero });
+        return { records, version, numero };
     });
+};
+
+const v11ConfirmLotNumber = (op, numero, queue) => {
+    const source = op.changes.find(c => c.table === 'lots').record;
+    const ids = new Set(op.changes.filter(c => c.table === 'lots').map(c => c.recordId));
+    for (const pending of queue) {
+        if (pending.type !== 'stock' || pending.blockedReason || pending.provisional) continue;
+        for (const change of pending.changes) {
+            if (change.table !== 'lots') continue;
+            const lot = change.record || change.base;
+            if (lot.numLot === op.provisional && lot.arome === source.arome && lot.dateProduction === source.dateProduction) {
+                ids.add(lot.id);
+            }
+        }
+    }
+    const rename = (table, record) => {
+        if (!record || record.numLot !== op.provisional) return record;
+        const id = table === 'lots' ? record.id : record.lotId;
+        return ids.has(id) ? { ...record, numLot: numero } : record;
+    };
+    for (const pending of queue) {
+        if (pending.type !== 'stock' || pending.blockedReason) continue;
+        for (const change of pending.changes) {
+            if (change.table !== 'lots' && change.table !== 'history') continue;
+            change.record = rename(change.table, change.record);
+            change.base = rename(change.table, change.base);
+        }
+    }
+    for (const table of ['lots', 'history']) {
+        const rows = DB.get(table).map(record => rename(table, record));
+        if (!DB._applyRemoteSnapshot(table, rows)) return false;
+    }
+    showToast(`Lot ${source.arome} du ${formatDate(source.dateProduction)}. Numéro confirmé #${numero} (provisoire #${op.provisional}).`, 'warning');
+    return true;
 };
 
 const v11SettleStock = (op, result) => {
@@ -1047,6 +1211,7 @@ const v11SettleStock = (op, result) => {
         pending.message = result.conflict;
     } else {
         queue.splice(queue.indexOf(pending), 1);
+        if (result.numero && result.numero !== op.provisional && !v11ConfirmLotNumber(op, result.numero, queue)) return;
     }
     const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));
     const tables = new Map();
@@ -1108,9 +1273,11 @@ const v11FlushQueue = async () => {
                         keys.forEach(key => deferred.add(key));
                         continue;
                     }
-                    const result = await v11CommitStock(op, session);
+                    const latest = v11GetQueue().find(item => item.id === op.id);
+                    if (!latest || latest.blockedReason) continue;
+                    const result = await v11CommitStock(latest, session);
                     if (session !== _appSessionGen || !window.firebaseReady) return;
-                    if (result) v11SettleStock(op, result);
+                    if (result) v11SettleStock(latest, result);
                     if (!result || v11OpProtected(op)) keys.forEach(key => deferred.add(key));
                     continue;
                 }

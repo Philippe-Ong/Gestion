@@ -727,7 +727,9 @@ const updateCommandeStatut = (id, statut, attendue, blAttendus = []) => {
         if (blAttendus.length) changes.livraisons = livraisons.filter(l => l.commandeId !== id);
     }
     cmd.statut = statut;
-    if (!DB.setMany(changes)) return false;
+    const groupe = changes.livraisons || v11GetQueue().some(op => op.type === 'stock' &&
+        op.changes.some(change => change.table === 'commandes' && change.recordId === id));
+    if (!DB.setMany(changes, groupe ? 'statut de commande' : '')) return false;
     renderCurrentView();
     return true;
 };
@@ -856,10 +858,12 @@ const restaurerCommande = (id) => {
             if (associes.length) changes.livraisons = livraisons.filter(l => l.commandeId !== id);
         }
         cmd.statut = estLivree ? 'produite' : 'en_attente';
-        if (!DB.setMany(changes)) return;
+        const restaurationGroupee = estLivree || v11GetQueue().some(op => op.type === 'stock' &&
+            op.changes.some(change => change.table === 'commandes' && change.recordId === id));
+        if (!DB.setMany(changes, restaurationGroupee ? 'restitution' : '')) return;
         renderCurrentView();
         modal.hide();
-        showToast(estLivree ? 'Commande restaurée — stock restitué et BL supprimé' : 'Commande restaurée');
+        showToast('Restauration enregistrée sur cet appareil. Synchronisation en attente.', 'warning');
     });
 };
 
@@ -1151,6 +1155,9 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             });
             updatedLots.push({ ref: lotRef, lot, newQty: disponible - la.totalQty });
         }
+
+        const blocages = await v11ReadLotLocks(transaction, updatedLots.map(entry => entry.lot));
+        if (blocages.size) throw new Error('Un numéro de lot de cette livraison est bloqué. Livraison annulée.');
 
         // --- 4. Écriture de la commande livrée ---
         const clientLocal = clientsLocaux.find(c => c.id === commande.clientId);
