@@ -333,7 +333,7 @@ const createStockPool = (lots, referenceDate = new Date(), keyOf = (lot) => `${l
     const eligible = (key, dateLivraison, minJours = 0) => {
         const d = dateOnly(dateLivraison);
         const ref = Number.isNaN(d.getTime()) || d < today ? today : d;
-        const limiteMin = ref.getTime() + Math.max(0, minJours) * 86400000;
+        const limiteMin = limiteVenteClient(ref, minJours);
         return entries.filter(e => e.key === key && e.reste > 0 && isLotSellable(e.lot, ref)
             && (!minJours || saleLimit(e.lot) >= limiteMin));
     };
@@ -361,6 +361,12 @@ const createStockPool = (lots, referenceDate = new Date(), keyOf = (lot) => `${l
 // Durée de vie minimale exigée par un client à la livraison, en jours avant la
 // limite de vente du lot (fiche client, v13.0) ; 0 = aucune exigence
 const clientDureeVieMin = (client) => Math.max(0, parseInt(client?.dureeVieMinJours, 10) || 0);
+
+const limiteVenteClient = (jour, minJours) => {
+    const limite = dateOnly(jour);
+    limite.setDate(limite.getDate() + Math.max(0, minJours));
+    return limite.getTime();
+};
 
 const getLotNumero = (lot) => String(lot?.numLot || lot?.id || '');
 
@@ -602,12 +608,13 @@ const dateOnly = (d) => {
         return dt;
     }
 
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '').trim());
     if (match) {
         const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
         if (dt.getFullYear() === Number(match[1]) && dt.getMonth() === Number(match[2]) - 1 && dt.getDate() === Number(match[3])) {
             return dt;
         }
+        return new Date(NaN);
     }
 
     const dt = new Date(d);
@@ -663,7 +670,7 @@ const getLotStatus = (lot, referenceDate = new Date()) => {
 
     const warnLimit = new Date(now.getTime());
     warnLimit.setDate(warnLimit.getDate() + (lot.dlv ? CONSTANTS.DLV_WARN_DAYS : CONSTANTS.STOCK_WARN_DAYS));
-    return limit <= warnLimit ? 'warning' : 'ok';
+    return limit < warnLimit ? 'warning' : 'ok';
 };
 
 const getLotStatusLabel = (status, lot) => ({
@@ -699,7 +706,9 @@ const getLotShelfLife = (lot, referenceDate = new Date()) => {
     if (![prod, dlc, saleLimit].some(Number.isNaN) && prod < dlc && prod <= saleLimit && saleLimit <= dlc) {
         const pct = (t) => Math.round(Math.min(100, Math.max(0, (t - prod) / (dlc - prod) * 100)) * 10) / 10;
         const warnDays = lot.dlv ? CONSTANTS.DLV_WARN_DAYS : CONSTANTS.STOCK_WARN_DAYS;
-        const warnStart = pct(Math.max(prod, saleLimit - warnDays * DAY));
+        const debutAlerte = new Date(saleLimit);
+        debutAlerte.setDate(debutAlerte.getDate() - warnDays + 1);
+        const warnStart = pct(Math.max(prod, debutAlerte.getTime()));
         const saleEnd = pct(saleLimit);
         // Largeurs des segments (vente, DLV proche, après la limite de vente) et repère du jour
         bar = {

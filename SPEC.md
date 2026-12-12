@@ -602,7 +602,7 @@ Cockpit du jour puis « Chiffres & tendances ». Rendu en lecture seule par `ren
   - **Hors vente** : lots expirés, invendables, bloqués ou à quantité invalide, avec l'action adaptée (Sortir, Rappel, Modifier)
 - Réservation : les commandes ouvertes réservent le stock par date de livraison, les « produite » d'abord puis les « en attente » (même règle que « ✓ Stock ») ; c'est une prévision, la livraison choisit toujours ses lots. La modale « Sortie » affiche le stock libre et demande une confirmation si la sortie entame des bouteilles réservées (relecture des lots après la confirmation)
 - Ajouter nouveau lot
-- Statut par lot (DLV d'abord, repli DLC pour les lots sans DLV) : OK, DLV proche (< 7 j), Invendable (DLV dépassée, DLC valide), Expiré (DLC dépassée)
+- Statut par lot (DLV d'abord, repli DLC pour les lots sans DLV) : OK, DLV proche (moins de 7 jours, ou moins de 30 jours avant la DLC sur un lot sans DLV), Invendable (DLV dépassée, DLC valide), Expiré (DLC dépassée)
 - Durée de vie (`lotShelfLifeHtml`, aussi dans l'inspecteur du jumeau) : phrase « Vendable encore N j » / « DLV dépassée de N j » / « DLC dépassée de N j » et frise Prod. → DLV → DLC (vert : vente, jaune : DLV proche, gris puis rouge après la DLV) avec un repère « aujourd'hui »
 - Bouton « Sortie » : le motif « vente » n'est proposé que si le lot est vendable (ni bloqué, ni DLV/DLC dépassée)
 
@@ -754,7 +754,7 @@ chaque lot.
 
 ### Attribution des bouteilles aux commandes (v13.0)
 
-**Règle unique** (`planAttributionCommandes`) : commandes ouvertes, « produite » d'abord puis « en attente », par date de livraison ; chaque ligne prend les lots vendables à sa date de livraison dont la limite de vente laisse au moins `dureeVieMinJours` jours au client (`createStockPool(…).takeLots(key, qty, date, minJours)`), DLV la plus proche d'abord. Rien n'est réservé en base : c'est une prévision. Elle alimente la page Stock (réservé, à produire, « Prévu pour » sur chaque lot), la fenêtre de livraison et le contrôle avant « Marquer produite » ; « ✓ Stock », le planificateur et le jumeau appliquent la même durée de vie minimale et les mêmes noms normalisés.
+**Règle unique** (`planAttributionCommandes`) : commandes ouvertes, « produite » d'abord puis « en attente », par date de livraison ; chaque ligne prend les lots vendables à sa date de livraison dont la limite de vente laisse au moins `dureeVieMinJours` jours civils au client, y compris aux changements d’heure (`createStockPool(…).takeLots(key, qty, date, minJours)`), DLV la plus proche d'abord. Rien n'est réservé en base : c'est une prévision. Elle alimente la page Stock (réservé, à produire, « Prévu pour » sur chaque lot), la fenêtre de livraison et le contrôle avant « Marquer produite » ; « ✓ Stock », le planificateur et le jumeau appliquent la même durée de vie minimale et les mêmes noms normalisés.
 
 **Fenêtre « Livrer »** (`showLivraisonBouteillesModal`, `confirmerLivraison`) : lots pré-remplis, DLV la plus proche d'abord, parmi les lots vendables aujourd'hui, assez longs pour le client et non prévus pour d'autres commandes ; les lots trop courts sont affichés sans saisie, ceux prévus pour une autre commande sont signalés. Une ligne ne peut pas dépasser la commande, sauf via ⋯ « Ajouter des bouteilles en plus » (avec « offertes ») ; ⋯ en pied de fenêtre « Ajouter un article hors commande ». Moins que commandé : livraison partielle, le reste devient un reliquat.
 

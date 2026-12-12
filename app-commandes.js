@@ -1299,7 +1299,7 @@ let livraisonState = null;
 // Lots vendables aujourd'hui pour un arôme × format (normalisés), DLV la plus
 // proche d'abord, avec la part prévue pour d'autres commandes
 const livraisonLotsPour = (key, minJours, autresParLot, today) => {
-    const limiteMin = today.getTime() + minJours * 86400000;
+    const limiteMin = limiteVenteClient(today, minJours);
     return lotsAvecBlocages(DB.get('lots'))
         .filter(l => stockCellKey(l.arome, l.format) === key && Number(l.quantite) > 0 && isLotSellable(l, today))
         .sort(stockFefo)

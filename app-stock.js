@@ -363,7 +363,7 @@ const stockAlertsHtml = (ov) => {
         items.push({
             level: 'warning', icon: 'horloge',
             title: `À écouler d'abord · ${dashPlural(ov.ecouler.length, 'lot')}, ${twinFmtInt(bt(ov.ecouler))} bt`,
-            text: `DLV dans ${CONSTANTS.DLV_WARN_DAYS} jours ou moins : à vendre ou livrer en priorité`,
+            text: `À vendre ou livrer en priorité (DLV dans moins de ${CONSTANTS.DLV_WARN_DAYS} jours ou, sans DLV, DLC dans moins de ${CONSTANTS.STOCK_WARN_DAYS} jours)`,
             attrs: { 'data-click': 'stock-focus', 'data-value': 'warning' }
         });
     }
