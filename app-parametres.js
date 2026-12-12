@@ -1085,20 +1085,12 @@ const exportClientsExcel = () => {
   showToast('Clients exportés (Excel)');
 };
 
-const importClientsExcel = (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const data = e.target.result;
-    const wb = XLSX.read(data, { type: 'array' });
+const lireClientsExcel = (data) => {
+    const wb = XLSX.read(data, { type: 'array', cellFormula: false, cellHTML: false });
     const wsName = wb.SheetNames[0];
     const ws = wb.Sheets[wsName];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-    if (!rows || rows.length < 2) {
-      showToast('Fichier Excel vide ou invalide', 'error');
-      return;
-    }
+    if (!rows || rows.length < 2) return [];
     const headers = rows[0].map(h => String(h).toLowerCase().trim());
     const findIdx = (names) => {
       for (let i = 0; i < names.length; i++) {
@@ -1119,11 +1111,13 @@ const importClientsExcel = (event) => {
       modeFact: findIdx(['mode', 'facturation']),
       coord: findIdx(['coordonnées', 'coordonnees', 'contact'])
     };
+    if (idx.societe < 0 && idx.nom < 0) return [];
     const newClients = [];
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
       if (!row || row.length === 0) continue;
       const getVal = (i) => row[i] !== undefined ? String(row[i]).trim() : '';
+      if (!getVal(idx.societe) && !getVal(idx.nom)) continue;
       newClients.push({
         id: generateId(),
         societe: idx.societe >= 0 ? getVal(idx.societe) : '',
@@ -1139,18 +1133,32 @@ const importClientsExcel = (event) => {
         actif: true
       });
     }
-    if (newClients.length > 0) {
-      const clients = DB.get('clients') || [];
-      clients.push(...newClients);
-      DB.set('clients', clients);
-      showToast(`${newClients.length} client(s) importé(s)`);
-      renderParametres();
-    } else {
-      showToast('Aucun client détecté', 'error');
+    return newClients;
+};
+
+const importClientsExcel = async (event) => {
+    const fichier = event.target.files?.[0];
+    event.target.value = '';
+    if (!fichier) return;
+    if (typeof XLSX === 'undefined') {
+        showToast('Bibliothèque Excel non chargée', 'error');
+        return;
     }
-  };
-  reader.readAsArrayBuffer(file);
-  event.target.value = '';
+    const session = _appSessionGen;
+    try {
+        const nouveaux = lireClientsExcel(await fichier.arrayBuffer());
+        if (session !== _appSessionGen) return;
+        if (!nouveaux.length) {
+            showToast('Aucun client détecté. Vérifiez les colonnes Société ou Nom.', 'error');
+            return;
+        }
+        if (!DB.set('clients', [...DB.get('clients'), ...nouveaux])) return;
+        showToast(`${nouveaux.length} client(s) importé(s)`);
+        renderParametres();
+    } catch (e) {
+        console.error('Import des clients :', e);
+        showToast('Lecture du fichier clients impossible', 'error');
+    }
 };
 
 // Effacement en masse des clients : seuls les clients sans commande sont

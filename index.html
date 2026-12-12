@@ -6,7 +6,7 @@
          que les gestionnaires inline (onclick, onchange, blocs <script>) ne sont
          pas tous migrés vers la délégation d'événements centralisée (app-ui.js).
          'unsafe-eval' est volontairement INTERDIT pour bloquer eval/Function. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; worker-src 'self' blob:">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; worker-src 'self' blob:">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ThéCol Gestion</title>
@@ -243,7 +243,7 @@
 
     <!-- JSZip & XLSX : utilisés par exportBLExcel / exportArchivesExcel / importClients / import des heures / comptabilité -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <!-- jsPDF : utilisé par exportBLPDF (export PDF des bulletins de livraison) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous"></script>
     <!-- Firebase SDK (v12.16.0) — App, Firestore, Auth
@@ -304,7 +304,7 @@
     <script src="app-production.js?v=14.0&amp;rev=80fc5a4d"></script>
     <script src="app-hygiene.js?v=14.0&amp;rev=ece3e03e"></script>
     <script src="app-inventaire.js?v=14.0&amp;rev=b708eba4"></script>
-    <script src="app-parametres.js?v=14.0&amp;rev=a10fcd1d"></script>
+    <script src="app-parametres.js?v=14.0&amp;rev=c3e4c1c7"></script>
     <script src="app-sauvegardes.js?v=14.0&amp;rev=a1fa9aff"></script>
     <script src="app.js?v=14.0&amp;rev=8cfd970d"></script>
 </body>
