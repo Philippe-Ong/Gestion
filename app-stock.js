@@ -1540,7 +1540,7 @@ const getLotTraceData = (lotId, tables = readLotTraceTables()) => {
         const cle = p.productionId || p.id;
         if (productionsVues.has(cle)) return;
         productionsVues.add(cle);
-        p.ingredients.forEach(ing => ingredients.push({ ...ing, productionId: cle, dateProduction: p.productionDate || '' }));
+        p.ingredients.forEach((ing, index) => ingredients.push({ ...ing, ligneIngredient: index, productionId: cle, dateProduction: p.productionDate || '' }));
     });
 
     const sources = [lot, ...productions.slice().reverse(), ...livraisonsClients, ...ventes, ...sorties, ...ajustements, ...retours].filter(Boolean);
@@ -1824,7 +1824,7 @@ const getLotRappelData = (numLot) => {
     // Lots d'ingrédients : une production couvre tous les formats du numéro
     const productionsVues = new Set();
     const ingredients = traces.flatMap(t => t.ingredients).filter(ing => {
-        const cle = `${ing.productionId}|${ing.article}|${ing.numLot}|${ing.quantite}`;
+        const cle = JSON.stringify([ing.productionId, ing.ligneIngredient]);
         if (productionsVues.has(cle)) return false;
         productionsVues.add(cle);
         return true;

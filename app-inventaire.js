@@ -77,6 +77,16 @@ const invFmtNombre = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleS
 const invFmtQte = (n, unite) => `${invFmtNombre(n)} ${displayUnit(unite || '')}`.trim();
 const normLotFournisseur = (v) => String(v ?? '').trim().toLowerCase();
 
+const memeOrigineIngredient = (lot, numero, fournisseur) =>
+    normLotFournisseur(lot.numLot) === normLotFournisseur(numero)
+    && normLotFournisseur(lot.fournisseur) === normLotFournisseur(fournisseur);
+
+const trouverLotIngredient = (item, ligne) => {
+    const candidats = (item.lots || []).filter(lot => ligne.lotFournisseurId
+        ? lot.id === ligne.lotFournisseurId : memeOrigineIngredient(lot, ligne.numLot, ligne.fournisseur));
+    return candidats.length === 1 ? candidats[0] : null;
+};
+
 const prixAchatDansUnite = (item, unite, lot) => {
     const prix = lot?.prixAchat ?? item?.prixAchat;
     if (!estMontantConnu(prix?.montant)) return null;
@@ -154,7 +164,12 @@ const consommerLotsIngredient = (item, qty) => {
         lot.quantite = arrondiInv(Number(lot.quantite) - pris);
         reste = arrondiInv(reste - pris);
         const prix = prixAchatDansUnite(item, item.unite, lot);
-        allocations.push({ numLot: lot.numLot, fournisseur: lot.fournisseur || '', quantite: arrondiInv(pris), ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) });
+        allocations.push({
+            ...(lot.id ? { lotFournisseurId: lot.id } : {}),
+            numLot: lot.numLot, fournisseur: lot.fournisseur || '', quantite: arrondiInv(pris),
+            ...(lot.dateLimite ? { dateLimite: lot.dateLimite } : {}),
+            ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {})
+        });
     }
     if (reste > 0) allocations.push({ numLot: '', fournisseur: '', quantite: reste });
     return allocations;
@@ -522,12 +537,13 @@ const showInventaireLotsModal = (id) => {
     const enStock = invLotsOrdreUsage(item);
     const passes = (item.lots || []).filter(l => !(Number(l.quantite) > 0))
         .sort((a, b) => invDateTri(b.dateRetrait || b.dateReception) - invDateTri(a.dateRetrait || a.dateReception));
-    const usages = getUsagesLotIngredient(item.nom);
+    const usages = getUsagesLotIngredient(item);
+    const incertains = usages.get(null) || [];
     const now = dateOnly(new Date()).getTime();
     const idAttr = escapeHtml(id);
 
     const lotHtml = (lot, epuise) => {
-        const u = usages.get(normLotFournisseur(lot.numLot)) || [];
+        const u = usages.get(lot.id) || [];
         const limite = lot.dateLimite ? invDateTri(lot.dateLimite) : null;
         const prix = prixAchatDansUnite(item, unite, lot);
         const meta = [
@@ -547,7 +563,7 @@ const showInventaireLotsModal = (id) => {
             <div class="inv-lot-actions">
                 ${epuise ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-lot-corriger" data-id="${idAttr}" data-lot="${escapeHtml(lot.id)}">Corriger</button>
                 <button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="inventaire-lot-retirer" data-id="${idAttr}" data-lot="${escapeHtml(lot.id)}">Retirer</button>`}
-                ${u.length ? `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-rappel-fournisseur" data-id="${idAttr}" data-lot="${escapeHtml(lot.numLot)}">Rappel fournisseur</button>` : ''}
+                ${u.length ? `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-rappel-fournisseur" data-id="${idAttr}" data-lot="${escapeHtml(lot.id)}">Rappel fournisseur</button>` : ''}
             </div>
         </li>`;
     };
@@ -555,6 +571,9 @@ const showInventaireLotsModal = (id) => {
     modal.show(item.nom, `
         <div class="inv-lots-modal">
             <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQte(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
+            ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
+                ${incertains.map(u => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(u.numLot)}">#${escapeHtml(formatLotNumero(u.numLot))}</button>`).join(' ')}
+            </div>` : ''}
             <h4 class="inv-lots-title">En stock, dans l'ordre d'utilisation</h4>
             <ul class="inv-lot-list">
                 ${sansLot > 0 ? `<li class="inv-lot is-sans">
@@ -619,6 +638,7 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
                     </div>
                 </div>
                 <div class="form-group">
+                    <div id="recLotConflit" class="trace-alert" role="alert" hidden></div>
                     <label for="recPrix" id="recPrixLabel">Prix d’achat du lot en CHF (facultatif)</label>
                     <input type="number" id="recPrix" name="prixAchat" min="0" step="any" inputmode="decimal">
                 </div>
@@ -630,6 +650,13 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
         <button class="btn btn-primary" data-click="inventaire-reception-save">Enregistrer</button>
     `);
     majChampsReception();
+    document.getElementById('receptionForm')?.addEventListener('input', e => {
+        if (!['article', 'numLot', 'fournisseur', 'dateLimite'].includes(e.target.name)) return;
+        const panneau = document.getElementById('recLotConflit');
+        panneau.hidden = true;
+        panneau.textContent = '';
+        delete panneau.dataset.cle;
+    });
     document.getElementById(itemId ? 'recQte' : 'recArticle')?.focus();
 };
 
@@ -670,7 +697,7 @@ const saveReception = (suite = false) => {
     const suivi = isLotSuiviArticle(item);
     const prixSaisi = suivi ? get('prixAchat') : '';
     const unite = displayUnit(item.unite);
-    if (prixSaisi !== '' && document.getElementById('recPrix').dataset.unite !== unite) {
+    if (suivi && document.getElementById('recPrix').dataset.unite !== unite) {
         showToast('L’unité de l’article a changé. Rouvrez la réception.', 'error');
         return;
     }
@@ -682,18 +709,39 @@ const saveReception = (suite = false) => {
         showToast('Le n° de lot du fournisseur est obligatoire pour un ingrédient', 'error');
         return;
     }
-    item.quantite = arrondiInv((Number(item.quantite) || 0) + qte);
+    let numeroPartage = false;
     if (suivi) {
+        if (dateLimite && !isValidDateOnly(dateLimite)) {
+            showToast('La date limite du lot est invalide.', 'error');
+            return;
+        }
         item.lots = item.lots || [];
-        // Même n° de lot reçu une seconde fois : on complète le lot existant
-        const existant = item.lots.find(l => normLotFournisseur(l.numLot) === normLotFournisseur(numLot));
+        const homonymes = item.lots.filter(l => normLotFournisseur(l.numLot) === normLotFournisseur(numLot));
+        const memeOrigine = homonymes.filter(l => memeOrigineIngredient(l, numLot, fournisseur));
+        const compatibles = memeOrigine.filter(l => !l.dateRetrait && (!dateLimite || l.dateLimite === dateLimite));
+        if (compatibles.length > 1) {
+            showToast('Plusieurs lots correspondent. Vérifiez le fournisseur et précisez la date limite.', 'error');
+            return;
+        }
+        const existant = compatibles[0];
+        numeroPartage = homonymes.length > (existant ? 1 : 0);
+        if (!existant && memeOrigine.length) {
+            const panneau = document.getElementById('recLotConflit');
+            const cle = JSON.stringify([itemId, numLot, fournisseur, dateLimite, memeOrigine.map(l => [l.id, l.dateLimite, l.dateRetrait])]);
+            if (panneau.dataset.cle !== cle || !panneau.querySelector('input')?.checked) {
+                const dates = memeOrigine.map(l => l.dateRetrait ? 'lot retiré' : l.dateLimite ? formatDate(l.dateLimite) : 'date inconnue');
+                panneau.dataset.cle = cle;
+                panneau.hidden = false;
+                panneau.innerHTML = `<p>Ce numéro existe déjà pour ce fournisseur (${escapeHtml(dates.join(', '))}). La réception du lot ${escapeHtml(numLot)} avec ${dateLimite ? 'limite au ' + escapeHtml(formatDate(dateLimite)) : 'date inconnue'} sera séparée.</p>
+                    <label><input type="checkbox"> J’ai vérifié les dates et je confirme la création d’un lot distinct.</label>`;
+                panneau.querySelector('input').focus();
+                return;
+            }
+        }
         if (existant) {
             existant.quantite = arrondiInv((Number(existant.quantite) || 0) + qte);
             existant.quantiteRecue = arrondiInv((Number(existant.quantiteRecue) || 0) + qte);
-            if (fournisseur && !existant.fournisseur) existant.fournisseur = fournisseur;
-            if (dateLimite && !existant.dateLimite) existant.dateLimite = dateLimite;
             if (prixAchat) existant.prixAchat = prixAchat;
-            delete existant.dateRetrait;
         } else {
             item.lots.push({
                 id: generateId(), numLot, quantite: arrondiInv(qte), quantiteRecue: arrondiInv(qte),
@@ -704,8 +752,11 @@ const saveReception = (suite = false) => {
             });
         }
     }
-    DB.set('inventaire', items);
-    showToast(`Réception : +${invFmtQte(qte, item.unite)} ${item.nom}${suivi ? ` (lot ${numLot})` : ''}`);
+    item.quantite = arrondiInv((Number(item.quantite) || 0) + qte);
+    if (!DB.setMany({ inventaire: items }, 'réception')) return;
+    const precision = suivi ? ` · lot ${numLot} · ${fournisseur || 'fournisseur non renseigné'}` : '';
+    showToast(`Réception en attente de synchronisation · +${invFmtQte(qte, item.unite)} ${item.nom}${precision}`, 'warning');
+    if (numeroPartage) showToast('Ce numéro figure sur plusieurs lots distincts. Vérifiez le fournisseur et la date.', 'warning');
     if (retour === 'lots') {
         showInventaireLotsModal(item.id);
     } else if (suite) {
@@ -723,10 +774,11 @@ const showCorrigerLotModal = (itemId, lotId) => {
     const lot = lotId ? (item.lots || []).find(l => l.id === lotId) : null;
     if (lotId && !lot) return;
     const actuel = lot ? Number(lot.quantite) || 0 : invSansLot(item);
+    const origine = lot ? [lot.fournisseur || 'Fournisseur non renseigné', lot.dateLimite ? formatDate(lot.dateLimite) : ''].filter(Boolean).join(' · ') : '';
     const unite = displayUnit(item.unite || '');
     modal.show(`Corriger ${lot ? `le lot ${lot.numLot}` : 'le stock sans n° de lot'}`, `
         <form id="corrigerLotForm" data-unite="${escapeHtml(unite)}">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(item.nom)} · actuellement ${escapeHtml(invFmtQte(actuel, unite))}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(item.nom)}${origine ? ` · ${escapeHtml(origine)}` : ''} · actuellement ${escapeHtml(invFmtQte(actuel, unite))}</p>
             <div class="form-group">
                 <label for="corrLotQte">Quantité restante comptée (${escapeHtml(unite)})</label>
                 <input type="number" id="corrLotQte" name="quantite" min="0" step="any" inputmode="decimal" value="${safeNumAttr(actuel)}" required>
@@ -737,6 +789,7 @@ const showCorrigerLotModal = (itemId, lotId) => {
         <button class="btn btn-secondary" data-click="inventaire-lots" data-id="${escapeHtml(itemId)}">Retour</button>
         <button class="btn btn-primary" data-click="inventaire-lot-corriger-save" data-id="${escapeHtml(itemId)}" data-lot="${escapeHtml(lotId || '')}">Enregistrer</button>
     `);
+    document.getElementById('corrigerLotForm').etatInitial = lot || actuel;
     document.getElementById('corrLotQte')?.select();
 };
 
@@ -761,6 +814,10 @@ const saveCorrigerLot = (itemId, lotId) => {
         showToast('L’unité de l’article a changé. Rouvrez la correction.', 'error');
         return;
     }
+    if (!v11Equal(form.etatInitial, lot || invSansLot(item))) {
+        showToast('Ce stock a changé. Rouvrez la correction et vérifiez la quantité.', 'warning');
+        return;
+    }
     const delta = lot ? v - (Number(lot.quantite) || 0) : v - invSansLot(item);
     if (lot) {
         lot.quantite = arrondiInv(v);
@@ -770,8 +827,8 @@ const saveCorrigerLot = (itemId, lotId) => {
         else lot.prixAchat = { montant: Number(valeur), unite: form.dataset.unite };
     }
     item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) + delta));
-    DB.set('inventaire', items);
-    showToast(`${item.nom}${lot ? ` · lot ${lot.numLot}` : ''} : ${invFmtQte(v, item.unite)}`);
+    if (!DB.setMany({ inventaire: items }, 'correction de lot fournisseur')) return;
+    showToast(`Correction en attente de synchronisation · ${item.nom}${lot ? ` · lot ${lot.numLot}` : ''} · ${invFmtQte(v, item.unite)}`, 'warning');
     showInventaireLotsModal(itemId);
     if (window.location.hash.startsWith('#inventaire')) renderInventaire();
 };
@@ -781,18 +838,23 @@ const retirerLotIngredient = (itemId, lotId) => {
     const avant = (DB.get('inventaire') || []).find(i => i.id === itemId);
     const lotAvant = (avant?.lots || []).find(l => l.id === lotId);
     if (!lotAvant) return;
-    confirmDialog(`Retirer le lot ${lotAvant.numLot} (${invFmtQte(lotAvant.quantite, avant.unite)}) du stock ? À utiliser pour un lot périmé, perdu ou jeté.`, { danger: true, confirmLabel: 'Retirer' }).then(ok => {
+    confirmDialog(`Retirer le lot ${lotAvant.numLot} de ${lotAvant.fournisseur || 'fournisseur non renseigné'}${lotAvant.dateLimite ? `, limite au ${formatDate(lotAvant.dateLimite)}` : ''} (${invFmtQte(lotAvant.quantite, avant.unite)}) du stock ? À utiliser pour un lot périmé, perdu ou jeté.`, { danger: true, confirmLabel: 'Retirer' }).then(ok => {
         // Relecture après la confirmation (DB.set réécrit la table entière)
         const items = DB.get('inventaire') || [];
         const item = items.find(i => i.id === itemId);
         const lot = (item?.lots || []).find(l => l.id === lotId);
         if (ok && item && lot) {
+            if (!v11Equal(lotAvant, lot) || avant.unite !== item.unite) {
+                showToast('Ce lot a changé. Vérifiez la quantité avant de le retirer.', 'warning');
+                showInventaireLotsModal(itemId);
+                return;
+            }
             const q = Number(lot.quantite) || 0;
             lot.quantite = 0;
             lot.dateRetrait = getLocalDateISOString();
             item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) - q));
-            DB.set('inventaire', items);
-            showToast(`Lot ${lot.numLot} retiré du stock`);
+            if (!DB.setMany({ inventaire: items }, 'retrait de lot fournisseur')) return;
+            showToast(`Retrait du lot ${lot.numLot} en attente de synchronisation.`, 'warning');
             if (window.location.hash.startsWith('#inventaire')) renderInventaire();
         }
         if (item) showInventaireLotsModal(itemId);
@@ -801,16 +863,15 @@ const retirerLotIngredient = (itemId, lotId) => {
 
 // Lots de bouteilles produits avec un lot d'ingrédient : entrées PROD- de
 // l'historique, une seule fois par production (productionId)
-const getUsagesLotIngredient = (articleNom, numLot = null) => {
-    const cible = normalizeName(articleNom);
+const getUsagesLotIngredient = (item) => {
+    const cible = normalizeName(item.nom);
     const parLot = new Map();
     const vues = new Set();
     (DB.get('history') || []).forEach(h => {
         if (getHistoryType(h) !== 'prod' || !Array.isArray(h.ingredients)) return;
-        h.ingredients.forEach(ing => {
-            if (normalizeName(ing.article) !== cible || !ing.numLot) return;
-            const cle = normLotFournisseur(ing.numLot);
-            if (numLot !== null && cle !== normLotFournisseur(numLot)) return;
+        h.ingredients.forEach((ing, index) => {
+            if (!ing.numLot || (ing.itemId ? ing.itemId !== item.id : normalizeName(ing.article) !== cible)) return;
+            const cle = trouverLotIngredient(item, ing)?.id || null;
             if (!parLot.has(cle)) parLot.set(cle, []);
             const liste = parLot.get(cle);
             let u = liste.find(x => normLotNumero(x.numLot) === normLotNumero(h.numLot || h.lotId));
@@ -819,7 +880,7 @@ const getUsagesLotIngredient = (articleNom, numLot = null) => {
                 liste.push(u);
             }
             if (h.format) u.formats.add(h.format);
-            const vue = `${cle}|${h.productionId || h.id}|${ing.numLot}`;
+            const vue = JSON.stringify([cle, h.productionId || h.id, index]);
             if (!vues.has(vue)) {
                 vues.add(vue);
                 u.quantite = arrondiInv(u.quantite + (Number(ing.quantite) || 0));
@@ -832,11 +893,16 @@ const getUsagesLotIngredient = (articleNom, numLot = null) => {
 
 // Rappel fournisseur : lots de bouteilles produits avec un lot d'ingrédient,
 // et où ils sont partis (via le rappel de chaque lot)
-const showRappelFournisseurModal = (itemId, numLot) => {
+const showRappelFournisseurModal = (itemId, lotId) => {
     const item = (DB.get('inventaire') || []).find(i => i.id === itemId);
-    if (!item) return;
-    const usages = getUsagesLotIngredient(item.nom, numLot).get(normLotFournisseur(numLot)) || [];
-    const lotIng = (item.lots || []).find(l => normLotFournisseur(l.numLot) === normLotFournisseur(numLot));
+    const lotIng = (item?.lots || []).find(l => l.id === lotId);
+    if (!lotIng) {
+        showToast('Lot fournisseur introuvable. Rouvrez l’inventaire.', 'error');
+        return;
+    }
+    const numLot = lotIng.numLot;
+    const parLot = getUsagesLotIngredient(item);
+    const usages = parLot.get(lotId) || [];
     const lignes = usages.map(u => {
         const r = getLotRappelData(u.numLot);
         return `<tr>
@@ -851,6 +917,7 @@ const showRappelFournisseurModal = (itemId, numLot) => {
     modal.show(`Rappel fournisseur · ${item.nom} ${numLot}`, `
         <div class="commande-details">
             <p style="margin: 0 0 12px;">${lotIng ? escapeHtml([lotIng.fournisseur, lotIng.dateReception ? `reçu le ${formatDate(lotIng.dateReception)}` : '', lotIng.dateLimite ? `limite ${formatDate(lotIng.dateLimite)}` : ''].filter(Boolean).join(' · ')) : ''}</p>
+            ${parLot.has(null) ? '<p class="trace-alert">Des productions anciennes restent à vérifier depuis la fiche de cet article.</p>' : ''}
             ${usages.length === 0 ? '<p class="text-muted">Aucune production enregistrée avec ce lot.</p>' : `
                 <p class="trace-alert">${usages.length} lot${usages.length > 1 ? 's' : ''} de bouteilles produit${usages.length > 1 ? 's' : ''} avec ce lot. Ouvrez le rappel de chacun pour voir les clients livrés, l'exporter ou bloquer le stock restant.</p>
                 <div class="trace-scroll"><table class="details-table">

@@ -988,6 +988,28 @@ const v11StockRefusal = (message) => {
     throw error;
 };
 
+const v11ApplyReception = (base, local, remote) => {
+    const refuse = () => v11StockRefusal(`Réception à vérifier pour « ${base.nom} ». L’article ou le même lot a changé.`);
+    if (!remote || !local || base.nom !== remote.nom || base.unite !== remote.unite || base.categorie !== remote.categorie) refuse();
+    const delta = arrondiInv(Number(local.quantite) - Number(base.quantite));
+    if (!(delta > 0) || !Number.isFinite(Number(remote.quantite))) refuse();
+    const updated = { ...remote, quantite: arrondiInv(Number(remote.quantite) + delta) };
+    if (!isLotSuiviArticle(base)) return updated;
+
+    const avant = base.lots || [];
+    const modifies = (local.lots || []).filter((lot, index) => !v11Equal(lot, avant[index]));
+    if (modifies.length !== 1 || !modifies[0].id) refuse();
+    const lot = modifies[0];
+    const lots = remote.lots || [];
+    const origine = l => memeOrigineIngredient(l, lot.numLot, lot.fournisseur);
+    if (!v11Equal(avant.filter(origine), lots.filter(origine))) refuse();
+    const initial = avant.find(l => l.id === lot.id);
+    if (arrondiInv(Number(lot.quantite) - Number(initial?.quantite || 0)) !== delta) refuse();
+    if (!initial && lots.some(l => l.id === lot.id)) refuse();
+    updated.lots = initial ? lots.map(l => l.id === lot.id ? lot : l) : [...lots, lot];
+    return updated;
+};
+
 const v11ApplyInventoryDelta = (base, local, remote) => {
     const refuse = () => v11StockRefusal(`Stock ou lots fournisseur à vérifier pour « ${base.nom} ».`);
     if (!remote || !local || base.unite !== remote.unite || base.nom !== remote.nom) refuse();
@@ -1054,6 +1076,9 @@ const v11ReadLotLocks = async (transaction, lots) => {
 
 const v11StockRecord = (op, change, remote, locks) => {
     const { table, base, record } = change;
+    if (table === 'inventaire' && op.action === 'réception' && base && !v11Equal(base, remote)) {
+        return v11ApplyReception(base, record, remote);
+    }
     if (table === 'inventaire' && base && !v11Equal(base, remote) &&
         (op.action === 'production' || op.action === 'annulation de production')) {
         return v11ApplyInventoryDelta(base, record, remote);

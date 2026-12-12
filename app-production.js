@@ -635,7 +635,7 @@ const productionJournalHtml = () => {
     const visibles = journal.slice(0, PRODUCTION_JOURNAL_MAX);
     const row = (p) => {
         const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(p.aromeNom));
-        const lotsIng = new Set(p.ingredients.filter(i => i.numLot).map(i => `${i.article}|${i.numLot}`)).size;
+        const lotsIng = new Set(p.ingredients.filter(i => i.numLot).map(i => JSON.stringify([i.itemId || i.article, i.lotFournisseurId || i.numLot, i.fournisseur]))).size;
         const details = [
             `${prodFmtL(p.litres)}`,
             p.productionId ? (lotsIng ? dashPlural(lotsIng, "lot d'ingrédient", "lots d'ingrédients") : 'ingrédients sans n° de lot') : 'saisi à la main',
@@ -1135,7 +1135,7 @@ const majProductionModal = () => {
         [...ingredients, ...contenants].forEach(l => {
             const e = parArticle.get(l.article) || { article: l.article, itemId: l.itemId, unite: l.unite, quantite: 0, lots: [] };
             e.quantite = arrondiInv(e.quantite + l.quantite);
-            if (l.numLot) e.lots.push(l.numLot);
+            if (l.numLot) e.lots.push([l.numLot, l.fournisseur, l.dateLimite ? formatDate(l.dateLimite) : ''].filter(Boolean).join(' · '));
             parArticle.set(l.article, e);
         });
         const lignes = [...parArticle.values()].map(e => {
@@ -1509,20 +1509,23 @@ const annulerProduction = async (productionId) => {
         if (lots[index].quantite <= 0) lots.splice(index, 1);
     });
 
-    const article = (l) => inventaire.find(i => i.id === l.itemId) || findInventaireItemByName(inventaire, l.article);
-    actuelle.ingredients.forEach(l => {
-        const item = article(l);
-        if (!item) return;
-        item.quantite = arrondiInv((Number(item.quantite) || 0) + (Number(l.quantite) || 0));
-        if (!l.numLot) return;
-        const lot = (item.lots || []).find(x => normLotFournisseur(x.numLot) === normLotFournisseur(l.numLot)
-            && normLotFournisseur(x.fournisseur) === normLotFournisseur(l.fournisseur));
-        if (lot) lot.quantite = arrondiInv((Number(lot.quantite) || 0) + (Number(l.quantite) || 0));
-    });
-    actuelle.contenants.forEach(l => {
-        const item = article(l);
-        if (item) item.quantite = arrondiInv((Number(item.quantite) || 0) + (Number(l.quantite) || 0));
-    });
+    for (const ligne of [...actuelle.ingredients, ...actuelle.contenants]) {
+        const item = ligne.itemId ? inventaire.find(i => i.id === ligne.itemId) : findInventaireItemByName(inventaire, ligne.article);
+        if (!item || (ligne.unite && normalizeUnit(item.unite) !== normalizeUnit(ligne.unite))) {
+            showToast(`Annulation impossible. Vérifiez l’article ${ligne.article} et son unité.`, 'error');
+            return;
+        }
+        const qte = Number(ligne.quantite) || 0;
+        if (ligne.numLot) {
+            const lot = trouverLotIngredient(item, ligne);
+            if (!lot || lot.dateRetrait) {
+                showToast(`Annulation impossible. Origine à vérifier pour ${ligne.article}, lot ${ligne.numLot}.`, 'error');
+                return;
+            }
+            lot.quantite = arrondiInv((Number(lot.quantite) || 0) + qte);
+        }
+        item.quantite = arrondiInv((Number(item.quantite) || 0) + qte);
+    }
 
     const remises = [];
     commandes.forEach(c => {
