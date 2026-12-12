@@ -1,3 +1,7 @@
+const destinataireBL = (bl, commande, clients) => bl.destinataire || commande?.clientLivraison || clients.find(c => c.id === bl.clientId);
+
+const champsDestinataireBL = { societe: 'Société', nom: 'Contact', adresse: 'Adresse', npa: 'NPA', localite: 'Localité' };
+
 const getBLNumero = (livraison) => {
     return livraison.numeroBL || livraison.id.slice(-5);
 };
@@ -65,7 +69,7 @@ const renderLivraisons = () => {
     const filteredLivraisons = livraisons.filter(l => {
         const year = l.dateBL ? l.dateBL.substring(0, 4) : '2024';
         const commande = commandes.find(c => c.id === l.commandeId);
-        const client = clients.find(cl => cl.id === l.clientId);
+        const client = destinataireBL(l, commande, clients);
         const searchText = [
             `BL-${getBLNumero(l)}`,
             commande ? `#${getCommandeNumero(commande)}` : '',
@@ -102,13 +106,13 @@ const renderLivraisons = () => {
                   filteredLivraisons.sort((a, b) => new Date(b.dateBL) - new Date(a.dateBL))
                     .map(liv => {
                         const commande = commandes.find(c => c.id === liv.commandeId);
-                        const client = clients.find(cl => cl.id === liv.clientId);
+                        const client = destinataireBL(liv, commande, clients);
                         const totalItems = (liv.lignes || []).reduce((sum, l) => sum + l.quantite, 0);
                         const traceItems = (liv.lotsTraces || []).reduce((sum, l) => sum + (l.quantite || 0), 0);
                         const articlesPreview = (liv.lignes || []).slice(0, 3).map(l => {
                             const a = aromes.find(a => a.id === l.aromeId);
                             const f = formats.find(f => f.id === l.formatId);
-                            return `${l.quantite}× ${a?.nom || l.aromeNom || '?'} ${f?.nom || l.formatNom || '?'}`;
+                            return `${l.quantite}× ${l.aromeNom || a?.nom || '?'} ${l.formatNom || f?.nom || '?'}`;
                         }).join(' • ');
                         const more = (liv.lignes || []).length > 3 ? ` • +${liv.lignes.length - 3}` : '';
                         const lastExportRaw = getBLLastExportDate(liv);
@@ -207,8 +211,8 @@ const showLivraisonDetails = (id) => {
     const livraison = livraisons.find(l => l.id === id);
     if (!livraison) return;
 
-    const client = clients.find(c => c.id === livraison.clientId);
     const commande = commandes.find(c => c.id === livraison.commandeId);
+    const client = destinataireBL(livraison, commande, clients);
     const lignes = livraison.lignes || [];
 
     const lignesHtml = lignes.map(l => {
@@ -217,7 +221,7 @@ const showLivraisonDetails = (id) => {
         return `
             <li class="cmd-line bl-line">
                 <span class="aroma-tile-dot" style="background:${safeColor(a?.couleur)}"></span>
-                <div class="cmd-line-main"><div class="cmd-line-name">${escapeHtml(a?.nom || l.aromeNom || '?')} <span class="stock-group-format">· ${escapeHtml(f?.nom || l.formatNom || '?')}</span></div></div>
+                <div class="cmd-line-main"><div class="cmd-line-name">${escapeHtml(l.aromeNom || a?.nom || '?')} <span class="stock-group-format">· ${escapeHtml(l.formatNom || f?.nom || '?')}</span></div></div>
                 <span class="cmd-line-qty">${escapeHtml(twinFmtInt(l.quantite))} bt</span>
             </li>`;
     }).join('');
@@ -227,8 +231,7 @@ const showLivraisonDetails = (id) => {
     const caissesNoires = parseInt(livraison.caissesNoiresLivrees, 10) || 0;
     const dernierExport = getBLLastExportDate(livraison);
 
-    // Destinataire imprimé sur le BL (client actuel, sinon instantané pris à la livraison)
-    const dest = client || commande?.clientLivraison || null;
+    const dest = client;
     const destLignes = dest ? [
         dest.societe && dest.nom && dest.nom !== dest.societe ? dest.nom : '',
         dest.adresse,
@@ -355,7 +358,7 @@ const getOrCreateBL = async (commandeId) => {
     if (existingIndex !== -1) {
         const updated = syncBLTraceFromCommande(livraisons[existingIndex], commande);
         livraisons[existingIndex] = updated;
-        DB.set('livraisons', livraisons);
+        if (!DB.set('livraisons', livraisons)) return null;
         memoriserNumeroBLCommande(commandes, commande, updated.numeroBL);
         return updated;
     }
@@ -409,14 +412,31 @@ const saveBLPreparation = (livraisonId) => {
     }
 
     const commande = commandes.find(c => c.id === livraisons[index].commandeId);
+    const preparation = document.getElementById('blDestinataire');
+    if (!v11Equal(preparation?.blInitial, livraisons[index])) {
+        showToast('Le BL a changé. Rouvrez la préparation avant de continuer.', 'error');
+        return null;
+    }
+    const destinataire = { ...preparation.destinataireInitial };
+    for (const champ of Object.keys(champsDestinataireBL)) {
+        destinataire[champ] = document.getElementById(`blDest-${champ}`).value.trim();
+    }
+    if (!destinataire.societe && !destinataire.nom) {
+        showToast('Indiquez la société ou le contact du destinataire du BL.', 'error');
+        preparation.open = true;
+        document.getElementById('blDest-societe').focus();
+        return null;
+    }
     livraisons[index] = syncBLTraceFromCommande({
         ...livraisons[index],
+        destinataire,
+        lignes: lignesBLFigees(livraisons[index].lignes),
         caissesVertesLivrees: vertes,
         caissesNoiresLivrees: noires,
         ...(modeEl ? facturation : {}),
         notes: document.getElementById('blNotesInternes')?.value.trim() || ''
     }, commande);
-    DB.set('livraisons', livraisons);
+    if (!DB.set('livraisons', livraisons)) return null;
     return livraisons[index];
 };
 
@@ -484,7 +504,7 @@ const showPrepareBLExportModal = (livraisonId) => {
     }
 
     const commande = commandes.find(c => c.id === livraison.commandeId);
-    const client = clients.find(c => c.id === livraison.clientId);
+    const client = destinataireBL(livraison, commande, clients);
     const { lotsTraces, totalItems, totalTrace, forcedCount } = buildBLTraceSummary(livraison, commande);
     const fact = blFacturationInitiale(livraison, livraisons);
     if (fact.mode && !fact.destinataire) fact.destinataire = blDestinataireParDefaut(fact.mode, client);
@@ -524,6 +544,15 @@ const showPrepareBLExportModal = (livraisonId) => {
                 </div>
             </section>
 
+            <details class="trace-section" id="blDestinataire"${!livraison.destinataire ? ' open' : ''}>
+                <summary>Vérifier ou corriger le destinataire du BL</summary>
+                <p class="text-muted">${!livraison.destinataire && !commande?.clientLivraison ? 'Adresse historique absente. Vérifiez la fiche actuelle. ' : ''}Les modifications concernent uniquement ce bulletin et sont enregistrées à l’export.</p>
+                ${Object.entries(champsDestinataireBL).map(([champ, label]) => `
+                    <div class="form-group">
+                        <label for="blDest-${champ}">${label}</label>
+                        <input id="blDest-${champ}" value="${escapeHtml(client?.[champ] || '')}">
+                    </div>`).join('')}
+            </details>
             <div class="form-group" style="margin: 0;">
                 <label for="blNotesInternes">Notes internes</label>
                 <textarea id="blNotesInternes" rows="3" placeholder="Non imprimées sur le BL client">${escapeHtml(livraison.notes || '')}</textarea>
@@ -540,35 +569,47 @@ const showPrepareBLExportModal = (livraisonId) => {
         <button class="btn btn-secondary" data-click="export-bl-excel" data-id="${escapeHtml(livraisonId)}">Exporter Excel</button>
         <button class="btn btn-primary" data-click="export-bl-pdf" data-id="${escapeHtml(livraisonId)}">Exporter PDF</button>
     `, 'large');
+    const preparation = document.getElementById('blDestinataire');
+    preparation.blInitial = livraison;
+    preparation.destinataireInitial = destinataireLivraison(client || {});
+};
+
+const lignesBLFigees = (lignes) => {
+    const aromes = DB.get('aromes');
+    const formats = DB.get('formats');
+    return (lignes || []).map(ligne => {
+        const format = formats.find(f => f.id === ligne.formatId);
+        const arome = aromes.find(a => a.id === ligne.aromeId);
+        return {
+            ...ligne,
+            aromeNom: String(ligne.aromeNom ?? '').trim() || getAromeBLName(arome?.nom, aromes) || '',
+            formatNom: String(ligne.formatNom ?? '').trim() || (format?.contenanceCl ? `${format.contenanceCl} cl` : format?.nom || '')
+        };
+    });
 };
 
 const generateBL = async (commandeId) => {
     const commandes = DB.get('commandes') || [];
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-
     const commande = commandes.find(c => c.id === commandeId);
     if (!commande) {
         showToast('Commande non trouvée', 'error');
         return null;
     }
 
-    const lignes = getItems(commande).filter(item => item.quantite > 0).map(item => {
-        const a = aromes.find(ar => ar.id === item.aromeId);
-        const f = formats.find(fmt => fmt.id === item.formatId);
-        return {
-            aromeId: item.aromeId,
-            aromeNom: getAromeBLName(a?.nom, aromes) || item.aromeId,
-            formatId: item.formatId,
-            formatNom: f ? f.contenanceCl + ' cl' : item.formatId,
-            quantite: item.quantite
-        };
-    });
-
+    const lignes = lignesBLFigees(getItems(commande).filter(item => item.quantite > 0).map(item => ({
+        aromeId: item.aromeId,
+        formatId: item.formatId,
+        quantite: item.quantite,
+        ...(item.offert ? { offert: true } : {}),
+        aromeNom: item.articleLivraison?.aromeNom,
+        formatNom: item.articleLivraison?.formatNom
+    })));
+    const client = commande.clientLivraison || DB.get('clients').find(c => c.id === commande.clientId);
     const livraison = {
         id: generateId(),
         commandeId: commandeId,
         clientId: commande.clientId,
+        ...(client ? { destinataire: destinataireLivraison(client) } : {}),
         dateBL: getLocalDateISOString(),
         lignes: lignes,
         retours: [],
@@ -581,7 +622,7 @@ const generateBL = async (commandeId) => {
         lotsTraces: buildLotsTracesForCommande(commande)
     };
 
-    return createNumberedRecord('livraisons', livraison);
+    return createNumberedRecord('livraisons', livraison, commande);
 };
 
 const exportPreparedBL = (livraisonId, format) => {
@@ -631,35 +672,22 @@ const prepareBLExport = (livraisonId) => {
         return null;
     }
 
-    const formats = DB.get('formats');
-    const aromes = DB.get('aromes');
     const merged = new Map();
-    let skippedCount = 0;
-    for (const ligne of livraison.lignes || []) {
+    for (const ligne of lignesBLFigees(livraison.lignes)) {
+        const { aromeNom, formatNom } = ligne;
         const quantite = Number(ligne.quantite);
-        if (!Number.isFinite(quantite) || quantite <= 0) continue;
-        const format = formats.find(f => f.id === ligne.formatId);
-        const formatNom = format ? `${format.contenanceCl} cl` : String(ligne.formatNom ?? '').trim();
-        if (!formatNom) {
-            skippedCount++;
-            continue;
+        if (!aromeNom || !formatNom || !Number.isSafeInteger(quantite) || quantite <= 0) {
+            showToast('Un article du BL est incomplet. Vérifiez ses libellés et sa quantité avant l’export.', 'error');
+            return null;
         }
-        const aromeNom = getAromeBLName(ligne.aromeNom || '', aromes);
         const key = JSON.stringify([aromeNom, formatNom]);
         const item = merged.get(key);
         if (item) item.quantite += quantite;
         else merged.set(key, { aromeNom, formatNom, quantite });
     }
 
-    if (skippedCount > 0) {
-        showToast(`${skippedCount} article(s) ignoré(s) — libellé de format indisponible`, 'warning');
-    }
     if (!merged.size) {
-        if (skippedCount) {
-            showToast('Aucune ligne exploitable pour générer le BL — tous les articles ont été ignorés (format manquant)', 'error');
-        } else {
-            showToast('Aucun article à livrer', 'warning');
-        }
+        showToast('Aucun article à livrer', 'warning');
         return null;
     }
 
@@ -670,7 +698,8 @@ const prepareBLExport = (livraisonId) => {
         if (aN > bN) return 1;
         return a.formatNom.localeCompare(b.formatNom);
     });
-    const client = DB.get('clients').find(c => c.id === livraison.clientId);
+    const commande = DB.get('commandes').find(c => c.id === livraison.commandeId);
+    const client = destinataireBL(livraison, commande, DB.get('clients'));
     const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(livraison.dateBL || '');
     const facturationMode = BL_FACTURATION_MODES[livraison.facturationMode] ? livraison.facturationMode : '';
     return {

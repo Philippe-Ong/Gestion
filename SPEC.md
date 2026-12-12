@@ -276,7 +276,7 @@ Champ client facultatif (v13.0) : `dureeVieMinJours` — durée de vie minimale 
     }
   ],
   "dateLivraisonEffective": "datetime ISO (optionnel, v11.12 — horodatage de la transaction de livraison)",
-  "clientLivraison": "object (optionnel, v11.12 — instantané { societe, nom, adresse, npa, coord } du client au moment de la livraison)",
+  "clientLivraison": "object (optionnel, v11.12 — instantané { societe, nom, adresse, npa, coord, localite et email facultatifs } du client au moment de la livraison)",
   "numeroBL": "string (optionnel, v11.12 — n° du BL généré pour cette livraison)",
   "blGenerationId": "string (optionnel, v13.1 — nouveau cycle BL après restauration d'une livraison)"
 }
@@ -315,8 +315,9 @@ renuméroté automatiquement.
   "commandeId": "uuid",
   "clientId": "uuid",
   "dateBL": "date",
+  "destinataire": "object (facultatif, copie du destinataire à l’émission)",
   "lignes": [
-    { "aromeId": "uuid", "formatId": "uuid", "quantite": "number" }
+    { "aromeId": "uuid", "formatId": "uuid", "aromeNom": "string (facultatif)", "formatNom": "string (facultatif)", "quantite": "number", "offert": "boolean (facultatif, interne)" }
   ],
   "caissesVertesLivrees": "number (optionnel)",
   "caissesNoiresLivrees": "number (optionnel)",
@@ -801,6 +802,8 @@ Dans Inventaire, chaque consommable peut porter un `prixAchat` facultatif (`{ mo
 Le coût matières d’un brassin reprend les quantités de recette et les pertes appliquées à la production, avec le prix des lots consommés. Le coût du liquide est réparti selon le volume. Par format, le calcul ajoute les bouteilles vides, les bouchons réellement déduits et une étiquette par bouteille. L’eau est valorisée si elle figure dans la recette. La main-d’œuvre et les autres charges sont hors calcul.
 
 Production affiche le coût par format avant validation et l’enregistre dans les entrées `PROD-` avec `coutMatiereUnitaire` en CHF par bouteille. Le lot de stock porte le même champ facultatif avec le coût moyen pondéré de ses bouteilles restantes. Une entrée de stock de coût inconnu rend cette moyenne indisponible. Une annulation conserve un coût recalculable lorsque les productions restantes expliquent la totalité du stock du lot.
+
+La transaction de livraison conserve aussi `items[].articleLivraison` (facultatif, arôme et format avec contenance). Le BL reprend ces libellés et le destinataire de livraison. La préparation permet de corriger le destinataire sur ce seul BL. Les anciens BL conservent leurs libellés et utilisent en priorité l’instantané de la commande, puis la fiche actuelle à vérifier avant export. Les deux exports regroupent les quantités par arôme et format, cadeaux compris sans mention particulière.
 
 Le détail d’une commande ouverte estime le coût d’une nouvelle production aux prix disponibles. À la livraison, la transaction fige `coutMatiereUnitaire` dans `lotsUtilises[]` et `prixVenteUnitaire` dans `items[]` (0 pour les bouteilles offertes, `null` si le tarif est inconnu). La marge sur matières est la vente moins le coût des bouteilles livrées, cadeaux compris. Le pourcentage rapporte cette différence au montant de vente. Les anciens lots restent sans coût historique et les données manquantes rendent la marge indisponible.
 

@@ -846,7 +846,7 @@ const restaurerCommande = (id) => {
             cmd.lotsUtilises = [];
             // Les bouteilles livrées en plus reviennent au stock avec le reste :
             // la commande retrouve ses seules quantités commandées
-            cmd.items = getItems(cmd).filter(i => !i.enPlus).map(({ prixVenteUnitaire, ...item }) => item);
+            cmd.items = getItems(cmd).filter(i => !i.enPlus).map(({ prixVenteUnitaire, articleLivraison, ...item }) => item);
             delete cmd.dateLivraisonEffective;
             delete cmd.clientLivraison;
             delete cmd.numeroBL;
@@ -872,6 +872,8 @@ const destinataireLivraison = (client) => ({
     nom: client.nom || '',
     adresse: client.adresse || '',
     npa: client.npa || '',
+    localite: client.localite || '',
+    email: client.email || '',
     coord: client.coord || ''
 });
 
@@ -912,7 +914,7 @@ const lireReferencesLivraison = async (transaction, commande, items, allocations
             throw new Error(`L’article ${a.expectedArome} ${a.expectedFormat} a changé. Rouvrez la livraison.`);
         }
     }
-    return { client, formatsDistants };
+    return { client, formatsDistants, articles };
 };
 
 const appliquerLivraisonLocale = (table, misesAJour, version) => {
@@ -1150,7 +1152,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         });
         if (itemsLivres.length === 0) throw new Error('Aucune bouteille à livrer. Livraison annulée.');
 
-        const { client, formatsDistants } = await lireReferencesLivraison(transaction, commande, itemsLivres, allocations, cibles);
+        const { client, formatsDistants, articles } = await lireReferencesLivraison(transaction, commande, itemsLivres, allocations, cibles);
         const minJours = clientDureeVieMin(client);
         if (commandeAttendue && (!clientAttendu || clientAttendu.id !== client.id)) {
             throw new Error('Le client ne correspond plus à la commande. Rouvrez la livraison.');
@@ -1292,7 +1294,14 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         // --- 4. Écriture de la commande livrée ---
         const updatedCommande = {
             ...commande,
-            items: itemsLivres.map((item, idx) => ({ ...item, prixVenteUnitaire: item.offert ? 0 : tarifs.items[idx].priceUsed })),
+            items: itemsLivres.map((item, idx) => {
+                const { arome, format } = articles.get(`${item.aromeId}|${item.formatId}`);
+                return {
+                    ...item,
+                    articleLivraison: { aromeNom: arome.nom, formatNom: format.contenanceCl ? `${format.contenanceCl} cl` : format.nom },
+                    prixVenteUnitaire: item.offert ? 0 : tarifs.items[idx].priceUsed
+                };
+            }),
             statut: 'livrée',
             lotsUtilises,
             clientLivraison: destinataire,

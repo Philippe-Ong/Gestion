@@ -769,7 +769,7 @@ const checkNumberingContext = (table, candidate, recordId, session) => {
     }
 };
 
-const createNumberedRecord = async (table, candidate) => {
+const createNumberedRecord = async (table, candidate, commandeAttendue = null) => {
     if (!['commandes', 'livraisons'].includes(table)) throw new Error('Type de document invalide.');
     requireNumberingConnection();
     const session = _appSessionGen;
@@ -824,6 +824,9 @@ const createNumberedRecord = async (table, candidate) => {
                     transaction.set(commandeRef, { record: linked.record, updatedAt: new Date().toISOString(), _version: linked.version });
                 }
                 return { record: data.record, version: data._version, linked };
+            }
+            if (commandeAttendue && (commande?.statut !== 'livrée' || !v11Equal(commandeAttendue, commande))) {
+                throw new Error('La livraison a changé. Rouvrez la commande avant de créer le BL.');
             }
             const lastNumber = counter.exists() ? counter.data().lastNumber : 0;
             if (!Number.isSafeInteger(lastNumber) || lastNumber < 0) throw new Error('Compteur distant invalide.');
