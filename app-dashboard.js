@@ -117,14 +117,16 @@ const dashBuildSales = (commandes, clients, formats) => commandes
         const lignes = getItems(cmd).map((item, idx) => ({
             aromeId: item.aromeId,
             bt: Number(item.quantite) || 0,
-            ca: report.items[idx]?.priceUsed ? report.items[idx].ligneTotal : 0
+            ca: report.items[idx].sansTarif ? null : report.items[idx].ligneTotal
         }));
         return {
             day,
             clientKey: cmd.clientId || `livraison:${snapshot.societe || snapshot.nom || ''}`,
             clientLabel: client ? getClientLabel(client) : (snapshot.societe || snapshot.nom || 'Client supprimé'),
             bt: lignes.reduce((sum, l) => sum + l.bt, 0),
-            ca: report.hasPrice ? report.total : null,
+            ca: report.total,
+            lignesSansTarif: report.lignesSansTarif,
+            btSansTarif: report.btSansTarif,
             lignes
         };
     })
@@ -133,13 +135,24 @@ const dashBuildSales = (commandes, clients, formats) => commandes
 const dashSum = (sales) => sales.reduce((acc, s) => {
     acc.bt += s.bt;
     acc.livraisons += 1;
-    if (s.ca === null) acc.sansTarif += 1;
-    else {
+    if (s.ca !== null) {
         acc.ca += s.ca;
-        acc.avecTarif += 1;
+        acc.caConnu = true;
+    }
+    if (s.ca === null || s.lignesSansTarif) {
+        acc.sansTarif++;
+        acc.lignesSansTarif += s.lignesSansTarif || 0;
+        acc.btSansTarif += s.btSansTarif || 0;
+    } else {
+        acc.caComplet += s.ca;
+        acc.avecTarif++;
     }
     return acc;
-}, { ca: 0, bt: 0, livraisons: 0, sansTarif: 0, avecTarif: 0 });
+}, { ca: 0, caConnu: false, caComplet: 0, bt: 0, livraisons: 0, sansTarif: 0, avecTarif: 0, lignesSansTarif: 0, btSansTarif: 0 });
+
+const dashTarifsManquants = (s) => s.lignesSansTarif
+    ? `${dashPlural(s.lignesSansTarif, 'ligne')} sans tarif · ${twinFmtInt(s.btSansTarif)} bt`
+    : 'Tarif inconnu';
 
 // 12 périodes se terminant par la période en cours : semaines (lundi → dimanche) ou mois
 const dashBuckets = (periode, today) => {
@@ -255,7 +268,7 @@ const buildDashboardTrends = (m, periode, mesure) => {
     const to = m.today;
     const ventes = m.sales.filter(s => dashInRange(s.day, from, to));
     const totals = dashSum(ventes);
-    const hasCa = totals.avecTarif > 0;
+    const hasCa = totals.caConnu;
     const metric = hasCa && mesure !== 'bt' ? 'ca' : 'bt';
 
     const clients = new Map();
@@ -263,6 +276,7 @@ const buildDashboardTrends = (m, periode, mesure) => {
     ventes.forEach(s => {
         const c = clients.get(s.clientKey) || { label: s.clientLabel, ca: 0, bt: 0 };
         c.ca += s.ca || 0;
+        if (s.lignesSansTarif || s.ca === null) c.partiel = true;
         c.bt += s.bt;
         clients.set(s.clientKey, c);
         s.lignes.forEach(l => {
@@ -270,7 +284,8 @@ const buildDashboardTrends = (m, periode, mesure) => {
             const key = arome ? arome.id : '?';
             const label = arome?.nom || 'Arôme supprimé';
             const a = aromes.get(key) || { label, couleur: arome?.couleur || DEFAULT_COULEURS[label.toLowerCase()], ca: 0, bt: 0 };
-            a.ca += l.ca;
+            a.ca += l.ca || 0;
+            if (l.ca === null) a.partiel = true;
             a.bt += l.bt;
             aromes.set(key, a);
         });
@@ -344,8 +359,8 @@ const dashKpisHtml = (m) => {
     const pretes = m.aLivrer.filter(o => o.statut === 'produite').length;
     const lotsAlerte = k.lotsExpires + k.lotsInvendables;
     const lotsSurveiller = lotsAlerte + k.lotsWarning;
-    const caDispo = m.mois.avecTarif > 0 || m.moisPrec.avecTarif > 0;
-    const delta = m.moisPrec.ca > 0 ? Math.round((m.mois.ca - m.moisPrec.ca) / m.moisPrec.ca * 100) : null;
+    const caDispo = m.mois.caConnu || (!m.mois.livraisons && m.moisPrec.caConnu);
+    const delta = !m.mois.sansTarif && !m.moisPrec.sansTarif && m.moisPrec.ca > 0 ? Math.round((m.mois.ca - m.moisPrec.ca) / m.moisPrec.ca * 100) : null;
     const periodePrec = `1–${m.finPrec.getDate()} ${m.debutPrec.toLocaleDateString('fr-CH', { month: 'short' })}`;
     const deltaHtml = delta === null ? '' : `<span class="dash-delta${delta > 0 ? ' is-up' : delta < 0 ? ' is-down' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${Math.abs(delta)} %</span> vs ${escapeHtml(periodePrec)}`;
     return [
@@ -372,10 +387,10 @@ const dashKpisHtml = (m) => {
             tone: lotsAlerte ? 'danger' : lotsSurveiller ? 'warning' : ''
         }),
         dashTileHtml({
-            href: '#archives', icon: 'ventes', label: 'Livré ce mois',
+            href: '#archives', icon: 'ventes', label: caDispo && m.mois.sansTarif ? 'CA partiel du mois' : 'Livré ce mois',
             value: caDispo ? formatChf(m.mois.ca).replace(/^CHF\s*/, '') : twinFmtInt(m.mois.bt),
             unit: caDispo ? 'CHF' : 'bt', unitFirst: caDispo,
-            sub: caDispo
+            sub: m.mois.sansTarif ? escapeHtml(dashTarifsManquants(m.mois)) : caDispo
                 ? (deltaHtml || escapeHtml(dashPlural(m.mois.livraisons, 'livraison')))
                 : escapeHtml(m.mois.livraisons ? `${dashPlural(m.mois.livraisons, 'livraison')} · tarifs manquants` : 'Aucune livraison ce mois')
         })
@@ -629,10 +644,10 @@ const dashChartHtml = (t, titre) => {
         label: b.label,
         titre: b.title,
         mesure: valeurs[i],
-        valeur: fmt(valeurs[i]),
+        valeur: key === 'ca' && b.sansTarif && !b.caConnu ? 'CA inconnu' : fmt(valeurs[i]),
         sub: [
             dashPlural(b.livraisons, 'livraison'),
-            key === 'ca' && b.sansTarif ? `${twinFmtInt(b.sansTarif)} sans tarif` : '',
+            b.sansTarif ? dashTarifsManquants(b) : '',
             b.current ? 'période en cours' : ''
         ].filter(Boolean).join(' · '),
         current: b.current,
@@ -646,7 +661,7 @@ const dashChartHtml = (t, titre) => {
                 <div class="dash-table-wrap">
                     <table>
                         <thead><tr><th scope="col">${t.periode === 'mois' ? 'Mois' : 'Semaine'}</th><th scope="col">Livraisons</th><th scope="col">Bouteilles</th><th scope="col">CA</th></tr></thead>
-                        <tbody>${t.buckets.map(b => `<tr><th scope="row">${escapeHtml(b.title)}</th><td>${twinFmtInt(b.livraisons)}</td><td>${twinFmtInt(b.bt)}</td><td>${b.avecTarif ? escapeHtml(formatChf(b.ca)) : '—'}</td></tr>`).join('')}</tbody>
+                        <tbody>${t.buckets.map(b => `<tr><th scope="row">${escapeHtml(b.title)}</th><td>${twinFmtInt(b.livraisons)}</td><td>${twinFmtInt(b.bt)}</td><td>${b.caConnu ? escapeHtml(formatChf(b.ca)) : '—'}${b.sansTarif ? `<br><small>${escapeHtml(dashTarifsManquants(b))}</small>` : ''}</td></tr>`).join('')}</tbody>
                     </table>
                 </div>
             </details>
@@ -664,7 +679,7 @@ const dashRankHtml = (titre, rank, metric, fmt, aromes = false) => {
                     ${rank.rows.map(r => `
                         <li class="dash-rank-row">
                             <span class="dash-rank-label">${aromes ? `<span class="dash-dot" style="background:${safeColor(r.couleur)}" aria-hidden="true"></span>` : ''}<span class="dash-rank-name">${escapeHtml(r.label)}</span></span>
-                            <span class="dash-rank-value">${escapeHtml(fmt(r[metric]))}${aromes && rank.total > 0 ? `<small> · ${Math.round(r[metric] / rank.total * 100)} %</small>` : ''}</span>
+                            <span class="dash-rank-value">${escapeHtml(fmt(r[metric]))}${metric === 'ca' && r.partiel ? ' <small>partiel</small>' : ''}${aromes && rank.total > 0 ? `<small> · ${Math.round(r[metric] / rank.total * 100)} %</small>` : ''}</span>
                             <span class="dash-rank-track" aria-hidden="true"><span class="dash-rank-bar" style="width:${max > 0 ? (r[metric] / max * 100).toFixed(1) : 0}%"></span></span>
                         </li>`).join('')}
                 </ol>
@@ -684,8 +699,8 @@ const dashTendancesHtml = (t) => {
     const fmt = t.metric === 'ca' ? formatChf : (n) => `${twinFmtInt(n)} bt`;
     const seg = (name, value, label, active, disabled = false, title = '') => `
         <button type="button" class="segment${active ? ' active' : ''}" data-click="set-filter" data-name="${name}" data-value="${value}" data-render="renderDashboard" aria-pressed="${active ? 'true' : 'false'}"${disabled ? ' disabled' : ''}${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(label)}</button>`;
-    const titre = `${t.metric === 'ca' ? 'CA livré (CHF)' : 'Bouteilles livrées'} par ${t.periode === 'mois' ? 'mois' : 'semaine'}`;
-    const panier = t.totals.avecTarif ? t.totals.ca / t.totals.avecTarif : null;
+    const titre = `${t.metric === 'ca' ? (t.totals.sansTarif ? 'CA connu (CHF)' : 'CA livré (CHF)') : 'Bouteilles livrées'} par ${t.periode === 'mois' ? 'mois' : 'semaine'}`;
+    const panier = t.totals.avecTarif ? t.totals.caComplet / t.totals.avecTarif : null;
     return `
         <section class="card dash-trends" aria-labelledby="dashTrendsTitle">
             <div class="card-header">
@@ -699,10 +714,10 @@ const dashTendancesHtml = (t) => {
                 </div>
             </div>
             <div class="dash-stats">
-                ${dashStatHtml('CA livré', t.hasCa ? formatChf(t.totals.ca) : '—', t.totals.sansTarif ? `${dashPlural(t.totals.sansTarif, 'livraison')} sans tarif` : '')}
+                ${dashStatHtml(t.hasCa && t.totals.sansTarif ? 'CA partiel' : 'CA livré', t.hasCa ? formatChf(t.totals.ca) : '—', t.totals.sansTarif ? dashTarifsManquants(t.totals) : '')}
                 ${dashStatHtml('Bouteilles livrées', twinFmtInt(t.totals.bt), t.ventesDirectes ? `+ ${twinFmtInt(t.ventesDirectes)} en vente directe` : '')}
-                ${dashStatHtml('Livraisons', twinFmtInt(t.totals.livraisons))}
-                ${dashStatHtml('Panier moyen', panier === null ? '—' : formatChf(panier))}
+                ${dashStatHtml('Livraisons', twinFmtInt(t.totals.livraisons), t.totals.sansTarif ? `${twinFmtInt(t.totals.sansTarif)} avec tarif manquant` : '')}
+                ${dashStatHtml('Panier moyen', panier === null ? '—' : formatChf(panier), t.totals.sansTarif ? 'Tarifs complets uniquement' : '')}
                 ${dashStatHtml('Bouteilles produites', twinFmtInt(t.produites))}
             </div>
             ${t.totals.livraisons === 0

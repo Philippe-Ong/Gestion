@@ -12,7 +12,9 @@ const diagnoseCommandeMontant = (commande, clients, formats) => {
         tarifsCategorie: client ? (client.tarifs || '(vide)') : null,
         items: [],
         total: 0,
-        hasPrice: false
+        hasPrice: false,
+        lignesSansTarif: 0,
+        btSansTarif: 0
     };
     getItems(commande).forEach((item, idx) => {
         const resolved = resolveCommandeFormat(item, formats);
@@ -33,6 +35,7 @@ const diagnoseCommandeMontant = (commande, clients, formats) => {
         const priceUsed = prixEnregistre
             ? (estMontantConnu(item.prixVenteUnitaire) ? item.prixVenteUnitaire : null) : tarifActuel;
         // Bouteilles offertes (en plus de la commande) : tracées, jamais facturées
+        const sansTarif = !item.offert && !(priceUsed > 0);
         const ligneTotal = (priceUsed != null && !item.offert) ? priceUsed * (item.quantite || 0) : 0;
         report.items.push({
             idx,
@@ -46,21 +49,27 @@ const diagnoseCommandeMontant = (commande, clients, formats) => {
             priceFromClient: priceClient,
             priceFromPreset: pricePreset,
             priceUsed,
+            sansTarif,
             quantite: item.quantite || 0,
             ligneTotal
         });
-        if (item.offert || priceUsed > 0) {
+        if (sansTarif) {
+            report.lignesSansTarif++;
+            report.btSansTarif += Number(item.quantite) || 0;
+        } else if (!item.offert) {
             report.total += ligneTotal;
             report.hasPrice = true;
         }
     });
+    report.complet = report.items.length > 0 && !report.lignesSansTarif;
+    if (report.complet) report.hasPrice = true;
     if (!report.hasPrice) report.total = null;
     return report;
 };
 
 const getCommandeMontant = (commande, clients, formats) => {
     const r = diagnoseCommandeMontant(commande, clients, formats);
-    return r.hasPrice ? r.total : null;
+    return r.complet ? r.total : null;
 };
 
 if (typeof window !== 'undefined') {
@@ -171,7 +180,8 @@ const showCommandeMontantDiagModal = (commandeId) => {
                 ${headerLine('Client trouv\u00e9', r.clientLabel, r.clientFound)}
                 ${headerLine('Cat\u00e9gorie tarif', r.tarifsCategorie || '\u2014', !!r.tarifsCategorie && r.tarifsCategorie !== 'custom')}
                 ${headerLine('Items', String(r.items.length), r.items.length > 0)}
-                ${headerLine('Total calculable', r.hasPrice ? 'Oui' : 'Non', r.hasPrice)}
+                ${headerLine('Total calculable', r.complet ? 'Oui' : 'Non', r.complet)}
+                ${headerLine('Lignes sans tarif', String(r.lignesSansTarif), !r.lignesSansTarif)}
             </div>
             <div style="margin-bottom: 12px;">${recommendation}</div>
             <h4 style="margin-bottom: 8px; font-size: 15px;">D\u00e9tail par ligne</h4>
@@ -2012,7 +2022,9 @@ const showCommandeDetails = (id) => {
         const arome = aromes.find(a => a.id === item.aromeId);
         const format = resolveCommandeFormat(item, formats)?.format;
         const prix = montant.items[idx];
-        const prixHtml = prix?.priceUsed > 0
+        const prixHtml = prix?.sansTarif
+            ? '<span class="cmd-line-unit">Tarif inconnu</span>'
+            : prix?.priceUsed > 0
             ? `<span class="cmd-line-price">${item.offert ? 'offert' : escapeHtml(formatChf(prix.ligneTotal))}</span>
                <span class="cmd-line-unit">${escapeHtml(`${twinFmtInt(item.quantite)} × ${formatChf(prix.priceUsed)}`)}</span>`
             : '';
@@ -2020,7 +2032,7 @@ const showCommandeDetails = (id) => {
             <li class="cmd-line">
                 <span class="aroma-tile-dot" style="background:${safeColor(arome?.couleur)}"></span>
                 <div class="cmd-line-main">
-                    <div class="cmd-line-name">${escapeHtml(arome?.nom || '?')} <span class="stock-group-format">· ${escapeHtml(format?.nom || '?')}</span>${item.enPlus ? ` <span class="stock-tag">${item.offert ? 'en plus · offert' : 'en plus'}</span>` : ''}</div>
+                    <div class="cmd-line-name">${escapeHtml(item.articleLivraison?.aromeNom || arome?.nom || '?')} <span class="stock-group-format">· ${escapeHtml(item.articleLivraison?.formatNom || format?.nom || '?')}</span>${item.enPlus ? ` <span class="stock-tag">${item.offert ? 'en plus · offert' : 'en plus'}</span>` : ''}</div>
                     ${couvertureHtml(idx)}
                 </div>
                 <span class="cmd-line-qty">${item.enPlus ? '+' : ''}${escapeHtml(twinFmtInt(item.quantite))} bt</span>
@@ -2078,7 +2090,7 @@ const showCommandeDetails = (id) => {
             <div class="trace-kpis cmd-kpis">
                 <div class="trace-kpi"><span class="trace-kpi-value">${escapeHtml(`${twinFmtInt(totalBt)} bt`)}</span><span class="trace-kpi-label">${escapeHtml(enPlusBt > 0 ? `Bouteilles · +${twinFmtInt(enPlusBt)} en plus` : 'Bouteilles')}</span></div>
                 <div class="trace-kpi"><span class="trace-kpi-value">${escapeHtml(twinFmtInt(nbAromes))}</span><span class="trace-kpi-label">${nbAromes > 1 ? 'Arômes' : 'Arôme'}</span></div>
-                <div class="trace-kpi trace-kpi--stock"><span class="trace-kpi-value">${escapeHtml(montant.hasPrice ? formatChf(montant.total) : '—')}</span><span class="trace-kpi-label">${montant.hasPrice ? 'Montant' : 'Montant (tarif inconnu)'}</span></div>
+                <div class="trace-kpi trace-kpi--stock"><span class="trace-kpi-value">${escapeHtml(montant.hasPrice ? formatChf(montant.total) : '—')}</span><span class="trace-kpi-label">${montant.complet ? 'Montant' : montant.hasPrice ? 'Sous-total connu' : 'Montant inconnu'}</span></div>
             </div>
 
             <section class="trace-section">
@@ -2210,20 +2222,22 @@ const renderArchives = () => {
                             <th>Date commande</th>
                             <th>Date livraison</th>
                             <th>Articles</th>
+                            <th>CA livré</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        ${filteredCommandes.length === 0 ? '<tr><td colspan="7" class="text-center">Aucune commande archivée</td></tr>' :
+                        ${filteredCommandes.length === 0 ? '<tr><td colspan="8" class="text-center">Aucune commande archivée</td></tr>' :
                           filteredCommandes.sort((a, b) => new Date(b.dateCommande) - new Date(a.dateCommande))
                             .map(cmd => {
                                 const client = clients.find(cl => cl.id === cmd.clientId);
+                                const montant = cmd.statut === 'livrée' ? diagnoseCommandeMontant(cmd, clients, formats) : null;
                                 const safeItems = cmd.items || [];
                                 const totalItems = safeItems.reduce((sum, i) => sum + i.quantite, 0);
                                 const articlesPreview = safeItems.slice(0, 2).map(i => {
                                     const a = aromes.find(a => a.id === i.aromeId);
                                     const f = formats.find(f => f.id === i.formatId);
-                                    return escapeHtml(`${i.quantite}x ${a?.nom || '?'} ${f?.nom || '?'}${libelleEnPlus(i)}`);
+                                    return escapeHtml(`${i.quantite}x ${i.articleLivraison?.aromeNom || a?.nom || '?'} ${i.articleLivraison?.formatNom || f?.nom || '?'}${libelleEnPlus(i)}`);
                                 }).join(', ');
 
                                 return `
@@ -2234,6 +2248,9 @@ const renderArchives = () => {
                                         <td>${formatDate(cmd.dateCommande)}</td>
                                         <td>${formatDate(cmd.dateLivraison)}</td>
                                         <td>${articlesPreview}${safeItems.length > 2 ? '...' : ''} (${totalItems})</td>
+                                        <td>${montant?.hasPrice ? escapeHtml(formatChf(montant.total)) : '—'}
+                                            ${montant?.lignesSansTarif ? `<br><small>${montant.hasPrice ? 'Partiel · ' : ''}${dashPlural(montant.lignesSansTarif, 'ligne')} sans tarif (${twinFmtInt(montant.btSansTarif)} bt)</small>` : ''}
+                                        </td>
                                         <td>
                                             <button class="btn btn-sm btn-secondary" data-click="show-commande-details" data-id="${escapeHtml(cmd.id)}">Détails</button>
                                         </td>
@@ -2256,11 +2273,12 @@ const exportArchivesExcel = (applyFilters = true) => {
     const formats = DB.get('formats');
 
     const data = commandes.map(cmd => {
+        const montant = cmd.statut === 'livrée' ? diagnoseCommandeMontant(cmd, clients, formats) : null;
         const client = clients.find(c => c.id === cmd.clientId);
         const items = getItems(cmd).map(item => {
             const a = aromes.find(a => a.id === item.aromeId);
             const f = formats.find(f => f.id === item.formatId);
-            return `${item.quantite}x ${a?.nom || '?'} ${f?.nom || '?'}${libelleEnPlus(item)}`;
+            return `${item.quantite}x ${item.articleLivraison?.aromeNom || a?.nom || '?'} ${item.articleLivraison?.formatNom || f?.nom || '?'}${libelleEnPlus(item)}`;
         }).join(', ');
 
         return {
@@ -2270,7 +2288,11 @@ const exportArchivesExcel = (applyFilters = true) => {
             'Date commande': cmd.dateCommande,
             'Date livraison': cmd.dateLivraison,
             'Articles': items,
-            'Total': getItems(cmd).reduce((sum, i) => sum + i.quantite, 0)
+            'Total': getItems(cmd).reduce((sum, i) => sum + i.quantite, 0),
+            'CA connu (CHF)': montant?.total ?? '',
+            'Tarification': !montant ? '' : montant.complet ? 'Complète' : montant.hasPrice ? 'Partielle' : 'Inconnue',
+            'Lignes sans tarif': montant?.lignesSansTarif ?? '',
+            'Bouteilles sans tarif': montant?.btSansTarif ?? ''
         };
     });
 

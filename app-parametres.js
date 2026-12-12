@@ -798,8 +798,8 @@ const showClientDetails = (id) => {
     const livreesAnnee = livrees.filter(c => String(dateLivree(c)).slice(0, 4) === String(annee));
     const btDe = (c) => getItems(c).reduce((s, i) => s + (Number(i.quantite) || 0), 0);
     const btAnnee = livreesAnnee.reduce((s, c) => s + btDe(c), 0);
-    const montants = livreesAnnee.map(c => getCommandeMontant(c, clients, formats)).filter(m => m !== null);
-    const caAnnee = montants.length ? montants.reduce((s, m) => s + m, 0) : null;
+    const ventesAnnee = dashSum(dashBuildSales(livreesAnnee, clients, formats));
+    const caAnnee = ventesAnnee.caConnu ? ventesAnnee.ca : null;
     const derniere = livrees[0] ? dateLivree(livrees[0]) : '';
     const historique = commandes.filter(c => c.statut === 'livrée' || c.statut === 'annulee')
         .sort((a, b) => (Date.parse(dateLivree(b)) || 0) - (Date.parse(dateLivree(a)) || 0));
@@ -847,7 +847,7 @@ const showClientDetails = (id) => {
             <div class="trace-kpis bl-kpis">
                 ${kpi('En cours', twinFmtInt(ouvertes.length))}
                 ${kpi(`Livré en ${annee}`, `${twinFmtInt(btAnnee)} bt`)}
-                ${kpi(`CA ${annee}`, caAnnee === null ? '—' : formatChf(caAnnee), ' trace-kpi--stock')}
+                ${kpi(`CA ${annee}${ventesAnnee.sansTarif && ventesAnnee.caConnu ? ' partiel' : ''}`, caAnnee === null ? '—' : formatChf(caAnnee), ' trace-kpi--stock')}
                 ${kpi('Dernière livraison', derniere ? formatJourTrace(derniere) : '—')}
             </div>
 

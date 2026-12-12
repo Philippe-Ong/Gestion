@@ -805,6 +805,8 @@ Production affiche le coût par format avant validation et l’enregistre dans l
 
 La transaction de livraison conserve aussi `items[].articleLivraison` (facultatif, arôme et format avec contenance). Le BL reprend ces libellés et le destinataire de livraison. La préparation permet de corriger le destinataire sur ce seul BL. Les anciens BL conservent leurs libellés et utilisent en priorité l’instantané de la commande, puis la fiche actuelle à vérifier avant export. Les deux exports regroupent les quantités par arôme et format, cadeaux compris sans mention particulière.
 
+Le CA connu additionne les montants des lignes tarifées. Une ligne payante sans prix rend la livraison incomplète. Le tableau de bord et les archives indiquent les lignes et bouteilles concernées. Le panier moyen retient uniquement les livraisons complètes, y compris une livraison entièrement offerte à zéro franc. La comparaison mensuelle du CA exige les tarifs complets des deux périodes.
+
 Le détail d’une commande ouverte estime le coût d’une nouvelle production aux prix disponibles. À la livraison, la transaction fige `coutMatiereUnitaire` dans `lotsUtilises[]` et `prixVenteUnitaire` dans `items[]` (0 pour les bouteilles offertes, `null` si le tarif est inconnu). La marge sur matières est la vente moins le coût des bouteilles livrées, cadeaux compris. Le pourcentage rapporte cette différence au montant de vente. Les anciens lots restent sans coût historique et les données manquantes rendent la marge indisponible.
 
 ## 6. Déploiement GitHub Pages
