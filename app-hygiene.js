@@ -278,7 +278,12 @@ const terminerProductionHygiene = async (id) => {
 const rouvrirProductionHygiene = (id) => {
     const tout = hygieneTout();
     if (!hygieneProductions(tout).some(p => p.id === id && p.cloture)) return;
-    const hygiene = tout.map(r => r.id === id ? { ...r, cloture: '' } : r);
+    const hygiene = tout.map(r => r.id === id ? {
+        ...r, cloture: '',
+        reouvertures: [...(Array.isArray(r.reouvertures) ? r.reouvertures : []), {
+            cloture: r.cloture, date: new Date().toISOString()
+        }]
+    } : r);
     if (!DB.setMany({ hygiene }, 'réouverture de production')) return;
     showToast('Production rouverte');
     rafraichirHygiene();
@@ -683,6 +688,9 @@ const showHygieneDetails = (id) => {
         </div>
         <div class="table-container hyg-table-wrap">
             <table class="hyg-table hyg-table--detail">
+                ${Array.isArray(prod.reouvertures) && prod.reouvertures.length ? `<caption>${prod.reouvertures.map(r =>
+                    `Clôture le ${escapeHtml(formatDateTime(r.cloture))} · Réouverture le ${escapeHtml(formatDateTime(r.date))}`
+                ).join('<br>')}</caption>` : ''}
                 <thead><tr>
                     <th scope="col">Cuve</th><th scope="col">Lot</th>
                     <th scope="col">Contenu</th><th scope="col">Tête</th><th scope="col">pH</th><th scope="col">Nettoyage</th>
