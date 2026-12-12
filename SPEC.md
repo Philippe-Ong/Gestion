@@ -524,6 +524,8 @@ Reprise du classeur « Comptabilité SàRL » (modèle suisse Buchhaltung v2.4),
 La pièce et les écritures de règlement sont envoyées ensemble avec contrôle de l’état antérieur et des comptes dans une transaction Firestore. En cas de conflit, le journal du serveur prévaut et l’opération refusée reste disponible dans les paramètres. Les listes, les statistiques et les feuilles Excel de créances et de dettes tiennent compte des versements à la clôture de l’exercice. L’import Excel rapproche les références de facture identifiables et signale les soldes discordants. La sauvegarde JSON conserve les liens explicites entre exercices.
 
 ### Hygiène (v14.0)
+Les nouveaux relevés et productions portent `versionHygiene: 2` (facultatif). Une mesure sur une production ouverte met à jour son `derniereMesureId` dans la même transaction. Le serveur vérifie la production et son plan, y compris après une saisie hors ligne. Deux ajouts indépendants sur le même plan restent possibles. Une clôture, un retrait ou un changement de plan concurrent entraîne un refus conservé dans la file. Les fiches affichent et exportent l’heure de mesure et, pour les cuves, la fournée et l’identifiant.
+
 Autocontrôle repris des 7 fiches de contrôle et de l'analyse de dangers. Une seule table, `hygiene`, avec deux sortes d'enregistrements.
 
 **Production confirmée** — créée par « Confirmer » dans le planificateur, figée ensuite :

@@ -54,7 +54,7 @@ const unmarkDirty = (key) => {
 };
 
 // V11 — Persistent offline operation queue (localStorage)
-const v11Groupe = op => op.type === 'stock' || op.type === 'reglement';
+const v11Groupe = op => ['stock', 'reglement', 'hygiene'].includes(op.type);
 
 const v11GetQueue = () => {
     try {
@@ -354,6 +354,7 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
         id: generateId(), type: 'stock', action, table: main.table, recordId: main.recordId,
         timestamp: Date.now(), changes
     };
+    if (tables.length === 1 && main.table === 'hygiene') op.type = 'hygiene';
     if (tables.length === 1 && main.table === 'compta_ecritures') {
         op.type = 'reglement';
         const annees = new Set(changes.flatMap(c => [c.base?.annee, c.record?.annee]).filter(Boolean));
@@ -1150,6 +1151,13 @@ const v11StockRecord = (op, change, remote, locks) => {
         }
         return available === amount ? null : { ...remote, quantite: available - amount };
     }
+    if (op.type === 'hygiene' && base?.type === 'production' && !v11Equal(base, remote)) {
+        if (op.action === 'relevé' && remote && !remote.cloture) {
+            const sansDerniereMesure = ({ derniereMesureId, ...production }) => production;
+            if (v11Equal(sansDerniereMesure(base), sansDerniereMesure(remote))) return record;
+        }
+        v11StockRefusal('La production a changé sur un autre appareil. Vérifiez les cuves et les relevés d’hygiène.');
+    }
     if (table === 'compta_ecritures' && !v11Equal(base, remote)) {
         v11StockRefusal('Le solde ou une écriture a changé sur un autre appareil. Vérifiez le journal et les règlements.');
     }
@@ -1263,7 +1271,7 @@ const v11SettleGroup = (op, result) => {
     const pending = queue.find(item => item.id === op.id);
     if (!pending || pending.blockedReason || v11OpProtected(op)) return;
     if (result.conflict) {
-        pending.blockedReason = op.type === 'reglement' ? 'payment-conflict' : 'stock-conflict';
+        pending.blockedReason = op.type === 'hygiene' ? 'hygiene-conflict' : op.type === 'reglement' ? 'payment-conflict' : 'stock-conflict';
         pending.blockedAt = new Date().toISOString();
         pending.message = result.conflict;
     } else {

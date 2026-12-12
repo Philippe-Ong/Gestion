@@ -123,12 +123,30 @@ const hygCle = (productionId, cuveId, controle, moment = '') => `${productionId 
 
 const enregistrerMesureHygiene = (cle, valeurBrute = null, remarque = '') => {
     const [productionId, cuveId, controle, moment] = String(cle || '').split('|');
-    if (!controle) return null;
+    const tout = hygieneTout();
+    const production = hygieneProductions(tout).find(p => p.id === productionId);
+    const surCuve = HYGIENE_ETAPES.includes(controle);
+    const valide = controle === 'piece' ? !productionId && !cuveId && !moment
+        : productionId && (surCuve ? cuveId && !moment
+            : !cuveId && (controle === 'sol' && !moment || controle === 'lv' && HYGIENE_LV_MOMENTS.some(([k]) => k === moment)));
+    if (!valide || cle !== hygCle(productionId, cuveId, controle, moment)) {
+        showToast('Contrôle invalide. Rouvrez la fiche d’hygiène.', 'error');
+        return null;
+    }
+    if (productionId && (!production || production.cloture)) {
+        showToast(production ? 'Production terminée. Rouvrez-la dans l’historique pour ajouter un relevé.' : 'Production introuvable.', 'error');
+        return null;
+    }
+    if (surCuve && !production.cuves.some(c => c.id === cuveId)) {
+        showToast('Cette cuve ne figure plus dans le planning. Rouvrez la production.', 'error');
+        return null;
+    }
     const regle = HYGIENE_REGLES[controle];
     const par = hygieneParCourant();
     const rec = {
         id: generateId(),
         type: 'mesure',
+        versionHygiene: 2,
         controle,
         date: getLocalDateISOString(),
         heure: new Date().toISOString(),
@@ -150,12 +168,8 @@ const enregistrerMesureHygiene = (cle, valeurBrute = null, remarque = '') => {
     const note = String(remarque || '').trim().slice(0, 200);
     if (note) rec.remarque = note;
 
-    const tout = hygieneTout();
-    if (productionId && !tout.some(r => r.id === productionId && r.type === 'production')) {
-        showToast('Production introuvable, rechargez la page', 'error');
-        return null;
-    }
-    if (!DB.set('hygiene', [...tout, rec])) return null;
+    const suivantes = tout.map(r => r === production ? { ...r, derniereMesureId: rec.id } : r);
+    if (!DB.setMany({ hygiene: [...suivantes, rec] }, 'relevé')) return null;
     hygieneRefaire = null;
     if (regle) {
         const ok = regle.ok(rec.valeur);
@@ -205,6 +219,11 @@ const confirmerProductionHygiene = async () => {
 
     // Relu après l'attente : DB.set réécrit toute la table
     const tout = hygieneTout();
+    if (today !== getLocalDateISOString() || !v11Equal(cuvesPlan, hygieneCuvesDuPlan(productionPlannerState))
+        || !v11Equal(ouvertes, hygieneProductionsOuvertes(tout))) {
+        showToast('Le planning ou les productions ont changé. Vérifiez-les avant de confirmer.', 'warning');
+        return;
+    }
     const maintenant = new Date().toISOString();
     const ouverteDuJour = hygieneProductionsOuvertes(tout).find(p => p.date === today);
     let suivantes = tout.map(r => (r.type === 'production' && !r.cloture && r.date !== today ? { ...r, cloture: maintenant } : r));
@@ -222,13 +241,14 @@ const confirmerProductionHygiene = async () => {
         suivantes.push({
             id: generateId(),
             type: 'production',
+            versionHygiene: 2,
             date: today,
             confirmeLe: maintenant,
             cloture: '',
             cuves: cuvesPlan.map(c => ({ id: generateId(), ...c }))
         });
     }
-    if (!DB.set('hygiene', suivantes)) return;
+    if (!DB.setMany({ hygiene: suivantes }, 'confirmation du planning')) return;
     showToast(`Production confirmée : ${dashPlural(cuvesPlan.length, 'cuve')} à contrôler dans Hygiène`);
     renderCurrentView();
 };
@@ -245,16 +265,21 @@ const terminerProductionHygiene = async (id) => {
         if (!ok) return;
     }
     const tout = hygieneTout();
-    if (!tout.some(r => r.id === id)) return;
-    if (!DB.set('hygiene', tout.map(r => (r.id === id ? { ...r, cloture: new Date().toISOString() } : r)))) return;
+    if (prod.cloture || !v11Equal(prod, tout.find(r => r.id === id)) || !v11Equal(etat, hygieneEtat(prod, hygieneMesures(tout)))) {
+        showToast('La production ou les relevés ont changé. Vérifiez-les avant de terminer.', 'warning');
+        return;
+    }
+    const hygiene = tout.map(r => r.id === id ? { ...r, cloture: new Date().toISOString() } : r);
+    if (!DB.setMany({ hygiene }, 'clôture de production')) return;
     showToast('Production terminée');
     rafraichirHygiene();
 };
 
 const rouvrirProductionHygiene = (id) => {
     const tout = hygieneTout();
-    if (!tout.some(r => r.id === id)) return;
-    if (!DB.set('hygiene', tout.map(r => (r.id === id ? { ...r, cloture: '' } : r)))) return;
+    if (!hygieneProductions(tout).some(p => p.id === id && p.cloture)) return;
+    const hygiene = tout.map(r => r.id === id ? { ...r, cloture: '' } : r);
+    if (!DB.setMany({ hygiene }, 'réouverture de production')) return;
     showToast('Production rouverte');
     rafraichirHygiene();
 };
@@ -271,8 +296,11 @@ const supprimerProductionHygiene = async (id) => {
         { danger: true, title: 'Retirer la confirmation', confirmLabel: 'Retirer' });
     if (!ok) return;
     const tout = hygieneTout();
-    if (hygieneMesures(tout).some(m => m.productionId === id)) return;
-    if (!DB.set('hygiene', tout.filter(r => r.id !== id))) return;
+    if (!v11Equal(prod, tout.find(r => r.id === id)) || hygieneMesures(tout).some(m => m.productionId === id)) {
+        showToast('La production a changé. Retrait annulé.', 'warning');
+        return;
+    }
+    if (!DB.setMany({ hygiene: tout.filter(r => r.id !== id) }, 'retrait de production')) return;
     showToast('Confirmation retirée');
     rafraichirHygiene();
 };
@@ -637,10 +665,18 @@ const hygieneFiches = (periode) => {
     const par = (m) => m.par || '—';
     const remarque = (m) => m.remarque || '';
     const moment = (m) => HYGIENE_LV_MOMENTS.find(([k]) => k === m.moment)?.[1] || '—';
-    const fiche = (id, titre, feuille, regle, cols, cellules) => ({
-        id, titre, feuille, regle, cols,
-        lignes: de(id).map(m => ({ m, cells: cellules.map(f => f(m)) }))
-    });
+    const heure = m => m.heure && Number.isFinite(Date.parse(m.heure))
+        ? new Date(m.heure).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+    const fiche = (id, titre, feuille, regle, cols, cellules) => {
+        const surCuve = HYGIENE_ETAPES.includes(id);
+        const entete = surCuve ? ['Heure', 'Fournée', 'ID cuve'] : ['Heure'];
+        return {
+            id, titre, feuille, regle, cols: [...entete, ...cols],
+            lignes: de(id).map(m => ({
+                m, cells: [heure(m), ...(surCuve ? [cuveDe(m)?.fournee ?? '—', m.cuveId || '—'] : []), ...cellules.map(f => f(m))]
+            }))
+        };
+    };
     return [
         fiche('temp', 'Températures du contenu des cuves', 'Contenu des cuves', HYGIENE_REGLES.temp,
             ['Cuve', 'Arôme', 'Température mesurée', 'Par'], [cuve, arome, val('temp'), par]),

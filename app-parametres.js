@@ -1,10 +1,10 @@
 const examinerRefusStock = async id => {
     const session = _appSessionGen;
-    const op = v11GetQueue().find(item => item.id === id && v11Groupe(item) && ['stock-conflict', 'payment-conflict'].includes(item.blockedReason));
+    const op = v11GetQueue().find(item => item.id === id && v11Groupe(item) && ['stock-conflict', 'payment-conflict', 'hygiene-conflict'].includes(item.blockedReason));
     if (!op) return;
     try {
         const accepted = await confirmDialog(
-            `${op.message} ${op.type === 'reglement' ? 'Vérifiez les paiements dans le journal.' : 'Vérifiez le stock physique et le journal.'} Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
+            `${op.message} ${op.type === 'hygiene' ? 'Vérifiez les fiches d’hygiène.' : op.type === 'reglement' ? 'Vérifiez les paiements dans le journal.' : 'Vérifiez le stock physique et le journal.'} Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
             { title: 'Classer le mouvement refusé', confirmLabel: 'Télécharger et classer', cancelLabel: 'Garder dans la file', danger: true }
         );
         if (!accepted || session !== _appSessionGen) return;
@@ -189,6 +189,13 @@ const renderParametres = () => {
                         const delta = Number(c.record?.quantite || 0) - Number(c.base?.quantite || 0);
                         return `#${formatLotNumero(getLotNumero(lot))} · ${lot.arome} ${lot.format} (${delta > 0 ? '+' : ''}${delta} bt)`;
                     });
+                    if (op.type === 'hygiene') {
+                        op.changes.forEach(c => {
+                            const r = c.record || c.base;
+                            lots.push(r.type === 'production' ? `Production du ${hygFmtJour(r.date)}` :
+                                [HYGIENE_REGLES[r.controle]?.label || 'Nettoyage', r.valeur, r.cuveId, r.par].filter(x => x != null && x !== '').join(' · '));
+                        });
+                    }
                     if (op.type === 'reglement') {
                         op.changes.forEach(c => {
                             const e = c.record || c.base;
