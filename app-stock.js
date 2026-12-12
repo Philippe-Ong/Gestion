@@ -72,7 +72,7 @@ const stockFefo = (a, b) => (stockSaleLimit(a) - stockSaleLimit(b))
 // on choisit toujours les lots. Les lots invendables (DLV/DLC dépassée, blocage,
 // quantité invalide) sont rangés à part, « hors vente ».
 const buildStockOverview = (referenceDate = new Date()) => {
-    const lots = DB.get('lots') || [];
+    const lots = lotsAvecBlocages(DB.get('lots'));
     const aromes = DB.get('aromes') || [];
     const formats = DB.get('formats') || [];
     const today = dateOnly(referenceDate);
@@ -923,7 +923,7 @@ const renderHistorique = () => {
                                 </div>
                             </div>
                             <div class="hist-entry-qty ${e.delta < 0 ? 'neg' : 'pos'}">${e.delta < 0 ? '−' : '+'}${Math.abs(e.delta)}</div>
-                            <button type="button" class="hist-entry-del" title="Supprimer" aria-label="Supprimer cet enregistrement" data-click="delete-hist-record" data-id="${escapeHtml(e.id)}">✕</button>
+                            ${e.type === 'prod' || e.productionId ? '' : `<button type="button" class="hist-entry-del" title="Supprimer" aria-label="Supprimer cet enregistrement" data-click="delete-hist-record" data-id="${escapeHtml(e.id)}">✕</button>`}
                         </div>`;
                     }).join('')}
                 </div>
@@ -1100,16 +1100,25 @@ const showProductionStatsModal = () => {
 };
 
 const deleteHistoryRecord = (recordId) => {
+    const session = _appSessionGen;
+    const record = DB.get('history').find(r => r.id === recordId);
+    if (!record) return;
+    if (getHistoryType(record) === 'prod' || record.productionId) {
+        showToast('Une production ne peut pas être effacée ligne par ligne. Utilisez le journal de production ou corrigez le lot.', 'warning');
+        return;
+    }
     confirmDialog('Supprimer cet enregistrement ?', { danger: true }).then(ok => {
-        if (!ok) return;
-        const history = DB.get('history') || [];
+        if (!ok || session !== _appSessionGen) return;
+        const history = DB.get('history');
         const index = history.findIndex(r => r.id === recordId);
-        if (index !== -1) {
-            history.splice(index, 1);
-            DB.set('history', history);
-            showToast('Enregistrement supprimé');
-            renderCurrentView();
+        if (index < 0 || !v11Equal(record, history[index])) {
+            showToast('Le mouvement a changé. Suppression annulée.', 'warning');
+            return;
         }
+        history.splice(index, 1);
+        if (!DB.set('history', history)) return;
+        showToast('Enregistrement supprimé');
+        renderCurrentView();
     });
 };
 
@@ -1140,6 +1149,11 @@ const saveLot = (event) => {
         const lots = DB.get('lots');
         const history = DB.get('history') || [];
 
+        const bloque = lotBloquePourProduction(lots, arome, dateProduction);
+        if (bloque) {
+            showToast(`Ajout impossible. Le lot #${formatLotNumero(getLotNumero(bloque))} est bloqué.`, 'error');
+            return;
+        }
         const existingLot = lots.find(l =>
             l.arome === arome &&
             l.format === format &&
@@ -1266,7 +1280,7 @@ const SORTIE_MOTIFS_SAISIE = ['vente', 'echantillon', 'casse', 'destruction'];
 // `saisie` : valeurs à remettre dans le formulaire (retour depuis l'avertissement
 // de stock réservé).
 const showVendreModal = (lotId, saisie = null) => {
-    const lot = (DB.get('lots') || []).find(l => l.id === lotId);
+    const lot = lotsAvecBlocages(DB.get('lots')).find(l => l.id === lotId);
     if (!lot) return;
     const vendable = isLotSellable(lot);
     const motifs = SORTIE_MOTIFS_SAISIE.filter(m => m !== 'vente' || vendable);
@@ -1330,7 +1344,7 @@ const vendreLot = async (lotId) => {
     const refus = (lot) => {
         if (!lot) return 'Lot introuvable';
         // Une vente exige un lot vendable (DLV/DLC valides, lot non bloqué)
-        if (motif === 'vente' && !isLotSellable(lot)) return 'Ce lot ne peut plus être vendu (DLV/DLC expirée ou lot bloqué).';
+        if (motif === 'vente' && (!isLotSellable(lot) || numeroLotBloque(lot))) return 'Ce lot ne peut plus être vendu (DLV/DLC expirée ou lot bloqué).';
         const stockDisponible = Number(lot.quantite);
         if (!Number.isInteger(quantite) || quantite <= 0 || !Number.isFinite(stockDisponible) || quantite > stockDisponible) {
             return 'Quantité invalide : saisissez un nombre entier disponible en stock';
@@ -1404,7 +1418,7 @@ const isLotPerimeSortable = (lot) => {
 // Sortie groupée des lots périmés affichés dans « Hors vente » (motif destruction / péremption)
 const sortirLotsPerimes = async (ids) => {
     const cibles = new Set(ids);
-    const avant = (DB.get('lots') || []).filter(l => cibles.has(String(l.id)) && isLotPerimeSortable(l));
+    const avant = lotsAvecBlocages(DB.get('lots')).filter(l => cibles.has(String(l.id)) && isLotPerimeSortable(l));
     if (avant.length === 0) {
         showToast('Aucun lot périmé à sortir', 'error');
         renderCurrentView();
@@ -1422,8 +1436,9 @@ const sortirLotsPerimes = async (ids) => {
     const history = DB.get('history') || [];
     let nbLots = 0;
     let total = 0;
+    const bloques = new Set(lotsAvecBlocages(lots).filter(l => l.bloque).map(l => l.id));
     const restants = lots.filter(lot => {
-        if (!cibles.has(String(lot.id)) || !isLotPerimeSortable(lot)) return true;
+        if (bloques.has(lot.id) || !cibles.has(String(lot.id)) || !isLotPerimeSortable(lot)) return true;
         const quantite = Number(lot.quantite);
         history.unshift(buildLotHistoryEntry('SORTIE', lot, quantite, { motif: 'destruction' }));
         nbLots += 1;

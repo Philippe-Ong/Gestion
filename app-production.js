@@ -605,6 +605,13 @@ const productionAnnulationBlocage = (prod) => {
     if (!prod.productionId || !prod.contenants) {
         return 'Production enregistrée avant le journal (v13.2) ou lot saisi à la main : corrigez le lot depuis le Stock.';
     }
+    const formats = DB.get('formats');
+    const litres = prod.formats.reduce((total, f) => total + calcProductionLitres(f.quantite, f.format, formats), 0);
+    if (prod.formats.some(f => !Number.isInteger(f.quantite) || f.quantite <= 0) ||
+        !(litres > 0) || Math.abs(litres - prod.litres) > 0.001 ||
+        prod.entries.some(e => !v11Equal(e.contenants, prod.contenants) || !v11Equal(e.ingredients || [], prod.ingredients))) {
+        return 'Journal de production incomplet ou incohérent. Vérifiez les formats et les matières avant toute annulation.';
+    }
     const lots = DB.get('lots') || [];
     const besoinParLot = new Map();
     prod.formats.forEach(f => besoinParLot.set(String(f.lotId), (besoinParLot.get(String(f.lotId)) || 0) + f.quantite));
@@ -984,12 +991,14 @@ const getBottleInventoryItem = (items, format) => {
 // Lot qui recevra la production : celui de l'arôme produit aujourd'hui, sinon un nouveau numéro
 const productionLotPrevu = (aromeNom, lots = DB.get('lots') || [], history = DB.get('history') || []) => {
     const dateProduction = getLocalDateISOString();
-    const existant = lots.find(l => l.arome === aromeNom && l.dateProduction === dateProduction);
+    const bloque = lotBloquePourProduction(lots, aromeNom, dateProduction);
+    const existant = bloque || lots.find(l => l.arome === aromeNom && l.dateProduction === dateProduction);
     return {
         dateProduction,
         ...calculateDates(dateProduction),
         numLot: existant ? (existant.numLot || existant.id) : nextLotNumero(lots, history),
-        existant: !!existant
+        existant: !!existant,
+        bloque: !!bloque
     };
 };
 
@@ -1001,10 +1010,16 @@ const commandesPretesApresProduction = (aromeNom, producedByFormat) => {
     const now = new Date();
     const lots = DB.get('lots') || [];
     const prevu = productionLotPrevu(aromeNom, lots);
-    const simules = [...lots, ...producedByFormat.map(({ format, quantite }) => ({
-        id: `__sim-${format.id}`, numLot: prevu.numLot, arome: aromeNom, format: format.nom, quantite,
-        dateProduction: prevu.dateProduction, dlv: prevu.dlv, dlc: prevu.dlc
-    }))];
+    if (prevu.bloque) return [];
+    const simules = lots.map(l => ({ ...l }));
+    for (const { format, quantite } of producedByFormat) {
+        const lot = simules.find(l => l.arome === aromeNom && l.format === format.nom && l.dateProduction === prevu.dateProduction);
+        if (lot) lot.quantite = Number(lot.quantite) + quantite;
+        else simules.push({
+            id: `__sim-${format.id}`, numLot: prevu.numLot, arome: aromeNom, format: format.nom, quantite,
+            dateProduction: prevu.dateProduction, dlv: prevu.dlv, dlc: prevu.dlc
+        });
+    }
     const avant = planAttributionCommandes(now).plan;
     const pretes = [];
     planAttributionCommandes(now, { lots: simules }).plan.forEach(({ commande, client, lignes }) => {
@@ -1045,6 +1060,10 @@ const showProductionModal = (brassinKey, recipientIndex = null) => {
     const capacite = recipients.reduce((s, r) => s + r.capacite, 0);
     const ingredients = calculerIngredientsRecipient(b.recette, volume);
     const lot = productionLotPrevu(b.aromeNom);
+    if (lot.bloque) {
+        showToast(`Production impossible. Le lot #${formatLotNumero(lot.numLot)} est bloqué.`, 'error');
+        return;
+    }
 
     modal.show(`Production · ${b.aromeNom}`, `
         <form id="productionForm" data-arome="${escapeHtml(b.aromeNom)}" data-brassin="${escapeHtml(b.key)}" data-capacite="${safeNumAttr(capacite)}" onsubmit="return false">
@@ -1307,6 +1326,12 @@ const annulerProductionUnites = (conversionErrors) => {
 const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProduit, { commandeIds = [] } = {}) => {
     // Contrôle sur une copie, avant toute persistance : une incohérence d'unités
     // annule, les avertissements (stock, ingrédient manquant) se confirment.
+    const session = _appSessionGen;
+    const prevu = productionLotPrevu(aromeNom);
+    if (prevu.bloque) {
+        showToast(`Production impossible. Le lot #${formatLotNumero(prevu.numLot)} est bloqué.`, 'error');
+        return false;
+    }
     const controle = deduireInventaireProduction(
         JSON.parse(JSON.stringify(DB.get('inventaire') || [])), aromeNom, producedByFormat, litresProduit);
     if (controle.conversionErrors.length > 0) return annulerProductionUnites(controle.conversionErrors);
@@ -1316,7 +1341,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
             `Attention: ${controle.warnings[0]}${controle.warnings.length > 1 ? ` (+${controle.warnings.length - 1})` : ''}. Confirmer quand même la production ?`,
             { danger: true, confirmLabel: 'Confirmer quand même', title: 'Inventaire insuffisant' }
         );
-        if (!ok) return false;
+        if (!ok || session !== _appSessionGen) return false;
     }
 
     // Relecture APRÈS la confirmation : pendant la boîte, un autre appareil a pu
@@ -1350,7 +1375,11 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
         ...(marquees.length ? { commandes: marquees } : {})
     };
 
-    const { dateProduction, dlv, dlc, numLot } = productionLotPrevu(aromeNom, lots, history);
+    const { dateProduction, dlv, dlc, numLot, bloque } = productionLotPrevu(aromeNom, lots, history);
+    if (bloque) {
+        showToast(`Production annulée. Le lot #${formatLotNumero(numLot)} est bloqué.`, 'error');
+        return false;
+    }
     producedByFormat.forEach(({ format, quantite }) => {
         const cout = couts.get(format.id).unitaire;
         let lot = lots.find(l => l.arome === aromeNom && l.format === format.nom && l.dateProduction === dateProduction);
@@ -1366,6 +1395,18 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
         }));
     });
 
+    if (marquees.length) {
+        const { plan } = planAttributionCommandes(new Date(), { lots });
+        const incomplete = marquees.find(({ id }) => {
+            const p = plan.get(id);
+            return !p || !p.lignes.length || p.lignes.length !== getItems(p.commande).filter(i => !i.enPlus).length
+                || p.lignes.some(l => l.manque > 0);
+        });
+        if (incomplete) {
+            showToast(`Production non enregistrée. Le stock ne couvre plus la commande #${incomplete.numero}. Vérifiez les commandes cochées.`, 'warning');
+            return false;
+        }
+    }
     if (!DB.setMany({ inventaire, lots, history, ...(marquees.length ? { commandes } : {}) })) return false;
     return { warnings, numLot, commandes: marquees };
 };
@@ -1442,6 +1483,10 @@ const annulerProduction = async (productionId) => {
     const actuelle = getProductionsJournal().find(p => p.productionId === productionId);
     const blocageApres = actuelle ? productionAnnulationBlocage(actuelle) : 'Production introuvable';
     if (blocageApres) { showToast(blocageApres, 'warning'); return; }
+    if (!v11Equal(prod.entries, actuelle.entries)) {
+        showToast('La production a changé. Vérifiez le journal avant de réessayer.', 'warning');
+        return;
+    }
 
     const lots = DB.get('lots') || [];
     const history = DB.get('history') || [];

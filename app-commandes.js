@@ -850,7 +850,8 @@ const restaurerCommande = (id) => {
             delete cmd.numeroBL;
             cmd.blGenerationId = generateId();
             history.unshift(...newHistoryEntries);
-            changes.lots = lots;
+            const restitues = new Set(lotsUtilises.map(entry => String(entry.lotId)));
+            changes.lots = lotsAvecBlocages(lots).map((lot, index) => restitues.has(String(lot.id)) ? lot : lots[index]);
             changes.history = history;
             if (associes.length) changes.livraisons = livraisons.filter(l => l.commandeId !== id);
         }
@@ -1094,7 +1095,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             }
 
             // Lot bloqué (rappel, suspicion qualité) — jamais livrable
-            if (lot.bloque) {
+            if (numeroLotBloque(lot)) {
                 throw new Error(
                     `Le lot #${formatLotNumero(lot.numLot || lotId)} est bloqué` +
                     `${lot.motifBlocage ? ` (${lot.motifBlocage})` : ''}. Livraison annulée.`
@@ -1163,6 +1164,10 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         };
         // Livraison partielle : le reste devient une commande « en attente » liée
         verifierSynchronisation();
+        const lotsActuels = DB.get('lots');
+        if (updatedLots.some(({ lot }) => numeroLotBloque(lot, lotsActuels))) {
+            throw new Error('Un numéro de lot a été bloqué pendant la livraison. Livraison annulée.');
+        }
         let reliquat = null;
         if (itemsReliquat.length > 0) {
             reliquat = { ...commande, id: reliquatId, numero: reliquatNumero || `${getCommandeNumero(commande)}-2`, statut: 'en_attente', items: itemsReliquat, reliquatDe: commandeId };
@@ -1288,7 +1293,7 @@ let livraisonState = null;
 // proche d'abord, avec la part prévue pour d'autres commandes
 const livraisonLotsPour = (key, minJours, autresParLot, today) => {
     const limiteMin = today.getTime() + minJours * 86400000;
-    return (DB.get('lots') || [])
+    return lotsAvecBlocages(DB.get('lots'))
         .filter(l => stockCellKey(l.arome, l.format) === key && Number(l.quantite) > 0 && isLotSellable(l, today))
         .sort(stockFefo)
         .map(lot => {

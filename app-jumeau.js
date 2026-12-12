@@ -42,7 +42,7 @@ const twinCrateSize = (contenanceCl) => (contenanceCl <= 30 ? 50 : contenanceCl 
 const buildTwinModel = () => {
     const now = new Date();
     const todayKey = getLocalDateISOString();
-    const lots = DB.get('lots') || [];
+    const lots = lotsAvecBlocages(DB.get('lots'));
     const commandes = DB.get('commandes') || [];
     const aromes = DB.get('aromes') || [];
     const formats = DB.get('formats') || [];

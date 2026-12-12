@@ -326,7 +326,7 @@ const createStockPool = (lots, referenceDate = new Date(), keyOf = (lot) => `${l
         const t = dateOnly(lot.dlv || lot.dlc).getTime();
         return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
     };
-    const entries = (lots || [])
+    const entries = lotsAvecBlocages(lots || [])
         .filter(lot => isLotSellable(lot, today) && (lot.quantite || 0) > 0)
         .map(lot => ({ lot, key: keyOf(lot), reste: lot.quantite || 0 }))
         .sort((a, b) => saleLimit(a.lot) - saleLimit(b.lot));
@@ -377,6 +377,32 @@ const normLotNumero = (value) => {
     const s = String(value ?? '').trim();
     return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
 };
+
+const lotsAvecBlocages = (lots) => {
+    const blocages = new Map();
+    for (const lot of lots) {
+        if (lot.bloque) blocages.set(normLotNumero(getLotNumero(lot)), lot);
+    }
+    if (!blocages.size) return lots;
+    return lots.map(lot => {
+        const source = blocages.get(normLotNumero(getLotNumero(lot)));
+        if (!source || lot.bloque) return lot;
+        return {
+            ...lot, bloque: true,
+            ...(source.motifBlocage ? { motifBlocage: source.motifBlocage } : {}),
+            ...(source.dateBlocage ? { dateBlocage: source.dateBlocage } : {})
+        };
+    });
+};
+
+const numeroLotBloque = (lot, lots = DB.get('lots')) => {
+    const numero = normLotNumero(getLotNumero(lot));
+    return !!lot?.bloque || lots.some(l => l.bloque && normLotNumero(getLotNumero(l)) === numero);
+};
+
+const lotBloquePourProduction = (lots, arome, dateProduction) => lotsAvecBlocages(lots).find(l =>
+    l.bloque && normalizeName(l.arome) === normalizeName(arome) && l.dateProduction === dateProduction
+);
 
 // Plus grand numéro de lot séquentiel jamais attribué. On scanne aussi les
 // commandes livrées et les BL : un lot épuisé dont l'entrée PROD- a été
