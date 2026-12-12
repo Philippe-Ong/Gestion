@@ -2313,35 +2313,7 @@ CHANGE_HANDLERS['compta-import-option'] = () => majComptaImport();
 CLICK_HANDLERS['compta-import-confirmer'] = () => importerComptaExcel();
 CLICK_HANDLERS['compta-export'] = (el) => exporterComptaExcel(el);
 
-// Mobile menu toggle
-const openSidebar = () => {
-    document.querySelector('.sidebar').classList.add('open');
-    document.getElementById('sidebarOverlay')?.classList.add('active');
-};
-
-const closeSidebar = () => {
-    document.querySelector('.sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay')?.classList.remove('active');
-};
-
-document.getElementById('menuToggle')?.addEventListener('click', () => {
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebar.classList.contains('open')) {
-        closeSidebar();
-    } else {
-        openSidebar();
-    }
-});
-
-// Close sidebar on overlay tap
-document.getElementById('sidebarOverlay')?.addEventListener('click', closeSidebar);
-
-// Close sidebar when navigating on mobile
-document.querySelectorAll('.nav-item').forEach(item => {
-    item.addEventListener('click', () => {
-        if (window.innerWidth <= 768) closeSidebar();
-    });
-});
+initMenusMobiles();
 
 // V11 — Online listener: s'il y a queue, bootstrap ou schéma non prêt,
 // appelle v11BootFirebase() (qui sérialise via _bootPromise), sinon flush.
@@ -2515,6 +2487,7 @@ const lockShell = () => {
 };
 const unlockShell = () => {
     document.body.classList.remove('body--locked');
+    afficherMenuMobile(null, false);
     document.querySelector('.sidebar')?.removeAttribute('aria-hidden');
     document.querySelector('.main-content')?.removeAttribute('aria-hidden');
     document.querySelector('.bottom-nav')?.removeAttribute('aria-hidden');
@@ -2555,8 +2528,7 @@ const resetAppSession = () => {
     closePalette({ restoreFocus: false });
     modal._previouslyFocused = null;
     modal.hide();
-    closeBottomSheet();
-    closeSidebar();
+    afficherMenuMobile(null, false);
     Palette.items = [];
     for (const id of ['modalTitle', 'modalBody', 'modalFooter', 'globalSearchResults', 'cmdkList', 'toastContainer']) {
         const element = document.getElementById(id);
@@ -2626,21 +2598,6 @@ const bootLocal = () => {
     // Ancien backup pré-synchro (synchro legacy) : sa restauration repoussait des
     // valeurs périmées vers le cloud ; il n'est plus créé ni restaurable.
     localStorage.removeItem('thecol_backup_pre_sync');
-    // Bottom sheet listeners (idempotent au relogin)
-    if (!window._bottomSheetListenersDone) {
-        window._bottomSheetListenersDone = true;
-        document.getElementById('moreNavBtn')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleBottomSheet();
-        });
-        document.getElementById('bottomSheetOverlay')?.addEventListener('click', closeBottomSheet);
-        document.querySelectorAll('.bottom-sheet-item').forEach(item => {
-            item.addEventListener('click', closeBottomSheet);
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeBottomSheet();
-        });
-    }
     initEventDelegation();
     router();
 };

@@ -5072,6 +5072,8 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 }
 .bottom-sheet-overlay.active { opacity: 1; pointer-events: auto; }
 .bottom-sheet {
+    max-height: 100dvh;
+    overflow-y: auto;
     position: fixed;
     bottom: 0;
     left: 0;

@@ -23,16 +23,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=14.0&amp;rev=6d170fdd">
+    <link rel="stylesheet" href="styles.css?v=14.0&amp;rev=c2aceff2">
 </head>
 <body class="body--locked">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal" inert>
         <div class="sidebar-header">
             <div class="logo">
                 <h1>ThéCol</h1>
                 <span>Gestion</span>
             </div>
-            <button class="sidebar-close" id="sidebarClose" onclick="closeSidebar()" aria-label="Fermer le menu">
+            <button class="sidebar-close" id="sidebarClose" aria-label="Fermer le menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>
@@ -89,7 +89,7 @@
 
     <main class="main-content">
         <header class="header">
-            <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu">
+            <button class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Ouvrir le menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
             <h2 id="pageTitle">Dashboard</h2>
@@ -137,7 +137,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
             <span>Stock</span>
         </a>
-        <button type="button" class="bottom-nav-item" id="moreNavBtn" data-page="more" aria-label="Plus d'options">
+        <button type="button" class="bottom-nav-item" id="moreNavBtn" aria-controls="bottomSheet" aria-expanded="false" data-page="more" aria-label="Plus d'options">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
             <span>Plus</span>
         </button>
@@ -179,8 +179,9 @@
 
     <!-- Bottom sheet (mobile) -->
     <div class="bottom-sheet-overlay" id="bottomSheetOverlay"></div>
-    <div class="bottom-sheet" id="bottomSheet" role="dialog" aria-modal="true" aria-label="Plus d'options">
+    <div class="bottom-sheet" id="bottomSheet" inert role="dialog" aria-modal="true" aria-label="Plus d'options">
         <div class="bottom-sheet-handle"></div>
+        <button type="button" id="bottomSheetClose" class="btn btn-secondary btn-sm">Fermer le volet Plus</button>
         <a href="#dashboard" class="bottom-sheet-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span>Tableau de bord</span>
@@ -277,7 +278,7 @@
     </script>
     <script src="app-core.js?v=14.0&amp;rev=798b3de8"></script>
     <script src="app-sync.js?v=14.0&amp;rev=ebbb9b51"></script>
-    <script src="app-ui.js?v=14.0&amp;rev=527c3e2f"></script>
+    <script src="app-ui.js?v=14.0&amp;rev=45e5c8a2"></script>
     <script src="app-dashboard.js?v=14.0&amp;rev=6a03a698"></script>
     <script src="app-jumeau.js?v=14.0&amp;rev=12bd7d57"></script>
     <script src="app-stock.js?v=14.0&amp;rev=beba2356"></script>
@@ -289,6 +290,6 @@
     <script src="app-inventaire.js?v=14.0&amp;rev=b708eba4"></script>
     <script src="app-parametres.js?v=14.0&amp;rev=005fcd18"></script>
     <script src="app-sauvegardes.js?v=14.0&amp;rev=a1fa9aff"></script>
-    <script src="app.js?v=14.0&amp;rev=220bda71"></script>
+    <script src="app.js?v=14.0&amp;rev=629dbbcf"></script>
 </body>
 </html>

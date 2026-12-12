@@ -971,7 +971,7 @@ const initPaletteAndShortcuts = () => {
     }
 
     document.addEventListener('keydown', (e) => {
-        if (!window._appStarted || document.body.classList.contains('body--locked') || !e.key) return;
+        if (!window._appStarted || menuMobileActif || document.body.classList.contains('body--locked') || !e.key) return;
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
             e.preventDefault();
             if (paletteIsOpen()) closePalette();
@@ -1021,15 +1021,75 @@ const initPaletteAndShortcuts = () => {
     });
 };
 
-// Bottom sheet (Plus menu) toggle
-const toggleBottomSheet = () => {
-    const overlay = document.getElementById('bottomSheetOverlay');
-    const sheet = document.getElementById('bottomSheet');
-    if (!overlay || !sheet) return;
-    const isActive = overlay.classList.toggle('active');
-    sheet.classList.toggle('active', isActive);
+const ecranMobile = window.matchMedia?.('(max-width: 768px)');
+let menuMobileActif = null;
+
+const afficherMenuMobile = (menu = null, restaurer = true) => {
+    const precedent = menuMobileActif;
+    const mobile = ecranMobile?.matches ?? window.innerWidth <= 768;
+    const verrouille = document.body.classList.contains('body--locked');
+    menuMobileActif = mobile && !verrouille ? menu : null;
+    const sidebar = document.getElementById('sidebar');
+    const plus = document.getElementById('bottomSheet');
+    if (!sidebar || !plus) return;
+    const lateral = menuMobileActif === 'sidebar';
+    const options = menuMobileActif === 'bottomSheet';
+    const bouton = id => document.getElementById(id === 'sidebar' ? 'menuToggle' : 'moreNavBtn');
+    sidebar.inert = verrouille || (mobile && !lateral);
+    plus.inert = !options;
+    sidebar.classList.toggle('open', lateral);
+    plus.classList.toggle('active', options);
+    document.getElementById('sidebarOverlay')?.classList.toggle('active', lateral);
+    document.getElementById('bottomSheetOverlay')?.classList.toggle('active', options);
+    bouton('sidebar')?.setAttribute('aria-expanded', String(lateral));
+    bouton('bottomSheet')?.setAttribute('aria-expanded', String(options));
+    if (lateral) {
+        sidebar.setAttribute('role', 'dialog');
+        sidebar.setAttribute('aria-modal', 'true');
+    } else {
+        sidebar.removeAttribute('role');
+        sidebar.removeAttribute('aria-modal');
+    }
+    document.querySelectorAll('.main-content, .bottom-nav').forEach(el => { el.inert = !!menuMobileActif; });
+    if (menuMobileActif) document.getElementById(menuMobileActif + 'Close')?.focus();
+    else if (precedent && restaurer && !verrouille) {
+        const cible = mobile ? bouton(precedent) : sidebar.querySelector('.nav-item.active, .nav-item');
+        cible?.focus();
+    }
+};
+
+const initMenusMobiles = () => {
+    afficherMenuMobile();
+    const fermer = () => afficherMenuMobile();
+    for (const [id, bouton] of [['sidebar', 'menuToggle'], ['bottomSheet', 'moreNavBtn']]) {
+        document.getElementById(bouton)?.addEventListener('click', () => afficherMenuMobile(menuMobileActif === id ? null : id));
+        document.getElementById(id + 'Close')?.addEventListener('click', fermer);
+        document.getElementById(id + 'Overlay')?.addEventListener('click', fermer);
+        document.querySelectorAll(`#${id} a`).forEach(lien => lien.addEventListener('click', fermer));
+    }
+    ecranMobile?.addEventListener('change', () => {
+        const dansSidebar = document.getElementById('sidebar')?.contains(document.activeElement);
+        fermer();
+        if (ecranMobile.matches && dansSidebar) document.getElementById('menuToggle')?.focus();
+    });
+    document.addEventListener('keydown', e => {
+        if (!menuMobileActif || !['Tab', 'Escape'].includes(e.key)) return;
+        e.stopImmediatePropagation();
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            fermer();
+            return;
+        }
+        const panneau = document.getElementById(menuMobileActif);
+        const liens = [...panneau.querySelectorAll('button:not([disabled]), a[href]')].filter(el => el.getClientRects().length);
+        const premier = liens[0];
+        const dernier = liens[liens.length - 1];
+        if (!panneau.contains(document.activeElement) || document.activeElement === (e.shiftKey ? premier : dernier)) {
+            e.preventDefault();
+            (e.shiftKey ? dernier : premier)?.focus();
+        }
+    }, true);
 };
 const closeBottomSheet = () => {
-    document.getElementById('bottomSheetOverlay')?.classList.remove('active');
-    document.getElementById('bottomSheet')?.classList.remove('active');
+    if (menuMobileActif === 'bottomSheet') afficherMenuMobile();
 };
