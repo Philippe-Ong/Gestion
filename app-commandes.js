@@ -913,21 +913,20 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
     }
 
     // --- Guarde file d'attente : flusher + vérifier aucune op pendante ne cible commande/lots ---
+    const session = _appSessionGen;
     await v11FlushQueue();
-    const queue = v11GetQueue();
     const allLotIds = new Set(allocations.map(a => a.lotId));
-    const pendingOps = queue.filter(op =>
-        (op.table === 'commandes' && op.recordId === commandeId) ||
-        (op.table === 'lots' && allLotIds.has(op.recordId))
-    );
-    if (pendingOps.length > 0) {
-        throw new Error(
-            `Des modifications locales sont encore en attente de synchronisation ` +
-            `(${pendingOps.length} opération(s) sur la commande ou les lots). ` +
-            'Veuillez attendre la fin de la synchronisation puis réessayer. ' +
-            'Aucune donnée n\'a été modifiée.'
+    const verifierSynchronisation = () => {
+        if (session !== _appSessionGen || !window.firebaseReady) throw new Error('Session interrompue. Rouvrez la commande.');
+        const pending = v11GetQueue().some(op =>
+            (op.table === 'commandes' && op.recordId === commandeId) ||
+            (op.table === 'lots' && allLotIds.has(op.recordId))
         );
-    }
+        if (pending || V11._memoryProtectedTables.has('commandes') || V11._memoryProtectedTables.has('lots')) {
+            throw new Error('Livraison suspendue. Vérifiez la synchronisation de la commande et des lots avant de réessayer.');
+        }
+    };
+    verifierSynchronisation();
 
     const normalize = (s) => (s || '').toString().toLowerCase().trim();
     const { runTransaction } = window.firebaseApi;
@@ -1158,6 +1157,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             dateLivraisonEffective: now
         };
         // Livraison partielle : le reste devient une commande « en attente » liée
+        verifierSynchronisation();
         let reliquat = null;
         if (itemsReliquat.length > 0) {
             reliquat = { ...commande, id: reliquatId, numero: reliquatNumero || `${getCommandeNumero(commande)}-2`, statut: 'en_attente', items: itemsReliquat, reliquatDe: commandeId };

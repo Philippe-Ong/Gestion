@@ -51,9 +51,22 @@ const unmarkDirty = (key) => {
 
 // V11 — Persistent offline operation queue (localStorage)
 const v11GetQueue = () => {
-    try { return JSON.parse(localStorage.getItem(V11.QUEUE_KEY) || '[]'); }
-    catch { return []; }
+    try {
+        const queue = JSON.parse(localStorage.getItem(V11.QUEUE_KEY) ?? '[]');
+        if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id)) {
+            throw new Error('File locale invalide');
+        }
+        return queue;
+    } catch (e) {
+        console.error('[V11] Lecture de la file impossible', e);
+        if (V11._memoryProtectedTables.size < ALL_TABLES.length) {
+            ALL_TABLES.forEach(v11ProtectTable);
+            showToast('File locale illisible. Synchronisation suspendue pour préserver les données de cet appareil.', 'error');
+        }
+        return [];
+    }
 };
+
 const v11SetQueue = (queue) => {
     try {
         localStorage.setItem(V11.QUEUE_KEY, JSON.stringify(queue));
@@ -85,8 +98,10 @@ const v11LoadVersions = () => {
    - delete after upsert for same recordId → keep delete, remove upsert
    Two successive upserts for same recordId → keep the latest (replace in place)
 */
-const v11MergeOp = (queue, newOp) => {
-    const idx = queue.findIndex(op => op.table === newOp.table && op.recordId === newOp.recordId);
+const v11MergeOp = (queue, newOp, positions) => {
+    const idx = positions
+        ? (positions.get(newOp.recordId) ?? -1)
+        : queue.findIndex(op => op.table === newOp.table && op.recordId === newOp.recordId);
     if (idx !== -1) {
         const existing = queue[idx];
         const existingHasBase = Object.prototype.hasOwnProperty.call(existing, 'base');
@@ -126,6 +141,7 @@ const v11MergeOp = (queue, newOp) => {
         // delete after delete → no-op, already deleted
         return;
     }
+    positions?.set(newOp.recordId, queue.length);
     queue.push(newOp);
 };
 
@@ -223,29 +239,51 @@ const v11ApplyMergedLocal = (table, recordId, localBefore, merged) => {
     if (!v11Equal(current[idx], localBefore)) return;
     current[idx] = v11Clone(merged);
     DB._applyRemoteSnapshot(table, current);
-    if (V11._localCache[table]) {
-        const cacheIdx = V11._localCache[table].findIndex(r => r && r.id === recordId);
-        if (cacheIdx !== -1) V11._localCache[table][cacheIdx] = v11Clone(merged);
+};
+
+const v11StopListener = (table) => {
+    const unsubscribe = V11._listeners[table];
+    delete V11._listeners[table];
+    if (typeof unsubscribe === 'function') {
+        try { unsubscribe(); }
+        catch (e) { console.error('[V11] Arrêt de l’abonnement impossible', table, e); }
     }
 };
 
-const v11EnqueueOp = (table, type, recordId, record, base) => {
+const v11ProtectTable = (table) => {
+    V11._memoryProtectedTables.add(table);
+    v11StopListener(table);
+};
+
+const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) => {
     const queue = v11GetQueue();
-    // Store the last known remote version for this record (null if never synced)
-    const knownVersion = V11._versions[table]?.[recordId] ?? null;
-    // Base de fusion : dernier état serveur connu au moment de la modification locale.
-    const baseRecord = base !== undefined ? base : v11GetBase(table, recordId);
-    v11MergeOp(queue, { id: generateId(), table, type, recordId, record, timestamp: Date.now(), knownVersion, base: baseRecord || null, baseCaptured: true });
-    const persisted = v11SetQueue(queue);
-    if (!persisted) {
-        // Queue could NOT be persisted to localStorage — mark table as memory-protected.
-        // This blocks all pull/snapshot for this table during the session.
-        V11._memoryProtectedTables.add(table);
-        console.error('[V11] ÉCHEC CRITIQUE : la file d\'attente n\'a pas pu être stockée pour', table,
-            '. Toute synchronisation distante est bloquée pour cette table durant cette session.');
+    if (V11._memoryProtectedTables.has(table)) throw new Error('Table protégée');
+    const positions = new Map();
+    queue.forEach((op, index) => {
+        if (op.table === table) positions.set(op.recordId, index);
+    });
+    const previous = new Map(prev.filter(Boolean).map(r => [r.id, r]));
+    let changed = false;
+    const enqueue = (type, recordId, record, old) => {
+        const knownVersion = V11._versions[table]?.[recordId] ?? null;
+        const base = v11GetBase(table, recordId) || old || null;
+        v11MergeOp(queue, {
+            id: generateId(), table, type, recordId, record,
+            timestamp: Date.now(), knownVersion, base, baseCaptured: true
+        }, positions);
+        changed = true;
+    };
+    for (const record of data) {
+        const old = previous.get(record.id);
+        if (wasInvalid || force || !old || !v11Equal(old, record)) enqueue('upsert', record.id, record, old);
+        previous.delete(record.id);
     }
-    // Persist versions after each enqueue (so versions survive crash during offline ops)
-    v11SaveVersions();
+    if (!wasInvalid) {
+        for (const old of previous.values()) {
+            if (typeof old.id === 'string' && old.id.trim()) enqueue('delete', old.id, null, old);
+        }
+    }
+    return changed ? queue : null;
 };
 
 // --- V11 — Centralized Firestore ID validation ---
@@ -378,95 +416,46 @@ const DB = {
             return false;
         }
 
-        // 1. Read previous state for diff computation
-        const prev = DB.get(key);
-
-        // 2. Write to localStorage (always preserve locally even with invalid records)
-        let localOk = true;
-        try {
-            localStorage.setItem('thecol_' + key, JSON.stringify(data));
-        } catch (e) {
-            localOk = false;
-            console.warn('localStorage full for key ' + key, e);
-        }
-
-        // 3. Determine if v11 sync should be applied
-        // _migrating forces queue path during migration, never legacy
         const v11Active = !DB._skipSync && (V11._isReady || V11._bootstrapping || V11._migrating);
-
-        // Track sync-preparation success separately from local write.
-        // localOk reflects localStorage only; syncOk reflects the V11/legacy path
-        // (validation + diff + persist queue). The function only returns true when
-        // both succeeded.
-        let syncOk = true;
-
-        if (v11Active) {
-            // V11 mode: validate table before producing any diff/op
-            const validation = v11ValidateTable(key, data);
-            if (!validation.valid) {
-                console.error('[V11] DB.set: validation échouée pour', key, '-', validation.reason);
-                showToast(
-                    `Données invalides dans « ${key} » : ${validation.reason}. Enregistrement local conservé mais synchronisation désactivée pour cette table.`,
-                    'error'
-                );
-                // Mark table persistently invalid
-                v11MarkTableInvalid(key);
-                // Save locally but produce NO v11 operations for this table
-                if (!localOk) showToast('Stockage local plein.', 'warning');
-                return false;
-            }
-
-            // Validation passed — if table was previously invalid, clear the flag
-            const wasInvalid = v11GetInvalidTables().includes(key);
-            if (wasInvalid) {
-                v11ClearTableInvalid(key);
-            }
-
-            try {
-                const validRecords = data.filter(r => r.id && typeof r.id === 'string' && r.id.trim() !== '');
-                const prevMap = new Map(prev.map(r => [r.id, r]));
-
-                if (wasInvalid) {
-                    // Full resync: upsert ALL valid records, NEVER deletes derived from invalid state.
-                    // This guarantees no data loss from a previous invalid save.
-                    for (const record of validRecords) {
-                        v11EnqueueOp(key, 'upsert', record.id, record, v11GetBase(key, record.id) || prevMap.get(record.id) || null);
-                    }
-                } else {
-                    // Normal differential sync
-                    const currentIds = new Set(validRecords.map(r => r.id));
-
-                    // Upserts: valid records that are new or changed
-                    for (const record of validRecords) {
-                        const prevRec = prevMap.get(record.id);
-                        if (!prevRec || JSON.stringify(prevRec) !== JSON.stringify(record)) {
-                            v11EnqueueOp(key, 'upsert', record.id, record, v11GetBase(key, record.id) || prevRec || null);
-                        }
-                    }
-                    // Deletes: records in prev that are no longer in current data
-                    for (const prevRec of prev) {
-                        if (!prevRec.id || typeof prevRec.id !== 'string' || prevRec.id.trim() === '') continue;
-                        if (!currentIds.has(prevRec.id)) {
-                            v11EnqueueOp(key, 'delete', prevRec.id, null, v11GetBase(key, prevRec.id) || prevRec);
-                        }
-                    }
+        const storageKey = 'thecol_' + key;
+        if (V11._memoryProtectedTables.has(key)) {
+            showToast(`Enregistrement refusé pour « ${key} ». Exportez les données et vérifiez le stockage avant de recharger la page.`, 'error');
+            return false;
+        }
+        try {
+            const raw = localStorage.getItem(storageKey);
+            const next = JSON.stringify(data);
+            if (v11Active) {
+                const validation = v11ValidateTable(key, data);
+                if (!validation.valid) {
+                    v11MarkTableInvalid(key);
+                    localStorage.setItem(storageKey, next);
+                    showToast(`Données invalides dans « ${key} » (${validation.reason}). Synchronisation suspendue pour cette table.`, 'error');
+                    return false;
                 }
-            } catch (e) {
-                console.error('[V11] Differential write error:', e);
-                syncOk = false;
+                const wasInvalid = v11GetInvalidTables().includes(key);
+                const prev = JSON.parse(raw ?? '[]');
+                const queue = v11PrepareQueue(key, prev, data, wasInvalid);
+                localStorage.setItem(storageKey, next);
+                if (queue && !v11SetQueue(queue)) {
+                    v11ProtectTable(key);
+                    if (raw === null) localStorage.removeItem(storageKey);
+                    else localStorage.setItem(storageKey, raw);
+                    showToast(`Enregistrement annulé pour « ${key} ». File précédente conservée. Libérez de l’espace puis rechargez la page.`, 'error');
+                    return false;
+                }
+                if (wasInvalid) v11ClearTableInvalid(key);
+                if (queue && window.firebaseReady && window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
+                return true;
             }
-            // Check if queue persistence failed and table is now memory-protected
-            if (V11._memoryProtectedTables.has(key)) {
-                showToast(
-                    `ERREUR : la file d'attente de synchronisation n'a pas pu être stockée pour « ${key} ». Toute synchronisation distante est bloquée pour cette table. Exportez vos données depuis Paramètres → Exporter, puis rechargez la page.`,
-                    'error'
-                );
-                syncOk = false;
-            } else if (window.firebaseReady && window.firebaseDb) {
-                // Non-blocking flush if Firebase is available and queue is persisted
-                setTimeout(() => v11FlushQueue(), 0);
-            }
-        } else if (!DB._skipSync) {
+            localStorage.setItem(storageKey, next);
+        } catch (e) {
+            console.error('[V11] Échec du stockage local', key, e);
+            if (v11Active) v11ProtectTable(key);
+            showToast(`Échec de l’enregistrement de « ${key} ». Exportez les données et vérifiez le stockage avant de recharger la page.`, 'error');
+            return false;
+        }
+        if (!DB._skipSync) {
             // Legacy path (pre-migration): count invalid records
             const invalidRecords = data.filter(r => !r.id || typeof r.id !== 'string' || r.id.trim() === '');
             const invalidCount = invalidRecords.length;
@@ -486,27 +475,25 @@ const DB = {
             }
         }
 
-        if (!localOk) {
-            showToast('Stockage local plein.', 'warning');
-        }
-
-        return localOk && syncOk;
+        return true;
     },
 
     // Called by real-time listeners — updates localStorage WITHOUT triggering sync
     _applyRemoteSnapshot: (key, records) => {
         // Ne jamais écraser localStorage d'une table invalidée
-        if (v11GetInvalidTables().includes(key)) {
-            console.warn('[V11] _applyRemoteSnapshot refusé pour table invalidée', key);
-            return;
-        }
+        if (V11._memoryProtectedTables.has(key) || v11GetInvalidTables().includes(key)) return false;
+
         const prevFlag = DB._skipSync;
         DB._skipSync = true;
         try {
             localStorage.setItem('thecol_' + key, JSON.stringify(records));
             V11._localCache[key] = records;
+            return true;
         } catch (e) {
             console.error('[V11] Error applying remote snapshot for', key, e);
+            v11ProtectTable(key);
+            showToast(`Stockage impossible pour « ${key} ». Synchronisation suspendue pour cette table.`, 'error');
+            return false;
         } finally {
             DB._skipSync = prevFlag;
         }
@@ -583,7 +570,7 @@ const checkNumberingContext = (table, candidate, recordId, session) => {
             (table === 'livraisons' && (op.record?.commandeId === candidate.commandeId || op.base?.commandeId === candidate.commandeId))
         )
     ) || (table === 'livraisons' && op.table === 'commandes' && op.recordId === candidate.commandeId));
-    if (pending) {
+    if (pending || V11._memoryProtectedTables.has(table) || V11._memoryProtectedTables.has('commandes')) {
         const error = new Error('Synchronisez les modifications de ce document avant de le créer ou de l’exporter.');
         error.numbering = true;
         throw error;
@@ -755,22 +742,10 @@ window.forceFirebaseSync = async () => {
                 if (staleDirty.length > 0 && !dirtyPullBlocked) {
                     for (const table of staleDirty) {
                         if (!(table in dirtyState)) continue;
-                        const currentRecords = DB.get(table);
-                        const dirtyRecords = dirtyState[table];
-                        const dirtyIds = new Set(dirtyRecords.map(r => r.id));
-                        const currentIds = new Set(currentRecords.map(r => r.id));
-
-                        // Upsert: records present in dirty v10 state
-                        for (const rec of dirtyRecords) {
-                            if (rec.id) {
-                                v11EnqueueOp(table, 'upsert', rec.id, rec);
-                            }
-                        }
-                        // Delete: records in current store but absent from dirty v10
-                        for (const curRec of currentRecords) {
-                            if (curRec.id && !dirtyIds.has(curRec.id)) {
-                                v11EnqueueOp(table, 'delete', curRec.id, null);
-                            }
+                        const pending = v11PrepareQueue(table, DB.get(table), dirtyState[table], false, true);
+                        if (pending && !v11SetQueue(pending)) {
+                            v11ProtectTable(table);
+                            throw new Error(`File non enregistrée pour « ${table} »`);
                         }
                     }
                 }
@@ -853,13 +828,8 @@ const v11FlushQueue = async () => {
 
     const { runTransaction, doc } = window.firebaseApi;
     const rawQueue = v11GetQueue();
-    // Strip operations for memory-protected tables (queue persistence failed)
-    const protectedCount = rawQueue.filter(op => V11._memoryProtectedTables.has(op.table)).length;
     const unprotectedQueue = rawQueue.filter(op => !V11._memoryProtectedTables.has(op.table));
-    if (protectedCount > 0) {
-        console.warn('[V11]', protectedCount, 'opération(s) ignorée(s) pour table(s) protégée(s) en mémoire');
-        v11SetQueue(unprotectedQueue);
-    }
+
     unprotectedQueue.filter(op => op.blockedReason).forEach(v11NotifyBlockedOp);
     const startQueue = unprotectedQueue.filter(op => !op.blockedReason);
     if (startQueue.length === 0) return;
@@ -868,11 +838,13 @@ const v11FlushQueue = async () => {
         const successfulIds = new Set();
 
         for (const op of startQueue) {
+            if (V11._memoryProtectedTables.has(op.table)) continue;
             try {
                 const ref = doc(window.firebaseDb, V11.TABLES_COLLECTION, op.table, V11.RECORDS_SUBCOLLECTION, op.recordId);
                 const newVersion = Date.now();
                 const result = await runTransaction(window.firebaseDb, async (transaction) => {
                     const snap = await transaction.get(ref);
+                    if (V11._memoryProtectedTables.has(op.table)) return { action: 'suspended' };
                     const remoteRecord = snap.exists() && snap.data().record ? snap.data().record : null;
                     const base = op.base || null;
                     const hasCapturedBase = op.baseCaptured === true || !!base;
@@ -908,6 +880,7 @@ const v11FlushQueue = async () => {
                     return { action: 'merged', conflicts: merge.conflicts, merged: merge.record };
                 });
 
+                if (result.action === 'suspended' || V11._memoryProtectedTables.has(op.table)) continue;
                 const conflictKey = `${op.table}/${op.recordId}`;
 
                 if (result.action === 'blocked-upsert') {
@@ -917,7 +890,7 @@ const v11FlushQueue = async () => {
                         pending.blockedReason = result.reason;
                         pending.blockedAt = new Date().toISOString();
                         if (!v11SetQueue(latestQueue)) {
-                            V11._memoryProtectedTables.add(op.table);
+                            v11ProtectTable(op.table);
                             showToast(`Le conflit sur « ${op.table} » n'a pas pu être sauvegardé. Exportez vos données avant de recharger la page.`, 'error');
                             continue;
                         }
@@ -972,7 +945,7 @@ const v11FlushQueue = async () => {
                     if (v11SetQueue(pendingQueue)) {
                         v11ApplyMergedLocal(op.table, op.recordId, localBefore, pending.record);
                     } else {
-                        V11._memoryProtectedTables.add(op.table);
+                        v11ProtectTable(op.table);
                         showToast(`Les modifications récentes de « ${op.table} » n'ont pas pu être préparées pour la synchronisation. Exportez vos données avant de recharger la page.`, 'error');
                     }
                 }
@@ -1014,18 +987,13 @@ const v11FlushQueue = async () => {
         // Remove ONLY the successfully flushed operations by their op.id
         // from the LATEST queue (ops added/merged during await survive).
         const latestQueue = v11GetQueue();
-        const remaining = latestQueue.filter(op => !successfulIds.has(op.id));
-        const pendingCount = remaining.filter(op => !op.blockedReason).length;
-        if (remaining.length > 0) {
-            v11SetQueue(remaining);
-            if (pendingCount > 0 && successfulIds.size === 0) {
-                showToast('Échec de la synchronisation : la file d\'attente attend la reconnexion.', 'warning');
-            } else if (pendingCount > 0) {
-                showToast(`${pendingCount} opération(s) en attente de reconnexion`, 'warning');
-            }
-        } else {
-            v11SetQueue([]);
+        const remaining = latestQueue.filter(op => !successfulIds.has(op.id) || V11._memoryProtectedTables.has(op.table));
+        if (remaining.length !== latestQueue.length && !v11SetQueue(remaining)) {
+            latestQueue.filter(op => successfulIds.has(op.id)).forEach(op => v11ProtectTable(op.table));
+            showToast('Envoi effectué, mais la file locale n’a pas pu être mise à jour. Vérifiez le stockage.', 'error');
         }
+        const pendingCount = remaining.filter(op => !op.blockedReason && !V11._memoryProtectedTables.has(op.table)).length;
+        if (pendingCount > 0) showToast(`${pendingCount} opération(s) en attente de synchronisation`, 'warning');
 
         // Persist updated versions
         v11SaveVersions();
@@ -1041,7 +1009,7 @@ const v11FlushQueue = async () => {
         // si nécessaire — jamais de retry serré des mêmes opérations en échec.
         const latestQueue = v11GetQueue();
         const startIds = new Set(startQueue.map(op => op.id));
-        const hasNewOps = latestQueue.some(op => !op.blockedReason && !startIds.has(op.id));
+        const hasNewOps = latestQueue.some(op => !op.blockedReason && !V11._memoryProtectedTables.has(op.table) && !startIds.has(op.id));
         if (hasNewOps && window.firebaseReady && window.firebaseDb && V11._isReady) {
             setTimeout(() => v11FlushQueue(), 0);
         }
@@ -1114,7 +1082,9 @@ const v11LoadTableRecords = async (table) => {
     }
     try {
         const { getDocs } = window.firebaseApi;
+        const sessionGen = _appSessionGen;
         const snap = await getDocs(v11GetRecordsCollRef(table));
+        if (sessionGen !== _appSessionGen || !window.firebaseReady || V11._memoryProtectedTables.has(table)) return null;
         // Buffer all docs before any validation
         const docList = [];
         snap.forEach(docSnap => docList.push(docSnap));
@@ -1129,12 +1099,12 @@ const v11LoadTableRecords = async (table) => {
             return null; // Keep local cache
         }
         // All valid — apply
+        if (!DB._applyRemoteSnapshot(table, result.records)) return null;
         if (!V11._versions[table]) V11._versions[table] = {};
         Object.assign(V11._versions[table], result.versions);
         v11SaveVersions();
         // Base de fusion = état serveur de référence
         v11SetBaseFromRemote(table, result.records);
-        DB._applyRemoteSnapshot(table, result.records);
         return result.records;
     } catch (e) {
         console.error('[V11] Error loading table records for', table, e);
@@ -1670,14 +1640,8 @@ const v11RunMigration = async () => {
 const v11StartListener = (table) => {
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return null;
     // If a listener already exists, unsubscribe first (idempotent relogin/restart)
-    if (V11._listeners[table]) {
-        const old = V11._listeners[table];
-        delete V11._listeners[table];
-        if (typeof old === 'function') {
-            try { old(); } catch (e) { /* ignore unsubscribe error */ }
-        }
-    }
-    // Skip memory-protected tables (queue persistence failed)
+    v11StopListener(table);
+
     if (V11._memoryProtectedTables.has(table)) {
         console.warn('[V11] Table protégée en mémoire, listener refusé pour', table);
         return null;
@@ -1690,10 +1654,10 @@ const v11StartListener = (table) => {
     try {
         const { onSnapshot } = window.firebaseApi;
         const collRef = v11GetRecordsCollRef(table);
+        const sessionGen = _appSessionGen;
         const unsubscribe = onSnapshot(collRef, (snapshot) => {
-            // Guard: discard snapshot if session changed (logout/login)
-            const sessionGen = _appSessionGen;
-            if (!window.firebaseReady || !window._appStarted) return;
+            if (sessionGen !== _appSessionGen || !window.firebaseReady || !window._appStarted) return;
+            if (V11._memoryProtectedTables.has(table) || V11._listeners[table] !== unsubscribe) return;
 
             // Buffer ALL docs first, then validate before any apply
             const docList = [];
@@ -1858,12 +1822,7 @@ if (!window.__v11ContentBlurBound) {
 const v11StopAllListeners = () => {
     if (V11._debounceTimer) { clearTimeout(V11._debounceTimer); V11._debounceTimer = null; }
     V11._pendingRender = false;
-    for (const [table, unsubscribe] of Object.entries(V11._listeners)) {
-        if (typeof unsubscribe === 'function') {
-            try { unsubscribe(); } catch (e) { /* ignore */ }
-        }
-    }
-    V11._listeners = {};
+    Object.keys(V11._listeners).forEach(v11StopListener);
 };
 
 // Helper: overlay pending queue operations onto a local cache snapshot
