@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.0
+- Application web monopage ThéCol Gestion, version v14.1
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -512,10 +512,15 @@ Reprise du classeur « Comptabilité SàRL » (modèle suisse Buchhaltung v2.4),
   "date": "date", "debit": "string", "credit": "string", "libelle": "string",
   "montant": "number (CHF)", "montantEur": "number (optionnel)",
   "piece": { "texte": "string", "tiers": "string", "echeance": "date", "rappel1": "date", "rappel2": "date" },
+  "reglements": [{ "date": "date", "ecritureId": "string", "montant": "number (CHF)" }],
   "regle": { "date": "date | ''", "ecritureId": "string | ''" }
 }
 ```
-`ligne` est la ligne Excel du journal (12 à 1619) : c'est le n° d'écriture **et** le n° de facture (« paye la facture 599 du 02.10 »). Une nouvelle écriture prend `max(ligne) + 1` de son exercice (déterminé par sa date). Une facture est une écriture au débit de `compteCreances`, une dette une écriture au crédit de `compteDettes` ; elle est ouverte tant qu'elle n'a pas de `regle` (`ecritureId` = écriture de paiement, vide pour « Marquer comme payée » ou à l'import). `piece` reprend les colonnes des feuilles Créance-client (Facture texte, De, Payable jusqu'à, avertissements) et Dette fournisseur (texte, En faveur de, Échue le). Supprimer une écriture de paiement rouvre la pièce qu'elle réglait.
+`ligne` est la ligne Excel du journal (12 à 1619) : c'est le n° d'écriture **et** le n° de facture (« paye la facture 599 du 02.10 »). Une nouvelle écriture prend `max(ligne) + 1` de son exercice (déterminé par sa date). Une facture est une écriture au débit de `compteCreances`, une dette une écriture au crédit de `compteDettes`. La pièce reste ouverte tant que son solde à la date considérée est non nul. `piece` reprend les colonnes des feuilles Créance-client (Facture texte, De, Payable jusqu'à, avertissements) et Dette fournisseur (texte, En faveur de, Échue le). Supprimer une écriture de paiement rend uniquement son montant au solde de la pièce.
+
+**Acomptes et soldes (v14.1).** La liste facultative `reglements` rattache chaque acompte à son écriture de journal. Les montants sont comparés en centimes. Le débit et le crédit doivent être distincts et actifs dans l’exercice de paiement. La date ne peut précéder la pièce et la somme des versements ne peut dépasser son montant. Le champ `regle` reprend le dernier versement lorsque le solde atteint zéro. Les clôtures manuelles existantes sans écriture sont conservées. Les anciennes pièces avec un seul lien lisent le montant de l’écriture liée. Les règlements liés se corrigent dans le journal. La clôture manuelle reste réservée aux pièces sans paiement enregistré.
+
+La pièce et les écritures de règlement sont envoyées ensemble avec contrôle de l’état antérieur et des comptes dans une transaction Firestore. En cas de conflit, le journal du serveur prévaut et l’opération refusée reste disponible dans les paramètres. Les listes, les statistiques et les feuilles Excel de créances et de dettes tiennent compte des versements à la clôture de l’exercice. L’import Excel rapproche les références de facture identifiables et signale les soldes discordants. La sauvegarde JSON conserve les liens explicites entre exercices.
 
 ### Hygiène (v14.0)
 Autocontrôle repris des 7 fiches de contrôle et de l'analyse de dangers. Une seule table, `hygiene`, avec deux sortes d'enregistrements.

@@ -54,11 +54,14 @@ const unmarkDirty = (key) => {
 };
 
 // V11 — Persistent offline operation queue (localStorage)
+const v11Groupe = op => op.type === 'stock' || op.type === 'reglement';
+
 const v11GetQueue = () => {
     try {
         const queue = JSON.parse(localStorage.getItem(V11.QUEUE_KEY) ?? '[]');
         if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id ||
-            (op.type === 'stock' && (!Array.isArray(op.changes) || !op.changes.length ||
+            (op.type === 'reglement' && (!Array.isArray(op.exercices) || !op.exercices.length)) ||
+            (v11Groupe(op) && (!Array.isArray(op.changes) || !op.changes.length ||
                 op.changes.some(c => !c || !ALL_TABLES.includes(c.table) || !c.recordId ||
                     (c.record !== null && c.record?.id !== c.recordId) || (c.base !== null && c.base?.id !== c.recordId)))))) {
             throw new Error('File locale invalide');
@@ -266,7 +269,7 @@ const v11ProtectTable = (table) => {
     v11UpdateSyncStatus();
 };
 
-const v11ChangesOf = op => op.type === 'stock' ? op.changes : [op];
+const v11ChangesOf = op => v11Groupe(op) ? op.changes : [op];
 
 const v11PendingRecords = (queue = v11GetQueue()) => queue.flatMap(v11ChangesOf);
 
@@ -300,7 +303,7 @@ const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) =
     const positions = new Map();
     const reserved = new Set();
     queue.forEach((op, index) => {
-        if (op.type === 'stock') {
+        if (v11Groupe(op)) {
             for (const item of op.changes) if (item.table === table) reserved.add(item.recordId);
         } else if (op.table === table) positions.set(op.recordId, index);
     });
@@ -320,7 +323,18 @@ const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) =
     return queue;
 };
 
-const v11SaveStockMovement = (action, data, snapshot, queue) => {
+const v11ContexteComptable = (ex, changements) => {
+    const numeros = new Set(changements.flatMap(c => [c.base, c.record]).filter(e => e?.annee === ex.annee)
+        .flatMap(e => [comptaNum(e.debit), comptaNum(e.credit)]));
+    return {
+        id: ex.id, annee: ex.annee, debut: ex.debut, fin: ex.fin,
+        creances: comptaNum(ex.compteCreances), dettes: comptaNum(ex.compteDettes),
+        comptes: ex.comptes.filter(c => comptaCompteActif(c) && numeros.has(comptaNum(c.numero)))
+            .map(c => [comptaNum(c.numero), c.classe, c.nom])
+    };
+};
+
+const v11SaveGroup = (action, data, snapshot, queue) => {
     const tables = Object.keys(data);
     const changes = tables.flatMap(table => {
         const raw = snapshot['thecol_' + table].raw;
@@ -331,7 +345,7 @@ const v11SaveStockMovement = (action, data, snapshot, queue) => {
         throw new Error('Données locales à synchroniser avant ce mouvement');
     }
     const keys = new Set(changes.map(c => c.table + '/' + c.recordId));
-    if (queue.some(op => op.type !== 'stock' && keys.has(op.table + '/' + op.recordId))) {
+    if (queue.some(op => !v11Groupe(op) && keys.has(op.table + '/' + op.recordId))) {
         showToast('Une modification de ces données attend la synchronisation. Relancez Sync avant de réessayer.', 'warning');
         return false;
     }
@@ -340,6 +354,12 @@ const v11SaveStockMovement = (action, data, snapshot, queue) => {
         id: generateId(), type: 'stock', action, table: main.table, recordId: main.recordId,
         timestamp: Date.now(), changes
     };
+    if (tables.length === 1 && main.table === 'compta_ecritures') {
+        op.type = 'reglement';
+        const annees = new Set(changes.flatMap(c => [c.base?.annee, c.record?.annee]).filter(Boolean));
+        op.exercices = comptaExercices().filter(ex => annees.has(ex.annee)).map(ex => v11ContexteComptable(ex, changes));
+        if (op.exercices.length !== annees.size) throw new Error('Exercice du règlement introuvable');
+    }
     if (action === 'production' || action === 'ajout') {
         const number = main.record?.numLot;
         const existing = JSON.parse(snapshot.thecol_lots.raw || '[]');
@@ -579,7 +599,7 @@ const DB = {
         return true;
     },
 
-    setMany: (changes, stockAction = '') => {
+    setMany: (changes, action = '') => {
         const tables = Object.keys(changes);
         if (!tables.length) return true;
         if (DB._skipSync || !(V11._isReady || V11._bootstrapping || V11._migrating)) {
@@ -617,7 +637,7 @@ const DB = {
                 ...tables.map(table => 'thecol_' + table),
                 V11.QUEUE_KEY, V11.VERSIONS_KEY, V11_INVALID_TABLES_KEY
             ]);
-            if (stockAction) return v11SaveStockMovement(stockAction, changes, snapshot, queue);
+            if (action) return v11SaveGroup(action, changes, snapshot, queue);
             for (const table of tables) {
                 if (DB.set(table, changes[table]) !== true) throw new Error(`Écriture refusée pour « ${table} »`);
             }
@@ -968,7 +988,7 @@ const v11NotifyBlockedOp = (op) => {
     const conflictKey = 'blocked/' + op.id;
     if (V11._conflictNotified.has(conflictKey)) return;
     V11._conflictNotified.add(conflictKey);
-    if (op.type === 'stock') {
+    if (v11Groupe(op)) {
         showToast(`Mouvement refusé. ${op.message} Détails conservés dans la sauvegarde des conflits.`, 'error');
         return;
     }
@@ -1127,11 +1147,14 @@ const v11StockRecord = (op, change, remote, locks) => {
         }
         return available === amount ? null : { ...remote, quantite: available - amount };
     }
+    if (table === 'compta_ecritures' && !v11Equal(base, remote)) {
+        v11StockRefusal('Le solde ou une écriture a changé sur un autre appareil. Vérifiez le journal et les règlements.');
+    }
     if (!v11Equal(base, remote)) v11StockRefusal(`Une fiche de « ${table} » a changé sur un autre appareil.`);
     return record;
 };
 
-const v11CommitStock = async (op, session) => {
+const v11CommitGroup = async (op, session) => {
     const { doc, runTransaction } = window.firebaseApi;
     const db = window.firebaseDb;
     const proofRef = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
@@ -1144,13 +1167,18 @@ const v11CommitStock = async (op, session) => {
         const current = docs.map((snap, index) => {
             if (!snap.exists()) return null;
             const value = snap.data();
-            if (value?.record?.id !== op.changes[index].recordId) throw new Error('Document de stock distant invalide');
+            if (value?.record?.id !== op.changes[index].recordId) throw new Error('Document distant invalide');
             return value.record;
         });
         if (proof.exists()) {
             const saved = proof.data();
             return { records: current, conflict: saved.conflict, numero: saved.numero };
         }
+        const exercices = op.type === 'reglement' ? await Promise.all(op.exercices.map(async attendu => {
+            const snap = await transaction.get(v11GetRecordRef('compta_exercices', attendu.id));
+            const ex = snap.exists() && snap.data().record;
+            return ex && v11Equal(attendu, v11ContexteComptable(ex, op.changes));
+        })) : [];
         let numero = null;
         if (op.provisional) {
             const counter = await transaction.get(counterRef);
@@ -1170,6 +1198,7 @@ const v11CommitStock = async (op, session) => {
         const version = Date.now();
         const updatedAt = new Date(version).toISOString();
         try {
+            if (exercices.some(ok => !ok)) v11StockRefusal('Le plan comptable ou l’exercice a changé. Vérifiez le règlement.');
             records = changes.map((change, i) => v11StockRecord(op, change, current[i], locks));
         } catch (error) {
             if (!error.stockConflict) throw error;
@@ -1226,12 +1255,12 @@ const v11ConfirmLotNumber = (op, numero, queue) => {
     return true;
 };
 
-const v11SettleStock = (op, result) => {
+const v11SettleGroup = (op, result) => {
     const queue = v11GetQueue();
     const pending = queue.find(item => item.id === op.id);
     if (!pending || pending.blockedReason || v11OpProtected(op)) return;
     if (result.conflict) {
-        pending.blockedReason = 'stock-conflict';
+        pending.blockedReason = op.type === 'reglement' ? 'payment-conflict' : 'stock-conflict';
         pending.blockedAt = new Date().toISOString();
         pending.message = result.conflict;
     } else {
@@ -1257,7 +1286,7 @@ const v11SettleStock = (op, result) => {
     }
     if (!v11SetQueue(queue)) {
         for (const { table } of op.changes) v11ProtectTable(table);
-        showToast('La file de stock reste en attente. Vérifiez le stockage de cet appareil.', 'error');
+        showToast('Le mouvement reste en attente. Vérifiez le stockage de cet appareil.', 'error');
         return;
     }
     if (result.conflict) {
@@ -1292,7 +1321,7 @@ const v11FlushQueue = async () => {
             if (session !== _appSessionGen || !window.firebaseReady) return;
             if (v11OpProtected(op)) continue;
             try {
-                if (op.type === 'stock') {
+                if (v11Groupe(op)) {
                     const keys = op.changes.map(c => c.table + '/' + c.recordId);
                     if (keys.some(key => deferred.has(key))) {
                         keys.forEach(key => deferred.add(key));
@@ -1300,9 +1329,9 @@ const v11FlushQueue = async () => {
                     }
                     const latest = v11GetQueue().find(item => item.id === op.id);
                     if (!latest || latest.blockedReason) continue;
-                    const result = await v11CommitStock(latest, session);
+                    const result = await v11CommitGroup(latest, session);
                     if (session !== _appSessionGen || !window.firebaseReady) return;
-                    if (result) v11SettleStock(latest, result);
+                    if (result) v11SettleGroup(latest, result);
                     if (!result || v11OpProtected(op)) keys.forEach(key => deferred.add(key));
                     continue;
                 }
@@ -1567,7 +1596,7 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
     const working = new Map(result.records.map(record => [record.id, record]));
     for (const op of v11GetQueue()) {
         if (op.blockedReason) continue;
-        if (op.type === 'stock') {
+        if (v11Groupe(op)) {
             for (const change of op.changes) {
                 if (change.table !== table) continue;
                 if (!change.record) working.delete(change.recordId);

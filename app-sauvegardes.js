@@ -190,7 +190,7 @@ const importAllData = (event) => {
                     continue;
                 }
                 const blocked = v11GetQueue().some(op =>
-                    (op.blockedReason || op.type === 'stock') && v11ChangesOf(op).some(c => tablesToImport.includes(c.table))
+                    (op.blockedReason || v11Groupe(op)) && v11ChangesOf(op).some(c => tablesToImport.includes(c.table))
                 );
                 if (blocked || tablesToImport.some(table => V11._memoryProtectedTables.has(table))) {
                     showToast('Restauration suspendue. Vérifiez les mouvements en attente, les conflits et le stockage des tables concernées.', 'error');

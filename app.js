@@ -42,7 +42,7 @@ const comptaRound = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const comptaFmt = (n) => comptaRound(n).toLocaleString('fr-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const comptaDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : (iso || ''));
 const comptaDateCourte = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : '');
-const comptaIsoValide = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && !Number.isNaN(new Date(`${iso}T12:00:00`).getTime());
+const comptaIsoValide = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && isValidDateOnly(iso);
 // Numéros de série Excel (1 = 01.01.1900 ; Excel compte un 29.02.1900 qui n'existe pas)
 const comptaSerialVersIso = (n) => new Date(Math.round((Number(n) + (Number(n) < 60 ? 1 : 0) - 25569) * 86400000)).toISOString().slice(0, 10);
 const comptaIsoVersSerial = (iso) => {
@@ -116,7 +116,95 @@ const comptaCalcul = (ex, ecritures) => {
 // compte de dettes) pas encore réglées, de l'exercice et des précédents
 const comptaEstFacture = (e, ex) => !!ex.compteCreances && comptaNum(e.debit) === comptaNum(ex.compteCreances);
 const comptaEstDette = (e, ex) => !!ex.compteDettes && comptaNum(e.credit) === comptaNum(ex.compteDettes);
-const comptaOuverteAu = (e, dateFin) => !e.regle || (!!e.regle.date && e.regle.date > dateFin);
+const comptaCentimes = montant => Math.round(Number(montant) * 100);
+
+const comptaVersements = (piece, toutes = DB.get('compta_ecritures')) => {
+    if (Array.isArray(piece.reglements)) return piece.reglements;
+    if (!piece.regle?.ecritureId) return [];
+    const paiement = toutes.find(e => e.id === piece.regle.ecritureId);
+    return paiement ? [{ ecritureId: paiement.id, date: paiement.date, montant: paiement.montant }] : [];
+};
+
+const comptaSoldePiece = (piece, toutes, fin = '9999-12-31') => {
+    const versements = comptaVersements(piece, toutes).filter(v => !v.date || v.date <= fin);
+    const total = comptaCentimes(piece.montant);
+    const manuel = piece.regle && !piece.reglements?.length && !piece.regle.ecritureId && (!piece.regle.date || piece.regle.date <= fin);
+    const verse = manuel ? total : versements.reduce((s, v) => s + comptaCentimes(v.montant), 0);
+    const solde = (total - verse) / 100;
+    const date = manuel ? piece.regle.date : solde === 0 ? versements.map(v => v.date).sort().pop() : '';
+    return { versements, verse: verse / 100, solde, date, manuel: !!manuel };
+};
+
+const comptaAffecter = (piece, versements) => {
+    const resultat = { ...piece };
+    delete resultat.regle;
+    delete resultat.reglements;
+    if (versements.length) {
+        resultat.reglements = [...versements].sort((a, b) => a.date.localeCompare(b.date));
+        const dernier = resultat.reglements[resultat.reglements.length - 1];
+        if (comptaSoldePiece(resultat, []).solde === 0) resultat.regle = { date: dernier.date, ecritureId: dernier.ecritureId };
+    }
+    return resultat;
+};
+
+const comptaLieeAuPaiement = (piece, id) => !!id && (piece.regle?.ecritureId === id
+    || !!piece.reglements?.some(v => v.ecritureId === id));
+
+const comptaErreurPaiement = (piece, paiement, toutes, exercices) => {
+    if (!piece || piece.id === paiement.id) return 'Pièce de règlement introuvable. Rouvrez le journal.';
+    const origine = exercices.find(ex => ex.annee === piece.annee);
+    const exercice = comptaExercicePourDate(paiement.date, exercices);
+    if (!origine || !exercice || exercice.annee !== paiement.annee || paiement.date < piece.date) {
+        return 'Vérifiez l’exercice et la date du paiement. Il ne peut pas précéder la pièce.';
+    }
+    const creance = comptaEstFacture(piece, origine);
+    const dette = comptaEstDette(piece, origine);
+    if (creance === dette) return 'La pièce doit correspondre à une seule créance ou dette.';
+    const compte = comptaNum(creance ? exercice.compteCreances : exercice.compteDettes);
+    const debit = comptaNum(paiement.debit);
+    const credit = comptaNum(paiement.credit);
+    const actif = numero => (exercice.comptes || []).filter(c => comptaCompteActif(c) && comptaNum(c.numero) === numero).length === 1;
+    if (debit === credit || !actif(debit) || !actif(credit)) {
+        return `Choisissez deux comptes actifs différents dans l’exercice ${exercice.annee}.`;
+    }
+    if (!compte || (creance ? credit : debit) !== compte) return 'Le compte du paiement ne correspond pas à la pièce dans cet exercice.';
+    const etat = comptaSoldePiece(piece, toutes);
+    const existant = etat.versements.find(v => v.ecritureId === paiement.id);
+    const disponible = comptaCentimes(etat.solde) + (existant ? comptaCentimes(existant.montant) : 0);
+    if (etat.manuel || disponible === 0) return 'Cette pièce est déjà réglée.';
+    const montant = comptaCentimes(paiement.montant);
+    if (!Number.isSafeInteger(montant) || montant <= 0 || !Number.isSafeInteger(disponible) || montant > disponible) {
+        return `Paiement invalide. Montant disponible pour cette pièce · ${comptaFmt(disponible / 100)} CHF.`;
+    }
+    return '';
+};
+
+const comptaEnregistrerPaiement = (toutes, paiement, pieceId, exercices, suppressionId = '') => {
+    const id = paiement?.id || suppressionId;
+    const cible = pieceId && toutes.find(e => e.id === pieceId);
+    if (pieceId) {
+        const erreur = comptaErreurPaiement(cible, paiement, toutes, exercices);
+        if (erreur) { showToast(erreur, 'error'); return false; }
+    }
+    const suivantes = [];
+    for (const e of toutes) {
+        if (e.id === id) {
+            if (paiement) suivantes.push(paiement);
+            continue;
+        }
+        if (e.id !== pieceId && !comptaLieeAuPaiement(e, id)) {
+            suivantes.push(e);
+            continue;
+        }
+        const versements = comptaVersements(e, toutes).filter(v => v.ecritureId !== id);
+        if (e.id === pieceId) versements.push({ ecritureId: id, date: paiement.date, montant: paiement.montant });
+        suivantes.push(comptaAffecter(e, versements));
+    }
+    if (paiement && !toutes.some(e => e.id === id)) suivantes.push(paiement);
+    return DB.setMany({ compta_ecritures: suivantes }, suppressionId ? 'suppression de règlement' : 'règlement');
+};
+
+const comptaOuverteAu = (e, dateFin, toutes) => comptaSoldePiece(e, toutes, dateFin).solde !== 0;
 const comptaPieces = (ex, type, toutes = DB.get('compta_ecritures') || [], exercices = comptaExercices()) => {
     const parAnnee = new Map(exercices.map(x => [x.annee, x]));
     return toutes.filter(e => {
@@ -126,9 +214,9 @@ const comptaPieces = (ex, type, toutes = DB.get('compta_ecritures') || [], exerc
     });
 };
 const comptaPiecesOuvertes = (ex, type, toutes, exercices) => {
-    const fin = ex.fin < getLocalDateISOString() ? ex.fin : '9999-12-31';
+    const fin = ex.fin;
     return comptaPieces(ex, type, toutes, exercices)
-        .filter(e => comptaOuverteAu(e, fin))
+        .filter(e => comptaOuverteAu(e, fin, toutes))
         .sort((a, b) => a.annee - b.annee || a.ligne - b.ligne);
 };
 
@@ -516,8 +604,10 @@ const comptaStatsModele = ({ ex, ecritures, calc, toutes, exercices }) => {
     });
     const clients = [...parClient.values()].map(r => ({ ...r, valeur: comptaRound(r.valeur) })).sort((a, b) => b.valeur - a.valeur);
     const delais = factures
-        .filter(e => e.regle?.date && comptaIsoValide(e.date) && e.date >= ex.debut)
-        .map(e => comptaJours(e.date, e.regle.date))
+        .filter(e => comptaIsoValide(e.date) && e.date >= ex.debut)
+        .map(e => ({ debut: e.date, fin: comptaSoldePiece(e, toutes, ex.fin).date }))
+        .filter(e => e.fin)
+        .map(e => comptaJours(e.debut, e.fin))
         .filter(j => j >= 0);
     const ouvertes = comptaPiecesOuvertes(ex, 'creance', toutes, exercices);
 
@@ -542,7 +632,7 @@ const comptaStatsModele = ({ ex, ecritures, calc, toutes, exercices }) => {
         delaiMoyen: delais.length ? delais.reduce((s, j) => s + j, 0) / delais.length : null,
         delaiN: delais.length,
         delaiLong: delais.filter(j => j > 30).length,
-        ouvertes, ouvertesTotal: comptaRound(ouvertes.reduce((s, e) => s + (Number(e.montant) || 0), 0))
+        ouvertes, ouvertesTotal: comptaRound(ouvertes.reduce((s, e) => s + comptaSoldePiece(e, toutes, ex.fin).solde, 0))
     };
 };
 
@@ -696,7 +786,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
     }
     const today = getLocalDateISOString();
     const ouvertes = comptaPiecesOuvertes(ex, type, toutes, exercices);
-    const total = comptaRound(ouvertes.reduce((s, e) => s + (Number(e.montant) || 0), 0));
+    const total = comptaRound(ouvertes.reduce((s, e) => s + comptaSoldePiece(e, toutes, ex.fin).solde, 0));
     const solde = calc.parNum.get(compte)?.solde ?? 0;
     const reglees = comptaPieces(ex, type, toutes, exercices)
         .filter(e => !ouvertes.includes(e))
@@ -705,13 +795,16 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
     const rang = (e, ouverte) => {
         const num = comptaNumeroPiece(e, ex.annee);
         const echeance = e.piece?.echeance || '';
-        const retard = ouverte && !e.regle && echeance && echeance < today;
+        const etat = comptaSoldePiece(e, toutes, ex.fin);
+        const actuel = comptaSoldePiece(e, toutes);
+        const retard = ouverte && actuel.solde > 0 && echeance && echeance < today;
+        const paiements = etat.versements.map(v => `<button type="button" class="cpt-link" data-click="compta-voir-journal" data-id="${escapeHtml(v.ecritureId)}">${escapeHtml(comptaDate(v.date))} · ${escapeHtml(comptaFmt(v.montant))} CHF</button>`).join(' · ');
         const rappels = [e.piece?.rappel1, e.piece?.rappel2].filter(Boolean).map(comptaDate).join(', ');
-        const regleTxt = e.regle ? (e.regle.date ? `réglée le ${comptaDate(e.regle.date)}` : 'réglée') : '';
+        const regleTxt = ouverte ? '' : etat.date ? `réglée le ${comptaDate(etat.date)}` : 'réglée';
         const menu = rowMenuHtml(`${estC ? 'Facture' : 'Dette'} n° ${num}`, `
             <button type="button" data-click="compta-piece" data-id="${escapeHtml(e.id)}">Modifier la pièce</button>
             <button type="button" data-click="compta-voir-journal" data-id="${escapeHtml(e.id)}">Voir dans le journal</button>
-            ${!e.regle
+            ${actuel.versements.length ? '' : !actuel.manuel
                 ? `<button type="button" data-click="compta-marquer-regle" data-id="${escapeHtml(e.id)}">Marquer comme ${estC ? 'payée' : 'réglée'}</button>`
                 : `<button type="button" data-click="compta-rouvrir" data-id="${escapeHtml(e.id)}">Rouvrir</button>`}`);
         return `
@@ -724,18 +817,19 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                     ${comptaPieceTiers(e, type) ? `<span class="cpt-sub">${escapeHtml(estC ? 'De' : 'En faveur de')} ${escapeHtml(comptaPieceTiers(e, type))}</span>` : ''}
                     ${retard ? '<span class="badge badge-danger">en retard</span>' : ''}
                     ${rappels ? `<span class="badge badge-warning">rappel ${escapeHtml(rappels)}</span>` : ''}
+                    ${paiements ? `<span class="cpt-sub">Total ${escapeHtml(comptaFmt(e.montant))} CHF · réglé ${escapeHtml(comptaFmt(etat.verse))} CHF</span><span class="cpt-sub">${paiements}</span>` : ''}
                     ${regleTxt ? `<span class="badge badge-success">${escapeHtml(regleTxt)}</span>` : ''}
                 </td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(echeance))}</td>
-                <td class="num cpt-col-montant">${escapeHtml(comptaFmt(e.montant))}</td>
-                <td class="cpt-col-action">${!e.regle ? `<button type="button" class="btn btn-sm btn-secondary" data-click="compta-regler" data-id="${escapeHtml(e.id)}">${estC ? 'Encaisser' : 'Payer'}</button>` : ''}</td>
+                <td class="num cpt-col-montant">${escapeHtml(comptaFmt(ouverte ? etat.solde : e.montant))}</td>
+                <td class="cpt-col-action">${actuel.solde > 0 ? `<button type="button" class="btn btn-sm btn-secondary" data-click="compta-regler" data-id="${escapeHtml(e.id)}">${estC ? 'Encaisser' : 'Payer'}</button>` : ''}</td>
                 <td class="cpt-col-menu">${menu}</td>
             </tr>`;
     };
     const tableau = (liste, ouverte) => `
         <div class="table-container cpt-table-wrap">
             <table class="cpt-table cpt-pieces">
-                <thead><tr><th class="num">N°</th><th>Date</th><th>${estC ? 'Client' : 'Objet'}</th><th>${estC ? "Payable jusqu'à" : 'Échue le'}</th><th class="num">Montant CHF</th><th aria-label="Règlement"></th><th aria-label="Actions"></th></tr></thead>
+                <thead><tr><th class="num">N°</th><th>Date</th><th>${estC ? 'Client' : 'Objet'}</th><th>${estC ? "Payable jusqu'à" : 'Échue le'}</th><th class="num">${ouverte ? 'Solde CHF' : 'Montant CHF'}</th><th aria-label="Règlement"></th><th aria-label="Actions"></th></tr></thead>
                 <tbody>${liste.map(e => rang(e, ouverte)).join('')}</tbody>
             </table>
         </div>`;
@@ -811,7 +905,7 @@ const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
     const dateDefaut = comptaDerniereDate && comptaDerniereDate >= ex.debut && comptaDerniereDate <= ex.fin
         ? comptaDerniereDate : (today >= ex.debut && today <= ex.fin ? today : ex.fin);
     const e = source ? { ...source } : { date: dateDefaut, debit: '', credit: '', libelle: '', montant: '', montantEur: '' };
-    if (dupliquer) { e.date = dateDefaut; delete e.regle; delete e.piece; }
+    if (dupliquer) { e.date = dateDefaut; delete e.regle; delete e.reglements; delete e.piece; }
     const titre = edition ? `Écriture n° ${source.ligne}` : `Nouvelle écriture n° ${comptaProchaineLigne(ex.annee, toutes)}`;
     const libelles = [...new Set(comptaEcrituresDe(ex.annee, toutes).sort((a, b) => b.ligne - a.ligne).map(x => String(x.libelle || '').trim()).filter(Boolean))].slice(0, 300);
     modal.show(titre, `
@@ -857,7 +951,17 @@ const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
     const form = document.getElementById('comptaEcrForm');
     if (form) {
         form.__piece = e.piece || null;
-        form.__regle = edition ? toutes.filter(x => x.regle?.ecritureId === source.id).map(x => x.id)[0] || '' : '';
+        form.__initiale = edition ? source : null;
+        form.elements.date.addEventListener('change', () => {
+            const exercice = comptaExercicePourDate(form.elements.date.value);
+            if (!exercice) return;
+            for (const champ of ['debit', 'credit']) {
+                const select = form.elements[champ];
+                select.innerHTML = comptaOptionsComptes(exercice, select.value);
+            }
+            majComptaEcriturePiece();
+        });
+        form.__regle = edition ? toutes.find(x => comptaLieeAuPaiement(x, source.id))?.id || '' : '';
         form.addEventListener('keydown', (ev) => {
             if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches?.('input')) return;
             ev.preventDefault();
@@ -880,7 +984,7 @@ const majComptaEcriturePiece = () => {
     const form = document.getElementById('comptaEcrForm');
     const zone = document.getElementById('cptEcrPiece');
     if (!form || !zone) return;
-    const ex = comptaExerciceCourant();
+    const ex = comptaExercicePourDate(form.elements.date.value) || comptaExerciceCourant();
     if (!ex) return;
     const debit = form.elements.debit.value;
     const credit = form.elements.credit.value;
@@ -924,7 +1028,7 @@ const majComptaEcriturePiece = () => {
                 <label for="cptEcrRegle">${escapeHtml(label)}</label>
                 <select id="cptEcrRegle" name="regle" data-change="compta-ecr-regle">
                     <option value="">Aucune</option>
-                    ${liste.filter(x => x.id !== id).map(x => `<option value="${escapeHtml(x.id)}"${x.id === choisi ? ' selected' : ''}>${escapeHtml(`n° ${comptaNumeroPiece(x, ex.annee)} · ${comptaDate(x.date)} · ${comptaPieceTexte(x, type)} · ${comptaFmt(x.montant)}`)}</option>`).join('')}
+                    ${liste.filter(x => x.id !== id).map(x => `<option value="${escapeHtml(x.id)}"${x.id === choisi ? ' selected' : ''}>${escapeHtml(`n° ${comptaNumeroPiece(x, ex.annee)} · ${comptaDate(x.date)} · ${comptaPieceTexte(x, type)} · ${comptaFmt(comptaSoldePiece(x, toutes).solde)}`)}</option>`).join('')}
                 </select>
                 </div>
             </fieldset>`;
@@ -937,12 +1041,13 @@ const majComptaEcriturePiece = () => {
 // Choix d'une facture ou d'une dette réglée : montant et libellé proposés
 const preRemplirComptaReglement = () => {
     const form = document.getElementById('comptaEcrForm');
-    const ex = comptaExerciceCourant();
+    const ex = comptaExercicePourDate(form?.elements.date.value) || comptaExerciceCourant();
     if (!form || !ex) return;
-    const cible = (DB.get('compta_ecritures') || []).find(x => x.id === form.elements.regle?.value);
+    const toutes = DB.get('compta_ecritures');
+    const cible = toutes.find(x => x.id === form.elements.regle?.value);
     if (!cible) return;
     const type = comptaNum(form.elements.credit.value) === comptaNum(ex.compteCreances) ? 'creance' : 'dette';
-    if (!form.elements.montant.value) form.elements.montant.value = comptaFmt(cible.montant);
+    if (!form.elements.montant.value) form.elements.montant.value = comptaFmt(comptaSoldePiece(cible, toutes).solde);
     if (!form.elements.libelle.value.trim()) form.elements.libelle.value = comptaLibelleReglement(cible, type, ex.annee);
 };
 
@@ -986,6 +1091,11 @@ const enregistrerComptaEcriture = ({ suite = false } = {}) => {
     const id = form.getAttribute('data-id') || '';
     const avant = id ? toutes.find(x => x.id === id) : null;
     if (id && !avant) { showToast('Écriture supprimée sur un autre appareil', 'error'); modal.hide(); renderCurrentView(); return; }
+    if (avant && form.__initiale && (!v11Equal(avant, form.__initiale) ||
+        (toutes.find(x => comptaLieeAuPaiement(x, id))?.id || '') !== form.__regle)) {
+        showToast('Cette écriture a changé. Rouvrez le journal pour la vérifier.', 'warning');
+        return;
+    }
     const changeExercice = avant && avant.annee !== exE.annee;
     const ligne = avant && !changeExercice ? avant.ligne : comptaProchaineLigne(exE.annee, toutes);
     if (ligne > COMPTA_XLSX.journal[1]) { showToast(`Le journal ${exE.annee} est plein (${COMPTA_XLSX.journal[1] - COMPTA_XLSX.journal[0] + 1} écritures)`, 'error'); return; }
@@ -1000,21 +1110,27 @@ const enregistrerComptaEcriture = ({ suite = false } = {}) => {
         Object.keys(piece).forEach(k => { if (!piece[k]) delete piece[k]; });
         if (Object.keys(piece).length) ecriture.piece = piece; else delete ecriture.piece;
     }
-    if (!avant) delete ecriture.regle;
-
-    // Règlement : la facture ou la dette choisie est marquée réglée par cette écriture
-    const regleAvant = avant ? toutes.filter(x => x.regle?.ecritureId === avant.id).map(x => x.id) : [];
-    const suivantes = toutes.map(x => {
-        if (x.id === ecriture.id) return ecriture;
-        if (regleAvant.includes(x.id) && x.id !== v.regle) { const y = { ...x }; delete y.regle; return y; }
-        if (v.regle && x.id === v.regle) return { ...x, regle: { date: v.date, ecritureId: ecriture.id } };
-        return x;
-    });
-    if (!avant) suivantes.push(ecriture);
-    if (!DB.set('compta_ecritures', suivantes)) return;
+    const liees = toutes.filter(x => comptaLieeAuPaiement(x, id));
+    if (liees.length > 1 || (liees.length && !form.elements.regle)) {
+        showToast('Vérifiez les pièces liées avant de modifier les comptes du règlement.', 'error');
+        return;
+    }
+    const estPaiement = !!v.regle || liees.length > 0;
+    if (avant && (avant.regle || avant.reglements?.length) && (estPaiement || changeExercice ||
+        ['date', 'montant', 'debit', 'credit'].some(k => String(avant[k]) !== String(ecriture[k])))) {
+        showToast('Vérifiez les règlements liés avant de modifier cette pièce.', 'error');
+        return;
+    }
+    if (estPaiement) {
+        if (!comptaEnregistrerPaiement(toutes, ecriture, v.regle, exercices)) return;
+    } else {
+        const suivantes = avant ? toutes.map(x => x.id === id ? ecriture : x) : [...toutes, ecriture];
+        if (!DB.set('compta_ecritures', suivantes)) return;
+    }
     comptaDerniereDate = v.date;
     if (exE.annee !== comptaExerciceCourant()?.annee) DB.setFilter('compta_annee', String(exE.annee));
-    showToast(`Écriture n° ${ligne} enregistrée`);
+    if (estPaiement) showToast(`Règlement n° ${ligne} en attente de synchronisation.`, 'warning');
+    else showToast(`Écriture n° ${ligne} enregistrée`);
     renderCurrentView();
     if (suite) showComptaEcritureModal();
     else modal.hide();
@@ -1023,18 +1139,24 @@ const enregistrerComptaEcriture = ({ suite = false } = {}) => {
 const supprimerComptaEcriture = async (id) => {
     const e = (DB.get('compta_ecritures') || []).find(x => x.id === id);
     if (!e) return;
+    if (e.regle?.ecritureId || e.reglements?.length) {
+        showToast('Cette pièce a des paiements liés. Vérifiez ces écritures avant de la supprimer.', 'error');
+        return;
+    }
     const ok = await confirmDialog(`Supprimer l'écriture n° ${e.ligne} (${comptaFmt(e.montant)} CHF) ?`, { danger: true, confirmLabel: 'Supprimer' });
     if (!ok) return;
     const toutes = DB.get('compta_ecritures') || [];
-    if (!toutes.some(x => x.id === id)) { renderCurrentView(); return; }
-    const suivantes = toutes.filter(x => x.id !== id).map(x => {
-        if (x.regle?.ecritureId !== id) return x;
-        const y = { ...x };
-        delete y.regle;
-        return y;
-    });
-    if (!DB.set('compta_ecritures', suivantes)) return;
-    showToast(`Écriture n° ${e.ligne} supprimée`);
+    if (!v11Equal(e, toutes.find(x => x.id === id))) {
+        showToast('Cette écriture a changé. Rouvrez le journal avant de la supprimer.', 'warning');
+        return;
+    }
+    if (toutes.some(x => comptaLieeAuPaiement(x, id))) {
+        if (!comptaEnregistrerPaiement(toutes, null, '', comptaExercices(), id)) return;
+        showToast('Suppression du règlement en attente de synchronisation.', 'warning');
+    } else {
+        if (!DB.set('compta_ecritures', toutes.filter(x => x.id !== id))) return;
+        showToast(`Écriture n° ${e.ligne} supprimée`);
+    }
     renderCurrentView();
 };
 
@@ -1051,32 +1173,45 @@ const renumeroterComptaEcriture = (id) => {
 // --- Règlement d'une facture ou d'une dette depuis sa liste ------------------------------
 const showComptaReglerModal = (id) => {
     const ex = comptaExerciceCourant();
-    const piece = (DB.get('compta_ecritures') || []).find(x => x.id === id);
+    const toutes = DB.get('compta_ecritures');
+    const piece = toutes.find(x => x.id === id);
     if (!ex || !piece) return;
-    const exP = comptaExercices().find(x => x.annee === piece.annee) || ex;
+    const etat = comptaSoldePiece(piece, toutes);
+    if (etat.solde <= 0) { showToast('Aucun solde à régler.', 'warning'); return; }
+    const exP = comptaExercices().find(x => x.annee === piece.annee);
+    if (!exP) { showToast('Exercice de la pièce introuvable.', 'error'); return; }
     const type = comptaEstFacture(piece, exP) ? 'creance' : 'dette';
     const today = getLocalDateISOString();
-    const compteDefaut = comptaNum(ex.compteBanque) || '';
+    const exercicePaiement = comptaExercicePourDate(today) || ex;
+    const compteDefaut = comptaNum(exercicePaiement.compteBanque) || '';
     modal.show(`${type === 'creance' ? 'Encaisser la facture' : 'Payer la dette'} n° ${comptaNumeroPiece(piece, ex.annee)}`, `
         <form id="comptaReglerForm" class="cpt-form cpt-ecr" data-id="${escapeHtml(piece.id)}" novalidate>
-            <p class="cpt-form-resume"><strong>${escapeHtml(comptaPieceTexte(piece, type))}</strong><span>${escapeHtml(`${comptaDate(piece.date)} · ${comptaFmt(piece.montant)} CHF`)}</span></p>
+            <p class="cpt-form-resume"><strong>${escapeHtml(comptaPieceTexte(piece, type))}</strong><span>${escapeHtml(`${comptaDate(piece.date)} · total ${comptaFmt(piece.montant)} CHF · reste ${comptaFmt(etat.solde)} CHF`)}</span></p>
             <div class="form-row">
                 <div class="form-group"><label for="cptRegDate">Date</label><input type="date" id="cptRegDate" name="date" value="${escapeHtml(today)}" required></div>
-                <div class="form-group"><label for="cptRegMontant">Montant</label><div class="cpt-montant"><input type="text" id="cptRegMontant" name="montant" inputmode="decimal" autocomplete="off" value="${escapeHtml(comptaFmt(piece.montant))}" required><span class="cpt-montant-unite" aria-hidden="true">CHF</span></div></div>
+                <div class="form-group"><label for="cptRegMontant">Acompte ou solde</label><div class="cpt-montant"><input type="text" id="cptRegMontant" name="montant" inputmode="decimal" autocomplete="off" value="${escapeHtml(comptaFmt(etat.solde))}" required><span class="cpt-montant-unite" aria-hidden="true">CHF</span></div></div>
             </div>
             <div class="form-group">
                 <label for="cptRegCompte">${type === 'creance' ? 'Encaissé sur' : 'Payé depuis'}</label>
-                <select id="cptRegCompte" name="compte">${comptaOptionsComptes(ex, compteDefaut, { vide: false, classes: ['actif', 'passif'] })}</select>
+                <select id="cptRegCompte" name="compte">${comptaOptionsComptes(exercicePaiement, compteDefaut, { vide: false, classes: ['actif', 'passif'] })}</select>
             </div>
             <div class="form-group">
                 <label for="cptRegLibelle">Libellé</label>
-                <input type="text" id="cptRegLibelle" name="libelle" value="${escapeHtml(comptaLibelleReglement(piece, type, ex.annee))}">
+                <input type="text" id="cptRegLibelle" name="libelle" value="${escapeHtml(comptaLibelleReglement(piece, type, exercicePaiement.annee))}">
             </div>
         </form>
     `, `
         <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button type="button" class="btn btn-primary" data-click="compta-regler-enregistrer">Enregistrer</button>
     `);
+    const form = document.getElementById('comptaReglerForm');
+    if (form) {
+        form.pieceInitiale = piece;
+        form.elements.date.addEventListener('change', () => {
+            const exercice = comptaExercicePourDate(form.elements.date.value);
+            if (exercice) form.elements.compte.innerHTML = comptaOptionsComptes(exercice, exercice.compteBanque, { vide: false, classes: ['actif', 'passif'] });
+        });
+    }
 };
 
 const enregistrerComptaReglement = () => {
@@ -1096,48 +1231,51 @@ const enregistrerComptaReglement = () => {
     const toutes = DB.get('compta_ecritures') || [];
     const piece = toutes.find(x => x.id === id);
     if (!piece) { showToast('Pièce supprimée sur un autre appareil', 'error'); modal.hide(); renderCurrentView(); return; }
-    if (piece.regle) { showToast('Cette pièce est déjà réglée', 'warning'); modal.hide(); renderCurrentView(); return; }
-    const exP = exercices.find(x => x.annee === piece.annee) || exE;
+    if (form.pieceInitiale && !v11Equal(form.pieceInitiale, piece)) {
+        showToast('La pièce ou son solde a changé. Rouvrez le règlement.', 'warning');
+        return;
+    }
+    const exP = exercices.find(x => x.annee === piece.annee);
+    if (!exP) { showToast('Exercice de la pièce introuvable.', 'error'); return; }
     const estC = comptaEstFacture(piece, exP);
     const ligne = comptaProchaineLigne(exE.annee, toutes);
     if (ligne > COMPTA_XLSX.journal[1]) { showToast(`Le journal ${exE.annee} est plein`, 'error'); return; }
     const ecriture = {
         id: generateId(), annee: exE.annee, ligne, date, libelle, montant,
-        debit: estC ? compte : comptaNum(exP.compteDettes),
-        credit: estC ? comptaNum(exP.compteCreances) : compte
+        debit: estC ? compte : comptaNum(exE.compteDettes),
+        credit: estC ? comptaNum(exE.compteCreances) : compte
     };
-    const suivantes = toutes.map(x => (x.id === id ? { ...x, regle: { date, ecritureId: ecriture.id } } : x));
-    suivantes.push(ecriture);
-    if (!DB.set('compta_ecritures', suivantes)) return;
+    if (!comptaEnregistrerPaiement(toutes, ecriture, id, exercices)) return;
+    const reste = comptaRound(comptaSoldePiece(piece, toutes).solde - montant);
     modal.hide();
-    showToast(`Écriture n° ${ligne} enregistrée`);
+    showToast(`Règlement en attente de synchronisation · ${reste ? 'reste ' + comptaFmt(reste) + ' CHF' : 'pièce soldée'}`, 'warning');
     renderCurrentView();
 };
 
 const marquerComptaRegle = (id) => {
     const toutes = DB.get('compta_ecritures') || [];
-    if (!toutes.some(x => x.id === id)) return;
-    if (!DB.set('compta_ecritures', toutes.map(x => (x.id === id ? { ...x, regle: { date: getLocalDateISOString(), ecritureId: '' } } : x)))) return;
-    showToast('Pièce marquée comme réglée');
+    const piece = toutes.find(x => x.id === id);
+    if (!piece || piece.regle || piece.reglements?.length) {
+        showToast('Vérifiez le solde et les paiements déjà enregistrés.', 'warning');
+        return;
+    }
+    const suivantes = toutes.map(x => x.id === id ? { ...x, regle: { date: getLocalDateISOString(), ecritureId: '' } } : x);
+    if (!DB.setMany({ compta_ecritures: suivantes }, 'clôture manuelle')) return;
+    showToast('Clôture manuelle en attente de synchronisation.', 'warning');
     renderCurrentView();
 };
 
 const rouvrirComptaPiece = async (id) => {
     const e = (DB.get('compta_ecritures') || []).find(x => x.id === id);
     if (!e?.regle) return;
-    const paiement = e.regle.ecritureId ? (DB.get('compta_ecritures') || []).find(x => x.id === e.regle.ecritureId) : null;
-    if (paiement) {
-        const ok = await confirmDialog(`Rouvrir la pièce n° ${e.ligne} ? L'écriture de règlement n° ${paiement.ligne} reste dans le journal.`, { confirmLabel: 'Rouvrir' });
-        if (!ok) return;
+    if (e.regle.ecritureId || e.reglements?.length) {
+        showToast('Corrigez ou supprimez le paiement lié dans le journal.', 'warning');
+        return;
     }
     const toutes = DB.get('compta_ecritures') || [];
-    if (!DB.set('compta_ecritures', toutes.map(x => {
-        if (x.id !== id) return x;
-        const y = { ...x };
-        delete y.regle;
-        return y;
-    }))) return;
-    showToast('Pièce rouverte');
+    const suivantes = toutes.map(x => x.id === id ? comptaAffecter(x, []) : x);
+    if (!DB.setMany({ compta_ecritures: suivantes }, 'réouverture manuelle')) return;
+    showToast('Réouverture en attente de synchronisation.', 'warning');
     renderCurrentView();
 };
 
@@ -1590,7 +1728,7 @@ const analyserComptaClasseur = (wb) => {
         for (let r = r0; r <= r1; r++) {
             const n = comptaValeurNombre(get(r, 0));
             if (!n || !Number.isInteger(n)) continue;
-            const p = {};
+            const p = { soldeFichier: comptaValeurNombre(get(r, get === creances ? 2 : 4)) };
             Object.entries(cols).forEach(([k, c]) => {
                 const v = get(r, c);
                 const t = ['echeance', 'rappel1', 'rappel2', 'payeLe'].includes(k) ? comptaValeurDate(v) : comptaValeurTexte(v);
@@ -1685,7 +1823,14 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
         if (resultat.has(e.id)) e = { ...e, id: generateId() };
         resultat.set(e.id, e);
     });
-    if (remplacerModifiees) modifiees.forEach(({ avant, l }) => resultat.set(avant.id, construire(l, avant)));
+    const aVerifier = new Set();
+    if (remplacerModifiees) modifiees.forEach(({ avant, l }) => {
+        if (avant.reglements?.length || avant.regle?.ecritureId || toutes.some(p => comptaLieeAuPaiement(p, avant.id))) {
+            aVerifier.add(avant.ligne);
+            return;
+        }
+        resultat.set(avant.id, construire(l, avant));
+    });
 
     // Créances et dettes : ouvertes si listées dans le fichier, sinon réglées
     const liste = [...resultat.values()];
@@ -1702,21 +1847,39 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
             const p = pieces.get(e.ligne);
             const nouvelle = nouveauxIds.has(e.id);
             if (p) {
-                const { payeLe, ...piece } = p;
+                const { payeLe, soldeFichier, ...piece } = p;
                 if (nouvelle || !e.piece) e.piece = { ...(e.piece || {}), ...piece };
-                if (payeLe && !e.regle) e.regle = { date: payeLe, ecritureId: '' };
-                return;
             }
             if (e.regle || !lignesFichier.has(e.ligne)) return;
+            const candidats = paiements.filter(x => x.id !== e.id && x.date >= e.date && x.montant > 0
+                && comptaNum(x.debit) !== comptaNum(x.credit) && comptaReferencesPieces(x.libelle).includes(e.ligne));
+            if (candidats.length) {
+                const affectations = candidats.map(x => ({ ecritureId: x.id, date: x.date, montant: x.montant }));
+                const reste = comptaCentimes(e.montant) - candidats.reduce((s, x) => s + comptaCentimes(x.montant), 0);
+                const ambigus = candidats.some(x => comptaReferencesPieces(x.libelle).length !== 1 ||
+                    toutes.some(piece => piece.id !== e.id && comptaLieeAuPaiement(piece, x.id)));
+                const incoherent = p && !p.payeLe && p.soldeFichier != null && comptaCentimes(p.soldeFichier) !== reste;
+                if (ambigus || incoherent || reste < 0 || e.reglements?.some(v => !candidats.some(x => x.id === v.ecritureId))) {
+                    aVerifier.add(e.ligne);
+                    return;
+                }
+                Object.assign(e, comptaAffecter(e, affectations));
+                if (!nouvelle && e.regle) regleesDepuis++;
+                return;
+            }
+            if (e.reglements?.length) return;
+            if (p && !p.payeLe) {
+                if (p.soldeFichier != null && comptaCentimes(p.soldeFichier) !== comptaCentimes(e.montant)) aVerifier.add(e.ligne);
+                return;
+            }
             if (!nouvelle) regleesDepuis++;
-            const paiement = paiements.find(x => x.ligne > e.ligne && comptaReferencesPieces(x.libelle).includes(e.ligne));
-            e.regle = { date: paiement?.date || '', ecritureId: paiement?.id || '' };
+            e.regle = { date: p?.payeLe || '', ecritureId: '' };
         });
     };
     if (ex.compteCreances && imp.piecesC) appliquer('creance', imp.piecesC);
     if (ex.compteDettes && imp.piecesD) appliquer('dette', imp.piecesD);
 
-    return { ex, existant, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste };
+    return { ex, existant, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste, aVerifier: [...aVerifier] };
 };
 
 const showComptaImportModal = () => {
@@ -1754,8 +1917,8 @@ const majComptaImport = () => {
     const options = lireComptaImportOptions();
     const plan = planComptaImport(imp, DB.get('compta_ecritures') || [], comptaExercices(), options);
     const calc = comptaCalcul(plan.ex, plan.liste);
-    const ouvertes = (type) => plan.liste.filter(e => (type === 'creance' ? comptaEstFacture(e, plan.ex) : comptaEstDette(e, plan.ex)) && !e.regle);
-    const somme = (l) => comptaFmt(l.reduce((s, e) => s + (Number(e.montant) || 0), 0));
+    const ouvertes = (type) => plan.liste.filter(e => (type === 'creance' ? comptaEstFacture(e, plan.ex) : comptaEstDette(e, plan.ex)) && comptaOuverteAu(e, plan.ex.fin, plan.liste));
+    const somme = (l) => comptaFmt(l.reduce((s, e) => s + comptaSoldePiece(e, plan.liste, plan.ex.fin).solde, 0));
     const rang = (label, valeur) => `<div class="ptg-import-bilan-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(valeur)}</dd></div>`;
     const oc = ouvertes('creance');
     const od = ouvertes('dette');
@@ -1765,6 +1928,7 @@ const majComptaImport = () => {
         rang('À importer', plan.nouvelles.length ? dashPlural(plan.nouvelles.length, 'écriture') : 'aucune écriture'),
         plan.presentes.length ? rang('Déjà enregistrées', twinFmtInt(plan.presentes.length)) : '',
         plan.modifiees.length ? rang('Modifiées dans le fichier', twinFmtInt(plan.modifiees.length)) : '',
+        plan.aVerifier.length ? rang('Règlements à vérifier dans le journal', plan.aVerifier.join(', ')) : '',
         plan.regleesDepuis ? rang('Réglées depuis', dashPlural(plan.regleesDepuis, 'pièce')) : '',
         rang('Factures ouvertes', `${twinFmtInt(oc.length)} · ${somme(oc)} CHF`),
         rang('Dettes ouvertes', `${twinFmtInt(od.length)} · ${somme(od)} CHF`),
@@ -1977,7 +2141,7 @@ const comptaValeursExport = (ex, ecritures, calc, toutes, exercices) => {
     cache(f.journal, 'G11', calc.ouvertureActifs);
 
     // Créance-client et Dette fournisseur : pièces ouvertes à la fin de l'exercice
-    const ouvertes = (type) => comptaPieces(ex, type, toutes, exercices).filter(e => comptaOuverteAu(e, ex.fin)).sort((a, b) => a.annee - b.annee || a.ligne - b.ligne);
+    const ouvertes = (type) => comptaPieces(ex, type, toutes, exercices).filter(e => comptaOuverteAu(e, ex.fin, toutes)).map(e => ({ ...e, montant: comptaSoldePiece(e, toutes, ex.fin).solde })).sort((a, b) => a.annee - b.annee || a.ligne - b.ligne);
     const oc = ouvertes('creance');
     const od = ouvertes('dette');
     const [c0, c1] = COMPTA_XLSX.creances;

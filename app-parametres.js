@@ -1,10 +1,10 @@
 const examinerRefusStock = async id => {
     const session = _appSessionGen;
-    const op = v11GetQueue().find(item => item.id === id && item.type === 'stock' && item.blockedReason === 'stock-conflict');
+    const op = v11GetQueue().find(item => item.id === id && v11Groupe(item) && ['stock-conflict', 'payment-conflict'].includes(item.blockedReason));
     if (!op) return;
     try {
         const accepted = await confirmDialog(
-            `${op.message} Vérifiez le stock physique et le journal. Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
+            `${op.message} ${op.type === 'reglement' ? 'Vérifiez les paiements dans le journal.' : 'Vérifiez le stock physique et le journal.'} Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
             { title: 'Classer le mouvement refusé', confirmLabel: 'Télécharger et classer', cancelLabel: 'Garder dans la file', danger: true }
         );
         if (!accepted || session !== _appSessionGen) return;
@@ -183,12 +183,18 @@ const renderParametres = () => {
                     <input type="file" id="importDataFile" accept=".json" style="display:none" onchange="importAllData(event)">
                 </div>
                 ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
-                ${syncConflicts.filter(op => op.type === 'stock').map(op => {
+                ${syncConflicts.filter(v11Groupe).map(op => {
                     const lots = op.changes.filter(c => c.table === 'lots').map(c => {
                         const lot = c.base || c.record;
                         const delta = Number(c.record?.quantite || 0) - Number(c.base?.quantite || 0);
                         return `#${formatLotNumero(getLotNumero(lot))} · ${lot.arome} ${lot.format} (${delta > 0 ? '+' : ''}${delta} bt)`;
                     });
+                    if (op.type === 'reglement') {
+                        op.changes.forEach(c => {
+                            const e = c.record || c.base;
+                            lots.push(`N° ${e.annee}-${e.ligne} · ${comptaFmt(e.montant)} CHF`);
+                        });
+                    }
                     return `<div class="settings-item">
                         <div class="settings-item-info">
                             <strong>${escapeHtml(formatDateTime(op.timestamp))} · ${escapeHtml(op.action)}</strong>
