@@ -2198,7 +2198,8 @@ if (!window.__v11OnlineListenerRegistered) {
             return; // Jamais de V11 sans session
         }
         const queue = v11GetQueue();
-        const needsBoot = queue.length > 0 || V11._bootstrapping || V11._migrating || !V11._isReady;
+        const needsBoot = queue.length > 0 || V11._bootstrapping || V11._migrating || !V11._isReady
+            || V11._syncIssues.size > 0 || Object.keys(V11._listeners).length !== ALL_TABLES.length;
         if (needsBoot) {
             console.log('[V11] Online — boot nécessaire (queue=' + queue.length + ', bootstrapping=' + V11._bootstrapping + ', isReady=' + V11._isReady + ')');
             v11BootFirebase();
@@ -2377,6 +2378,9 @@ const resetAppSession = () => {
 
     // 2. Arrêt des listeners temps réel et debounce
     v11StopAllListeners();
+    V11._bootPromise = null;
+    V11._syncIssues.clear();
+    V11._lastConfirmedAt = null;
     if (V11._debounceTimer) { clearTimeout(V11._debounceTimer); V11._debounceTimer = null; }
     V11._pendingRender = false;
 

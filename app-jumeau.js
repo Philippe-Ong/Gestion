@@ -3593,7 +3593,10 @@ const TWIN_ICONS = {
 
 const twinLiveStatus = () => {
     if (!navigator.onLine) return { cls: 'offline', label: 'Hors ligne' };
-    if (V11._isReady && Object.keys(V11._listeners || {}).length > 0) return { cls: 'live', label: 'En direct' };
+    const { issues, live } = v11SyncSummary();
+    if (issues.size) return { cls: 'offline', label: 'Sync incomplète' };
+    if (V11._queueSize) return { cls: 'local', label: 'En attente' };
+    if (live) return { cls: 'live', label: 'En direct' };
     return { cls: 'local', label: 'Local' };
 };
 

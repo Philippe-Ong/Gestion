@@ -145,6 +145,7 @@ const renderParametres = () => {
                 <div class="settings-card-header">
                     <h3>Sauvegarde & Restauration</h3>
                 </div>
+                <p id="syncDetails" role="status" class="text-muted" style="padding: 12px 12px 0;">${escapeHtml(v11SyncSummary().message)}</p>
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; padding: 12px;">
                     <button class="btn btn-primary" onclick="exportAllData()">💾 Sauvegarder tout (JSON)</button>
                     <button class="btn btn-secondary" onclick="document.getElementById('importDataFile').click()">📂 Restaurer depuis JSON</button>

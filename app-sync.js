@@ -12,6 +12,10 @@ const V11 = {
     VERSIONS_KEY: 'thecol_v11_versions',
     // Internal state
     _sessionId: generateId(),  // unique per session for lock ownership
+    _syncIssues: new Map(),
+    _liveTables: new Set(),
+    _lastConfirmedAt: null,
+    _queueSize: 0,
     _listeners: {},            // { table: unsubscribeFn }
     _localCache: {},           // { table: [records] } — shadow copy for snapshot merge
     _versions: {},             // { table: { recordId: _version } } — last known remote version per record
@@ -56,6 +60,7 @@ const v11GetQueue = () => {
         if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id)) {
             throw new Error('File locale invalide');
         }
+        V11._queueSize = queue.length;
         return queue;
     } catch (e) {
         console.error('[V11] Lecture de la file impossible', e);
@@ -70,14 +75,15 @@ const v11GetQueue = () => {
 const v11SetQueue = (queue) => {
     try {
         localStorage.setItem(V11.QUEUE_KEY, JSON.stringify(queue));
-        return true;
     } catch (e) {
         console.error('[V11] Queue write error:', e);
         return false;
     }
+    V11._queueSize = queue.length;
+    v11UpdateSyncStatus();
+    return true;
 };
 
-// V11 — Persist known versions to localStorage (survives page reload)
 const v11SaveVersions = () => {
     try { localStorage.setItem(V11.VERSIONS_KEY, JSON.stringify(V11._versions)); }
     catch (e) { console.error('[V11] Versions save error:', e); }
@@ -242,6 +248,7 @@ const v11ApplyMergedLocal = (table, recordId, localBefore, merged) => {
 };
 
 const v11StopListener = (table) => {
+    V11._liveTables.delete(table);
     const unsubscribe = V11._listeners[table];
     delete V11._listeners[table];
     if (typeof unsubscribe === 'function') {
@@ -253,6 +260,7 @@ const v11StopListener = (table) => {
 const v11ProtectTable = (table) => {
     V11._memoryProtectedTables.add(table);
     v11StopListener(table);
+    v11UpdateSyncStatus();
 };
 
 const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) => {
@@ -682,6 +690,43 @@ const createNumberedRecord = async (table, candidate) => {
     }
 };
 
+const v11SyncSummary = () => {
+    const issues = new Map(V11._syncIssues);
+    for (const table of v11GetInvalidTables()) issues.set(table, 'données locales invalides');
+    for (const table of V11._memoryProtectedTables) issues.set(table, 'stockage local à vérifier');
+    const live = navigator.onLine && V11._isReady && V11._liveTables.size === ALL_TABLES.length
+        && !issues.size && !V11._queueSize;
+    const parts = [live ? 'En direct' : !navigator.onLine ? 'Hors ligne' : issues.size ? 'Synchronisation incomplète' : 'En attente du serveur'];
+    if (!live) parts.push(`${V11._liveTables.size} tables sur ${ALL_TABLES.length} suivies en direct`);
+    if (issues.size) parts.push(Array.from(issues, ([table, reason]) => `${table} (${reason})`).join(', '));
+    parts.push(`${V11._queueSize} opération(s) en attente`);
+    if (V11._lastConfirmedAt) parts.push(`Dernière réponse du serveur le ${V11._lastConfirmedAt.toLocaleString('fr-CH')}`);
+    return { live, issues, message: parts.join('. ') + '.' };
+};
+
+const v11UpdateSyncStatus = () => {
+    try {
+        const { issues, message } = v11SyncSummary();
+        const btn = document.getElementById('syncBtn');
+        if (btn) {
+            btn.title = message;
+            btn.setAttribute('aria-label', 'Synchroniser. ' + message);
+            if (!btn.disabled) btn.textContent = issues.size ? '⚠ Sync' : V11._queueSize ? `Sync (${V11._queueSize})` : '🔄 Sync';
+        }
+        const info = document.getElementById('syncDetails');
+        if (info) info.textContent = message;
+        if (document.getElementById('twinLive') && Twin.model) twinRenderLive(Twin.model);
+    } catch (e) {
+        console.error('[V11] Affichage de la synchronisation impossible', e);
+    }
+};
+
+window.addEventListener('offline', () => {
+    V11._liveTables.clear();
+    v11UpdateSyncStatus();
+});
+window.addEventListener('online', v11UpdateSyncStatus);
+
 // Manual sync function — v11-aware flow when ready
 window.forceFirebaseSync = async () => {
     const syncBtn = document.getElementById('syncBtn');
@@ -694,11 +739,8 @@ window.forceFirebaseSync = async () => {
         // Ensure Firebase is available; attempt dynamic init if absent
         if (!window.firebaseReady || !window.firebaseDb) {
             const ok = await window.initFirebase?.();
-            if (!ok) {
-                showToast('Impossible de connecter Firebase. Vérifiez votre connexion.', 'error');
-                document.getElementById('modalClose').style.display = 'block';
-                modal.hide();
-                restoreBtn();
+            if (!ok || !window.firebaseReady || !window.firebaseDb) {
+                showToast('Connexion à Firebase impossible. Vérifiez la connexion et la session.', 'error');
                 return;
             }
         }
@@ -706,64 +748,8 @@ window.forceFirebaseSync = async () => {
         const queue = v11GetQueue();
         const hasV11Pending = V11._bootstrapping || V11._migrating || queue.length > 0 || V11._isReady;
 
-        if (hasV11Pending && window.firebaseReady && window.firebaseDb) {
-            // V11 path: boot (migration si nécessaire) + flush + record store
-            await v11BootFirebase();
-            // After boot (safe even if already ready — _bootPromise serializes), do full cycle
-            if (V11._isReady) {
-                // Before pull: capture validated dirty v10 tables' raw data
-                const staleDirty = getDirtyTables().filter(t => ALL_TABLES.includes(t));
-                const dirtyState = {};
-                let dirtyPullBlocked = false;
-                if (staleDirty.length > 0) {
-                    const validated = v11ValidateDirtyTables(staleDirty);
-                    if (!validated.valid) {
-                        // Invalid dirty source: don't pull that table, keep local cache
-                        showToast(validated.reason + ' Données conservées localement pour cette table.', 'error');
-                        dirtyPullBlocked = true;
-                    } else {
-                        Object.assign(dirtyState, validated.cache);
-                    }
-                }
-
-                // Flush any pending queue ops first
-                await v11FlushQueue();
-
-                // Load record-store from remote
-                for (const table of ALL_TABLES) {
-                    // If dirty source was invalid, skip pulling this table
-                    if (dirtyPullBlocked && staleDirty.includes(table)) {
-                        continue;
-                    }
-                    await v11LoadTableRecords(table);
-                }
-
-                // Convert v10 dirty state to v11 operations (local authoritative)
-                if (staleDirty.length > 0 && !dirtyPullBlocked) {
-                    for (const table of staleDirty) {
-                        if (!(table in dirtyState)) continue;
-                        const pending = v11PrepareQueue(table, DB.get(table), dirtyState[table], false, true);
-                        if (pending && !v11SetQueue(pending)) {
-                            v11ProtectTable(table);
-                            throw new Error(`File non enregistrée pour « ${table} »`);
-                        }
-                    }
-                }
-
-                // Apply queue overlay then flush
-                v11OverlayQueueOnCache();
-                await v11FlushQueue();
-
-                // Only clear dirty flags AFTER queue is persisted
-                if (staleDirty.length > 0 && !dirtyPullBlocked) {
-                    staleDirty.forEach(t => unmarkDirty(t));
-                }
-
-                v11StopAllListeners();
-                v11StartAllListeners();
-                _renderCurrentViewSafe();
-                showToast('Synchronisation collaborative terminée', 'success');
-            }
+        if (hasV11Pending) {
+            await v11BootFirebase(true);
         } else {
             // Legacy flow (pre-migration, aucune trace v11)
             const dirty = getDirtyTables();
@@ -787,7 +773,7 @@ window.forceFirebaseSync = async () => {
                     }
                 }
             }
-            await DB.loadFromFirebase(true, failedTables);
+            await DB.loadFromFirebase(!failedTables.length, failedTables);
             renderCurrentView();
         }
     } catch(e) {
@@ -797,6 +783,7 @@ window.forceFirebaseSync = async () => {
         document.getElementById('modalClose').style.display = 'block';
         modal.hide();
         restoreBtn();
+        v11UpdateSyncStatus();
     }
 };
 
@@ -1065,47 +1052,62 @@ const v11ValidateSnapshotBuffer = (snapDocs, table) => {
     return { valid: true, records, versions };
 };
 
-// Load all records for a table from the v11 store into localStorage.
-// Validates the entire snapshot buffer before applying anything.
-// On validation failure, keeps local cache, shows toast, logs, returns null (no partial apply).
-const v11LoadTableRecords = async (table) => {
-    if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return;
-    // Skip memory-protected tables (queue persistence failed)
-    if (V11._memoryProtectedTables.has(table)) {
-        console.warn('[V11] Table protégée en mémoire, pull refusé pour', table);
+const v11ServerSnapshot = (snap) => !snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites;
+
+const v11ApplyTableSnapshot = (table, snap, manual = false) => {
+    if (!v11ServerSnapshot(snap) || V11._memoryProtectedTables.has(table) || v11GetInvalidTables().includes(table)) return null;
+    const docs = [];
+    snap.forEach(doc => docs.push(doc));
+    const result = v11ValidateSnapshotBuffer(docs, table);
+    if (!result.valid) {
+        console.error('[V11] Données distantes invalides', table, result.reason);
+        V11._syncIssues.set(table, 'données distantes invalides');
         return null;
     }
-    // Skip invalidated tables — réactivation possible via DB.set valide
-    if (v11GetInvalidTables().includes(table)) {
-        console.warn('[V11] Table invalidée, pull refusé pour', table);
-        return null;
-    }
-    try {
-        const { getDocs } = window.firebaseApi;
-        const sessionGen = _appSessionGen;
-        const snap = await getDocs(v11GetRecordsCollRef(table));
-        if (sessionGen !== _appSessionGen || !window.firebaseReady || V11._memoryProtectedTables.has(table)) return null;
-        // Buffer all docs before any validation
-        const docList = [];
-        snap.forEach(docSnap => docList.push(docSnap));
-        // Validate the entire buffer
-        const result = v11ValidateSnapshotBuffer(docList, table);
-        if (!result.valid) {
-            console.error('[V11] Snapshot validation échouée pour', table, '-', result.reason);
-            showToast(
-                `Données cloud invalides pour « ${table} » : ${result.reason}. Cache local conservé.`,
-                'error'
-            );
-            return null; // Keep local cache
+    if (getDirtyTables().includes(table)) {
+        if (!manual) {
+            V11._syncIssues.set(table, 'synchronisation manuelle requise');
+            return null;
         }
-        // All valid — apply
-        if (!DB._applyRemoteSnapshot(table, result.records)) return null;
-        if (!V11._versions[table]) V11._versions[table] = {};
-        Object.assign(V11._versions[table], result.versions);
-        v11SaveVersions();
-        // Base de fusion = état serveur de référence
-        v11SetBaseFromRemote(table, result.records);
-        return result.records;
+        const local = v11ValidateDirtyTables([table]);
+        if (!local.valid) {
+            V11._syncIssues.set(table, 'données locales invalides');
+            return null;
+        }
+        const pending = v11PrepareQueue(table, result.records, local.cache[table], false, true);
+        if (pending && !v11SetQueue(pending)) {
+            v11ProtectTable(table);
+            return null;
+        }
+        unmarkDirty(table);
+    }
+    const working = new Map(result.records.map(record => [record.id, record]));
+    for (const op of v11GetQueue()) {
+        if (op.table !== table || op.blockedReason) continue;
+        if (op.type === 'delete') {
+            working.delete(op.recordId);
+        } else if (op.record) {
+            const remote = working.get(op.recordId);
+            working.set(op.recordId, remote ? v11MergeRecord(op.base || null, op.record, remote).record : op.record);
+        }
+    }
+    if (!DB._applyRemoteSnapshot(table, Array.from(working.values()))) return null;
+    V11._versions[table] = result.versions;
+    v11SaveVersions();
+    v11SetBaseFromRemote(table, result.records);
+    V11._lastConfirmedAt = new Date();
+    V11._syncIssues.delete(table);
+    return result.records;
+};
+
+const v11LoadTableRecords = async (table, manual = false) => {
+    if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return null;
+    if (V11._memoryProtectedTables.has(table) || v11GetInvalidTables().includes(table)) return null;
+    try {
+        const sessionGen = _appSessionGen;
+        const snap = await window.firebaseApi.getDocs(v11GetRecordsCollRef(table));
+        if (sessionGen !== _appSessionGen || !window.firebaseReady) return null;
+        return v11ApplyTableSnapshot(table, snap, manual);
     } catch (e) {
         console.error('[V11] Error loading table records for', table, e);
         return null;
@@ -1119,10 +1121,11 @@ const v11GetSchemaDocRef = () => {
 };
 
 const v11CheckMigrationStatus = async () => {
-    if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return { migrated: false };
+    if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return { migrated: false, error: new Error('Firebase indisponible') };
     try {
         const { getDoc } = window.firebaseApi;
         const snap = await getDoc(v11GetSchemaDocRef());
+        if (!v11ServerSnapshot(snap)) throw new Error('Schéma distant non confirmé');
         if (snap.exists()) {
             const data = snap.data();
             if (data.version === V11.VERSION && data.ready === true) {
@@ -1248,6 +1251,7 @@ const v11RefreshLease = async () => {
 const v11RunMigration = async () => {
     // Check status first
     const status = await v11CheckMigrationStatus();
+    if (status.error) return { success: false, error: 'STATUS_UNAVAILABLE' };
     if (status.migrated) {
         console.log('[V11] Migration already complete');
         return { success: true, alreadyMigrated: true };
@@ -1655,64 +1659,32 @@ const v11StartListener = (table) => {
         const { onSnapshot } = window.firebaseApi;
         const collRef = v11GetRecordsCollRef(table);
         const sessionGen = _appSessionGen;
-        const unsubscribe = onSnapshot(collRef, (snapshot) => {
-            if (sessionGen !== _appSessionGen || !window.firebaseReady || !window._appStarted) return;
-            if (V11._memoryProtectedTables.has(table) || V11._listeners[table] !== unsubscribe) return;
-
-            // Buffer ALL docs first, then validate before any apply
-            const docList = [];
-            let isEmptyStore = true;
-            snapshot.forEach(docSnap => {
-                isEmptyStore = false;
-                docList.push(docSnap);
-            });
-
-            // If the snapshot is empty and v11 is not marked ready, don't overwrite local
-            if (isEmptyStore && !V11._isReady) {
+        let unsubscribe;
+        const stop = () => unsubscribe?.();
+        V11._listeners[table] = stop;
+        const current = () => sessionGen === _appSessionGen && window.firebaseReady && V11._listeners[table] === stop;
+        unsubscribe = onSnapshot(collRef, { includeMetadataChanges: true }, (snapshot) => {
+            if (!current() || !window._appStarted || V11._memoryProtectedTables.has(table)) return;
+            if (!v11ServerSnapshot(snapshot)) {
+                V11._liveTables.delete(table);
+                v11UpdateSyncStatus();
                 return;
             }
-
-            // Validate the entire buffer before applying anything
-            const result = v11ValidateSnapshotBuffer(docList, table);
-            if (!result.valid) {
-                console.error('[V11] Snapshot listener validation échouée pour', table, '-', result.reason);
-                showToast(
-                    `Données cloud invalides reçues pour « ${table} » : ${result.reason}. Cache local conservé.`,
-                    'error'
-                );
-                return; // No partial apply
+            try {
+                if (!v11ApplyTableSnapshot(table, snapshot)) {
+                    V11._liveTables.delete(table);
+                    v11UpdateSyncStatus();
+                    return;
+                }
+                V11._liveTables.add(table);
+            } catch (e) {
+                console.error('[V11] Notification non appliquée', table, e);
+                V11._liveTables.delete(table);
+                V11._syncIssues.set(table, 'lecture impossible');
+                v11UpdateSyncStatus();
+                return;
             }
-
-            const records = result.records;
-            const remoteVersions = result.versions;
-
-            // Update version map with remote versions
-            if (!V11._versions[table]) V11._versions[table] = {};
-            Object.assign(V11._versions[table], remoteVersions);
-            v11SaveVersions();
-
-            // Guard: discard if session changed after validation
-            if (sessionGen !== _appSessionGen) return;
-
-            // Le snapshot distant devient la base de fusion.
-            v11SetBaseFromRemote(table, records);
-
-            // Superposition des modifications locales en attente, champ par champ :
-            // les champs que l'autre appareil a modifiés sont conservés, les champs
-            // modifiés localement gardent la valeur locale. Aucun écrasement global.
-            const pendingNow = v11GetQueue().filter(op => op.table === table);
-            const working = new Map(records.map(r => [r.id, r]));
-            for (const op of pendingNow) {
-                if (op.blockedReason) continue;
-                if (op.type === 'delete') { working.delete(op.recordId); continue; }
-                if (!op.record) continue;
-                const remoteRec = working.get(op.recordId) || null;
-                if (!remoteRec) { working.set(op.recordId, v11Clone(op.record)); continue; }
-                const merge = v11MergeRecord(op.base || null, op.record, remoteRec);
-                working.set(op.recordId, merge.record);
-            }
-            DB._applyRemoteSnapshot(table, Array.from(working.values()));
-            if (sessionGen !== _appSessionGen) return;
+            v11UpdateSyncStatus();
 
             // Debounced re-render of current view — différé si un champ dans
             // #content est actif (saisie en cours) ; le snapshot est déjà
@@ -1730,12 +1702,20 @@ const v11StartListener = (table) => {
                 _renderCurrentViewSafe();
             }, 300);
         }, (error) => {
+            if (!current()) return;
             console.error('[V11] Snapshot error for table', table, error);
+            v11StopListener(table);
+            V11._syncIssues.set(table, 'abonnement interrompu');
+            v11UpdateSyncStatus();
+            showToast(`Suivi en direct interrompu pour « ${table} ». Relancez la synchronisation.`, 'warning');
         });
-
-        V11._listeners[table] = unsubscribe;
-        return unsubscribe;
+        if (typeof unsubscribe !== 'function' || !current()) {
+            v11StopListener(table);
+            return null;
+        }
+        return stop;
     } catch (e) {
+        v11StopListener(table);
         console.error('[V11] Failed to start listener for', table, e);
         return null;
     }
@@ -1743,7 +1723,7 @@ const v11StartListener = (table) => {
 
 const v11StartAllListeners = () => {
     for (const table of ALL_TABLES) {
-        v11StartListener(table);
+        if (!v11StartListener(table) && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'abonnement indisponible');
     }
 };
 
@@ -1825,41 +1805,6 @@ const v11StopAllListeners = () => {
     Object.keys(V11._listeners).forEach(v11StopListener);
 };
 
-// Helper: overlay pending queue operations onto a local cache snapshot
-// so that local offline changes are never invisible or overwritten.
-const v11OverlayQueueOnCache = () => {
-    const queue = v11GetQueue();
-    if (queue.length === 0) return;
-    const byTable = {};
-    for (const op of queue) {
-        if (!byTable[op.table]) byTable[op.table] = [];
-        byTable[op.table].push(op);
-    }
-    for (const [table, ops] of Object.entries(byTable)) {
-        // Skip invalidated tables — ne jamais écraser leur localStorage
-        if (v11GetInvalidTables().includes(table)) continue;
-        const current = DB.get(table);
-        const resultMap = new Map(current.map(r => [r.id, r]));
-        for (const op of ops) {
-            if (op.blockedReason) {
-                const remoteRecord = v11GetBase(table, op.recordId);
-                if (remoteRecord) resultMap.set(op.recordId, v11Clone(remoteRecord));
-                else resultMap.delete(op.recordId);
-                continue;
-            }
-            if (op.type === 'delete') { resultMap.delete(op.recordId); continue; }
-            if (!op.record || !op.record.id) continue;
-            const remoteRec = resultMap.get(op.recordId) || null;
-            if (!remoteRec) { resultMap.set(op.recordId, v11Clone(op.record)); continue; }
-            // Fusion champ par champ avec la base distante : ne réécrase pas
-            // les modifications faites entre-temps sur un autre appareil.
-            const base = op.base || null;
-            resultMap.set(op.recordId, v11MergeRecord(base, op.record, remoteRec).record);
-        }
-        DB._applyRemoteSnapshot(table, Array.from(resultMap.values()));
-    }
-};
-
 const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     if (window.firebaseDb && window.firebaseAuth) return;
     const { initializeApp, getApps, getApp } = appSdk;
@@ -1935,7 +1880,8 @@ window.initFirebase = async (maxRetries = 3) => {
 };
 
 // --- V11 boot ---
-const v11BootFirebase = async () => {
+const v11BootFirebase = async (manual = false) => {
+    const sessionGen = _appSessionGen;
     // Serialize: if a boot is already in progress, return its promise
     if (V11._bootPromise) return V11._bootPromise;
 
@@ -1948,6 +1894,8 @@ const v11BootFirebase = async () => {
     const promise = (async () => {
         // Load persisted versions from localStorage so we always have them even after reload
         v11LoadVersions();
+        v11GetQueue();
+        v11UpdateSyncStatus();
 
         // Bootstrap mode: if local ready flag is '1' before cloud check,
         // treat DB.set as v11 mode so local changes go to queue, not legacy/dirty.
@@ -1968,6 +1916,7 @@ const v11BootFirebase = async () => {
         });
 
         const firebaseAvailable = await waitForFirebase();
+        if (sessionGen !== _appSessionGen) return false;
         if (!firebaseAvailable) {
             console.warn('[V11] Firebase indisponible — fonctionnement hors ligne');
             if (V11._isReady) {
@@ -1984,6 +1933,11 @@ const v11BootFirebase = async () => {
         try {
             // 1. Check if v11 is already ready
             const status = await v11CheckMigrationStatus();
+            if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
+            if (status.error) {
+                if (V11._isReady) V11._bootstrapping = false;
+                throw status.error;
+            }
             const wasReady = status.migrated;
 
             if (!wasReady) {
@@ -1998,6 +1952,7 @@ const v11BootFirebase = async () => {
                 // Run migration — it reads raw validated dirty data (never DB.get) and pushes it,
                 // then validates ALL sources before merge. No push happens before validation.
                 const result = await v11RunMigration();
+                if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
                 if (!result.success) {
                     console.error('[V11] Migration failed:', result.error);
                     showToast('Migration v11 échouée. Les données locales sont intactes.', 'error');
@@ -2013,29 +1968,35 @@ const v11BootFirebase = async () => {
             V11._bootstrapping = false;
             localStorage.setItem(V11.READY_KEY, '1');
 
-            // 2. Load all table records from v11 store into localStorage
-            //    (this may overwrite local-only changes, but v11OverlayQueueOnCache restores them)
+            v11StopAllListeners();
+            V11._syncIssues.clear();
             for (const table of ALL_TABLES) {
-                await v11LoadTableRecords(table);
+                const records = await v11LoadTableRecords(table, manual);
+                if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
+                if (!records && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'lecture non confirmée');
             }
 
-            // 3. Overlay pending queue operations on cache (they must survive the pull)
-            v11OverlayQueueOnCache();
-
-            // 4. Flush any pending operations to remote
             await v11FlushQueue();
-
-            // 5. Start real-time listeners
+            if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
             v11StartAllListeners();
-
-            // 6. Re-render current view — protégé si l'utilisateur saisit
+            const queue = v11GetQueue();
+            const { issues } = v11SyncSummary();
+            v11UpdateSyncStatus();
             _renderCurrentViewSafe();
-
-            console.log('[V11] Boot complete — collaborative sync active');
-            showToast('Synchronisation collaborative active', 'success');
+            if (issues.size || queue.length) {
+                const details = issues.size ? ` Tables à vérifier dans les paramètres (${issues.size}).` : '';
+                showToast(`Synchronisation incomplète.${details} ${queue.length} opération(s) en attente.`, 'warning');
+                return false;
+            }
+            if (manual) showToast(`Lecture des ${ALL_TABLES.length} tables confirmée par le serveur.`, 'success');
+            return true;
         } catch (e) {
+            if (sessionGen !== _appSessionGen) return false;
             console.error('[V11] Boot error:', e);
-            showToast('Erreur lors de l\'initialisation de la synchronisation', 'error');
+            V11._syncIssues.set('Firebase', 'connexion non confirmée');
+            v11UpdateSyncStatus();
+            showToast('Synchronisation impossible. Vérifiez la connexion et relancez la synchronisation.', 'error');
+            return false;
         }
     })();
 
@@ -2043,7 +2004,7 @@ const v11BootFirebase = async () => {
     try {
         return await promise;
     } finally {
-        V11._bootPromise = null;
+        if (V11._bootPromise === promise) V11._bootPromise = null;
     }
 };
 
@@ -2068,6 +2029,9 @@ window.v11Debug = {
         queueLength: v11GetQueue().length,
         blockedCount: v11GetQueue().filter(op => op.blockedReason).length,
         listeners: Object.keys(V11._listeners).length,
+        liveTables: [...V11._liveTables],
+        issues: Object.fromEntries(v11SyncSummary().issues),
+        lastConfirmedAt: V11._lastConfirmedAt,
         hasFlushPromise: V11._flushPromise !== null
     })
 };
