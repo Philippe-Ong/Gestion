@@ -1,3 +1,34 @@
+const examinerRefusStock = async id => {
+    const session = _appSessionGen;
+    const op = v11GetQueue().find(item => item.id === id && item.type === 'stock' && item.blockedReason === 'stock-conflict');
+    if (!op) return;
+    try {
+        const accepted = await confirmDialog(
+            `${op.message} Vérifiez le stock physique et le journal. Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
+            { title: 'Classer le mouvement refusé', confirmLabel: 'Télécharger et classer', cancelLabel: 'Garder dans la file', danger: true }
+        );
+        if (!accepted || session !== _appSessionGen) return;
+        const queue = v11GetQueue();
+        const index = queue.findIndex(item => item.id === id);
+        if (index < 0 || !v11Equal(queue[index], op)) {
+            showToast('La file a changé. Vérifiez à nouveau le mouvement.', 'warning');
+            return;
+        }
+        const blob = new Blob([JSON.stringify(op, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, `mouvement-refuse-${id}.json`);
+        queue.splice(index, 1);
+        if (!v11SetQueue(queue)) {
+            showToast('Le mouvement est toujours dans la file. Vérifiez le stockage local.', 'error');
+            return;
+        }
+        showToast('Mouvement refusé retiré de la file locale.');
+        renderCurrentView();
+    } catch (e) {
+        console.error('Classement du mouvement impossible', e);
+        showToast('Classement impossible. Vérifiez les téléchargements et la file locale.', 'error');
+    }
+};
+
 // Settings
 const renderParametres = () => {
     const employes = DB.get('employees') || [];
@@ -151,7 +182,22 @@ const renderParametres = () => {
                     <button class="btn btn-secondary" onclick="document.getElementById('importDataFile').click()">📂 Restaurer depuis JSON</button>
                     <input type="file" id="importDataFile" accept=".json" style="display:none" onchange="importAllData(event)">
                 </div>
-                ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit nécessitent une vérification. Sauvegardez-les avant toute intervention ; elles ne seront pas appliquées automatiquement.</p>` : ''}
+                ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
+                ${syncConflicts.filter(op => op.type === 'stock').map(op => {
+                    const lots = op.changes.filter(c => c.table === 'lots').map(c => {
+                        const lot = c.base || c.record;
+                        const delta = Number(c.record?.quantite || 0) - Number(c.base?.quantite || 0);
+                        return `#${formatLotNumero(getLotNumero(lot))} · ${lot.arome} ${lot.format} (${delta > 0 ? '+' : ''}${delta} bt)`;
+                    });
+                    return `<div class="settings-item">
+                        <div class="settings-item-info">
+                            <strong>${escapeHtml(formatDateTime(op.timestamp))} · ${escapeHtml(op.action)}</strong>
+                            <div>${escapeHtml(lots.join(', '))}</div>
+                            <div class="text-warning">${escapeHtml(op.message || 'Mouvement refusé')}</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" data-click="examiner-refus-stock" data-id="${escapeHtml(op.id)}">Examiner</button>
+                    </div>`;
+                }).join('')}
             </div>
 
             <div class="settings-card" style="grid-column: 1 / -1;">

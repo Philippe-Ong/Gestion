@@ -1328,6 +1328,20 @@ const showVendreModal = (lotId, saisie = null) => {
 
 const vendreLot = async (lotId) => {
     const form = document.getElementById('vendreForm');
+    if (!form || form._sortieEnCours) return;
+    form._sortieEnCours = true;
+    try {
+        await enregistrerSortieLot(lotId, form);
+    } catch (e) {
+        console.error('Enregistrement de la sortie impossible', e);
+        showToast('Vérifiez le journal et la synchronisation de la sortie.', 'error');
+    } finally {
+        form._sortieEnCours = false;
+    }
+};
+
+const enregistrerSortieLot = async (lotId, form) => {
+    const session = _appSessionGen;
     const saisie = {
         motif: form?.querySelector('[name="motif"]')?.value || 'vente',
         quantite: Number(form?.querySelector('[name="quantite"]')?.value),
@@ -1366,6 +1380,7 @@ const vendreLot = async (lotId) => {
             `${sortieReserveWarningText(resa.libre, quantite, resa.commandes)} Enregistrer quand même cette sortie ?`,
             { danger: true, title: 'Stock réservé', confirmLabel: 'Sortir quand même', cancelLabel: 'Revenir' }
         );
+        if (session !== _appSessionGen) return;
         if (!ok) {
             showVendreModal(lotId, saisie);
             return;
@@ -1376,7 +1391,7 @@ const vendreLot = async (lotId) => {
     const lots = DB.get('lots') || [];
     const lotIndex = lots.findIndex(l => l.id === lotId);
     const lot = lots[lotIndex];
-    const erreurApres = refus(lot);
+    const erreurApres = refus(lot) || (!v11Equal(lotAvant, lot) ? 'Le lot a changé. Vérifiez le stock avant de confirmer la sortie.' : '');
     if (erreurApres) {
         modal.hide();
         showToast(erreurApres, 'error');
@@ -1402,9 +1417,9 @@ const vendreLot = async (lotId) => {
         lots.splice(lotIndex, 1);
     }
 
-    if (!DB.setMany({ lots, history })) return;
+    if (!DB.setMany({ lots, history }, motif === 'vente' ? 'vente' : 'sortie')) return;
     modal.hide();
-    showToast(`${quantite} bouteille(s) sortie(s) du stock — ${SORTIE_MOTIFS[motif]}`);
+    showToast(`${quantite} bouteille(s) en sortie · ${SORTIE_MOTIFS[motif]}. En attente de synchronisation.`, 'warning');
     renderCurrentView();
 };
 

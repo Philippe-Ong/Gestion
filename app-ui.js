@@ -250,6 +250,7 @@ CLICK_HANDLERS['delete-recette'] = (el) => deleteRecette(el.getAttribute('data-i
 CLICK_HANDLERS['show-client-modal'] = (el) => showClientModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-client-details'] = (el) => showClientDetails(el.getAttribute('data-id'));
 CLICK_HANDLERS['client-new-commande'] = (el) => { modal.hide(); showCommandeModal(null, { clientId: el.getAttribute('data-id') }); };
+CLICK_HANDLERS['examiner-refus-stock'] = el => examinerRefusStock(el.dataset.id);
 CLICK_HANDLERS['delete-client'] = (el) => deleteClient(el.getAttribute('data-id'));
 CLICK_HANDLERS['save-employe'] = (el, e) => saveEmploye(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['save-arome'] = (el, e) => saveArome(e, el.getAttribute('data-id') || '');

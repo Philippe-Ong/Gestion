@@ -924,7 +924,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
     const allLotIds = new Set(allocations.map(a => a.lotId));
     const verifierSynchronisation = () => {
         if (session !== _appSessionGen || !window.firebaseReady) throw new Error('Session interrompue. Rouvrez la commande.');
-        const pending = v11GetQueue().some(op =>
+        const pending = v11PendingRecords().some(op =>
             (op.table === 'commandes' && op.recordId === commandeId) ||
             (op.table === 'lots' && allLotIds.has(op.recordId))
         );

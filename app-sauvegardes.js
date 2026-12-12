@@ -189,9 +189,11 @@ const importAllData = (event) => {
                     changes = `Données modifiées depuis le dernier bilan (${labels.join(', ')}). Vérifiez les nouvelles différences. `;
                     continue;
                 }
-                const blocked = v11GetQueue().some(op => op.blockedReason && tablesToImport.includes(op.table));
+                const blocked = v11GetQueue().some(op =>
+                    (op.blockedReason || op.type === 'stock') && v11ChangesOf(op).some(c => tablesToImport.includes(c.table))
+                );
                 if (blocked || tablesToImport.some(table => V11._memoryProtectedTables.has(table))) {
-                    showToast('Restauration suspendue. Vérifiez les conflits et le stockage des tables concernées.', 'error');
+                    showToast('Restauration suspendue. Vérifiez les mouvements en attente, les conflits et le stockage des tables concernées.', 'error');
                     return;
                 }
                 exportAllData();

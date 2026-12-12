@@ -57,7 +57,10 @@ const unmarkDirty = (key) => {
 const v11GetQueue = () => {
     try {
         const queue = JSON.parse(localStorage.getItem(V11.QUEUE_KEY) ?? '[]');
-        if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id)) {
+        if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id ||
+            (op.type === 'stock' && (!Array.isArray(op.changes) || !op.changes.length ||
+                op.changes.some(c => !c || !ALL_TABLES.includes(c.table) || !c.recordId ||
+                    (c.record !== null && c.record?.id !== c.recordId) || (c.base !== null && c.base?.id !== c.recordId)))))) {
             throw new Error('File locale invalide');
         }
         V11._queueSize = queue.length;
@@ -263,35 +266,84 @@ const v11ProtectTable = (table) => {
     v11UpdateSyncStatus();
 };
 
-const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) => {
-    const queue = v11GetQueue();
-    if (V11._memoryProtectedTables.has(table)) throw new Error('Table protégée');
-    const positions = new Map();
-    queue.forEach((op, index) => {
-        if (op.table === table) positions.set(op.recordId, index);
-    });
+const v11ChangesOf = op => op.type === 'stock' ? op.changes : [op];
+
+const v11PendingRecords = (queue = v11GetQueue()) => queue.flatMap(v11ChangesOf);
+
+const v11OpProtected = op => v11ChangesOf(op).some(change => V11._memoryProtectedTables.has(change.table));
+
+const v11TableDiff = (table, prev, data, wasInvalid = false, force = false) => {
     const previous = new Map(prev.filter(Boolean).map(r => [r.id, r]));
-    let changed = false;
-    const enqueue = (type, recordId, record, old) => {
-        const knownVersion = V11._versions[table]?.[recordId] ?? null;
-        const base = v11GetBase(table, recordId) || old || null;
-        v11MergeOp(queue, {
-            id: generateId(), table, type, recordId, record,
-            timestamp: Date.now(), knownVersion, base, baseCaptured: true
-        }, positions);
-        changed = true;
-    };
+    const changes = [];
     for (const record of data) {
         const old = previous.get(record.id);
-        if (wasInvalid || force || !old || !v11Equal(old, record)) enqueue('upsert', record.id, record, old);
+        if (wasInvalid || force || !old || !v11Equal(old, record)) {
+            changes.push({ table, recordId: record.id, type: 'upsert', record, base: old || null });
+        }
         previous.delete(record.id);
     }
     if (!wasInvalid) {
         for (const old of previous.values()) {
-            if (typeof old.id === 'string' && old.id.trim()) enqueue('delete', old.id, null, old);
+            if (typeof old.id === 'string' && old.id.trim()) {
+                changes.push({ table, recordId: old.id, type: 'delete', record: null, base: old });
+            }
         }
     }
-    return changed ? queue : null;
+    return changes;
+};
+
+const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) => {
+    const queue = v11GetQueue();
+    if (V11._memoryProtectedTables.has(table)) throw new Error('Table protégée');
+    const changes = v11TableDiff(table, prev, data, wasInvalid, force);
+    if (!changes.length) return null;
+    const positions = new Map();
+    const reserved = new Set();
+    queue.forEach((op, index) => {
+        if (op.type === 'stock') {
+            for (const item of op.changes) if (item.table === table) reserved.add(item.recordId);
+        } else if (op.table === table) positions.set(op.recordId, index);
+    });
+    for (const change of changes) {
+        const { recordId } = change;
+        if (reserved.has(recordId)) {
+            const error = new Error(`Un mouvement concernant « ${table} » attend la synchronisation. Vérifiez la file avant de réessayer.`);
+            error.pendingStock = true;
+            throw error;
+        }
+        const knownVersion = V11._versions[table]?.[recordId] ?? null;
+        v11MergeOp(queue, {
+            ...change, id: generateId(), timestamp: Date.now(), knownVersion,
+            base: v11GetBase(table, recordId) || change.base, baseCaptured: true
+        }, positions);
+    }
+    return queue;
+};
+
+const v11SaveStockMovement = (action, data, snapshot, queue) => {
+    const tables = Object.keys(data);
+    const changes = tables.flatMap(table => {
+        const raw = snapshot['thecol_' + table].raw;
+        return v11TableDiff(table, JSON.parse(raw ?? '[]'), data[table]);
+    });
+    if (!changes.length) return true;
+    if (tables.some(table => v11GetInvalidTables().includes(table) || getDirtyTables().includes(table))) {
+        throw new Error('Données locales à synchroniser avant ce mouvement');
+    }
+    const keys = new Set(changes.map(c => c.table + '/' + c.recordId));
+    if (queue.some(op => op.type !== 'stock' && keys.has(op.table + '/' + op.recordId))) {
+        showToast('Une modification de ces données attend la synchronisation. Relancez Sync avant de réessayer.', 'warning');
+        return false;
+    }
+    const main = changes.find(c => c.table === 'lots') || changes[0];
+    const op = {
+        id: generateId(), type: 'stock', action, table: main.table, recordId: main.recordId,
+        timestamp: Date.now(), changes
+    };
+    if (!v11SetQueue([...queue, op])) throw new Error('Mouvement non enregistré dans la file');
+    for (const table of tables) localStorage.setItem('thecol_' + table, JSON.stringify(data[table]));
+    if (window.firebaseReady && window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
+    return true;
 };
 
 // --- V11 — Centralized Firestore ID validation ---
@@ -488,6 +540,10 @@ const DB = {
             }
             localStorage.setItem(storageKey, next);
         } catch (e) {
+            if (e.pendingStock) {
+                showToast(e.message, 'warning');
+                return false;
+            }
             console.error('[V11] Échec du stockage local', key, e);
             if (v11Active) v11ProtectTable(key);
             showToast(`Échec de l’enregistrement de « ${key} ». Exportez les données et vérifiez le stockage avant de recharger la page.`, 'error');
@@ -516,7 +572,7 @@ const DB = {
         return true;
     },
 
-    setMany: (changes) => {
+    setMany: (changes, stockAction = '') => {
         const tables = Object.keys(changes);
         if (!tables.length) return true;
         if (DB._skipSync || !(V11._isReady || V11._bootstrapping || V11._migrating)) {
@@ -535,7 +591,7 @@ const DB = {
                     showToast(`Enregistrement refusé. Vérifiez les données de « ${table} ».`, 'error');
                     return false;
                 }
-                const blocked = queue.filter(op => op.table === table && op.blockedReason);
+                const blocked = v11PendingRecords(queue.filter(op => op.blockedReason)).filter(c => c.table === table);
                 const current = blocked.length ? DB.get(table) : [];
                 const conflict = blocked.some(op => v11Equal(
                     current.find(r => r.id === op.recordId),
@@ -554,6 +610,7 @@ const DB = {
                 ...tables.map(table => 'thecol_' + table),
                 V11.QUEUE_KEY, V11.VERSIONS_KEY, V11_INVALID_TABLES_KEY
             ]);
+            if (stockAction) return v11SaveStockMovement(stockAction, changes, snapshot, queue);
             for (const table of tables) {
                 if (DB.set(table, changes[table]) !== true) throw new Error(`Écriture refusée pour « ${table} »`);
             }
@@ -672,7 +729,7 @@ const checkNumberingContext = (table, candidate, recordId, session) => {
         error.numbering = true;
         throw error;
     }
-    const pending = v11GetQueue().some(op => (
+    const pending = v11PendingRecords().some(op => (
         op.table === table && (
             op.recordId === candidate.id || op.recordId === recordId ||
             (table === 'livraisons' && (op.record?.commandeId === candidate.commandeId || op.base?.commandeId === candidate.commandeId))
@@ -772,7 +829,7 @@ const createNumberedRecord = async (table, candidate) => {
             v11SetBase('commandes', linked.record.id, linked.record);
             if (!V11._versions.commandes) V11._versions.commandes = {};
             V11._versions.commandes[linked.record.id] = linked.version;
-            if (!v11GetQueue().some(op => op.table === 'commandes' && op.recordId === linked.record.id)) {
+            if (!v11PendingRecords().some(op => op.table === 'commandes' && op.recordId === linked.record.id)) {
                 const commandes = DB.get('commandes');
                 const index = commandes.findIndex(record => record.id === linked.record.id);
                 if (index === -1) commandes.push(linked.record);
@@ -901,9 +958,13 @@ const v11CommandeStatutEnConflit = (op, remote) =>
     && (op.base.statut !== op.record?.statut || ['livrée', 'annulee'].includes(remote.statut));
 
 const v11NotifyBlockedOp = (op) => {
-    const conflictKey = `blocked/${op.table}/${op.recordId}`;
+    const conflictKey = 'blocked/' + op.id;
     if (V11._conflictNotified.has(conflictKey)) return;
     V11._conflictNotified.add(conflictKey);
+    if (op.type === 'stock') {
+        showToast(`Mouvement refusé. ${op.message} Détails conservés dans la sauvegarde des conflits.`, 'error');
+        return;
+    }
     const reason = op.blockedReason === 'remote-deleted'
         ? "l'enregistrement a été supprimé sur un autre appareil"
         : op.blockedReason === 'id-collision'
@@ -914,6 +975,110 @@ const v11NotifyBlockedOp = (op) => {
     showToast(`Conflit sur « ${op.table} » : ${reason}. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud.`, 'warning');
 };
 
+const v11StockRefusal = (message) => {
+    const error = new Error(message);
+    error.stockConflict = true;
+    throw error;
+};
+
+const v11StockRecord = (op, change, remote) => {
+    const { table, base, record } = change;
+    if (table === 'lots' && (op.action === 'vente' || op.action === 'sortie')) {
+        if (!remote || !base) v11StockRefusal('Le lot n’est plus disponible.');
+        const amount = Number(base.quantite) - Number(record?.quantite ?? 0);
+        const available = Number(remote.quantite);
+        if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(available) || available < amount) {
+            v11StockRefusal(`Stock insuffisant sur le lot #${formatLotNumero(getLotNumero(remote))}.`);
+        }
+        if (normLotNumero(getLotNumero(base)) !== normLotNumero(getLotNumero(remote))
+            || ['arome', 'format', 'dateProduction'].some(key => base[key] !== remote[key])) {
+            v11StockRefusal('L’identité du lot a changé.');
+        }
+        if (op.action === 'vente' && (!isLotSellable(remote) || numeroLotBloque(remote))) {
+            v11StockRefusal('Le lot est bloqué ou sa date de vente est dépassée.');
+        }
+        return available === amount ? null : { ...remote, quantite: available - amount };
+    }
+    if (!v11Equal(base, remote)) v11StockRefusal(`Une fiche de « ${table} » a changé sur un autre appareil.`);
+    return record;
+};
+
+const v11CommitStock = async (op, session) => {
+    const { doc, runTransaction } = window.firebaseApi;
+    const db = window.firebaseDb;
+    const proofRef = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
+    const refs = op.changes.map(c => v11GetRecordRef(c.table, c.recordId));
+    return runTransaction(db, async transaction => {
+        const [proof, ...docs] = await Promise.all([proofRef, ...refs].map(ref => transaction.get(ref)));
+        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return null;
+        const current = docs.map((snap, index) => {
+            if (!snap.exists()) return null;
+            const value = snap.data();
+            if (value?.record?.id !== op.changes[index].recordId) throw new Error('Document de stock distant invalide');
+            return value.record;
+        });
+        if (proof.exists()) return { records: current, conflict: proof.data().conflict };
+        let records;
+        try {
+            records = op.changes.map((change, i) => v11StockRecord(op, change, current[i]));
+        } catch (error) {
+            if (!error.stockConflict) throw error;
+            transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt: new Date().toISOString() });
+            return { records: current, conflict: error.message };
+        }
+        const version = Date.now();
+        const updatedAt = new Date(version).toISOString();
+        records.forEach((record, index) => {
+            if (record === null) transaction.delete(refs[index]);
+            else transaction.set(refs[index], { record, _version: version, updatedAt });
+        });
+        transaction.set(proofRef, { action: op.action, updatedAt });
+        return { records, version };
+    });
+};
+
+const v11SettleStock = (op, result) => {
+    const queue = v11GetQueue();
+    const pending = queue.find(item => item.id === op.id);
+    if (!pending || pending.blockedReason || v11OpProtected(op)) return;
+    if (result.conflict) {
+        pending.blockedReason = 'stock-conflict';
+        pending.blockedAt = new Date().toISOString();
+        pending.message = result.conflict;
+    } else {
+        queue.splice(queue.indexOf(pending), 1);
+    }
+    const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));
+    const tables = new Map();
+    op.changes.forEach(({ table, recordId }, index) => {
+        const record = result.records[index];
+        v11SetBase(table, recordId, record);
+        if (!V11._versions[table]) V11._versions[table] = {};
+        if (record && result.version) V11._versions[table][recordId] = result.version;
+        else delete V11._versions[table][recordId];
+        if (waiting.has(table + '/' + recordId)) return;
+        if (!tables.has(table)) tables.set(table, new Map(DB.get(table).map(row => [row.id, row])));
+        const rows = tables.get(table);
+        if (record) rows.set(recordId, record);
+        else rows.delete(recordId);
+    });
+    for (const [table, records] of tables) {
+        if (!DB._applyRemoteSnapshot(table, [...records.values()])) return;
+    }
+    if (!v11SetQueue(queue)) {
+        for (const { table } of op.changes) v11ProtectTable(table);
+        showToast('La file de stock reste en attente. Vérifiez le stockage de cet appareil.', 'error');
+        return;
+    }
+    if (result.conflict) {
+        V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: [result.conflict], at: pending.blockedAt });
+        v11NotifyBlockedOp(pending);
+    }
+    if (result.conflict || op.changes.some((change, i) => !v11Equal(change.record, result.records[i]))) {
+        _renderCurrentViewSafe();
+    }
+};
+
 const v11FlushQueue = async () => {
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return;
     if (!V11._isReady) return;
@@ -922,7 +1087,8 @@ const v11FlushQueue = async () => {
 
     const { runTransaction, doc } = window.firebaseApi;
     const rawQueue = v11GetQueue();
-    const unprotectedQueue = rawQueue.filter(op => !V11._memoryProtectedTables.has(op.table));
+    const session = _appSessionGen;
+    const unprotectedQueue = rawQueue.filter(op => !v11OpProtected(op));
 
     unprotectedQueue.filter(op => op.blockedReason).forEach(v11NotifyBlockedOp);
     const startQueue = unprotectedQueue.filter(op => !op.blockedReason);
@@ -931,9 +1097,23 @@ const v11FlushQueue = async () => {
     const promise = (async () => {
         const successfulIds = new Set();
 
+        const deferred = new Set();
         for (const op of startQueue) {
-            if (V11._memoryProtectedTables.has(op.table)) continue;
+            if (session !== _appSessionGen || !window.firebaseReady) return;
+            if (v11OpProtected(op)) continue;
             try {
+                if (op.type === 'stock') {
+                    const keys = op.changes.map(c => c.table + '/' + c.recordId);
+                    if (keys.some(key => deferred.has(key))) {
+                        keys.forEach(key => deferred.add(key));
+                        continue;
+                    }
+                    const result = await v11CommitStock(op, session);
+                    if (session !== _appSessionGen || !window.firebaseReady) return;
+                    if (result) v11SettleStock(op, result);
+                    if (!result || v11OpProtected(op)) keys.forEach(key => deferred.add(key));
+                    continue;
+                }
                 const ref = doc(window.firebaseDb, V11.TABLES_COLLECTION, op.table, V11.RECORDS_SUBCOLLECTION, op.recordId);
                 const newVersion = Date.now();
                 const result = await runTransaction(window.firebaseDb, async (transaction) => {
@@ -1077,6 +1257,7 @@ const v11FlushQueue = async () => {
 
                 successfulIds.add(op.id);
             } catch (e) {
+                for (const change of v11ChangesOf(op)) deferred.add(change.table + '/' + change.recordId);
                 console.error('[V11] Transaction error for', op.table, op.recordId, e);
             }
         }
@@ -1089,7 +1270,7 @@ const v11FlushQueue = async () => {
             latestQueue.filter(op => successfulIds.has(op.id)).forEach(op => v11ProtectTable(op.table));
             showToast('Envoi effectué, mais la file locale n’a pas pu être mise à jour. Vérifiez le stockage.', 'error');
         }
-        const pendingCount = remaining.filter(op => !op.blockedReason && !V11._memoryProtectedTables.has(op.table)).length;
+        const pendingCount = remaining.filter(op => !op.blockedReason && !v11OpProtected(op)).length;
         if (pendingCount > 0) showToast(`${pendingCount} opération(s) en attente de synchronisation`, 'warning');
 
         // Persist updated versions
@@ -1106,7 +1287,7 @@ const v11FlushQueue = async () => {
         // si nécessaire — jamais de retry serré des mêmes opérations en échec.
         const latestQueue = v11GetQueue();
         const startIds = new Set(startQueue.map(op => op.id));
-        const hasNewOps = latestQueue.some(op => !op.blockedReason && !V11._memoryProtectedTables.has(op.table) && !startIds.has(op.id));
+        const hasNewOps = latestQueue.some(op => !op.blockedReason && !v11OpProtected(op) && !startIds.has(op.id));
         if (hasNewOps && window.firebaseReady && window.firebaseDb && V11._isReady) {
             setTimeout(() => v11FlushQueue(), 0);
         }
@@ -1193,7 +1374,21 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
     }
     const working = new Map(result.records.map(record => [record.id, record]));
     for (const op of v11GetQueue()) {
-        if (op.table !== table || op.blockedReason) continue;
+        if (op.blockedReason) continue;
+        if (op.type === 'stock') {
+            for (const change of op.changes) {
+                if (change.table !== table) continue;
+                if (!change.record) working.delete(change.recordId);
+                else {
+                    const remote = working.get(change.recordId);
+                    const record = table === 'lots' && remote?.bloque && !change.record.bloque
+                        ? { ...change.record, bloque: true } : change.record;
+                    working.set(change.recordId, record);
+                }
+            }
+            continue;
+        }
+        if (op.table !== table) continue;
         if (op.type === 'delete') {
             working.delete(op.recordId);
         } else if (op.record) {
@@ -1510,7 +1705,7 @@ const v11RunMigration = async () => {
                 return { success: false, error: 'INVALID_LEGACY_ID:' + table, table };
             }
 
-            const hasPendingOps = v11GetQueue().some(op => op.table === table);
+            const hasPendingOps = v11PendingRecords().some(op => op.table === table);
             const useLocal = dirtySet.has(table) || hasPendingOps || legacyData.length === 0;
 
             if (useLocal && !(table in dirtyCache)) {
