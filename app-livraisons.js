@@ -286,19 +286,18 @@ const showLivraisonDetails = (id) => {
     `);
 };
 
-const deleteBLForCommande = (commandeId) => {
-    const livraisons = DB.get('livraisons') || [];
-    const filtered = livraisons.filter(l => l.commandeId !== commandeId);
-    if (filtered.length !== livraisons.length) {
-        DB.set('livraisons', filtered);
-    }
-};
-
 const deleteLivraison = (id) => {
+    const session = _appSessionGen;
+    const affiche = DB.get('livraisons').find(l => l.id === id);
+    if (!affiche) return;
     confirmDialog('Êtes-vous sûr de vouloir supprimer ce bulletin de livraison ?', { danger: true }).then(ok => {
-        if (!ok) return;
-        const livraisons = DB.get('livraisons').filter(l => l.id !== id);
-        DB.set('livraisons', livraisons);
+        if (!ok || session !== _appSessionGen) return;
+        const livraisons = DB.get('livraisons');
+        if (!v11Equal(affiche, livraisons.find(l => l.id === id))) {
+            showToast('Le bulletin de livraison a changé. Rouvrez-le avant de le supprimer.', 'warning');
+            return;
+        }
+        if (!DB.set('livraisons', livraisons.filter(l => l.id !== id))) return;
         showToast('Bulletin de livraison supprimé');
         renderLivraisons();
     });

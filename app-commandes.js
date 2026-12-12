@@ -583,8 +583,8 @@ const saveCommande = async (event, id) => {
             showToast('Commande non trouvée', 'error');
             return;
         }
-        if (commandeExistante?.statut === 'livrée') {
-            showToast('Une commande livrée ne peut plus être modifiée', 'warning');
+        if (commandeExistante && !['en_attente', 'produite'].includes(commandeExistante.statut)) {
+            showToast('Seule une commande en attente ou produite peut être modifiée.', 'warning');
             return;
         }
 
@@ -693,10 +693,6 @@ const saveCommande = async (event, id) => {
                 if (!DB.set('commandes', current)) return;
             }
         }
-        if (commande.statut === 'annulee') {
-            deleteBLForCommande(commande.id);
-        }
-
         modal.hide();
         showToast('Commande enregistrée');
         renderCurrentView();
@@ -710,28 +706,30 @@ const saveCommande = async (event, id) => {
 
 const editCommande = (id) => showCommandeModal(id);
 
-const updateCommandeStatut = (id, statut, { fromLivraison = false } = {}) => {
-    if (!['en_attente', 'produite', 'livrée', 'annulee'].includes(statut)) {
-        showToast('Statut de commande invalide', 'error');
+const updateCommandeStatut = (id, statut, attendue, blAttendus = []) => {
+    const commandes = DB.get('commandes');
+    const cmd = commandes.find(c => c.id === id);
+    const autorise = cmd && (
+        (statut === 'produite' && cmd.statut === 'en_attente') ||
+        (statut === 'annulee' && ['en_attente', 'produite'].includes(cmd.statut))
+    );
+    if (!autorise || !v11Equal(cmd, attendue)) {
+        showToast('Commande modifiée ou indisponible. Rouvrez-la avant de réessayer.', 'warning');
         return false;
     }
-    if (statut === 'livrée' && !fromLivraison) {
-        showToast('Le statut « Livrée » est réservé à la confirmation de livraison', 'error');
-        return false;
-    }
-
-    const commandes = DB.get('commandes') || [];
-    const index = commandes.findIndex(c => c.id === id);
-    if (index !== -1) {
-        commandes[index].statut = statut;
-        DB.set('commandes', commandes);
-        if (statut === 'annulee') {
-            deleteBLForCommande(id);
+    const changes = { commandes };
+    if (statut === 'annulee') {
+        const livraisons = DB.get('livraisons');
+        if (!v11Equal(livraisons.filter(l => l.commandeId === id), blAttendus)) {
+            showToast('Le bulletin de livraison a changé. Annulation interrompue.', 'warning');
+            return false;
         }
-        renderCurrentView();
-        return true;
+        if (blAttendus.length) changes.livraisons = livraisons.filter(l => l.commandeId !== id);
     }
-    return false;
+    cmd.statut = statut;
+    if (!DB.setMany(changes)) return false;
+    renderCurrentView();
+    return true;
 };
 
 // Avant de passer « produite », la règle d'attribution vérifie que les bouteilles
@@ -739,6 +737,11 @@ const updateCommandeStatut = (id, statut, { fromLivraison = false } = {}) => {
 const marquerCommandeProduite = async (id) => {
     const { plan } = planAttributionCommandes(new Date(), { forceProduite: id });
     const p = plan.get(id);
+    const session = _appSessionGen;
+    if (p?.commande.statut !== 'en_attente') {
+        showToast('Cette commande n’est plus en attente.', 'warning');
+        return;
+    }
     const manques = (p?.lignes || []).filter(l => l.manque > 0);
     if (manques.length > 0) {
         const detail = manques.map(l => `${l.manque} bt ${l.arome.nom} ${l.format.nom}`).join(', ');
@@ -748,8 +751,7 @@ const marquerCommandeProduite = async (id) => {
         );
         if (!ok) return;
     }
-    // updateCommandeStatut relit les commandes : rien n'est gardé d'avant la confirmation
-    if (updateCommandeStatut(id, 'produite')) {
+    if (session === _appSessionGen && updateCommandeStatut(id, 'produite', p.commande)) {
         modal.hide();
         showToast('Commande marquée comme produite');
     }
@@ -759,6 +761,8 @@ const restaurerCommande = (id) => {
     const cmdAffichee = (DB.get('commandes') || []).find(c => c.id === id);
     if (!cmdAffichee) { showToast('Commande non trouvée', 'error'); return; }
 
+    const session = _appSessionGen;
+    const blAffiches = DB.get('livraisons').filter(l => l.commandeId === id);
     const statutConfirme = cmdAffichee.statut;
     const estLivree = statutConfirme === 'livrée';
     const estAnnulee = statutConfirme === 'annulee';
@@ -775,11 +779,15 @@ const restaurerCommande = (id) => {
         // autre appareil a pu créer ou modifier des commandes pendant la boîte.
         const commandes = DB.get('commandes') || [];
         const cmd = commandes.find(c => c.id === id);
-        if (!cmd || cmd.statut !== statutConfirme) {
+        if (session !== _appSessionGen) return;
+        const livraisons = DB.get('livraisons');
+        const associes = livraisons.filter(l => l.commandeId === id);
+        if (!cmd || !v11Equal(cmd, cmdAffichee) || !v11Equal(associes, blAffiches)) {
             showToast('La commande a changé entre-temps : restauration annulée. Rouvrez-la pour vérifier son état.', 'warning');
             return;
         }
 
+        const changes = { commandes };
         if (estLivree) {
             const lots = DB.get('lots') || [];
             const history = DB.get('history') || [];
@@ -789,7 +797,7 @@ const restaurerCommande = (id) => {
             // Traçabilité : la livraison annulée reste documentée dans les entrées
             // RESTAURE- (commande, client, BL, date), et son n° de BL n'est jamais réattribué.
             const client = (DB.get('clients') || []).find(c => c.id === cmd.clientId);
-            const bl = (DB.get('livraisons') || []).find(l => l.commandeId === id);
+            const bl = associes[0];
             const contexteLivraison = {
                 commandeId: cmd.id,
                 commandeNumero: getCommandeNumero(cmd),
@@ -833,8 +841,6 @@ const restaurerCommande = (id) => {
                 }, entry.quantite, contexteLivraison));
             });
 
-            DB.set('lots', lots);
-
             cmd.lotsUtilises = [];
             // Les bouteilles livrées en plus reviennent au stock avec le reste :
             // la commande retrouve ses seules quantités commandées
@@ -843,15 +849,14 @@ const restaurerCommande = (id) => {
             delete cmd.clientLivraison;
             delete cmd.numeroBL;
             cmd.blGenerationId = generateId();
-            DB.set('commandes', commandes);
-
-            deleteBLForCommande(id);
-
             history.unshift(...newHistoryEntries);
-            DB.set('history', history);
+            changes.lots = lots;
+            changes.history = history;
+            if (associes.length) changes.livraisons = livraisons.filter(l => l.commandeId !== id);
         }
-
-        updateCommandeStatut(id, estLivree ? 'produite' : 'en_attente');
+        cmd.statut = estLivree ? 'produite' : 'en_attente';
+        if (!DB.setMany(changes)) return;
+        renderCurrentView();
         modal.hide();
         showToast(estLivree ? 'Commande restaurée — stock restitué et BL supprimé' : 'Commande restaurée');
     });
@@ -1765,7 +1770,7 @@ const checkStockAndUpdateCommandes = () => {
     });
 
     if (updatedCount > 0) {
-        DB.set('commandes', updatedCommandes);
+        if (!DB.set('commandes', updatedCommandes)) return;
     }
     renderCommandes();
 
@@ -2014,9 +2019,15 @@ const togglePillStatut = (statut) => {
 };
 
 const confirmAnnulerCommande = (id) => {
+    const session = _appSessionGen;
+    const commande = DB.get('commandes').find(c => c.id === id);
+    if (!commande || !['en_attente', 'produite'].includes(commande.statut)) {
+        showToast('Cette commande ne peut plus être annulée.', 'warning');
+        return;
+    }
+    const bl = DB.get('livraisons').filter(l => l.commandeId === id);
     confirmDialog('Annuler définitivement cette commande ? Le bulletin de livraison associé sera supprimé.', { danger: true, confirmLabel: 'Annuler la commande' }).then(ok => {
-        if (!ok) return;
-        updateCommandeStatut(id, 'annulee');
+        if (!ok || session !== _appSessionGen || !updateCommandeStatut(id, 'annulee', commande, bl)) return;
         modal.hide();
         showToast('Commande annulée');
     });

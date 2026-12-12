@@ -895,6 +895,11 @@ window.forceFirebaseSync = async () => {
 // --- Queue flush (transactional per-record with conflict detection) ---
 // Serialized: only one flush promise at a time. After each success, removes
 // ONLY the successful op by op.id from the latest queue snapshot.
+const v11CommandeStatutEnConflit = (op, remote) =>
+    op.table === 'commandes' && op.type === 'upsert' && op.base?.statut && remote?.statut
+    && remote.statut !== op.base.statut && remote.statut !== op.record?.statut
+    && (op.base.statut !== op.record?.statut || ['livrée', 'annulee'].includes(remote.statut));
+
 const v11NotifyBlockedOp = (op) => {
     const conflictKey = `blocked/${op.table}/${op.recordId}`;
     if (V11._conflictNotified.has(conflictKey)) return;
@@ -903,7 +908,9 @@ const v11NotifyBlockedOp = (op) => {
         ? "l'enregistrement a été supprimé sur un autre appareil"
         : op.blockedReason === 'id-collision'
             ? "un autre enregistrement utilise déjà cet identifiant"
-            : "l'état d'origine de la modification est inconnu";
+            : op.blockedReason === 'order-status'
+                ? "le statut de la commande a changé sur un autre appareil"
+                : "l'état d'origine de la modification est inconnu";
     showToast(`Conflit sur « ${op.table} » : ${reason}. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud.`, 'warning');
 };
 
@@ -962,6 +969,9 @@ const v11FlushQueue = async () => {
                         return { action: 'blocked-upsert', reason: hasCapturedBase ? 'id-collision' : 'base-unknown', merged: remoteRecord };
                     }
 
+                    if (v11CommandeStatutEnConflit(op, remoteRecord)) {
+                        return { action: 'blocked-upsert', reason: 'order-status', merged: remoteRecord };
+                    }
                     const merge = v11MergeRecord(base, op.record, remoteRecord);
                     transaction.set(ref, { record: merge.record, updatedAt: new Date().toISOString(), _version: newVersion });
                     return { action: 'merged', conflicts: merge.conflicts, merged: merge.record };
@@ -1188,6 +1198,7 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
             working.delete(op.recordId);
         } else if (op.record) {
             const remote = working.get(op.recordId);
+            if (v11CommandeStatutEnConflit(op, remote)) continue;
             working.set(op.recordId, remote ? v11MergeRecord(op.base || null, op.record, remote).record : op.record);
         }
     }
