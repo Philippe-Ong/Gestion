@@ -580,12 +580,66 @@ const hygieneProductionsVueHtml = () => {
 };
 
 // Onglet Historique : toutes les productions confirmées
+const hygieneArchives = (tout = hygieneTout()) => {
+    const originaux = tout.filter(r => r.type === 'controle' || r.type === 'cuve');
+    const controles = new Map(originaux.filter(r => r.type === 'controle').map(r => [r.id, r]));
+    const nombres = { controle: 0, cuve: 0, production: 0, mesure: 0, autres: 0 };
+    tout.forEach(r => nombres[Object.hasOwn(nombres, r.type) ? r.type : 'autres']++);
+    const equipe = liste => Array.isArray(liste) ? liste.map(e => e?.nom || e?.id || '').filter(Boolean).join(', ') : '';
+    const lignes = originaux.map(r => {
+        const cuve = r.type === 'cuve';
+        const parent = cuve ? controles.get(r.controleId) : r;
+        const date = parent?.date && Number.isFinite(Date.parse(parent.date)) ? toLocalDayKey(parent.date) : '';
+        const mesures = cuve
+            ? [['Température de la cuve', r.temperatureCuve, ' °C'], ['pH', r.ph, '']]
+            : [['Pièce', r.temperatureLocal, ' °C'], ['Lavage début', r.temperatureLavageDebut, ' °C'],
+                ['Lavage milieu', r.temperatureLavageMilieu, ' °C'], ['Lavage fin', r.temperatureLavageFin, ' °C']];
+        const valeurs = mesures.filter(([, v]) => Number.isFinite(v)).map(([nom, v, unite]) => `${nom} ${v}${unite}`);
+        const nettoyages = [['Cuves', equipe(r.nettoyageCuves)], ['Local', equipe(r.nettoyageLocal)]]
+            .filter(([, noms]) => noms).map(([lieu, noms]) => `${lieu} · ${noms}`);
+        const designation = cuve
+            ? [r.numero, r.fournee && `Fournée ${r.fournee}`, r.poste, r.arome, Number.isFinite(r.litres) && `${r.litres} L`].filter(Boolean).join(' · ')
+            : Number.isInteger(r.nombreCuves) ? dashPlural(r.nombreCuves, 'cuve') : '';
+        return {
+            id: r.id, origine: r.type, versionHygiene: 2, date,
+            cells: [cuve ? 'Cuve' : 'Contrôle', cuve ? r.controleId : r.id, cuve ? r.id : '', designation,
+                valeurs.join(' · '), nettoyages.join(' · '), !parent ? 'Contrôle introuvable' : !date ? 'Date inconnue' : '']
+        };
+    }).sort((a, b) => b.date.localeCompare(a.date) || String(a.cells[1]).localeCompare(String(b.cells[1])) || a.origine.localeCompare(b.origine));
+    return {
+        nombres, lignes,
+        cols: ['Type', 'ID contrôle', 'ID cuve', 'Détail', 'Mesures', 'Équipe de nettoyage', 'À vérifier']
+    };
+};
+
+const hygieneArchivesHtml = (archives, periode = '') => {
+    const { nombres, cols } = archives;
+    const lignes = archives.lignes.filter(l => l.date.startsWith(periode));
+    if (!lignes.length) return '';
+    return `
+        <section class="stock-section">
+            <h2 class="stock-section-title">Anciens relevés · lecture seule</h2>
+            <p>Historique complet · ${dashPlural(nombres.controle, 'contrôle')} · ${dashPlural(nombres.cuve, 'cuve')} dans l’ancien format.
+                Format actuel · ${dashPlural(nombres.production, 'production')} · ${dashPlural(nombres.mesure, 'mesure')}.</p>
+            <p class="text-muted">La date est celle du contrôle. Les nettoyages collectifs et les mesures restent tels qu’ils ont été saisis.</p>
+            <div class="table-container hyg-table-wrap">
+                <table class="hyg-table hyg-table--fiche">
+                    <thead><tr><th scope="col">Date du contrôle</th>${cols.map(col => `<th scope="col">${escapeHtml(col)}</th>`).join('')}</tr></thead>
+                    <tbody>${lignes.map(l => `<tr><td data-label="Date du contrôle">${escapeHtml(hygFmtJour(l.date))}</td>
+                        ${l.cells.map((x, i) => `<td data-label="${escapeHtml(cols[i])}">${escapeHtml(x || '—')}</td>`).join('')}
+                    </tr>`).join('')}</tbody>
+                </table>
+            </div>
+        </section>`;
+};
+
 const hygieneHistoriqueHtml = () => {
     const tout = hygieneTout();
     const mesures = hygieneMesures(tout);
     const aromes = DB.get('aromes') || [];
     const etats = hygieneProductions(tout).map(p => hygieneEtat(p, mesures));
     return `
+        ${hygieneArchivesHtml(hygieneArchives(tout))}
         <section class="stock-section" aria-labelledby="hygHistTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="hygHistTitle">Productions contrôlées</h2>
@@ -701,7 +755,7 @@ const hygieneFicheLimite = (f) => (f.regle
 
 // Périodes proposées : années et mois qui ont des mesures, plus le mois courant
 const hygienePeriodes = (mesures = hygieneMesures()) => {
-    const mois = new Set(mesures.map(m => String(m.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)));
+    const mois = new Set([...mesures, ...hygieneArchives().lignes].map(m => String(m.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)));
     mois.add(getLocalDateISOString().slice(0, 7));
     const annees = [...new Set([...mois].map(m => m.slice(0, 4)))].sort().reverse();
     return annees.flatMap(a => [
@@ -742,7 +796,7 @@ const hygieneFichesHtml = (periode) => {
                     </tbody>
                 </table>
             </div>` : `<div class="commande-empty">${escapeHtml(`Aucune entrée en ${hygienePeriodeLabel(periode).toLowerCase()}.`)}</div>`}
-        </section>`).join('');
+        </section>`).join('') + hygieneArchivesHtml(hygieneArchives(), periode);
 };
 
 // Export Excel : une feuille par fiche, en-tête repris des modèles Word
@@ -775,6 +829,16 @@ const exporterFichesHygiene = () => {
         ws['!cols'] = entete.map(c => ({ wch: Math.max(10, c.length + 4) }));
         XLSX.utils.book_append_sheet(wb, ws, f.feuille);
     });
+    const archives = hygieneArchives();
+    const lignes = archives.lignes.filter(l => l.date.startsWith(periode));
+    if (lignes.length) {
+        const ws = XLSX.utils.aoa_to_sheet([
+            ['Date du contrôle', ...archives.cols],
+            ...lignes.map(l => [hygFmtJour(l.date), ...l.cells.map(v => String(v ?? ''))])
+        ]);
+        ws['!cols'] = [24, 14, 26, 26, 42, 60, 46, 24].map(wch => ({ wch }));
+        XLSX.utils.book_append_sheet(wb, ws, 'Anciens relevés');
+    }
     XLSX.writeFile(wb, `hygiene_fiches_${periode}.xlsx`);
     showToast('Export Excel des fiches réussi');
 };
@@ -797,7 +861,9 @@ const renderHygiene = () => {
             <button type="button" class="btn btn-primary" data-click="hyg-export">Exporter</button>`;
         corps = hygieneFichesHtml(periode);
     } else {
-        corps = vue === 'historique' ? hygieneHistoriqueHtml() : hygieneProductionsVueHtml();
+        const archives = vue === 'productions' ? hygieneArchives().lignes.length : 0;
+        const rappel = archives ? `<p class="text-muted">${dashPlural(archives, 'ancien relevé', 'anciens relevés')} en lecture seule dans l’historique.</p>` : '';
+        corps = vue === 'historique' ? hygieneHistoriqueHtml() : rappel + hygieneProductionsVueHtml();
     }
     safeRender(`${pageToolbar(actions, lead)}${corps}`);
     hygieneApresRendu();

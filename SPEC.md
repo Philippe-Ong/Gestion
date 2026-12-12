@@ -526,6 +526,8 @@ La pièce et les écritures de règlement sont envoyées ensemble avec contrôle
 ### Hygiène (v14.0)
 Les nouveaux relevés et productions portent `versionHygiene: 2` (facultatif). Une mesure sur une production ouverte met à jour son `derniereMesureId` dans la même transaction. Le serveur vérifie la production et son plan, y compris après une saisie hors ligne. Deux ajouts indépendants sur le même plan restent possibles. Une clôture, un retrait ou un changement de plan concurrent entraîne un refus conservé dans la file. Les fiches affichent et exportent l’heure de mesure et, pour les cuves, la fournée et l’identifiant.
 
+Les anciennes entrées `controle` et `cuve` restent intactes dans la table et les sauvegardes. `hygieneArchives` les convertit en lecture seule à chaque affichage, une ligne par identifiant source, et compte les deux formats. L’historique inclut aussi les cuves orphelines et les contrôles non datés. Les fiches et l’onglet Excel « Anciens relevés » reprennent les entrées datées sur la période du contrôle. Un nettoyage collectif ne vaut pas validation individuelle. Aucune mesure ancienne n’est attribuée à un auteur ou une heure supposés.
+
 Autocontrôle repris des 7 fiches de contrôle et de l'analyse de dangers. Une seule table, `hygiene`, avec deux sortes d'enregistrements.
 
 **Production confirmée** — créée par « Confirmer » dans le planificateur, figée ensuite :
