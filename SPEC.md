@@ -758,7 +758,9 @@ chaque lot.
 
 **Fenêtre « Livrer »** (`showLivraisonBouteillesModal`, `confirmerLivraison`) : lots pré-remplis, DLV la plus proche d'abord, parmi les lots vendables aujourd'hui, assez longs pour le client et non prévus pour d'autres commandes ; les lots trop courts sont affichés sans saisie, ceux prévus pour une autre commande sont signalés. Une ligne ne peut pas dépasser la commande, sauf via ⋯ « Ajouter des bouteilles en plus » (avec « offertes ») ; ⋯ en pied de fenêtre « Ajouter un article hors commande ». Moins que commandé : livraison partielle, le reste devient un reliquat.
 
-**Transaction** (`deliverCommandeTransaction(commandeId, allocations, { extras, partielle, reliquatId, reliquatNumero })`) : revalide côté serveur la part commandée (alloué − en plus ≤ commandé ; égal sauf livraison partielle), les bouteilles en plus déclarées, et comme avant lots, blocage, DLV/DLC et stock ; écrit la commande livrée (lignes livrées puis lignes `enPlus`), les lots et, le cas échéant, le reliquat, dans la même transaction. Renvoie `{ lotsUtilises, reliquat }`.
+**Transaction de livraison** (`deliverCommandeTransaction`). La confirmation relit la commande, le client, les arômes, les formats, le stock et les blocages dans la transaction. Elle contrôle les quantités, les suppléments et les dates. Le minimum du client se compte en jours civils à partir de la livraison effective, jusqu’à la DLV ou, à défaut, la DLC. Une limite égale au minimum convient. Une modification de la commande, du destinataire, du tarif applicable, du minimum, des références, du numéro ou des dates du lot depuis l’ouverture de la fenêtre impose de rouvrir la livraison.
+
+La transaction écrit ensemble les lignes livrées, les suppléments, le tarif et les coordonnées en vigueur, les lots restants et le reliquat éventuel. Elle renvoie `{ lotsUtilises, reliquat }`. Le cache reprend les fiches de lots complètes en préservant les modifications locales en attente et les mises à jour plus récentes.
 
 **« Marquer produite »** : si le plan (commande traitée comme produite) laisse un manque, une confirmation détaille les bouteilles manquantes.
 
@@ -852,13 +854,12 @@ La publication utilise directement les sources statiques du dépôt, sans étape
 
 - **Stress-test retiré :** `stress-test.js` a été exclu des fichiers copiés vers `www/` (`scripts/copy-web.js`) et n'est plus chargé même en localhost. Le stress test n'est plus disponible dans l'application.
 
-- **Livraison transactionnelle :** `deliverCommandeTransaction()` exécute une transaction atomique Firestore multi-documents (commande + lots) qui exige :
+- **Livraison transactionnelle :** `deliverCommandeTransaction()` exécute une transaction atomique Firestore multi-documents qui exige :
   - Une connexion réseau active (refus immédiat si `navigator.onLine === false`)
   - Firebase Auth authentifié (session active) — vérification explicite du fournisseur Auth (objet `window.firebaseAuth` et méthode `isAuthenticated()`) avant la transaction
   - V11 prêt (synchronisation collaborative active)
-  - File d'attente vide pour les documents concernés (commande + lots)
-  - La transaction valide l'intégrité des données distantes (statut commande, stock, DLV/DLC) avant toute écriture.
-  - En cas d'échec, aucun document n'est modifié et l'erreur est catégorisée avec un message français distinct :
+  - File d'attente vide pour les documents concernés, y compris les références client et articles.
+  - Le refus de la transaction laisse tous les documents intacts. Si la confirmation réseau se perd, il faut synchroniser et vérifier le statut de la commande avant de réessayer.
     - **Session expirée / refusée** (`permission-denied`, `unauthenticated`)
     - **Conflit de concurrence** (`aborted`, `failed-precondition`) — un autre appareil a modifié les mêmes documents
     - **Erreur réseau** (`unavailable`, `deadline-exceeded`)
