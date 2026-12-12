@@ -408,7 +408,10 @@ La pause est un nombre entier de minutes compris entre zéro et la durée de la 
 et l'import Excel utilisent `pointageJoursVoisins`, `pointageIntervalle` et
 `pointageIntervallesChevauchent` pour comparer les plages de la même personne la veille, le jour
 même et le lendemain. Deux plages qui se touchent sont autorisées. L'arrivée en direct est
-refusée si des heures déjà saisies couvrent ce moment.
+refusée si des heures déjà saisies couvrent ce moment. Le départ en direct vérifie la plage complète,
+sa pause et les plages voisines en excluant le pointage en cours. Un conflit ouvre la journée concernée
+pour correction et conserve la plage ouverte. Un départ oublié ne reçoit jamais automatiquement
+l’heure courante. Une modification concurrente des heures empêche de valider une fenêtre périmée.
 
 **Import Excel (v13.4) :** `lirePointagesExcel` → `analyserPointagesExcel` lit la première
 feuille dont une des 20 premières lignes est un en-tête avec une date (« Date »/« Jour »), un

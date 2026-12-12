@@ -40,7 +40,7 @@ const clockInEmployee = (empId) => {
         return false;
     }
     pointages.push({ id: generateId(), employeId: empId, date: today, heureDebut, heureFin: '', pause: 0 });
-    DB.set('pointages', pointages);
+    if (!DB.set('pointages', pointages)) return false;
     showToast(`Arrivée pointée à ${heureDebut}`);
     return true;
 };
@@ -52,14 +52,46 @@ const clockOutEmployee = (empId) => {
     }
     const today = getLocalDateISOString();
     const pointages = DB.get('pointages') || [];
+    const now = new Date();
     const enCours = findPointageEnCours(pointages, empId, today);
     if (!enCours) {
-        showToast('Aucun pointage en cours pour cet employé', 'error');
+        const oubli = pointagesAClore(pointages, now).filter(p => p.employeId === empId).pop();
+        if (oubli && isValidDateOnly(oubli.date)) {
+            showPointageJourModal({ employeId: empId, date: oubli.date, focusId: oubli.id,
+                avertissement: 'Départ oublié. Indiquez l’heure réelle de fin de cette plage.' });
+        } else {
+            showToast('Aucun pointage en cours pour cet employé', 'error');
+        }
         return false;
     }
-    const now = new Date();
-    enCours.heureFin = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    DB.set('pointages', pointages);
+    const heureFin = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const corriger = (motif) => {
+        showPointageJourModal({ employeId: empId, date: enCours.date, focusId: enCours.id,
+            avertissement: `Départ de ${heureFin} non enregistré. ${motif} Corrigez les heures ci-dessous.` });
+        return false;
+    };
+    const debut = parseHHMM(enCours.heureDebut);
+    const fin = parseHHMM(heureFin);
+    const pause = Number(enCours.pause ?? 0);
+    if (debut === null || (enCours.date === today && fin <= debut)) {
+        return corriger('Le départ doit être postérieur à l’arrivée.');
+    }
+    if (!Number.isInteger(pause) || pause < 0 || computePointageMinutes(debut, fin, pause) === null) {
+        return corriger('La pause est invalide ou dépasse la durée de la plage.');
+    }
+    const plage = { ...enCours, heureFin };
+    const intervalle = pointageIntervalle(plage, enCours.date, now);
+    const voisins = pointageJoursVoisins(enCours.date);
+    const conflit = pointages.find(p => {
+        if (p.id === enCours.id || p.employeId !== empId || !voisins.includes(p.date)) return false;
+        const autre = pointageIntervalle(p, enCours.date, now);
+        return autre && pointageIntervallesChevauchent(intervalle, autre);
+    });
+    if (conflit) {
+        return corriger(`La plage ${pointagePlageLabel(plage)} chevauche celle du ${formatDate(conflit.date)} de ${pointagePlageLabel(conflit)}.`);
+    }
+    enCours.heureFin = heureFin;
+    if (!DB.set('pointages', pointages)) return false;
     showToast(`Départ pointé à ${enCours.heureFin}${enCours.date !== today ? ` (pointage du ${formatDate(enCours.date)})` : ''}`);
     return true;
 };
@@ -855,7 +887,7 @@ const lirePlageJour = (row) => {
     return { row, id: row.getAttribute('data-id') || '', ouvert: row.hasAttribute('data-ouvert'), debut, fin, pause, note, rempli: !!(debut || fin || pause || note) };
 };
 
-const showPointageJourModal = ({ employeId = '', date = '', focusId = '' } = {}) => {
+const showPointageJourModal = ({ employeId = '', date = '', focusId = '', avertissement = '' } = {}) => {
     const employees = DB.get('employees') || [];
     const actifs = employees.filter(e => e.actif);
     const memo = DB.getFilter('pointage_employe');
@@ -872,6 +904,7 @@ const showPointageJourModal = ({ employeId = '', date = '', focusId = '' } = {})
 
     modal.show('Heures de travail', `
         <form id="pointageJourForm" class="ptg-form" novalidate>
+            ${avertissement ? `<p class="trace-alert" role="alert" id="ptgAvertissement">${escapeHtml(avertissement)}</p>` : ''}
             <div class="form-row">
                 <div class="form-group">
                     <label for="ptgEmploye">Employé</label>
@@ -915,6 +948,8 @@ const chargerPlagesJour = ({ focusId = '', focus = false } = {}) => {
     const existantes = (DB.get('pointages') || [])
         .filter(p => p.employeId === empId && p.date === date)
         .sort(pointageParDebut);
+    if (!focus) document.getElementById('ptgAvertissement')?.remove();
+    form.plagesInitiales = existantes;
     form.dataset.charges = existantes.map(p => p.id).join(',');
     zone.innerHTML = existantes.map(pointagePlageHtml).join('');
     nouvelles.forEach(row => zone.appendChild(row));
@@ -1018,9 +1053,9 @@ const savePointageJour = () => {
     // fenêtre peuvent être supprimées, celles ajoutées ailleurs entre-temps restent
     const toutes = DB.get('pointages') || [];
     const charges = new Set((form.dataset.charges || '').split(',').filter(Boolean));
-    if (plages.some(pl => pl.id && !toutes.some(p => p.id === pl.id))) {
-        showToast('Cette journée a été modifiée sur un autre appareil : vérifiez les plages puis enregistrez à nouveau', 'error');
-        chargerPlagesJour();
+    const actuelles = toutes.filter(p => p.employeId === employeId && p.date === date).sort(pointageParDebut);
+    if (!v11Equal(form.plagesInitiales, actuelles) || plages.some(pl => pl.id && !charges.has(pl.id))) {
+        showToast('Cette journée a changé sur un autre appareil. Rouvrez-la pour vérifier les plages.', 'error');
         return;
     }
     if (plages.length === 0 && charges.size === 0) return erreur('Saisissez au moins une plage (début et fin)', form.querySelector('.ptg-plage'), 'debut');
@@ -1048,7 +1083,7 @@ const savePointageJour = () => {
         if (rec) Object.assign(rec, champs);
         else suivantes.push({ id: generateId(), ...champs });
     });
-    DB.set('pointages', suivantes);
+    if (!DB.set('pointages', suivantes)) return;
 
     DB.setFilter('pointage_employe', employeId);
     modal.hide();
@@ -1611,7 +1646,12 @@ const deletePointage = (id) => {
     confirmDialog(`Supprimer la plage ${pointagePlageLabel(p)} du ${formatDate(p.date)} ?`, { danger: true, confirmLabel: 'Supprimer' }).then(ok => {
         if (!ok) return;
         // Relecture après la confirmation : une saisie faite entre-temps ailleurs est conservée
-        DB.set('pointages', (DB.get('pointages') || []).filter(x => x.id !== id));
+        const pointages = DB.get('pointages');
+        if (!v11Equal(p, pointages.find(x => x.id === id))) {
+            showToast('Cette plage a changé depuis la demande de suppression. Vérifiez les heures.', 'warning');
+            return;
+        }
+        if (!DB.set('pointages', pointages.filter(x => x.id !== id))) return;
         showToast('Plage supprimée');
         renderCurrentView();
     });
