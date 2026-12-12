@@ -12,6 +12,27 @@ const FILES = [
 ];
 const DIRS = ['templates', 'icons', 'vendor'];
 
+const assets = [
+  'templates/bl_template.xlsx', 'templates/compta_template.xlsx',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/bl-template/page-full.png', 'icons/bl-template/page-continuation.png',
+  ...['three.core.min', 'three.module.min', 'CopyShader', 'EffectComposer', 'GTAOPass',
+    'GTAOShader', 'MaskPass', 'OrbitControls', 'OutputPass', 'OutputShader', 'Pass',
+    'PoissonDenoiseShader', 'RenderPass', 'ShaderPass', 'SimplexNoise'].map(name => `vendor/three/${name}.js`)
+];
+
+const missing = [...FILES, ...assets].filter(file => {
+  const stat = fs.statSync(path.join(root, file), { throwIfNoEntry: false });
+  return !stat?.isFile() || stat.size === 0;
+});
+if (missing.length) throw new Error(`Ressources absentes ou vides : ${missing.join(', ')}`);
+
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["'](?:\.\/)?(app[\w-]*\.js)(?:\?[^"']*)?["']/gi)].map(m => m[1]);
+if (scripts.join('|') !== FILES.filter(file => file.endsWith('.js')).join('|')) {
+  throw new Error('La liste ou l’ordre des scripts diffère entre index.html et scripts/copy-web.js');
+}
+
 fs.mkdirSync(www, { recursive: true });
 
 // Nettoyer un éventuel stress-test.js d'une build antérieure
@@ -23,18 +44,14 @@ if (fs.existsSync(oldStressTest)) {
 
 for (const f of FILES) {
   const src = path.join(root, f);
-  if (fs.existsSync(src)) {
-    fs.copyFileSync(src, path.join(www, f));
-    console.log(`copied ${f}`);
-  }
+  fs.copyFileSync(src, path.join(www, f));
+  console.log(`copied ${f}`);
 }
 
 for (const d of DIRS) {
   const src = path.join(root, d);
   const dst = path.join(www, d);
-  if (fs.existsSync(src)) {
-    fs.rmSync(dst, { recursive: true, force: true });
-    fs.cpSync(src, dst, { recursive: true });
-    console.log(`copied ${d}/`);
-  }
+  fs.rmSync(dst, { recursive: true, force: true });
+  fs.cpSync(src, dst, { recursive: true });
+  console.log(`copied ${d}/`);
 }

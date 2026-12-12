@@ -2,7 +2,6 @@
 
 # Local dependencies and generated artifacts
 node_modules/
-package-lock.json
 .opencode/
 fix_*.py
 generate_test.js

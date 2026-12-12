@@ -2,6 +2,10 @@
 
 L'appli web est emballée via **Capacitor**. `scripts/copy-web.js` copie les fichiers source de la racine, dont `app.js` et les scripts `app-*.js`, dans `www/`. Capacitor synchronise ensuite ce dossier vers les projets natifs `android/` et `ios/`.
 
+Pour une installation propre de Capacitor, utiliser `npm ci --ignore-scripts` avec le fichier `package-lock.json` versionné. La copie vérifie les fichiers obligatoires, les modèles, les fonds de BL, les icônes, les modules 3D et l’ordre des scripts avant toute modification du répertoire de sortie.
+
+La directive de protection contre l’intégration dans une autre page (`frame-ancestors`) nécessite un en-tête HTTP envoyé par l’hébergement. La balise de politique de contenu dans le HTML ne l’applique pas.
+
 `npm run copy:web` génère `www/` pour vérifier la copie seule. Pour synchroniser les projets natifs, utilise `npm run sync`. Les scripts chargés par `index.html` doivent aussi figurer dans `scripts/copy-web.js`.
 
 ## Workflow de dev

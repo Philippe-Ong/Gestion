@@ -41,7 +41,7 @@ jobs:
 
       - name: Installer et synchroniser Capacitor
         run: |
-          npm install
+          npm ci --ignore-scripts
           npm run sync
 
       - name: Préparer la signature
