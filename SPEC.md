@@ -14,8 +14,7 @@ et `app-ui.js` fournissent les fonctions communes, la synchronisation et l'inter
 Les scripts métier suivent, puis `app.js` charge la comptabilité et pilote le démarrage et la session. Les déclarations
 partagées entre fichiers dépendent de cet ordre de chargement.
 
-Le module Firebase d'`index.html` appelle `configureFirebase` après l'exécution des scripts
-classiques. Une session active déverrouille l'interface et déclenche `window.startApp()`.
+Après les scripts classiques, le module de démarrage appelle `initFirebase`. Les imports dynamiques sont regroupés et protégés par un délai de 12 secondes, puis la première réponse de session dispose de 12 secondes. Un échec laisse l’interface verrouillée avec un bouton de reprise. Les bibliothèques d’export chargent indépendamment. Une session active déverrouille l'interface et déclenche `window.startApp()`.
 `bootLocal()` initialise les données locales, active la délégation d'événements et affiche la
 page indiquée par le fragment d'URL. La synchronisation Firestore V11 démarre ensuite en
 arrière-plan.
@@ -838,7 +837,7 @@ La publication utilise directement les sources statiques du dépôt, sans étape
   - Le mot de passe est saisi par l'utilisateur via l'écran de verrouillage (connexion). **Il n'est jamais stocké dans le code ni dans le dépôt.**
   - La session est conservée dans le navigateur via `browserLocalPersistence`.
   - **Limites :** mot de passe partagé, pas d'audit individuel (tous les utilisateurs partagent la même identité Firestore). L'email ne doit pas être changé sans mettre à jour la constante dans `index.html` et les règles Firestore.
-  - Un bouton « Déconnexion » est accessible dans l'en-tête et dans la page Paramètres > Compte.
+  - La déconnexion ferme les panneaux et efface le contenu affiché. Les tables et la file restent dans le profil du navigateur. Réserver ce profil aux personnes autorisées. Sur un appareil partagé, utiliser un profil personnel et protéger séparément les sauvegardes téléchargées. Vérifier la synchronisation et les conflits avant tout effacement manuel.
 
 - **Procédure manuelle — Configuration Firebase Console (obligatoire avant mise en ligne) :**
   1. Aller dans **Firebase Console → Authentication → Sign-in method** et activer **Email/Password**.

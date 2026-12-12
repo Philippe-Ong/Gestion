@@ -223,6 +223,10 @@
                 <span class="spinner" aria-hidden="true"></span>
                 <p>Vérification de la session…</p>
             </div>
+            <div id="loginIndisponible" hidden>
+                <p class="login-error" style="display:block" role="alert">Impossible de vérifier la session. Vérifiez votre connexion puis réessayez. Les données locales sont conservées.</p>
+                <button type="button" class="btn btn-primary btn-login" id="loginRetry">Réessayer</button>
+            </div>
             <!-- Formulaire de connexion (affiché si aucune session) -->
             <div class="login-form" id="loginForm" style="display:none">
                 <div class="login-error" id="loginError" role="alert" style="display:none"></div>
@@ -242,10 +246,10 @@
     </div>
 
     <!-- JSZip & XLSX : utilisés par exportBLExcel / exportArchivesExcel / importClients / import des heures / comptabilité -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+    <script async src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+    <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <!-- jsPDF : utilisé par exportBLPDF (export PDF des bulletins de livraison) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous"></script>
+    <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous"></script>
     <!-- Firebase SDK (v12.16.0) — App, Firestore, Auth
          Les clés Firebase côté client sont publiques par conception.
          N'ajoutez PAS de clés serveur ici.
@@ -269,31 +273,10 @@
         };
     </script>
     <script type="module">
-        import * as appSdk from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
-        import * as firestoreSdk from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
-        import * as authSdk from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-
-        try {
-            configureFirebase(appSdk, firestoreSdk, authSdk);
-        } catch (e) {
-            console.error('Erreur Firebase:', e);
-            window.firebaseReady = false;
-            // Verrouiller le shell (body--locked est déjà dans le HTML,
-            // mais on le ré-applique par sécurité)
-            if (typeof window.lockShell === 'function') {
-                window.lockShell();
-            }
-            // En cas d'échec, afficher le formulaire de connexion avec une erreur
-            const el = document.getElementById('loginLoading');
-            if (el) el.style.display = 'none';
-            const form = document.getElementById('loginForm');
-            if (form) form.style.display = 'block';
-            const err = document.getElementById('loginError');
-            if (err) { err.textContent = 'Erreur de connexion au service. Vérifiez votre réseau.'; err.style.display = 'block'; }
-        }
+        window.initFirebase();
     </script>
     <script src="app-core.js?v=14.0&amp;rev=798b3de8"></script>
-    <script src="app-sync.js?v=14.0&amp;rev=0f2067e9"></script>
+    <script src="app-sync.js?v=14.0&amp;rev=ebbb9b51"></script>
     <script src="app-ui.js?v=14.0&amp;rev=527c3e2f"></script>
     <script src="app-dashboard.js?v=14.0&amp;rev=6a03a698"></script>
     <script src="app-jumeau.js?v=14.0&amp;rev=12bd7d57"></script>
@@ -306,6 +289,6 @@
     <script src="app-inventaire.js?v=14.0&amp;rev=b708eba4"></script>
     <script src="app-parametres.js?v=14.0&amp;rev=005fcd18"></script>
     <script src="app-sauvegardes.js?v=14.0&amp;rev=a1fa9aff"></script>
-    <script src="app.js?v=14.0&amp;rev=8cfd970d"></script>
+    <script src="app.js?v=14.0&amp;rev=220bda71"></script>
 </body>
 </html>

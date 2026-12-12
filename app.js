@@ -2451,7 +2451,7 @@ window.handleLogin = async () => {
 // exécute resetAppSession (idempotent). handleLogout n'effectue aucun
 // cleanup manuel — plus de duplication ni de double incrément.
 window.handleLogout = async () => {
-    const ok = await confirmDialog('Voulez-vous vraiment vous déconnecter ?', {
+    const ok = await confirmDialog('Se déconnecter sur cet appareil ? Les données locales et les modifications en attente resteront dans ce profil. Sur un appareil partagé, utilisez un profil personnel.', {
         danger: true,
         confirmLabel: 'Se déconnecter',
         cancelLabel: 'Annuler',
@@ -2478,6 +2478,7 @@ window.handleLogout = async () => {
 
 // Attacher les écouteurs de l'écran de connexion (appelé au démarrage)
 const initLoginListeners = () => {
+    document.getElementById('loginRetry')?.addEventListener('click', () => window.location.reload());
     const btn = document.getElementById('loginBtn');
     if (btn) btn.addEventListener('click', window.handleLogin);
 
@@ -2550,6 +2551,21 @@ const resetAppSession = () => {
 
     // 3. Verrouillage du shell (aria-hidden + body--locked)
     lockShell();
+    fermerRowMenuPortail();
+    closePalette({ restoreFocus: false });
+    modal._previouslyFocused = null;
+    modal.hide();
+    closeBottomSheet();
+    closeSidebar();
+    Palette.items = [];
+    for (const id of ['modalTitle', 'modalBody', 'modalFooter', 'globalSearchResults', 'cmdkList', 'toastContainer']) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = '';
+    }
+    for (const id of ['globalSearchInput', 'cmdkInput']) {
+        const element = document.getElementById(id);
+        if (element) element.value = '';
+    }
 
     // 4. Nettoyage du contenu métier
     const content = document.getElementById('content');

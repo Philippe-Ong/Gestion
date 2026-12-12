@@ -2343,6 +2343,15 @@ const v11StopAllListeners = () => {
     Object.keys(V11._listeners).forEach(v11StopListener);
 };
 
+const firebaseIndisponible = (erreur) => {
+    console.error('Vérification de la session impossible :', erreur);
+    if (window.firebaseReady) return;
+    lockShell();
+    document.getElementById('loginLoading').style.display = 'none';
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('loginIndisponible').hidden = false;
+};
+
 const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     if (window.firebaseDb && window.firebaseAuth) return;
     const { initializeApp, getApps, getApp } = appSdk;
@@ -2360,7 +2369,10 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     const auth = getAuth(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
+    const attente = setTimeout(() => firebaseIndisponible(new Error('Délai de vérification dépassé')), 12000);
     onAuthStateChanged(auth, (user) => {
+        clearTimeout(attente);
+        document.getElementById('loginIndisponible').hidden = true;
         if (!user) {
             resetAppSession();
             return;
@@ -2381,6 +2393,10 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
         if (loginBtn) loginBtn.style.display = 'inline-flex';
         if (syncBtn) syncBtn.style.display = 'inline-flex';
         window.startApp();
+    }, (e) => {
+        clearTimeout(attente);
+        if (window.firebaseReady) resetAppSession();
+        firebaseIndisponible(e);
     });
 
     window.firebaseApi = {
@@ -2395,26 +2411,36 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     };
 };
 
-window.initFirebase = async (maxRetries = 3) => {
-    if (window.firebaseDb && window.firebaseAuth) return true;
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
-        try {
-            const [appSdk, firestoreSdk, authSdk] = await Promise.all([
+let chargementFirebase = null;
+const chargerFirebase = async () => {
+    let attente;
+    try {
+        const modules = await Promise.race([
+            Promise.all([
                 import('https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js'),
                 import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js'),
                 import('https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js')
-            ]);
-            configureFirebase(appSdk, firestoreSdk, authSdk);
-            return true;
-        } catch (e) {
-            if (window.firebaseDb && window.firebaseAuth) return true;
-            console.error('[initFirebase] Tentative ' + (attempt + 1) + '/' + maxRetries + ' échouée:', e);
-            if (attempt < maxRetries - 1) {
-                await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
-            }
-        }
+            ]),
+            new Promise((_, reject) => {
+                attente = setTimeout(() => reject(new Error('Délai de chargement dépassé')), 12000);
+            })
+        ]);
+        configureFirebase(...modules);
+        return true;
+    } catch (e) {
+        firebaseIndisponible(e);
+        return false;
+    } finally {
+        clearTimeout(attente);
     }
-    return false;
+};
+
+window.initFirebase = () => {
+    if (window.firebaseDb && window.firebaseAuth) return Promise.resolve(true);
+    if (!chargementFirebase) {
+        chargementFirebase = chargerFirebase().finally(() => { chargementFirebase = null; });
+    }
+    return chargementFirebase;
 };
 
 // --- V11 boot ---
