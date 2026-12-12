@@ -73,7 +73,7 @@ const isIngredientArticle = (item) => !!item && item.categorie !== 'equipement' 
 const isLotSuiviArticle = (item) => isIngredientArticle(item) && !isWaterIngredient(item.nom);
 
 const arrondiInv = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
-const invFmtNombre = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('fr-CH', { maximumFractionDigits: 2 });
+const invFmtNombre = (n) => arrondiInv(n).toLocaleString('fr-CH', { maximumFractionDigits: 4 });
 const invFmtQte = (n, unite) => `${invFmtNombre(n)} ${displayUnit(unite || '')}`.trim();
 const normLotFournisseur = (v) => String(v ?? '').trim().toLowerCase();
 
@@ -140,6 +140,17 @@ const invDateTri = (d) => {
     return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
 };
 // Ordre d'utilisation : date limite la plus proche, puis réception la plus ancienne
+const invLotEcarte = (lot, jour = dateOnly(new Date())) =>
+    !!lot.dateRetrait || (!!lot.dateLimite && !(dateOnly(lot.dateLimite) >= jour));
+
+const invLotsEcartes = (item) => isLotSuiviArticle(item) ? invLotsEnStock(item).filter(lot => invLotEcarte(lot)) : [];
+
+const invStockProduction = (item) => arrondiInv((Number(item?.quantite) || 0)
+    - invLotsEcartes(item).reduce((s, lot) => s + Number(lot.quantite), 0));
+
+const invMotifEcart = (lot) => lot.dateRetrait ? 'retiré du stock'
+    : isValidDateOnly(lot.dateLimite) ? `date limite dépassée le ${formatDate(lot.dateLimite)}` : 'date limite invalide';
+
 const invLotsOrdreUsage = (item) => invLotsEnStock(item).slice().sort((a, b) =>
     (invDateTri(a.dateLimite) - invDateTri(b.dateLimite))
     || (invDateTri(a.dateReception) - invDateTri(b.dateReception))
@@ -149,7 +160,7 @@ const invLotsOrdreUsage = (item) => invLotsEnStock(item).slice().sort((a, b) =>
 // ancien), puis les lots dans l'ordre d'utilisation. Ne touche pas à `quantite`
 // (l'appelant la diminue). Renvoie [{ numLot, fournisseur, quantite }], numLot ''
 // pour le stock sans n° de lot ou ce qui dépasse le stock.
-const consommerLotsIngredient = (item, qty) => {
+const consommerLotsIngredient = (item, qty, ajustement = false) => {
     const allocations = [];
     let reste = arrondiInv(qty);
     const sansLot = invSansLot(item);
@@ -159,6 +170,7 @@ const consommerLotsIngredient = (item, qty) => {
         reste = arrondiInv(reste - pris);
     }
     for (const lot of invLotsOrdreUsage(item)) {
+        if (!ajustement && invLotEcarte(lot)) continue;
         if (reste <= 0) break;
         const pris = Math.min(Number(lot.quantite), reste);
         lot.quantite = arrondiInv(Number(lot.quantite) - pris);
@@ -221,7 +233,7 @@ const computeInventairePrevu = () => {
 // prévue (ou de quoi la couvrir sans seuil), arrondie au-dessus — 0,1 kg ou L,
 // une unité sinon
 const invACommander = (item, besoin) => {
-    const apres = (Number(item.quantite) || 0) - besoin;
+    const apres = invStockProduction(item) - besoin;
     const seuil = Number(item.seuilAlerte) || 0;
     const brut = seuil > 0 ? seuil - apres : -apres;
     if (brut <= 1e-9) return 0;
@@ -241,16 +253,15 @@ const invLotsResumeHtml = (item) => {
             ? `<div class="inv-lots is-warning">${escapeHtml(invFmtQte(sansLot, item.unite))} sans n° de lot</div>`
             : '';
     }
-    const prochain = lots[0];
-    const now = dateOnly(new Date()).getTime();
-    const perime = lots.find(l => l.dateLimite && invDateTri(l.dateLimite) < now);
-    const proche = !perime && lots.find(l => l.dateLimite && invDateTri(l.dateLimite) - now <= 30 * 86400000);
+    const prochain = lots.find(l => !invLotEcarte(l));
+    const ecartes = invLotsEcartes(item);
+    const proche = prochain?.dateLimite && invDateTri(prochain.dateLimite) <= limiteVenteClient(new Date(), 30) ? prochain : null;
     return `<div class="inv-lots">
-        ${lots.length} lot${lots.length > 1 ? 's' : ''} · prochain utilisé :
+        ${lots.length} lot${lots.length > 1 ? 's' : ''} · ${sansLot > 0 || prochain ? 'prochain utilisé' : 'aucun lot disponible'}
         ${sansLot > 0
             ? `sans n° de lot (${escapeHtml(invFmtQte(sansLot, item.unite))})`
-            : `<code class="inv-lot-num">${escapeHtml(prochain.numLot)}</code> ${escapeHtml(invFmtQte(prochain.quantite, item.unite))}${prochain.dateLimite ? `, limite ${escapeHtml(formatDate(prochain.dateLimite))}` : ''}`}
-        ${perime ? `<span class="inv-lots-alert is-danger">lot ${escapeHtml(perime.numLot)} : date limite dépassée</span>` : ''}
+            : prochain ? `<code class="inv-lot-num">${escapeHtml(prochain.numLot)}</code> ${escapeHtml(invFmtQte(prochain.quantite, item.unite))}` : ''}
+        ${ecartes.length ? `<span class="inv-lots-alert is-danger">${ecartes.length} lot${ecartes.length > 1 ? 's écartés' : ' écarté'} · disponible pour la production ${escapeHtml(invFmtQte(invStockProduction(item), item.unite))}</span>` : ''}
         ${proche ? `<span class="inv-lots-alert">lot ${escapeHtml(proche.numLot)} : limite le ${escapeHtml(formatDate(proche.dateLimite))}</span>` : ''}
     </div>`;
 };
@@ -258,7 +269,7 @@ const invLotsResumeHtml = (item) => {
 const invRowHtml = (item, besoin = 0) => {
     const id = escapeHtml(item.id);
     const stock = Number(item.quantite) || 0;
-    const apres = arrondiInv(stock - besoin);
+    const apres = arrondiInv(invStockProduction(item) - besoin);
     const seuil = Number(item.seuilAlerte) || 0;
     const equipement = item.categorie === 'equipement';
     const prix = prixAchatDansUnite(item, item.unite);
@@ -318,7 +329,7 @@ const renderInventaire = () => {
     const aCommander = consommables
         .map(item => {
             const b = besoin.get(item.id) || 0;
-            return { item, b, qte: invACommander(item, b), apres: arrondiInv((Number(item.quantite) || 0) - b) };
+            return { item, b, qte: invACommander(item, b), apres: arrondiInv(invStockProduction(item) - b) };
         })
         .filter(x => x.qte > 0)
         .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || parNom(x.item, y.item));
@@ -534,22 +545,21 @@ const showInventaireLotsModal = (id) => {
     const seuil = Number(item.seuilAlerte) || 0;
     const besoin = computeInventairePrevu().besoin.get(id) || 0;
     const sansLot = invSansLot(item);
-    const enStock = invLotsOrdreUsage(item);
+    const enStock = invLotsOrdreUsage(item).filter(l => !invLotEcarte(l));
+    const ecartes = invLotsEcartes(item);
     const passes = (item.lots || []).filter(l => !(Number(l.quantite) > 0))
         .sort((a, b) => invDateTri(b.dateRetrait || b.dateReception) - invDateTri(a.dateRetrait || a.dateReception));
     const usages = getUsagesLotIngredient(item);
     const incertains = usages.get(null) || [];
-    const now = dateOnly(new Date()).getTime();
     const idAttr = escapeHtml(id);
 
     const lotHtml = (lot, epuise) => {
         const u = usages.get(lot.id) || [];
-        const limite = lot.dateLimite ? invDateTri(lot.dateLimite) : null;
         const prix = prixAchatDansUnite(item, unite, lot);
         const meta = [
             lot.dateReception ? `reçu le ${formatDate(lot.dateReception)}` : '',
             lot.fournisseur || '',
-            lot.dateLimite ? `limite ${formatDate(lot.dateLimite)}` : '',
+            lot.dateLimite && isValidDateOnly(lot.dateLimite) ? `limite ${formatDate(lot.dateLimite)}` : '',
             lot.dateRetrait ? `retiré le ${formatDate(lot.dateRetrait)}` : '',
             estMontantConnu(prix) ? `${formatChfUnitaire(prix)} / ${unite}${lot.prixAchat ? '' : ' (référence)'}` : ''
         ].filter(Boolean).join(' · ');
@@ -558,7 +568,7 @@ const showInventaireLotsModal = (id) => {
                 <code class="inv-lot-num">${escapeHtml(lot.numLot)}</code>
                 <strong>${epuise ? (lot.dateRetrait ? 'retiré' : 'épuisé') : escapeHtml(invFmtQte(lot.quantite, unite))}</strong>
             </div>
-            <div class="inv-lot-meta">${escapeHtml(meta)}${!epuise && limite !== null && limite < now ? ' <span class="inv-lots-alert is-danger">date limite dépassée</span>' : ''}</div>
+            <div class="inv-lot-meta">${escapeHtml(meta)}${!epuise && invLotEcarte(lot) ? `<span class="inv-lots-alert is-danger">${escapeHtml(invMotifEcart(lot))}</span>` : ''}</div>
             ${u.length ? `<div class="inv-lot-meta">Utilisé dans ${u.map(x => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(x.numLot)}">#${escapeHtml(formatLotNumero(x.numLot))}</button>`).join(' ')}</div>` : ''}
             <div class="inv-lot-actions">
                 ${epuise ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-lot-corriger" data-id="${idAttr}" data-lot="${escapeHtml(lot.id)}">Corriger</button>
@@ -582,8 +592,11 @@ const showInventaireLotsModal = (id) => {
                     <div class="inv-lot-actions"><button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-lot-corriger" data-id="${idAttr}" data-lot="">Corriger</button></div>
                 </li>` : ''}
                 ${enStock.map(l => lotHtml(l, false)).join('')}
-                ${sansLot <= 0 && enStock.length === 0 ? '<li class="inv-lot-empty">Aucun stock. Enregistrez une réception avec le n° de lot du fournisseur.</li>' : ''}
+                ${sansLot <= 0 && enStock.length === 0 ? '<li class="inv-lot-empty">Aucun stock disponible pour la production.</li>' : ''}
             </ul>
+            ${ecartes.length ? `
+                <h4 class="inv-lots-title">Écartés de la production · à vérifier</h4>
+                <ul class="inv-lot-list">${ecartes.map(l => lotHtml(l, false)).join('')}</ul>` : ''}
             ${passes.length ? `
                 <h4 class="inv-lots-title">Lots épuisés ou retirés</h4>
                 <ul class="inv-lot-list">${passes.map(l => lotHtml(l, true)).join('')}</ul>` : ''}
@@ -1044,7 +1057,7 @@ const updateInventaireQty = (id, delta) => {
     if (item) {
         const avant = Number(item.quantite) || 0;
         const apres = Math.max(0, avant + delta);
-        if (apres < avant && isLotSuiviArticle(item)) consommerLotsIngredient(item, avant - apres);
+        if (apres < avant && isLotSuiviArticle(item)) consommerLotsIngredient(item, avant - apres, true);
         item.quantite = arrondiInv(apres);
         DB.set('inventaire', items);
         renderCurrentView();

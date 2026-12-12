@@ -304,10 +304,11 @@ const controlerMatieresProduction = (brassins) => {
         erreurs.push(...conversionErrors);
     });
     const lignes = origine.map((item, i) => {
-        const apres = Number(copie[i]?.quantite) || 0;
-        const besoin = arrondiInv((Number(item.quantite) || 0) - apres);
+        const stock = invStockProduction(item);
+        const apres = invStockProduction(copie[i]);
+        const besoin = arrondiInv(stock - apres);
         if (besoin <= 0) return null;
-        return { item, besoin, stock: Number(item.quantite) || 0, apres: arrondiInv(apres), manque: apres < -1e-9 };
+        return { item, besoin, stock, apres, manque: apres < -1e-9 };
     }).filter(Boolean).sort((a, b) => (b.manque - a.manque) || String(a.item.nom).localeCompare(String(b.item.nom), 'fr'));
     return { lignes, erreurs: [...new Set(erreurs)] };
 };
@@ -1131,6 +1132,7 @@ const majProductionModal = () => {
         const inventaire = DB.get('inventaire') || [];
         const copie = JSON.parse(JSON.stringify(inventaire));
         const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(copie, aromeNom, s.producedByFormat, s.litresProduit);
+        form.matieresPrevues = { ingredients, contenants, warnings };
         const parArticle = new Map();
         [...ingredients, ...contenants].forEach(l => {
             const e = parArticle.get(l.article) || { article: l.article, itemId: l.itemId, unite: l.unite, quantite: 0, lots: [] };
@@ -1139,7 +1141,7 @@ const majProductionModal = () => {
             parArticle.set(l.article, e);
         });
         const lignes = [...parArticle.values()].map(e => {
-            const apres = Number(copie.find(c => c.id === e.itemId)?.quantite) || 0;
+            const apres = invStockProduction(copie.find(c => c.id === e.itemId));
             const item = inventaire.find(i => i.id === e.itemId);
             return `
                 <li class="prod-mat${apres < -1e-9 ? ' is-short' : ''}">
@@ -1189,6 +1191,8 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const arome = aromes.find(a => a.nom === aromeNom);
     const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
     const warnings = [];
+    const alertesLots = new Set();
+    const manquesLots = new Set();
     const ingredients = [];
     const contenants = [];
     const manquantsLiquide = new Set();
@@ -1234,17 +1238,26 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
                 conversionErrors.push(`Conversion impossible pour ${ing.nom}`);
                 return;
             }
-            if ((item.quantite || 0) < converted) warnings.push(`Stock insuffisant: ${item.nom}`);
+            const requis = arrondiInv(converted);
+            const ecartes = invLotsEcartes(item);
+            for (const lot of ecartes) {
+                const origine = [item.nom, `lot ${lot.numLot}`, lot.fournisseur, invMotifEcart(lot)].filter(Boolean).join(' · ');
+                alertesLots.add(`${origine}. Lot écarté de la production.`);
+            }
+            if (invStockProduction(item) < requis) {
+                warnings.push(`Stock insuffisant: ${item.nom}`);
+                if (ecartes.length) manquesLots.add(item.nom);
+            }
             const allocations = isLotSuiviArticle(item)
-                ? consommerLotsIngredient(item, converted)
-                : [{ numLot: '', fournisseur: '', quantite: arrondiInv(converted) }];
+                ? consommerLotsIngredient(item, requis)
+                : [{ numLot: '', fournisseur: '', quantite: requis }];
             allocations.forEach(a => {
                 const prix = a.numLot ? a.prixUnitaire : prixAchatDansUnite(item, invUnit);
                 if (estMontantConnu(prix)) coutLiquide += a.quantite * prix;
                 else if (a.quantite > 0) manquantsLiquide.add(item.nom);
                 ingredients.push({ itemId: item.id, article: item.nom, unite: invUnit, ...a, ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) });
             });
-            item.quantite = Math.round(((item.quantite || 0) - converted) * 10000) / 10000;
+            item.quantite = arrondiInv((Number(item.quantite) || 0) - allocations.reduce((s, a) => s + a.quantite, 0));
         });
     } else {
         manquantsLiquide.add(`recette ${aromeNom}`);
@@ -1306,7 +1319,8 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         else warnings.push('Bouchons 50cl/100cl absents de l\'inventaire');
     }
 
-    return { warnings, conversionErrors, ingredients, contenants, couts };
+    warnings.push(...alertesLots);
+    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots, manquesLots };
 };
 
 // Annule une production pour incohérence d'unités (premier élément + nombre restant)
@@ -1323,7 +1337,7 @@ const annulerProductionUnites = (conversionErrors) => {
 // Enregistre une production : lots (un n° par arôme et par jour), entrées PROD-
 // de l'historique (lots d'ingrédients, contenants, commandes couvertes),
 // déduction d'inventaire, et passage « produite » des commandes cochées.
-const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProduit, { commandeIds = [] } = {}) => {
+const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProduit, { commandeIds = [], matieresPrevues = null } = {}) => {
     // Contrôle sur une copie, avant toute persistance : une incohérence d'unités
     // annule, les avertissements (stock, ingrédient manquant) se confirment.
     const session = _appSessionGen;
@@ -1336,10 +1350,22 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
         JSON.parse(JSON.stringify(DB.get('inventaire') || [])), aromeNom, producedByFormat, litresProduit);
     if (controle.conversionErrors.length > 0) return annulerProductionUnites(controle.conversionErrors);
 
-    if (controle.warnings.length > 0) {
+    if (matieresPrevues && !v11Equal(matieresPrevues, {
+        ingredients: controle.ingredients, contenants: controle.contenants, warnings: controle.warnings
+    })) {
+        majProductionModal();
+        showToast('Les matières ont changé. Vérifiez les lots et les quantités actualisés avant de confirmer.', 'warning');
+        return false;
+    }
+    if (controle.manquesLots.size) {
+        showToast(`Production suspendue. Stock disponible insuffisant pour ${[...controle.manquesLots].join(', ')}. Vérifiez les lots écartés dans l’inventaire.`, 'error');
+        return false;
+    }
+    const aConfirmer = controle.warnings.filter(w => !controle.alertesLots.has(w));
+    if (aConfirmer.length > 0) {
         const ok = await confirmDialog(
-            `Attention: ${controle.warnings[0]}${controle.warnings.length > 1 ? ` (+${controle.warnings.length - 1})` : ''}. Confirmer quand même la production ?`,
-            { danger: true, confirmLabel: 'Confirmer quand même', title: 'Inventaire insuffisant' }
+            `${aConfirmer.join(' · ')}. Confirmer quand même la production ?`,
+            { danger: true, confirmLabel: 'Confirmer quand même', title: 'Inventaire à vérifier' }
         );
         if (!ok || session !== _appSessionGen) return false;
     }
@@ -1351,6 +1377,10 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     const inventaire = (DB.get('inventaire') || []).map(item => ({ ...item, ...(Array.isArray(item.lots) ? { lots: item.lots.map(l => ({ ...l })) } : {}) }));
     const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(inventaire, aromeNom, producedByFormat, litresProduit);
     if (conversionErrors.length > 0) return annulerProductionUnites(conversionErrors);
+    if (!v11Equal(controle.ingredients, ingredients) || !v11Equal(controle.contenants, contenants) || !v11Equal(controle.warnings, warnings)) {
+        showToast('Les matières ou les lots disponibles ont changé. Vérifiez la production avant de confirmer.', 'warning');
+        return false;
+    }
     const lots = DB.get('lots') || [];
     const history = DB.get('history') || [];
     const commandes = DB.get('commandes') || [];
@@ -1429,7 +1459,7 @@ const validerProduction = async (event) => {
 
     const reenable = disableSaveBtn(event);
     try {
-        const result = await finaliserProductionFormats(aromeNom, producedByFormat, litresProduit, { commandeIds });
+        const result = await finaliserProductionFormats(aromeNom, producedByFormat, litresProduit, { commandeIds, matieresPrevues: form.matieresPrevues });
         if (!result) return;
 
         modal.hide();
