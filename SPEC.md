@@ -843,44 +843,15 @@ La publication utilise directement les sources statiques du dépôt, sans étape
   - **Limites :** mot de passe partagé, pas d'audit individuel (tous les utilisateurs partagent la même identité Firestore). L'email ne doit pas être changé sans mettre à jour la constante dans `index.html` et les règles Firestore.
   - La déconnexion ferme les panneaux et efface le contenu affiché. Les tables et la file restent dans le profil du navigateur. Réserver ce profil aux personnes autorisées. Sur un appareil partagé, utiliser un profil personnel et protéger séparément les sauvegardes téléchargées. Vérifier la synchronisation et les conflits avant tout effacement manuel.
 
-- **Procédure manuelle — Configuration Firebase Console (obligatoire avant mise en ligne) :**
-  1. Aller dans **Firebase Console → Authentication → Sign-in method** et activer **Email/Password**.
-  2. Aller dans **Authentication → Users** et cliquer **Ajouter un utilisateur**.
-     - Email : `gestion@thecol.ch`
-     - Mot de passe : choisir un mot de passe fort (jamais commité). Le communiquer séparément aux utilisateurs.
-  3. Après création, récupérer **l'UID** de ce compte (visible dans la liste des utilisateurs).
-  4. Aller dans **Firestore → Rules** et remplacer par les règles ci-dessous :
-     ```firestore
-     rules_version = '2';
-     // REMPLACER « UID_DU_COMPTE_TECHNIQUE » par l'UID réel récupéré à l'étape 3.
-     // Exemple : allow read, write: if request.auth.uid == 'abc123def456';
-     service cloud.firestore {
-       match /databases/{database}/documents {
-         // V11 — accès par enregistrement
-         match /tables/{table}/records/{record} {
-           allow read, write: if request.auth != null
-             && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-         }
-         // Verrou de migration et statut schéma
-         match /syncMeta/{document} {
-           allow read, write: if request.auth != null
-             && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-         }
-         // Legacy — nécessaire temporairement PENDANT la migration
-         // (lecture des données cloud legacy + push dirty avant one-shot migration).
-         // À SUPPRIMER APRÈS MIGRATION de toutes les tables.
-         match /data/{table} {
-           allow read, write: if request.auth != null
-             && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-         }
-       }
-     }
-     ```
-     ⚠️ **Ces règles ne sont pas déployées automatiquement** — ce dépôt ne contient pas de script de déploiement Firestore. La mise à jour est manuelle dans la console.
-  5. **(Recommandé)** Activer **App Check** dans Firebase Console (reCAPTCHA ou DeviceCheck) pour une défense complémentaire contre les appels non autorisés à Firestore, même avec un UID connu.
-  6. **Après migration** de toutes les tables vers le schéma V11 (`tables/{table}/records/{record}`), retirer la règle `match /data/{table}`.
+- **Règles Firestore.** Le modèle [firestore.rules](firestore.rules) limite les accès au compte technique par UID, aux quinze tables V11 et aux métadonnées utilisées par l’application. Les écritures des tables portent le même identifiant dans la fiche et dans le chemin. Les lectures de collection restent possibles pour les tables V11. La consultation des métadonnées se fait document par document. Les compteurs, confirmations d’opération et index de journal ne sont pas supprimables depuis le client.
+- **Vérification avant publication.**
+  1. Dans la [console Firebase](https://console.firebase.google.com/project/thecol-gestion/firestore/rules), sélectionner la base utilisée par l’application. Conserver une copie datée des règles actives et vérifier si elles autorisent d’autres applications.
+  2. Dans **Authentication → Users**, relever l’UID de `gestion@thecol.ch`. Remplacer `UID_DU_COMPTE_TECHNIQUE` dans une copie du modèle. Conserver la méthode Email/Password.
+  3. Vérifier que les postes utilisent le schéma V11. Le modèle ferme `data/` par défaut. Si une migration V11 reste nécessaire, autoriser temporairement la lecture par document en mettant `migrationDepuisAncienFormat()` à `true`, puis la refermer après vérification de la migration. Cette ouverture ne permet ni les écritures héritées ni la lecture de toute la collection `data`.
+  4. Valider le modèle sur une base de test avec le compte technique et un autre UID. Contrôler la lecture des tables, la livraison, le journal et les pointages, puis confirmer que l’autre compte et les sessions anonymes sont refusés. [Tests des règles avec l’émulateur Firestore](https://firebase.google.com/docs/firestore/security/test-rules-emulator)
+  5. Publier manuellement dans la console après comparaison avec les règles actives. Tester la synchronisation dans l’application. En cas de refus inattendu pour le compte technique, reprendre les règles précédemment sauvegardées et examiner le chemin qui échoue avant une nouvelle publication.
 
-- **Configuration manuelle indispensable :** si les étapes 1-4 ne sont pas exécutées avant le déploiement, la connexion échouera (Email/Password désactivé) ou les règles resteront ouvertes (risque de sécurité). L'application ne fonctionnera pas sans authentification.
+Le dépôt ne déploie pas ces règles automatiquement. Le compte technique reste une identité partagée par les postes.
 
 - **Stress-test retiré :** `stress-test.js` a été exclu des fichiers copiés vers `www/` (`scripts/copy-web.js`) et n'est plus chargé même en localhost. Le stress test n'est plus disponible dans l'application.
 

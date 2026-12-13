@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function compteTechnique() {
+      return request.auth != null && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
+    }
+
+    function tableGestion(table) {
+      return table in [
+        'employees', 'aromes', 'formats', 'recettes', 'clients', 'lots',
+        'commandes', 'pointages', 'inventaire', 'livraisons', 'history',
+        'todos', 'compta_exercices', 'compta_ecritures', 'hygiene'
+      ];
+    }
+
+    function metaGestion(id) {
+      return id in ['schema', 'migrationLock', 'numbering-commandes', 'numbering-livraisons', 'numbering-lots']
+        || id.matches('(number-(commandes|livraisons)|blocage-lot|mouvement|pointage)-.+')
+        || id.matches('journal-[0-9]+');
+    }
+
+    function ficheValide(id) {
+      return request.resource.data.keys().hasOnly(['record', 'updatedAt', '_version'])
+        && request.resource.data.record is map
+        && request.resource.data.record.id == id;
+    }
+
+    function migrationDepuisAncienFormat() {
+      return false;
+    }
+
+    match /tables/{table}/records/{id} {
+      allow read, delete: if compteTechnique() && tableGestion(table);
+      allow create, update: if compteTechnique() && tableGestion(table) && ficheValide(id);
+    }
+
+    match /syncMeta/{id} {
+      allow get, create, update: if compteTechnique() && metaGestion(id);
+      allow delete: if compteTechnique() && (id == 'migrationLock' || id.matches('blocage-lot-.+'));
+    }
+
+    match /data/{table} {
+      allow get: if compteTechnique() && tableGestion(table) && migrationDepuisAncienFormat();
+    }
+  }
+}
