@@ -56,7 +56,7 @@ L'APK sera dans `android/app/build/outputs/apk/debug/app-debug.apk` — installa
 ## Prérequis iOS
 
 - **Mac avec macOS** + **Xcode**. Pas possible depuis Windows.
-- **CocoaPods** : `sudo gem install cocoapods`
+- **Swift Package Manager**. Le projet iOS résout les dépendances dans Xcode. La synchronisation depuis Windows met aussi les chemins générés par Capacitor au format accepté par Swift.
 - Compte développeur Apple (99 $/an) pour publier sur l'App Store.
 
 Sur Mac :
@@ -71,8 +71,14 @@ Puis dans Xcode : Product → Archive → Distribute App.
 - **localStorage fonctionne** dans Capacitor (il utilise WebView native).
 - **Firebase Auth** utilise le compte technique avec la méthode Email/Password, comme sur le Web.
 - **Ressources externes.** Le SDK Firebase, Outfit, XLSX, JSZip et jsPDF sont chargés depuis des CDN. Une connexion est nécessaire lorsque ces ressources ne sont pas en cache.
-- **Téléchargements.** L’export PDF des BL génère un fichier avec jsPDF. Le PDF, l’Excel du BL et la sauvegarde JSON sont téléchargés via une URL temporaire de fichier (`Blob`). Vérifie le téléchargement dans la WebView de chaque plateforme cible.
+- **Exports natifs.** Les applications utilisent Capacitor Filesystem et Share. Après `npm ci --ignore-scripts` et `npm run sync`, recompiler et réinstaller l’application pour intégrer les modules à Android ou iOS. Les PDF, les classeurs Excel et les sauvegardes JSON sont préparés dans le cache privé de l’application. Le sélecteur du système permet de choisir une destination. Sur le web, le navigateur télécharge le fichier.
+- **Fichiers temporaires.** Une annulation efface le fichier du cache. Les fichiers partagés restent disponibles pour l’application destinataire. À l’export suivant, ThéCol retire de son cache les fichiers préparés depuis plus de 24 heures.
+- **Confidentialité iOS.** La cible App inclut `PrivacyInfo.xcprivacy` pour l’accès aux dates des fichiers du cache par Filesystem. [Exigences de Filesystem](https://capacitorjs.com/docs/apis/filesystem#apple-privacy-manifest-requirements)
 - L'**ID de l'app** est `ch.thecol.gestion` (modifiable dans `capacitor.config.json` + projets natifs).
+
+## Vérifier les exports avant publication
+
+Avec des données de test, exporter un BL PDF, un BL Excel et une sauvegarde JSON sur chaque plateforme. Choisir une destination locale et ouvrir chaque fichier depuis cette destination. Vérifier le nom, la quantité du BL et la lisibilité du classeur et du JSON. Pour Excel, vérifier aussi un classeur de comptabilité et un export de pointages. Annuler ensuite un partage de BL et un partage de sauvegarde préalable. La date du dernier export du BL et les données à restaurer doivent rester intactes.
 
 ## Pour mettre à jour après modif du code web
 

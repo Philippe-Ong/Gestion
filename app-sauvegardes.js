@@ -1,5 +1,5 @@
 // Export all data to JSON
-const exportAllData = () => {
+const exportAllData = async () => {
     const data = {};
     ALL_TABLES.forEach(table => {
         data[table] = DB.get(table) || [];
@@ -10,8 +10,9 @@ const exportAllData = () => {
     const json = JSON.stringify(data, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const date = new Date().toISOString().split('T')[0];
-    downloadBlob(blob, `sauvegarde_${date}.json`);
-    showToast('Sauvegarde créée');
+    if (!await downloadBlob(blob, `sauvegarde_${date}.json`)) return false;
+    showToast('Sauvegarde exportée');
+    return true;
 };
 
 const validateImportData = (data) => {
@@ -172,7 +173,7 @@ const importAllData = (event) => {
                     + `${bilan.ajouts} ajout(s), ${bilan.modifications} modification(s), ${bilan.suppressions} suppression(s)`
                     + `${bilan.detailSuppressions ? ` (${bilan.detailSuppressions})` : ''}. `
                     + (archived ? `Les ${archived} opération(s) archivées dans ce fichier ne seront pas rejouées. ` : '')
-                    + 'Une sauvegarde JSON de l’état actuel sera d’abord téléchargée.',
+                    + 'Enregistrez d’abord une sauvegarde JSON de l’état actuel.',
                     { danger: true, confirmLabel: 'Restaurer', title: changes ? 'Vérifier le nouveau bilan' : 'Restaurer une sauvegarde' }
                 );
                 if (session !== _appSessionGen) return;
@@ -180,23 +181,33 @@ const importAllData = (event) => {
                     showToast('Restauration annulée', 'warning');
                     return;
                 }
-                const changed = tablesToImport.filter(table => {
+                const tablesModifiees = () => tablesToImport.filter(table => {
                     const key = 'thecol_' + table;
                     return localStorage.getItem(key) !== snapshot[key].raw;
                 });
+                const changed = tablesModifiees();
                 if (changed.length) {
                     const labels = changed.map(table => IMPORT_TABLE_LABELS[table] || table);
                     changes = `Données modifiées depuis le dernier bilan (${labels.join(', ')}). Vérifiez les nouvelles différences. `;
                     continue;
                 }
-                const blocked = v11GetQueue().some(op =>
+                const restaurationBloquee = () => v11GetQueue().some(op =>
                     (op.blockedReason || v11Groupe(op)) && v11ChangesOf(op).some(c => tablesToImport.includes(c.table))
-                );
-                if (blocked || tablesToImport.some(table => V11._memoryProtectedTables.has(table))) {
+                ) || tablesToImport.some(table => V11._memoryProtectedTables.has(table));
+                if (restaurationBloquee()) {
                     showToast('Restauration suspendue. Vérifiez les mouvements en attente, les conflits et le stockage des tables concernées.', 'error');
                     return;
                 }
-                exportAllData();
+                const sauvegardeExportee = await exportAllData();
+                if (session !== _appSessionGen) return;
+                if (!sauvegardeExportee) {
+                    showToast('Restauration annulée. Aucun export préalable n’a été confirmé.', 'warning');
+                    return;
+                }
+                if (restaurationBloquee() || tablesModifiees().length) {
+                    changes = 'Les données ont changé pendant l’export. Vérifiez le nouveau bilan. ';
+                    continue;
+                }
                 _importAppliquer(data, tablesToImport);
                 return;
             }

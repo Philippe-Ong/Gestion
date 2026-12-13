@@ -4,6 +4,19 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const www = path.join(root, 'www');
 
+if (process.argv.includes('--spm-paths')) {
+  if (process.platform === 'win32' && process.env.CAPACITOR_PLATFORM_NAME === 'ios') {
+    const manifest = path.join(root, 'ios', 'App', 'CapApp-SPM', 'Package.swift');
+    if (fs.existsSync(manifest)) {
+      const contenu = fs.readFileSync(manifest, 'utf8');
+      const portable = contenu.replace(/(\.package\(name: "[^"]+", path: ")([^"\r\n]+)"/g,
+        (_, debut, chemin) => debut + chemin.replaceAll('\\', '/') + '"');
+      if (portable !== contenu) fs.writeFileSync(manifest, portable);
+    }
+  }
+  process.exit(0);
+}
+
 const FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'app-core.js', 'app-sync.js', 'app-ui.js', 'app-dashboard.js', 'app-jumeau.js',

@@ -808,7 +808,7 @@ const hygieneFichesHtml = (periode) => {
 };
 
 // Export Excel : une feuille par fiche, en-tête repris des modèles Word
-const exporterFichesHygiene = () => {
+const exporterFichesHygiene = async () => {
     if (typeof XLSX === 'undefined') {
         showToast('Erreur: Bibliothèque Excel non chargée', 'error');
         return;
@@ -847,8 +847,7 @@ const exporterFichesHygiene = () => {
         ws['!cols'] = [24, 14, 26, 26, 42, 60, 46, 24].map(wch => ({ wch }));
         XLSX.utils.book_append_sheet(wb, ws, 'Anciens relevés');
     }
-    XLSX.writeFile(wb, `hygiene_fiches_${periode}.xlsx`);
-    showToast('Export Excel des fiches réussi');
+    if (await exporterClasseurExcel(wb, `hygiene_fiches_${periode}.xlsx`)) showToast('Export Excel des fiches réussi');
 };
 
 const renderHygiene = () => {

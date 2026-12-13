@@ -22,15 +22,116 @@ const generateId = () => {
 const formatDate = (date) => new Date(date).toLocaleDateString('fr-CH');
 const formatDateTime = (date) => new Date(date).toLocaleString('fr-CH');
 
-const downloadBlob = (blob, filename) => {
-    const url = URL.createObjectURL(blob);
+const EXPORTS_MOBILES = 'thecol-exports';
+let partageExportActif = false;
+
+const base64PourExport = blob => new Promise((resolve, reject) => {
+    const lecteur = new FileReader();
+    lecteur.onload = () => {
+        const base64 = String(lecteur.result).split(',')[1];
+        if (base64) resolve(base64);
+        else reject(new Error('Le fichier généré est vide.'));
+    };
+    lecteur.onerror = () => reject(lecteur.error || new Error('Lecture du fichier généré impossible.'));
+    lecteur.onabort = () => reject(new Error('Lecture du fichier généré annulée.'));
+    lecteur.readAsDataURL(blob);
+});
+
+const retirerExportMobile = async (filesystem, dossier) => {
     try {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.click();
+        await filesystem.rmdir({ path: dossier, directory: 'CACHE', recursive: true });
+    } catch (e) {
+        console.warn('Nettoyage du cache des exports :', e);
+    }
+};
+
+const nettoyerExportsMobiles = async filesystem => {
+    let fichiers;
+    try {
+        ({ files: fichiers } = await filesystem.readdir({ path: EXPORTS_MOBILES, directory: 'CACHE' }));
+    } catch (_) {
+        return;
+    }
+    const limite = Date.now() - 24 * 60 * 60 * 1000;
+    for (const { name, type } of fichiers) {
+        if (type === 'directory' && /^\d{13}-[_a-z0-9-]+$/i.test(name) && Number(name.slice(0, 13)) < limite) {
+            await retirerExportMobile(filesystem, EXPORTS_MOBILES + '/' + name);
+        }
+    }
+};
+
+const partagerExportMobile = async (capacitor, blob, filename, session) => {
+    const { Filesystem: filesystem, Share: share } = capacitor.Plugins || {};
+    if (!filesystem?.writeFile || !share?.share) {
+        showToast('Les exports natifs nécessitent une version à jour de l’application mobile.', 'error');
+        return false;
+    }
+    if (partageExportActif) {
+        showToast('Fermez la fenêtre de partage en cours avant de lancer un autre export.', 'warning');
+        return false;
+    }
+    partageExportActif = true;
+    const dossier = EXPORTS_MOBILES + '/' + Date.now() + '-' + generateId();
+    let enCache = false;
+    let partage = false;
+    try {
+        await nettoyerExportsMobiles(filesystem);
+        if (session !== _appSessionGen) return false;
+        const data = await base64PourExport(blob);
+        if (session !== _appSessionGen) return false;
+        enCache = true;
+        const { uri } = await filesystem.writeFile({
+            path: dossier + '/' + filename, directory: 'CACHE', data, recursive: true
+        });
+        if (session !== _appSessionGen) return false;
+        if (!uri) throw new Error('Le fichier temporaire est introuvable.');
+        await share.share({ files: [uri], dialogTitle: 'Enregistrer ou partager le fichier' });
+        partage = true;
+        return session === _appSessionGen;
+    } catch (e) {
+        if (e?.message === 'Share canceled' || e?.name === 'AbortError') return false;
+        throw e;
     } finally {
-        URL.revokeObjectURL(url);
+        if (enCache && !partage) await retirerExportMobile(filesystem, dossier);
+        partageExportActif = false;
+    }
+};
+
+const downloadBlob = async (blob, filename, session = _appSessionGen) => {
+    if (session !== _appSessionGen) return false;
+    const nom = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_');
+    try {
+        const capacitor = window.Capacitor;
+        if (capacitor?.isNativePlatform?.()) return await partagerExportMobile(capacitor, blob, nom, session);
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        try {
+            link.href = url;
+            link.download = nom;
+            document.body.appendChild(link);
+            link.click();
+            return true;
+        } finally {
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+    } catch (e) {
+        console.error('Export impossible :', e);
+        if (session === _appSessionGen) showToast('Impossible d’enregistrer ou de partager le fichier.', 'error');
+        return false;
+    }
+};
+
+const exporterClasseurExcel = async (classeur, nom) => {
+    try {
+        const donnees = XLSX.write(classeur, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([donnees], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        return await downloadBlob(blob, nom);
+    } catch (e) {
+        console.error('Génération du fichier Excel impossible :', e);
+        showToast('Impossible de générer le fichier Excel.', 'error');
+        return false;
     }
 };
 

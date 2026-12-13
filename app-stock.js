@@ -2082,7 +2082,7 @@ const showLotRappelModal = (numLot) => {
     `, 'large');
 };
 
-const exportLotRappelExcel = (numLot) => {
+const exportLotRappelExcel = async (numLot) => {
     if (typeof XLSX === 'undefined') {
         showToast('Erreur: Bibliothèque Excel non chargée', 'error');
         return;
@@ -2182,8 +2182,7 @@ const exportLotRappelExcel = (numLot) => {
     XLSX.utils.book_append_sheet(wb, feuille(clientsLivres), 'Clients livrés');
     XLSX.utils.book_append_sheet(wb, feuille(sorties), 'Sorties');
     if (annulations.length > 0) XLSX.utils.book_append_sheet(wb, feuille(annulations), 'Annulations');
-    XLSX.writeFile(wb, `rappel_lot_${r.numLotAffiche}_${getLocalDateISOString()}.xlsx`);
-    showToast('Export Excel du rappel réussi');
+    if (await exporterClasseurExcel(wb, `rappel_lot_${r.numLotAffiche}_${getLocalDateISOString()}.xlsx`)) showToast('Export Excel du rappel réussi');
 };
 
 // Blocage : le stock restant du numéro de lot devient invendable et non livrable

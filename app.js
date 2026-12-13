@@ -2223,6 +2223,7 @@ const exporterComptaExcel = async (btn) => {
         if (lignes.has(e.ligne)) { showToast(`N° ${e.ligne} en double dans le journal : donnez-lui un nouveau numéro avant l'export`, 'error'); return; }
         lignes.add(e.ligne);
     }
+    const session = _appSessionGen;
     const restaurer = setBusy(btn, 'Export…');
     try {
         const reponse = await fetch(COMPTA_XLSX.modele);
@@ -2243,15 +2244,9 @@ const exporterComptaExcel = async (btn) => {
             type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 },
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Comptabilité SàRL ${ex.annee}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(`Comptabilité ${ex.annee} exportée`);
+        if (await downloadBlob(blob, `Comptabilité SàRL ${ex.annee}.xlsx`, session)) {
+            showToast(`Comptabilité ${ex.annee} exportée`);
+        }
     } catch (e) {
         console.error('Export comptabilité :', e);
         showToast(`Export impossible : ${e.message || e}`, 'error');

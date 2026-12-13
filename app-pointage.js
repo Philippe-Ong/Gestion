@@ -1286,7 +1286,7 @@ const pointageDetailRows = (plages, nom, now) => [...plages]
     });
 
 // Relevé de l'année affichée : synthèse, mois par personne, activités et détail des plages
-const exportPointagesAnnee = () => {
+const exportPointagesAnnee = async () => {
     if (typeof XLSX === 'undefined') {
         showToast('Erreur: Bibliothèque Excel non chargée', 'error');
         return;
@@ -1322,12 +1322,11 @@ const exportPointagesAnnee = () => {
     XLSX.utils.book_append_sheet(wb, feuille(parMois), 'Par mois');
     if (a.activites.length) XLSX.utils.book_append_sheet(wb, feuille(a.activites.map(x => ({ 'Activité': x.libelle, 'Plages': x.plages }))), 'Activités');
     XLSX.utils.book_append_sheet(wb, feuille(pointageDetailRows(plages, nom, now)), 'Détail');
-    XLSX.writeFile(wb, `pointages_${annee}.xlsx`);
-    showToast('Export Excel des heures réussi');
+    if (await exporterClasseurExcel(wb, `pointages_${annee}.xlsx`)) showToast('Export Excel des heures réussi');
 };
 
 // Relevé du mois affiché : synthèse par personne et détail des plages
-const exportPointagesMois = () => {
+const exportPointagesMois = async () => {
     if (typeof XLSX === 'undefined') {
         showToast('Erreur: Bibliothèque Excel non chargée', 'error');
         return;
@@ -1359,8 +1358,7 @@ const exportPointagesMois = () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, feuille(synthese), 'Synthèse');
     XLSX.utils.book_append_sheet(wb, feuille(pointageDetailRows(m.plages, nom, now)), 'Détail');
-    XLSX.writeFile(wb, `pointages_${mois}.xlsx`);
-    showToast('Export Excel des heures réussi');
+    if (await exporterClasseurExcel(wb, `pointages_${mois}.xlsx`)) showToast('Export Excel des heures réussi');
 };
 
 // --- Import Excel des heures (v13.4) ---

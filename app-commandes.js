@@ -2266,7 +2266,7 @@ const renderArchives = () => {
     safeRender(html);
 };
 
-const exportArchivesExcel = (applyFilters = true) => {
+const exportArchivesExcel = async (applyFilters = true) => {
     const commandes = getArchivesFiltrees(DB.get('commandes'), applyFilters);
     const clients = DB.get('clients');
     const aromes = DB.get('aromes');
@@ -2300,8 +2300,7 @@ const exportArchivesExcel = (applyFilters = true) => {
         const ws = XLSX.utils.json_to_sheet(data);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Archives');
-        XLSX.writeFile(wb, `archives_commandes_${getLocalDateISOString()}.xlsx`);
-        showToast('Export Excel réussi');
+        if (await exporterClasseurExcel(wb, `archives_commandes_${getLocalDateISOString()}.xlsx`)) showToast('Export Excel réussi');
     } else {
         showToast('Erreur: Bibliothèque Excel non chargée', 'error');
     }

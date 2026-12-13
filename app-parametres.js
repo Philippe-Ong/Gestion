@@ -11,18 +11,23 @@ const examinerRefusStock = async id => {
             pointage: 'Comparez les heures de cette saisie aux plages du collaborateur avant de faire une correction dans Pointage.'
         }[op.blockedReason === 'journal-number' ? 'reglement' : op.type] || 'Vérifiez le stock physique et le journal.';
         const accepted = await confirmDialog(
-            `${op.message} ${verification} Une copie JSON de ce mouvement refusé sera téléchargée avant son retrait de la file. Les données du serveur seront conservées.`,
-            { title: 'Classer le mouvement refusé', confirmLabel: 'Télécharger et classer', cancelLabel: 'Garder dans la file', danger: true }
+            `${op.message} ${verification} Enregistrez une copie JSON de ce mouvement refusé avant son retrait de la file. Les données du serveur seront conservées.`,
+            { title: 'Classer le mouvement refusé', confirmLabel: 'Exporter et classer', cancelLabel: 'Garder dans la file', danger: true }
         );
         if (!accepted || session !== _appSessionGen) return;
-        const queue = v11GetQueue();
-        const index = queue.findIndex(item => item.id === id);
-        if (index < 0 || !v11Equal(queue[index], op)) {
+        const actuelle = () => v11GetQueue().find(item => item.id === id);
+        if (!v11Equal(actuelle(), op)) {
             showToast('La file a changé. Vérifiez à nouveau le mouvement.', 'warning');
             return;
         }
         const blob = new Blob([JSON.stringify(op, null, 2)], { type: 'application/json' });
-        downloadBlob(blob, `mouvement-refuse-${id}.json`);
+        if (!await downloadBlob(blob, `mouvement-refuse-${id}.json`, session)) return;
+        const queue = v11GetQueue();
+        const index = queue.findIndex(item => item.id === id);
+        if (!v11Equal(queue[index], op)) {
+            showToast('La file a changé pendant l’export. Vérifiez le mouvement avant de le classer.', 'warning');
+            return;
+        }
         queue.splice(index, 1);
         if (!v11SetQueue(queue)) {
             showToast('Le mouvement est toujours dans la file. Vérifiez le stockage local.', 'error');
@@ -1084,7 +1089,8 @@ const deleteClient = (id) => {
 };
 
 // Excel: Export/Import Clients
-const exportClientsExcel = () => {
+const exportClientsExcel = async () => {
+  if (typeof XLSX === 'undefined') { showToast('Bibliothèque Excel non chargée', 'error'); return; }
   const clients = DB.get('clients') || [];
   const data = clients.map(c => ({
     Société: c.societe || '',
@@ -1103,8 +1109,7 @@ const exportClientsExcel = () => {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Clients');
   const date = new Date().toISOString().split('T')[0];
-  XLSX.writeFile(wb, `clients_${date}.xlsx`);
-  showToast('Clients exportés (Excel)');
+  if (await exporterClasseurExcel(wb, `clients_${date}.xlsx`)) showToast('Clients exportés (Excel)');
 };
 
 const lireClientsExcel = (data) => {

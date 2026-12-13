@@ -719,14 +719,15 @@ const prepareBLExport = (livraisonId) => {
     };
 };
 
-const downloadBLExport = (blob, filename, livraisonId, message) => {
-    downloadBlob(blob, filename);
+const downloadBLExport = async (blob, filename, livraisonId, message, session) => {
+    if (!await downloadBlob(blob, filename, session)) return;
     recordBLExportDate(livraisonId);
     showToast(message);
     if (window.location.hash === '#livraisons') renderLivraisons();
 };
 
 const exportBLPDF = (livraisonId) => {
+    const session = _appSessionGen;
     try {
         const data = prepareBLExport(livraisonId);
         if (!data) return;
@@ -853,7 +854,7 @@ const exportBLPDF = (livraisonId) => {
             }
 
             const blob = doc.output('blob');
-            downloadBLExport(blob, `BL-${blNum}_${blDate}.pdf`, livraisonId, 'Bulletin de livraison exporté en PDF');
+            return downloadBLExport(blob, `BL-${blNum}_${blDate}.pdf`, livraisonId, 'Bulletin de livraison exporté en PDF', session);
         }).catch(e => {
             console.error('exportBLPDF: échec de génération', e);
             showToast('Erreur lors de la génération du PDF', 'error');
@@ -901,6 +902,8 @@ const serializeXlsxXml = (doc) => {
 };
 
 const exportBLExcel = (livraisonId) => {
+    const session = _appSessionGen;
+    if (typeof JSZip === 'undefined') { showToast('Bibliothèque Excel non chargée', 'error'); return; }
     const data = prepareBLExport(livraisonId);
     if (!data) return;
     const {
@@ -1368,7 +1371,7 @@ const exportBLExcel = (livraisonId) => {
                     compression: 'DEFLATE',
                     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                 }).then(blob => {
-                    downloadBLExport(blob, `BL-${blNum}_${blDate}.xlsx`, livraison.id, 'Bulletin de livraison exporté');
+                    return downloadBLExport(blob, `BL-${blNum}_${blDate}.xlsx`, livraison.id, 'Bulletin de livraison exporté', session);
                 }).catch(err => {
                     console.error('ZIP gen error:', err);
                     showToast('Erreur génération fichier', 'error');
