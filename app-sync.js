@@ -23,6 +23,7 @@ const V11 = {
     _pendingRender: false,   // rendu différé car un champ de saisie dans #content est actif
     _isReady: false,
     _flushPromise: null,       // serializes v11FlushQueue calls
+    _legacyWritesPending: 0,
     _bootPromise: null,        // serializes v11BootFirebase calls
     _conflictNotified: new Set(), // Set of "table/recordId" notified once per session
     _bootstrapping: false,    // true during boot before first remote load when ready locally
@@ -38,6 +39,10 @@ if (localStorage.getItem(V11.READY_KEY) === '1') {
     V11._isReady = true;
 }
 V11._bootstrapping = true;
+
+const SHARED_LOGOUT_KEY = 'thecol_logout_pending';
+const SHARED_LOGOUT_DONE = 'done';
+const deconnexionPartageeEnCours = () => localStorage.getItem(SHARED_LOGOUT_KEY) !== null;
 
 // Helpers pour le suivi des tables non synchronisées (hors-band, pas dans ALL_TABLES)
 const getDirtyTables = () => {
@@ -430,6 +435,7 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
         }
     }
     const ops = op.type === 'pointage' ? v11GroupesPointage(op) : [op];
+    if (deconnexionPartageeEnCours()) return false;
     if (!v11SetQueue([...queue, ...ops])) throw new Error('Mouvement non enregistré dans la file');
     for (const table of tables) localStorage.setItem('thecol_' + table, JSON.stringify(data[table]));
     if (window.firebaseReady && window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
@@ -603,6 +609,7 @@ const DB = {
             return false;
         }
         try {
+            if (deconnexionPartageeEnCours()) return false;
             const raw = localStorage.getItem(storageKey);
             const next = JSON.stringify(data);
             if (v11Active) {
@@ -616,6 +623,7 @@ const DB = {
                 const wasInvalid = v11GetInvalidTables().includes(key);
                 const prev = JSON.parse(raw ?? '[]');
                 const queue = v11PrepareQueue(key, prev, data, wasInvalid);
+                if (deconnexionPartageeEnCours()) return false;
                 localStorage.setItem(storageKey, next);
                 if (queue && !v11SetQueue(queue)) {
                     v11ProtectTable(key);
@@ -675,6 +683,7 @@ const DB = {
         const cache = {};
         const versions = {};
         try {
+            if (deconnexionPartageeEnCours()) return false;
             const queue = v11GetQueue();
             for (const table of tables) {
                 if (!ALL_TABLES.includes(table) || !v11ValidateTable(table, changes[table]).valid) {
@@ -700,6 +709,7 @@ const DB = {
                 ...tables.map(table => 'thecol_' + table),
                 V11.QUEUE_KEY, V11.VERSIONS_KEY, V11_INVALID_TABLES_KEY
             ]);
+            if (deconnexionPartageeEnCours()) return false;
             if (action) return v11SaveGroup(action, changes, snapshot, queue);
             for (const table of tables) {
                 if (DB.set(table, changes[table]) !== true) throw new Error(`Écriture refusée pour « ${table} »`);
@@ -741,6 +751,7 @@ const DB = {
         const prevFlag = DB._skipSync;
         DB._skipSync = true;
         try {
+            if (deconnexionPartageeEnCours()) return false;
             localStorage.setItem('thecol_' + key, JSON.stringify(records));
             V11._localCache[key] = records;
             return true;
@@ -755,26 +766,38 @@ const DB = {
     },
 
     syncToFirebase: async (key, data) => {
-        if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) { markDirty(key); return false; }
+        V11._legacyWritesPending++;
         try {
+            markDirty(key);
+            if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi || deconnexionPartageeEnCours()) return false;
             const { setDoc, doc } = window.firebaseApi;
             await setDoc(doc(window.firebaseDb, 'data', key), { data: data, updatedAt: new Date().toISOString() });
-            unmarkDirty(key);
+            if (localStorage.getItem('thecol_' + key) === JSON.stringify(data)) unmarkDirty(key);
+            else markDirty(key);
             return true;
         } catch(e) {
             console.error('Firebase sync error:', e);
-            markDirty(key);
+            try {
+                markDirty(key);
+            } catch (storageError) {
+                console.error('Suivi de la synchronisation locale impossible :', storageError);
+                v11ProtectTable(key);
+            }
             showToast('Synchronisation cloud échouée pour « ' + key + ' » — données enregistrées localement uniquement.', 'error');
             return false;
+        } finally {
+            V11._legacyWritesPending--;
         }
     },
 
     loadFromFirebase: async (showNotification = true, skipTables = []) => {
         if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return;
         if (V11._isReady === true) return;
+        const session = _appSessionGen;
         try {
             const { getDocs, collection } = window.firebaseApi;
             const snapshot = await getDocs(collection(window.firebaseDb, 'data'));
+            if (session !== _appSessionGen || !window.firebaseReady || deconnexionPartageeEnCours()) return;
             const hasData = !snapshot.empty;
             snapshot.forEach(docSnap => {
                 if (skipTables.includes(docSnap.id)) return;
@@ -2528,6 +2551,13 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
         document.getElementById('loginIndisponible').hidden = true;
         if (!user) {
             resetAppSession();
+            terminerDeconnexionPartagee();
+            return;
+        }
+
+        if (deconnexionPartageeEnCours()) {
+            lockShell();
+            signOut(auth).catch(firebaseIndisponible);
             return;
         }
 

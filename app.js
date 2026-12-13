@@ -2407,6 +2407,7 @@ window.handleLogin = async () => {
     passwordInput.disabled = true;
 
     try {
+        if (localStorage.getItem(SHARED_LOGOUT_KEY) === SHARED_LOGOUT_DONE) localStorage.removeItem(SHARED_LOGOUT_KEY);
         await window.firebaseAuth.signIn(password);
         // Le callback onAuthStateChanged dans le module Firebase gère la suite
         // (masquer l'écran, lancer l'app)
@@ -2437,33 +2438,118 @@ window.handleLogin = async () => {
     }
 };
 
-// Déconnexion : délègue tout le nettoyage au callback onAuthStateChanged
-// via resetAppSession(). SignOut() déclenche le callback user=null qui
-// exécute resetAppSession (idempotent). handleLogout n'effectue aucun
-// cleanup manuel — plus de duplication ni de double incrément.
-window.handleLogout = async () => {
-    const ok = await confirmDialog('Se déconnecter sur cet appareil ? Les données locales et les modifications en attente resteront dans ce profil. Sur un appareil partagé, utilisez un profil personnel.', {
-        danger: true,
-        confirmLabel: 'Se déconnecter',
-        cancelLabel: 'Annuler',
-        title: 'Déconnexion'
-    });
-    if (!ok) return;
-
-    // La déconnexion Firebase Auth déclenche onAuthStateChanged(user=null)
-    // dont le callback appelle resetAppSession() qui nettoie tout
-    // (firebaseReady, _appStarted, sessionGen, listeners, contenu, login).
-    // Aucun cleanup manuel ici — resetAppSession est idempotent.
-    if (window.firebaseAuth) {
-        try {
-            await window.firebaseAuth.signOut();
-        } catch (e) {
-            console.error('[Logout]', e);
-            showToast('Erreur lors de la déconnexion. Réessayez.', 'error');
+const obstacleDeconnexionPartagee = () => {
+    const queue = v11GetQueue();
+    if (V11._memoryProtectedTables.size) return 'Le stockage local doit être vérifié.';
+    if (queue.length) return `${queue.length} saisie(s) restent en attente ou en conflit.`;
+    if (V11._migrating || V11._flushPromise || V11._legacyWritesPending) return 'Une synchronisation est encore en cours.';
+    try {
+        for (const key of ['thecol_dirty_tables', V11_INVALID_TABLES_KEY]) {
+            const tables = JSON.parse(localStorage.getItem(key) ?? '[]');
+            if (!Array.isArray(tables) || tables.length) return 'Des tables locales restent à synchroniser ou à vérifier.';
         }
-    } else {
-        // Pas de Firebase — réinitialisation manuelle
+        const schemaConfirme = localStorage.getItem(V11.READY_KEY) === '1';
+        for (const table of ALL_TABLES) {
+            const records = JSON.parse(localStorage.getItem('thecol_' + table) ?? '[]');
+            if (!v11ValidateTable(table, records).valid || (!schemaConfirme && records.length)) {
+                return 'Des données locales restent à vérifier.';
+            }
+        }
+    } catch (e) {
+        console.error('État local illisible avant la déconnexion :', e);
+        return 'Des données locales sont illisibles.';
+    }
+    return '';
+};
+
+const terminerDeconnexionPartagee = () => {
+    try {
+        const demande = localStorage.getItem(SHARED_LOGOUT_KEY);
+        if (demande === null || demande === SHARED_LOGOUT_DONE) return;
+        const obstacle = obstacleDeconnexionPartagee();
+        if (obstacle) {
+            localStorage.removeItem(SHARED_LOGOUT_KEY);
+            const errorEl = document.getElementById('loginError');
+            errorEl.textContent = `${obstacle} Reconnectez-vous pour les vérifier avant d’effacer les données de cet appareil.`;
+            errorEl.style.display = 'block';
+            return;
+        }
+        const keys = Object.keys(localStorage).filter(key => key.startsWith('thecol_') && key !== SHARED_LOGOUT_KEY);
+        for (const key of keys) {
+            if (localStorage.getItem(SHARED_LOGOUT_KEY) !== demande) return;
+            if (key !== V11.READY_KEY) localStorage.removeItem(key);
+        }
+        if (localStorage.getItem(SHARED_LOGOUT_KEY) !== demande) return;
+        localStorage.removeItem(V11.READY_KEY);
+        localStorage.setItem(SHARED_LOGOUT_KEY, SHARED_LOGOUT_DONE);
+        window.location.reload();
+    } catch (e) {
+        console.error('Nettoyage après déconnexion impossible :', e);
+        const errorEl = document.getElementById('loginError');
+        errorEl.textContent = 'L’effacement des données locales n’a pas pu être terminé. Rechargez l’application pour réessayer.';
+        errorEl.style.display = 'block';
+    }
+};
+
+window.addEventListener('storage', event => {
+    if (event.storageArea !== localStorage || event.key !== SHARED_LOGOUT_KEY || event.newValue !== SHARED_LOGOUT_DONE) return;
+    resetAppSession();
+    window.location.reload();
+});
+
+let deconnexionDemandee = false;
+window.handleLogout = async () => {
+    if (deconnexionDemandee) return;
+    deconnexionDemandee = true;
+    const session = _appSessionGen;
+    let attente;
+    let demande;
+    try {
+        const ok = await confirmDialog('Se déconnecter et effacer les données locales de ThéCol sur cet appareil ? Les saisies en attente doivent d’abord être synchronisées.', {
+            danger: true,
+            confirmLabel: 'Se déconnecter',
+            cancelLabel: 'Annuler',
+            title: 'Déconnexion'
+        });
+        if (!ok || session !== _appSessionGen || deconnexionPartageeEnCours()) return;
+
+        const file = v11GetQueue();
+        if (navigator.onLine && window.firebaseReady && (V11._bootPromise || V11._flushPromise || file.some(op => !op.blockedReason))) {
+            showToast('Vérification des saisies en attente…');
+            await Promise.race([
+                V11._bootPromise || V11._flushPromise || (V11._isReady ? v11FlushQueue() : v11BootFirebase()),
+                new Promise(resolve => { attente = setTimeout(resolve, 8000); })
+            ]);
+        }
+        if (session !== _appSessionGen || deconnexionPartageeEnCours()) return;
+        const obstacle = obstacleDeconnexionPartagee();
+        if (obstacle) {
+            showToast(`Déconnexion suspendue. ${obstacle} Vérifiez la synchronisation et réessayez.`, 'warning');
+            return;
+        }
+
+        demande = generateId();
+        localStorage.setItem(SHARED_LOGOUT_KEY, demande);
+        const obstacleRecent = obstacleDeconnexionPartagee();
+        if (obstacleRecent) {
+            localStorage.removeItem(SHARED_LOGOUT_KEY);
+            showToast(`Déconnexion suspendue. ${obstacleRecent} Vérifiez la synchronisation et réessayez.`, 'warning');
+            return;
+        }
+        if (window.firebaseAuth) await window.firebaseAuth.signOut();
         resetAppSession();
+        terminerDeconnexionPartagee();
+    } catch (e) {
+        console.error('Déconnexion impossible :', e);
+        try {
+            if (demande && localStorage.getItem(SHARED_LOGOUT_KEY) === demande) localStorage.removeItem(SHARED_LOGOUT_KEY);
+        } catch (storageError) {
+            console.error('État de la déconnexion inaccessible :', storageError);
+        }
+        showToast('Impossible de terminer la déconnexion. Vérifiez les données locales et réessayez.', 'error');
+    } finally {
+        clearTimeout(attente);
+        deconnexionDemandee = false;
     }
 };
 
