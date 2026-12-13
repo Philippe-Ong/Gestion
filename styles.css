@@ -4385,6 +4385,7 @@ input[type="checkbox"] {
 .choice-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(93, 123, 62, 0.2); }
 .choice-card-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .choice-card-text { font-size: 12px; font-weight: 500; color: var(--text-light); font-variant-numeric: tabular-nums; }
+.conflit-champ-valeur { white-space: pre-wrap; overflow-wrap: anywhere; }
 .input-affix { position: relative; display: flex; align-items: center; }
 .input-affix-text {
     position: absolute;

@@ -61,10 +61,17 @@ const unmarkDirty = (key) => {
 // V11 — Persistent offline operation queue (localStorage)
 const v11Groupe = op => ['stock', 'reglement', 'hygiene', 'pointage'].includes(op.type);
 
+const v11ValidConflictFields = fields => Array.isArray(fields) && fields.length > 0
+    && fields.every(field => typeof field === 'string' && field !== 'id');
+
 const v11GetQueue = () => {
     try {
         const queue = JSON.parse(localStorage.getItem(V11.QUEUE_KEY) ?? '[]');
         if (!Array.isArray(queue) || queue.some(op => !op || !op.table || !op.recordId || !op.id ||
+            (op.resolvedFields !== undefined && !v11ValidConflictFields(op.resolvedFields)) ||
+            (op.blockedReason === 'field-conflict' && (op.type !== 'upsert'
+                || op.record?.id !== op.recordId || op.base?.id !== op.recordId
+                || op.fieldConflict?.remote?.id !== op.recordId || !v11ValidConflictFields(op.fieldConflict.fields))) ||
             (op.type === 'reglement' && (!Array.isArray(op.exercices) || !op.exercices.length)) ||
             (v11Groupe(op) && (!Array.isArray(op.changes) || !op.changes.length ||
                 op.changes.some(c => !c || !ALL_TABLES.includes(c.table) || !c.recordId ||
@@ -115,7 +122,7 @@ const v11LoadVersions = () => {
    - delete after upsert for same recordId → keep delete, remove upsert
    Two successive upserts for same recordId → keep the latest (replace in place)
 */
-const v11MergeOp = (queue, newOp, positions) => {
+const v11MergeOp = (queue, newOp, positions, baseLocale = null) => {
     const idx = positions
         ? (positions.get(newOp.recordId) ?? -1)
         : queue.findIndex(op => op.table === newOp.table && op.recordId === newOp.recordId);
@@ -148,10 +155,22 @@ const v11MergeOp = (queue, newOp, positions) => {
         // nouvel op.id pour que le flush ne retire que l'opération fusionnée.
         if (newOp.type === 'upsert' && existing.type === 'upsert') {
             const oldestKnownVersion = existing.knownVersion !== null ? existing.knownVersion : newOp.knownVersion;
+            if (baseLocale && originalBase && newOp.base) {
+                const base = new Map(Object.entries(originalBase));
+                for (const field of v11ChangedFields(baseLocale, newOp.record)) {
+                    if (!v11Equal(v11Field(originalBase, field), v11Field(existing.record, field))) continue;
+                    if (Object.hasOwn(newOp.base, field)) base.set(field, newOp.base[field]);
+                    else base.delete(field);
+                }
+                newOp.base = Object.fromEntries(base);
+            } else {
+                newOp.base = originalBase;
+            }
+            if (baseLocale) newOp.record = v11MergeRecord(baseLocale, newOp.record, existing.record).record;
             newOp.id = generateId(); // fresh id so flush removal is safe
             newOp.knownVersion = oldestKnownVersion;
-            newOp.base = originalBase;
             newOp.baseCaptured = baseCaptured;
+            if (existing.resolvedFields) newOp.resolvedFields = existing.resolvedFields;
             queue[idx] = newOp;
             return;
         }
@@ -193,13 +212,18 @@ const v11Equal = (a, b) => {
     return true;
 };
 
+const v11Field = (record, name) => Object.hasOwn(record || {}, name) ? record[name] : undefined;
+
+const v11ChangedFields = (base, record) => [...new Set([...Object.keys(base), ...Object.keys(record)])]
+    .filter(field => !v11Equal(v11Field(base, field), v11Field(record, field)));
+
 // Retourne { record, conflicts } où conflicts liste les champs divergents.
 const v11MergeRecord = (base, local, remote) => {
     const conflicts = [];
     if (!base) return { record: v11Clone(local), conflicts };
     if (!local) return { record: v11Clone(remote), conflicts };
     if (!remote) return { record: v11Clone(local), conflicts };
-    const out = {};
+    const out = new Map();
     const keys = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]);
     for (const k of keys) {
         const hasB = Object.prototype.hasOwnProperty.call(base, k);
@@ -212,17 +236,17 @@ const v11MergeRecord = (base, local, remote) => {
         const localChanged = !v11Equal(l, b);
         const remoteChanged = !v11Equal(r, b);
         if (!localChanged) {
-            if (hasR) out[k] = v11Clone(r);
+            if (hasR) out.set(k, v11Clone(r));
         } else if (!remoteChanged) {
-            if (hasL) out[k] = v11Clone(l);
+            if (hasL) out.set(k, v11Clone(l));
         } else if (v11Equal(l, r)) {
-            if (hasL) out[k] = v11Clone(l);
+            if (hasL) out.set(k, v11Clone(l));
         } else {
-            out[k] = v11Clone(l);
+            if (hasL) out.set(k, v11Clone(l));
             conflicts.push(k);
         }
     }
-    return { record: out, conflicts };
+    return { record: Object.fromEntries(out), conflicts };
 };
 
 const v11GetBase = (table, recordId) => {
@@ -306,10 +330,16 @@ const v11TableDiff = (table, prev, data, wasInvalid = false, force = false) => {
     return changes;
 };
 
-const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) => {
+const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false, edition = null) => {
     const queue = v11GetQueue();
     if (V11._memoryProtectedTables.has(table)) throw new Error('Table protégée');
     const changes = v11TableDiff(table, prev, data, wasInvalid, force);
+    if (edition) {
+        const { base, record } = edition;
+        const index = changes.findIndex(change => change.recordId === record.id);
+        if (index !== -1) changes.splice(index, 1);
+        if (!v11Equal(base, record)) changes.push({ table, recordId: record.id, type: 'upsert', record, base });
+    }
     if (!changes.length) return null;
     const positions = new Map();
     const reserved = new Set();
@@ -320,16 +350,22 @@ const v11PrepareQueue = (table, prev, data, wasInvalid = false, force = false) =
     });
     for (const change of changes) {
         const { recordId } = change;
+        if (queue[positions.get(recordId)]?.blockedReason === 'field-conflict') {
+            const error = new Error('Cette fiche est en conflit. Choisissez d’abord les valeurs à conserver dans Paramètres.');
+            error.pendingStock = true;
+            throw error;
+        }
         if (reserved.has(recordId)) {
             const error = new Error(`Un mouvement concernant « ${table} » attend la synchronisation. Vérifiez la file avant de réessayer.`);
             error.pendingStock = true;
             throw error;
         }
         const knownVersion = V11._versions[table]?.[recordId] ?? null;
+        const editionExplicite = edition?.record.id === recordId;
         v11MergeOp(queue, {
             ...change, id: generateId(), timestamp: Date.now(), knownVersion,
-            base: v11GetBase(table, recordId) || change.base, baseCaptured: true
-        }, positions);
+            base: editionExplicite ? change.base : v11GetBase(table, recordId) || change.base, baseCaptured: true
+        }, positions, change.base);
     }
     return queue;
 };
@@ -587,7 +623,7 @@ const DB = {
         }
     },
 
-    set: (key, data) => {
+    set: (key, data, edition = null) => {
         // Contrat : renvoie true si l'écriture locale a réussi ET que la préparation
         // de la synchronisation n'a rencontré aucun échec (tableau valide, validation
         // V11 OK, queue persistée pour cette table, pas d'exception dans le calcul
@@ -622,7 +658,7 @@ const DB = {
                 }
                 const wasInvalid = v11GetInvalidTables().includes(key);
                 const prev = JSON.parse(raw ?? '[]');
-                const queue = v11PrepareQueue(key, prev, data, wasInvalid);
+                const queue = v11PrepareQueue(key, prev, data, wasInvalid, false, edition);
                 if (deconnexionPartageeEnCours()) return false;
                 localStorage.setItem(storageKey, next);
                 if (queue && !v11SetQueue(queue)) {
@@ -1073,6 +1109,18 @@ const v11CommandeStatutEnConflit = (op, remote) =>
     && remote.statut !== op.base.statut && remote.statut !== op.record?.statut
     && (op.base.statut !== op.record?.statut || ['livrée', 'annulee'].includes(remote.statut));
 
+const v11MergeQueuedRecord = (op, remote) => {
+    const merge = v11MergeRecord(op.base, op.record, remote);
+    for (const field of op.resolvedFields || []) {
+        const current = v11Field(remote, field);
+        if (!v11Equal(current, v11Field(op.base, field)) && !v11Equal(current, v11Field(op.record, field))
+            && !merge.conflicts.includes(field)) {
+            merge.conflicts.push(field);
+        }
+    }
+    return merge;
+};
+
 const v11NotifyBlockedOp = (op) => {
     const conflictKey = 'blocked/' + op.id;
     if (V11._conflictNotified.has(conflictKey)) return;
@@ -1085,6 +1133,10 @@ const v11NotifyBlockedOp = (op) => {
         showToast(`${op.message} L’écriture reste dans la sauvegarde des conflits.`, 'error');
         return;
     }
+    if (op.blockedReason === 'field-conflict') {
+        showToast(`Conflit sur « ${op.table} ». Les deux versions sont disponibles dans Paramètres.`, 'warning');
+        return;
+    }
     const reason = op.blockedReason === 'remote-deleted'
         ? "l'enregistrement a été supprimé sur un autre appareil"
         : op.blockedReason === 'id-collision'
@@ -1093,6 +1145,59 @@ const v11NotifyBlockedOp = (op) => {
                 ? "le statut de la commande a changé sur un autre appareil"
                 : "l'état d'origine de la modification est inconnu";
     showToast(`Conflit sur « ${op.table} » : ${reason}. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud.`, 'warning');
+};
+
+const v11BlockFieldConflict = (queue, op, fields, remote) => {
+    op.blockedReason = 'field-conflict';
+    op.blockedAt = new Date().toISOString();
+    op.fieldConflict = { fields, remote: v11Clone(remote) };
+    if (!v11SetQueue(queue)) {
+        v11ProtectTable(op.table);
+        showToast(`Le conflit sur « ${op.table} » n’a pas pu être sauvegardé. Votre saisie reste en attente.`, 'error');
+        return;
+    }
+    const cache = DB.get(op.table).find(record => record.id === op.recordId);
+    if (v11Equal(cache, op.record) || v11Equal(cache, v11MergeRecord(op.base, op.record, remote).record)) {
+        v11ApplyMergedLocal(op.table, op.recordId, cache, remote);
+    }
+    V11._conflicts.push({ table: op.table, recordId: op.recordId, fields, at: op.blockedAt });
+    v11NotifyBlockedOp(op);
+    _renderCurrentViewSafe();
+};
+
+const v11ResolveFieldConflict = (id, expected, choices) => {
+    if (!window.firebaseReady || deconnexionPartageeEnCours()) return false;
+    const rawQueue = localStorage.getItem(V11.QUEUE_KEY);
+    const queue = v11GetQueue();
+    const index = queue.findIndex(op => op.id === id && op.blockedReason === 'field-conflict');
+    const op = queue[index];
+    if (!op || v11OpProtected(op) || !v11Equal(op, expected)) return false;
+    const { fields, remote } = op.fieldConflict;
+    if (!choices || !fields.every(field => Object.hasOwn(choices, field) && ['local', 'remote'].includes(choices[field]))) return false;
+
+    const merged = new Map(Object.entries(v11MergeRecord(op.base, op.record, remote).record));
+    for (const field of fields) {
+        const source = choices[field] === 'local' ? op.record : remote;
+        if (Object.hasOwn(source, field)) merged.set(field, v11Clone(source[field]));
+        else merged.delete(field);
+    }
+    const updated = {
+        ...op, id: generateId(), timestamp: Date.now(), record: Object.fromEntries(merged),
+        base: v11Clone(remote), baseCaptured: true, knownVersion: null,
+        resolvedFields: [...new Set([...(op.resolvedFields || []), ...fields])]
+    };
+    delete updated.blockedReason;
+    delete updated.blockedAt;
+    delete updated.fieldConflict;
+    queue[index] = updated;
+    if (deconnexionPartageeEnCours() || rawQueue !== localStorage.getItem(V11.QUEUE_KEY)) return false;
+    if (!v11SetQueue(queue)) {
+        showToast('Le choix n’a pas pu être enregistré. Les deux versions restent disponibles.', 'error');
+        return false;
+    }
+    v11ApplyMergedLocal(op.table, op.recordId, remote, updated.record);
+    if (window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
+    return true;
 };
 
 const v11StockRefusal = (message) => {
@@ -1551,7 +1656,11 @@ const v11FlushQueue = async () => {
                         if (sourceJournal && (base.annee !== remoteRecord.annee || base.ligne !== remoteRecord.ligne)) {
                             return { action: 'blocked-upsert', reason: 'journal-number', message: 'Le numéro de cette écriture a changé sur un autre appareil.', merged: remoteRecord };
                         }
-                        merge = v11MergeRecord(base, op.record, remoteRecord);
+                        merge = v11MergeQueuedRecord(op, remoteRecord);
+                        if (merge.conflicts.length) return { action: 'field-conflict', remote: remoteRecord };
+                        if (v11Equal(merge.record, remoteRecord)) {
+                            return { action: 'noop', merged: remoteRecord, confirmedVersion: snap.data()._version };
+                        }
                     }
                     if (sourceJournal && v11JournalChangeDeNumero({ table: op.table, base: remoteRecord, record: merge.record })) {
                         const journal = await v11LireJournal(transaction, sourceJournal);
@@ -1561,11 +1670,23 @@ const v11FlushQueue = async () => {
                         transaction.set(journal.ref, journal.index);
                     }
                     transaction.set(ref, { record: merge.record, updatedAt: new Date().toISOString(), _version: newVersion });
-                    return { action: snap.exists() ? 'merged' : 'created', conflicts: merge.conflicts, merged: merge.record };
+                    return { action: snap.exists() ? 'merged' : 'created', merged: merge.record, confirmedVersion: newVersion };
                 });
 
+                if (session !== _appSessionGen || !window.firebaseReady) return;
                 if (result.action === 'suspended' || V11._memoryProtectedTables.has(op.table)) continue;
                 const conflictKey = `${op.table}/${op.recordId}`;
+
+                if (result.action === 'field-conflict') {
+                    const queue = v11GetQueue();
+                    const pending = queue.find(item => item.type === 'upsert' && item.table === op.table
+                        && item.recordId === op.recordId && !item.blockedReason);
+                    if (pending?.base) {
+                        const { conflicts } = v11MergeQueuedRecord(pending, result.remote);
+                        if (conflicts.length) v11BlockFieldConflict(queue, pending, conflicts, result.remote);
+                    }
+                    continue;
+                }
 
                 if (result.action === 'blocked-upsert') {
                     const latestQueue = v11GetQueue();
@@ -1607,7 +1728,7 @@ const v11FlushQueue = async () => {
                     continue;
                 }
 
-                if (result.action === 'noop') {
+                if (result.action === 'noop' && !result.merged) {
                     successfulIds.add(op.id);
                     continue;
                 }
@@ -1617,11 +1738,18 @@ const v11FlushQueue = async () => {
                 if (pending && pending.type === 'upsert' && !pending.blockedReason) {
                     const localBefore = v11Clone(pending.record);
                     if (result.merged) {
-                        pending.record = op.type === 'upsert'
-                            ? v11MergeRecord(op.record, pending.record, result.merged).record
-                            : pending.record;
+                        if (op.type === 'upsert') {
+                            const rebased = v11MergeQueuedRecord({ ...pending, base: op.record }, result.merged);
+                            if (rebased.conflicts.length) {
+                                pending.base = v11Clone(op.record);
+                                pending.baseCaptured = true;
+                                v11BlockFieldConflict(pendingQueue, pending, rebased.conflicts, result.merged);
+                                continue;
+                            }
+                            pending.record = rebased.record;
+                        }
                         pending.base = v11Clone(result.merged);
-                        pending.knownVersion = newVersion;
+                        pending.knownVersion = result.confirmedVersion ?? null;
                     } else {
                         pending.base = null;
                         pending.knownVersion = null;
@@ -1635,18 +1763,6 @@ const v11FlushQueue = async () => {
                     }
                 }
 
-                if (result.conflicts && result.conflicts.length > 0) {
-                    V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: result.conflicts, at: new Date().toISOString() });
-                    if (!V11._conflictNotified.has(conflictKey)) {
-                        V11._conflictNotified.add(conflictKey);
-                        showToast(
-                            `Conflit sur « ${op.table} » (${result.conflicts.join(', ')}) : votre version a été conservée, les autres champs ont été fusionnés.`,
-                            'warning'
-                        );
-                    }
-                    console.warn('[V11] Conflit de champs', conflictKey, result.conflicts);
-                }
-
                 // La base devient l'état réellement écrit sur le serveur.
                 if (result.action === 'deleted') {
                     v11SetBase(op.table, op.recordId, null);
@@ -1658,7 +1774,7 @@ const v11FlushQueue = async () => {
                 // Update local version map
                 if (op.type === 'upsert' && op.recordId) {
                     if (!V11._versions[op.table]) V11._versions[op.table] = {};
-                    V11._versions[op.table][op.recordId] = newVersion;
+                    if (result.confirmedVersion !== undefined) V11._versions[op.table][op.recordId] = result.confirmedVersion;
                 } else if (op.type === 'delete' && op.recordId) {
                     delete V11._versions[op.table]?.[op.recordId];
                 }

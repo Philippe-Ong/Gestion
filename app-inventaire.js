@@ -100,6 +100,11 @@ const invChampPrixAchat = (id, unite, montant = null) => `
         <input type="number" id="${id}" min="0" step="any" inputmode="decimal" value="${estMontantConnu(montant) ? montant : ''}">
     </div>`;
 
+const lirePrixAchatInventaire = form => {
+    const valeur = form.querySelector('#invPrixAchat').value;
+    return valeur === '' ? {} : { prixAchat: { montant: Number(valeur), unite: form.dataset.unite } };
+};
+
 const showInventairePrixModal = (id) => {
     const item = DB.get('inventaire').find(i => i.id === id);
     if (!item || item.categorie === 'equipement') return;
@@ -112,22 +117,20 @@ const showInventairePrixModal = (id) => {
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
     `);
+    const form = document.getElementById('invPrixForm');
+    memoriserEditionFiche(form, item, lirePrixAchatInventaire(form));
     document.getElementById('invPrixAchat')?.focus();
 };
 
 const saveInventairePrix = (id) => {
     const form = document.getElementById('invPrixForm');
     if (!form?.reportValidity()) return;
-    const items = DB.get('inventaire');
-    const item = items.find(i => i.id === id);
+    const item = DB.get('inventaire').find(i => i.id === id);
     if (!item || displayUnit(item.unite) !== form.dataset.unite) {
         showToast('L’article a changé. Rouvrez son prix d’achat.', 'error');
         return;
     }
-    const valeur = document.getElementById('invPrixAchat').value;
-    if (valeur === '') delete item.prixAchat;
-    else item.prixAchat = { montant: Number(valeur), unite: form.dataset.unite };
-    if (!DB.set('inventaire', items)) return;
+    if (!enregistrerEditionFiche('inventaire', form, id, lirePrixAchatInventaire(form))) return;
     modal.hide();
     showToast('Prix d’achat enregistré');
     renderCurrentView();
@@ -530,7 +533,7 @@ const saveAjusterInventaire = (id) => {
     }
     const avant = Number(item.quantite) || 0;
     item.quantite = arrondiInv(invCalculAjustement(avant, mode, v));
-    DB.set('inventaire', items);
+    if (!DB.set('inventaire', items)) return;
     modal.hide();
     showToast(`${item.nom} : ${invFmtQte(avant, item.unite)} → ${invFmtQte(item.quantite, item.unite)}`);
     renderCurrentView();
@@ -1140,7 +1143,7 @@ const deleteInventaireItem = (id) => {
     confirmDialog(`Supprimer l'article « ${item.nom} » ?${lots ? ` Ses ${lots} lot${lots > 1 ? 's' : ''} en stock disparaîtront aussi ; la traçabilité des productions passées est conservée.` : ''}`, { danger: true }).then(ok => {
         if (!ok) return;
         const items = DB.get('inventaire').filter(i => i.id !== id);
-        DB.set('inventaire', items);
+        if (!DB.set('inventaire', items)) return;
         modal.hide();
         showToast('Article supprimé');
         renderCurrentView();

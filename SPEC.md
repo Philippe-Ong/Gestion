@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.1
+- Application web monopage ThéCol Gestion, version v14.2
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -67,7 +67,7 @@ Le flush n'écrit plus l'enregistrement local en bloc : chaque opération est re
 dans une transaction Firestore qui relit le document distant et fusionne **champ par
 champ** entre trois versions :
 
-- `base` — état serveur au moment de la modification locale (capturé dans l'opération) ;
+- `base` — état de référence capturé dans l’opération, issu de la fiche affichée pour les formulaires qui mémorisent leur point de départ ;
 - `local` — `op.record`, l'enregistrement tel que modifié sur cet appareil ;
 - `remote` — le document lu dans la transaction.
 
@@ -77,12 +77,13 @@ Règles par champ :
 | champ non modifié localement | valeur distante |
 | champ non modifié à distance | valeur locale |
 | même valeur des deux côtés | valeur commune |
-| valeurs différentes des deux côtés | **conflit** : valeur locale conservée + entrée dans `V11._conflicts` + toast |
+| valeurs différentes des deux côtés | **conflit** : la fiche serveur reste active et la file locale conserve les deux versions |
 
 Conséquences :
 - Deux personnes qui modifient **des champs différents** du même enregistrement ne se
   s'écrasent plus : le résultat contient les deux modifications.
-- Un conflit réel (même champ modifié différemment) est signalé, jamais silencieux.
+- Dans **Paramètres → Sauvegarde & Restauration**, ouvrir le conflit sur l’appareil qui l’a détecté et choisir la saisie locale ou la valeur du serveur pour chaque champ concerné. Les champs modifiés d’un seul côté sont fusionnés. Si une autre modification intervient avant la confirmation de l’envoi, la transaction vérifie à nouveau les valeurs et soumet les nouveaux conflits au même choix.
+- Les formulaires de client, d’employé, de commande et de prix d’achat mémorisent la fiche affichée à l’ouverture. Seuls les champs changés dans le formulaire comptent comme saisie, même si une mise à jour arrive pendant l’édition. Les groupes transactionnels comme les sorties de stock, règlements et pointages gardent leurs contrôles métier.
 - Une suppression locale n'est pas appliquée si le document a été modifié à distance
   depuis la `base` : l'enregistrement est rétabli et l'utilisateur averti.
 - Depuis v13.1, la base est capturée avant la modification locale, y compris avant
@@ -95,8 +96,8 @@ Conséquences :
 - Les modifications en conflit sont incluses dans le champ optionnel `syncConflicts` de
   la sauvegarde JSON et consultables par `window.v11Debug.blocked()`. Leur restauration
   automatique est désactivée : elles doivent être vérifiées avant correction métier.
-- Une édition effectuée pendant une transaction est conservée et rebasée sur le résultat
-  commis, sans perdre les champs fusionnés à distance.
+- Une édition effectuée pendant une transaction est rebasée sur le résultat confirmé si
+  ses champs sont compatibles. Les nouvelles divergences sont conservées dans la file.
 
 Helpers : `v11Equal` (égalité profonde), `v11MergeRecord`, `v11GetBase`, `v11SetBase`,
 `v11SetBaseFromRemote`, `v11ApplyMergedLocal`. Debug : `window.v11Debug.conflicts()`,

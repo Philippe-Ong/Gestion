@@ -443,6 +443,16 @@ const filterClientOptions = (query) => {
     onCommandeClientChange(select);
 };
 
+const lireArticlesCommande = form => {
+    const articles = [];
+    for (const input of form.querySelectorAll('.item-qty-input')) {
+        const quantite = parseInt(input.value, 10) || 0;
+        const ids = input.name.match(/items\[([^\]]+)\]\[([^\]]+)\]/);
+        if (quantite > 0 && ids) articles.push({ aromeId: ids[1], formatId: ids[2], quantite });
+    }
+    return articles;
+};
+
 const showCommandeModal = (id = null, prefill = null) => {
     const clients = getActive('clients');
     const aromes = getActive('aromes');
@@ -574,6 +584,14 @@ const showCommandeModal = (id = null, prefill = null) => {
     } else {
         updateCommandeTotalModal();
     }
+    if (commande) {
+        const form = document.getElementById('commandeForm');
+        memoriserEditionFiche(form, commande, {
+            clientId: form.elements.clientId.value,
+            dateLivraison: form.elements.dateLivraison.value,
+            items: lireArticlesCommande(form)
+        });
+    }
 };
 
 const saveCommande = async (event, id) => {
@@ -601,18 +619,7 @@ const saveCommande = async (event, id) => {
         const formData = new FormData(form);
         const statut = (id && commandeExistante) ? commandeExistante.statut : 'en_attente';
 
-        const items = [];
-        const qtyInputs = document.querySelectorAll('.item-qty-input');
-        qtyInputs.forEach(input => {
-            const qty = parseInt(input.value, 10) || 0;
-            if (qty > 0) {
-                const name = input.name;
-                const match = name.match(/items\[([^\]]+)\]\[([^\]]+)\]/);
-                if (match) {
-                    items.push({ aromeId: match[1], formatId: match[2], quantite: qty });
-                }
-            }
-        });
+        const items = lireArticlesCommande(form);
 
         if (items.length === 0) {
             showToast('Ajoutez au moins un article', 'error');
@@ -677,13 +684,7 @@ const saveCommande = async (event, id) => {
         };
 
         if (id) {
-            const index = commandes.findIndex(c => c.id === id);
-            if (index !== -1) {
-                commandes[index] = commande;
-            } else {
-                commandes.push(commande);
-            }
-            if (!DB.set('commandes', commandes)) return;
+            if (!enregistrerEditionFiche('commandes', form, id, { clientId, dateLivraison, items })) return;
         } else {
             if (!form._numberingAttempt) form._numberingAttempt = v11Clone(commande);
             const created = await createNumberedRecord('commandes', commande);
@@ -700,7 +701,7 @@ const saveCommande = async (event, id) => {
                 const index = current.findIndex(record => record.id === created.id);
                 if (index === -1) return;
                 current[index] = updated;
-                if (!DB.set('commandes', current)) return;
+                if (!DB.set('commandes', current, { base: form._numberingAttempt, record: commande })) return;
             }
         }
         modal.hide();

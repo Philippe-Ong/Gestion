@@ -561,6 +561,34 @@ const disableSaveBtn = (event) => {
     };
 };
 
+const memoriserEditionFiche = (form, record, valeurs) => {
+    if (form && record) form.editionFiche = { record, valeurs, session: _appSessionGen };
+};
+
+const enregistrerEditionFiche = (table, form, id, valeurs) => {
+    const edition = form.editionFiche;
+    if (!edition || edition.session !== _appSessionGen || edition.record.id !== id) {
+        showToast('Rouvrez la fiche avant de l’enregistrer.', 'warning');
+        return false;
+    }
+    const fiches = DB.get(table);
+    const index = fiches.findIndex(fiche => fiche.id === id);
+    if (index < 0) {
+        showToast('Cette fiche a été supprimée sur un autre appareil.', 'warning');
+        return false;
+    }
+    const base = edition.record;
+    const brouillon = { ...base };
+    for (const champ of new Set([...Object.keys(edition.valeurs), ...Object.keys(valeurs)])) {
+        if (v11Equal(edition.valeurs[champ], valeurs[champ])) continue;
+        if (Object.hasOwn(valeurs, champ)) brouillon[champ] = valeurs[champ];
+        else delete brouillon[champ];
+    }
+    if (v11Equal(brouillon, base)) return true;
+    fiches[index] = v11MergeRecord(base, brouillon, fiches[index]).record;
+    return DB.set(table, fiches, { base, record: brouillon });
+};
+
 // Modal
 const modal = {
     _previouslyFocused: null,

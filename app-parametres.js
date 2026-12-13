@@ -1,5 +1,136 @@
 const conflitExaminable = op => !!op.blockedReason && (v11Groupe(op) || op.blockedReason === 'journal-number');
 
+const conflitChampsExaminable = op => op.blockedReason === 'field-conflict'
+    && Array.isArray(op.fieldConflict?.fields) && op.fieldConflict.fields.length > 0;
+
+const CONFLIT_CHAMPS_LIBELLES = new Map(Object.entries({
+    nom: 'Nom',
+    prenom: 'Prénom',
+    societe: 'Société',
+    adresse: 'Adresse',
+    npa: 'NPA et localité',
+    coord: 'Téléphone, e-mail',
+    tarifs: 'Catégorie de tarif',
+    prix25cl: 'Prix 25 cl',
+    prix50cl: 'Prix 50 cl',
+    prix100cl: 'Prix 1 l',
+    modeFact: 'Mode de facturation',
+    dureeVieMinJours: 'Durée de vie minimale à la livraison',
+    clientId: 'Client',
+    dateLivraison: 'Date de livraison',
+    items: 'Articles',
+    contenanceCl: 'Contenance (cl)'
+}));
+
+const decrireFicheEnConflit = op => {
+    const fiche = op.fieldConflict.remote;
+    const nom = [fiche?.prenom, fiche?.nom].filter(valeur => typeof valeur === 'string' && valeur).join(' ');
+    const designation = [fiche?.societe, nom, fiche?.libelle, fiche?.titre, fiche?.numero, fiche?.numeroBL, fiche?.numLot]
+        .find(valeur => (typeof valeur === 'string' && valeur) || typeof valeur === 'number');
+    return `${IMPORT_TABLE_LABELS[op.table] || op.table} · ${designation ?? op.recordId}`;
+};
+
+const decrireValeurEnConflit = (fiche, champ, clients) => {
+    if (!fiche || !Object.hasOwn(fiche, champ)) return 'Champ absent';
+    const valeur = fiche[champ];
+    if (valeur === null) return 'Valeur nulle (null)';
+    if (typeof valeur === 'boolean') return valeur ? 'Vrai' : 'Faux';
+    if (champ === 'clientId' && typeof valeur === 'string') {
+        const client = clients.find(fiche => fiche.id === valeur);
+        const nom = client?.societe || client?.nom;
+        if (typeof nom === 'string' && nom.trim()) return `${nom} (${JSON.stringify(valeur)})`;
+    }
+    return JSON.stringify(valeur, null, 2);
+};
+
+const ouvrirConflitChamps = id => {
+    const session = _appSessionGen;
+    const conflitCourant = () => v11GetQueue().find(op => op.id === id && conflitChampsExaminable(op));
+    const op = conflitCourant();
+    if (!op) {
+        showToast('Ce conflit n’est plus dans la file de synchronisation.', 'warning');
+        renderCurrentView();
+        return;
+    }
+    const { fields: champs, remote: serveur } = op.fieldConflict;
+    const clients = champs.includes('clientId') ? DB.get('clients') : [];
+    const versions = [
+        { choix: 'local', libelle: 'Saisie de cet appareil', fiche: op.record },
+        { choix: 'remote', libelle: 'Version reçue du serveur', fiche: serveur }
+    ];
+    modal.show('Résoudre le conflit de synchronisation', `
+        <form id="choixConflitChamps" class="form-sheet">
+            <div>
+                <strong>${escapeHtml(decrireFicheEnConflit(op))}</strong>
+                <p class="text-muted">Choisissez la valeur à garder pour chaque champ modifié sur les deux appareils.</p>
+            </div>
+            ${champs.map((champ, index) => `
+                <fieldset class="form-section">
+                    <legend><strong>${escapeHtml(champ === 'nom' && op.table === 'clients'
+                        ? 'Prénom et nom' : CONFLIT_CHAMPS_LIBELLES.get(champ) || champ)}</strong></legend>
+                    <div class="choice-cards">
+                        ${versions.map(({ choix, libelle, fiche }) => `
+                            <label class="choice-card">
+                                <input type="radio" name="champ-${index}" value="${choix}" required>
+                                <span class="choice-card-title">${libelle}</span>
+                                <span class="choice-card-text conflit-champ-valeur">${escapeHtml(decrireValeurEnConflit(fiche, champ, clients))}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </fieldset>
+            `).join('')}
+            <p id="erreurConflitChamps" class="text-warning" role="alert" hidden></p>
+        </form>
+    `, `
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button id="validerConflitChamps" type="submit" form="choixConflitChamps" class="btn btn-primary">Enregistrer les choix</button>
+    `, 'large');
+
+    const formulaire = document.getElementById('choixConflitChamps');
+    const bouton = document.getElementById('validerConflitChamps');
+    const erreur = formulaire.querySelector('#erreurConflitChamps');
+    const afficherErreur = message => {
+        erreur.textContent = message;
+        erreur.hidden = false;
+    };
+    formulaire.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (session !== _appSessionGen || !formulaire.isConnected || bouton.disabled) return;
+        erreur.hidden = true;
+        if (!v11Equal(conflitCourant(), op)) {
+            afficherErreur('Ce conflit a changé. Fermez cette fenêtre, puis rouvrez-le pour voir les versions actuelles.');
+            return;
+        }
+        const donnees = new FormData(formulaire);
+        const choix = champs.map((champ, index) => [champ, donnees.get(`champ-${index}`)]);
+        if (choix.some(([, valeur]) => valeur !== 'local' && valeur !== 'remote')) {
+            afficherErreur('Sélectionnez une valeur pour chaque champ.');
+            return;
+        }
+        bouton.disabled = true;
+        try {
+            const enregistre = await v11ResolveFieldConflict(id, op, Object.fromEntries(choix));
+            if (session !== _appSessionGen || !formulaire.isConnected) return;
+            if (!enregistre) {
+                afficherErreur('Les choix n’ont pas été enregistrés. Vérifiez le conflit et réessayez.');
+                return;
+            }
+            modal.hide();
+            showToast('Choix enregistré dans la file de synchronisation.');
+            renderCurrentView();
+        } catch (e) {
+            console.error('Résolution du conflit de synchronisation impossible', e);
+            if (session === _appSessionGen && formulaire.isConnected) {
+                afficherErreur('Impossible d’enregistrer les choix. Le conflit reste dans la file.');
+            }
+        } finally {
+            bouton.disabled = false;
+        }
+    });
+};
+
+CLICK_HANDLERS['ouvrir-conflit-champs'] = el => ouvrirConflitChamps(el.dataset.id);
+
 const examinerRefusStock = async id => {
     const session = _appSessionGen;
     const op = v11GetQueue().find(item => item.id === id && conflitExaminable(item));
@@ -195,6 +326,15 @@ const renderParametres = () => {
                     <input type="file" id="importDataFile" accept=".json" style="display:none" onchange="importAllData(event)">
                 </div>
                 ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
+                ${syncConflicts.filter(conflitChampsExaminable).map(op => `
+                    <div class="settings-item">
+                        <div class="settings-item-info">
+                            <strong>${escapeHtml(decrireFicheEnConflit(op))}</strong>
+                            <div class="text-warning">Deux versions · ${op.fieldConflict.fields.length} champ(s) à comparer</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" data-click="ouvrir-conflit-champs" data-id="${escapeHtml(op.id)}">Comparer</button>
+                    </div>
+                `).join('')}
                 ${syncConflicts.filter(conflitExaminable).map(op => {
                     const changements = v11ChangesOf(op);
                     const lots = changements.filter(c => c.table === 'lots').map(c => {
@@ -256,6 +396,11 @@ const renderParametres = () => {
     }
 };
 
+const lireFicheEmploye = form => {
+    const data = new FormData(form);
+    return { nom: data.get('nom'), prenom: data.get('prenom'), actif: data.has('actif') };
+};
+
 // Settings - Employes
 const showEmployeModal = (id = null) => {
     const employes = DB.get('employees');
@@ -287,6 +432,10 @@ const showEmployeModal = (id = null) => {
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
         <button class="btn btn-primary" data-click="save-employe" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+    if (emp) {
+        const form = document.getElementById('employeForm');
+        memoriserEditionFiche(form, emp, lireFicheEmploye(form));
+    }
 };
 
 const saveEmploye = (event, id) => {
@@ -294,28 +443,10 @@ const saveEmploye = (event, id) => {
     try {
         const form = document.getElementById('employeForm');
         if (!form?.reportValidity()) return;
-        const formData = new FormData(form);
-
-        const employe = {
-            id: id || generateId(),
-            nom: formData.get('nom'),
-            prenom: formData.get('prenom'),
-            actif: form.querySelector('input[name="actif"]').checked
-        };
-
-        const employes = DB.get('employees');
+        const valeurs = lireFicheEmploye(form);
         if (id) {
-            const index = employes.findIndex(e => e.id === id);
-            if (index === -1) {
-                showToast('Cet employé a été supprimé sur un autre appareil', 'error');
-                return;
-            }
-            // Conserver les champs que le formulaire n'affiche pas
-            employes[index] = { ...employes[index], ...employe };
-        } else {
-            employes.push(employe);
-        }
-        DB.set('employees', employes);
+            if (!enregistrerEditionFiche('employees', form, id, valeurs)) return;
+        } else if (!DB.set('employees', [...DB.get('employees'), { id: generateId(), ...valeurs }])) return;
 
         modal.hide();
         showToast('Employé enregistré');
@@ -340,7 +471,7 @@ const deleteEmploye = (id) => {
     confirmDialog('Êtes-vous sûr de vouloir supprimer cet employé ?', { danger: true }).then(ok => {
         if (!ok) return;
         const employes = DB.get('employees').filter(e => e.id !== id);
-        DB.set('employees', employes);
+        if (!DB.set('employees', employes)) return;
         showToast('Employé supprimé');
         renderParametres();
     });
@@ -447,7 +578,7 @@ const deleteArome = (id) => {
     confirmDialog('Êtes-vous sûr de vouloir supprimer cet arôme ?', { danger: true }).then(ok => {
         if (!ok) return;
         const aromes = DB.get('aromes').filter(a => a.id !== id);
-        DB.set('aromes', aromes);
+        if (!DB.set('aromes', aromes)) return;
         showToast('Arôme supprimé');
         renderParametres();
     });
@@ -506,7 +637,7 @@ const saveFormat = (event, id) => {
         } else {
             formats.push(format);
         }
-        DB.set('formats', formats);
+        if (!DB.set('formats', formats)) return;
         // Répercute le renommage sur les lots/historique/livraisons (référencés par nom)
         if (id && ancienNom && ancienNom !== format.nom) {
             cascadeRenameLots('format', ancienNom, format.nom);
@@ -535,7 +666,7 @@ const deleteFormat = (id) => {
     confirmDialog('Êtes-vous sûr de vouloir supprimer ce format ?', { danger: true }).then(ok => {
         if (!ok) return;
         const formats = DB.get('formats').filter(f => f.id !== id);
-        DB.set('formats', formats);
+        if (!DB.set('formats', formats)) return;
         showToast('Format supprimé');
         renderParametres();
     });
@@ -700,7 +831,7 @@ const deleteRecette = (id) => {
     confirmDialog('Êtes-vous sûr de vouloir supprimer cette recette ?', { danger: true }).then(ok => {
         if (!ok) return;
         const recettes = DB.get('recettes').filter(r => r.id !== id);
-        DB.set('recettes', recettes);
+        if (!DB.set('recettes', recettes)) return;
         showToast('Recette supprimée');
         renderParametres();
     });
@@ -758,7 +889,7 @@ const syncRecettesInventaire = () => {
         ajouteCount++;
     }
 
-    DB.set('inventaire', inventaire);
+    if (!DB.set('inventaire', inventaire)) return;
 
     if (ajouteCount === 0) {
         showToast('Inventaire déjà synchronisé — aucun ingrédient manquant');
@@ -1014,6 +1145,28 @@ const showClientModal = (id = null) => {
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
         <button class="btn btn-primary" data-click="save-client" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `, 'large');
+    if (client) {
+        const form = document.getElementById('clientForm');
+        memoriserEditionFiche(form, client, lireFicheClient(form));
+    }
+};
+
+const lireFicheClient = form => {
+    const data = new FormData(form);
+    return {
+        societe: data.get('societe') || '',
+        nom: data.get('nom') || '',
+        adresse: data.get('adresse') || '',
+        npa: data.get('npa') || '',
+        tarifs: data.get('tarifs') || '',
+        prix25cl: data.get('prix25cl') || '',
+        prix50cl: data.get('prix50cl') || '',
+        prix100cl: data.get('prix100cl') || '',
+        modeFact: data.get('modeFact') || '',
+        coord: data.get('coord') || '',
+        dureeVieMinJours: Math.max(0, parseInt(data.get('dureeVieMinJours'), 10) || 0),
+        actif: data.has('actif')
+    };
 };
 
 const saveClient = (event, id) => {
@@ -1021,43 +1174,15 @@ const saveClient = (event, id) => {
     try {
         const form = document.getElementById('clientForm');
         if (!form?.reportValidity()) return;
-        const formData = new FormData(form);
-
-        const client = {
-            id: id || generateId(),
-            societe: formData.get('societe') || '',
-            nom: formData.get('nom') || '',
-            adresse: formData.get('adresse') || '',
-            npa: formData.get('npa') || '',
-            tarifs: formData.get('tarifs') || '',
-            prix25cl: formData.get('prix25cl') || '',
-            prix50cl: formData.get('prix50cl') || '',
-            prix100cl: formData.get('prix100cl') || '',
-            modeFact: formData.get('modeFact') || '',
-            coord: formData.get('coord') || '',
-            dureeVieMinJours: Math.max(0, parseInt(formData.get('dureeVieMinJours'), 10) || 0),
-            actif: form.querySelector('input[name="actif"]').checked
-        };
+        const client = lireFicheClient(form);
         if (!client.societe.trim() && !client.nom.trim()) {
             showToast('Veuillez renseigner le nom ou la société du client', 'error');
             return;
         }
 
-        const clients = DB.get('clients');
         if (id) {
-            const index = clients.findIndex(c => c.id === id);
-            if (index === -1) {
-                modal.hide();
-                showToast('Client introuvable : il a peut-être été supprimé sur un autre appareil', 'error');
-                renderCurrentView();
-                return;
-            }
-            // Fusion : garde les champs absents du formulaire (ponctuel, email…)
-            clients[index] = { ...clients[index], ...client };
-        } else {
-            clients.push(client);
-        }
-        DB.set('clients', clients);
+            if (!enregistrerEditionFiche('clients', form, id, client)) return;
+        } else if (!DB.set('clients', [...DB.get('clients'), { id: generateId(), ...client }])) return;
 
         modal.hide();
         showToast('Client enregistré');
@@ -1082,7 +1207,7 @@ const deleteClient = (id) => {
     confirmDialog('Êtes-vous sûr de vouloir supprimer ce client ?', { danger: true }).then(ok => {
         if (!ok) return;
         const clients = DB.get('clients').filter(c => c.id !== id);
-        DB.set('clients', clients);
+        if (!DB.set('clients', clients)) return;
         showToast('Client supprimé');
         renderCurrentView();
     });
@@ -1211,7 +1336,7 @@ const resetClients = () => {
         const commandesActuelles = new Set((DB.get('commandes') || []).map(c => c.clientId));
         const actuels = DB.get('clients') || [];
         const restants = actuels.filter(c => !aEffacer.has(c.id) || commandesActuelles.has(c.id));
-        DB.set('clients', restants);
+        if (!DB.set('clients', restants)) return;
         showToast(`${actuels.length - restants.length} client(s) effacé(s)`);
         renderParametres();
     });

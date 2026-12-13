@@ -6,7 +6,7 @@ Guidance for agentic coding agents working in this repository.
 
 ThéCol Gestion is a single-page business management app for a cold tea company. The entire UI is in French. It is hosted on GitHub Pages with **no build step, no bundler, and no framework**. The application logic relies entirely on vanilla JavaScript, HTML, and CSS.
 
-**Current Version:** v14.1
+**Current Version:** v14.2
 
 ## 1. Build, Lint, and Test Commands
 
@@ -139,7 +139,7 @@ The inline script in `index.html` holds the Firebase configuration. In V11, the 
 - **Per-record storage:** `tables/<table>/records/<recordId>` — one Firestore doc per application record
 - **Offline queue:** `v11GetQueue()` / `v11SetQueue()` — localStorage queue at key `thecol_v11_queue`
 - **Differential writes:** `DB.set()` computes diffs with previous state and enqueues per-record upsert/delete operations, each carrying a `base` (last known server state) for three-way merge
-- **Queue flush:** `v11FlushQueue()` — transactional per-record flush; `v11MergeRecord(base, local, remote)` merges field by field so a concurrent edit on another device on a *different* field is preserved. Same-field divergence → local kept + entry in `V11._conflicts` (`window.v11Debug.conflicts()`). A local delete is cancelled if the record changed remotely since `base`.
+- **Queue flush:** `v11FlushQueue()` relit la fiche dans une transaction Firestore et fusionne les modifications portant sur des champs différents. Pour un champ modifié différemment des deux côtés, la fiche serveur et la saisie locale sont conservées. Depuis Paramètres, choisir une version pour chaque champ en conflit sur l’appareil qui a détecté le conflit. Une suppression locale est annulée si la fiche a changé à distance depuis `base`.
 - **Real-time listeners:** `v11StartAllListeners()` / `v11StopAllListeners()` — `onSnapshot` per table, debounced re-render at 300 ms
 - **Migration:** `v11RunMigration()` — one-shot migration from `data/<table>` to `tables/<table>/records/<recordId>`, guarded by `syncMeta/migrationLock` (30 s expiry)
 - **Config constants:** `V11` object in `app-sync.js` — see `V11.TABLES_COLLECTION`, `V11.RECORDS_SUBCOLLECTION`, `V11.SYNC_META_COLLECTION`, etc.
