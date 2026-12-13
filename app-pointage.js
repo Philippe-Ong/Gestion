@@ -14,6 +14,143 @@ let pointageAnneeAffiche = null; // année (nombre) affichée, null = année en 
 let pointageTicker = null;
 
 // --- Pointage en direct réutilisable (page Pointage, tableau de bord, jumeau 3D, palette) ---
+const v11EmployesPointage = (changes) => [...new Set(changes
+    .filter(c => c.table === 'pointages')
+    .flatMap(c => [c.base?.employeId, c.record?.employeId])
+    .filter(id => !v11ValidateId(id)))];
+
+const v11ClesSerialisationPointage = (op) => v11EmployesPointage(op.changes).map(id => `pointage-employe/${id}`);
+
+const v11GroupesPointage = (op) => {
+    const employes = v11EmployesPointage(op.changes);
+    if (op.changes.length + employes.length + 1 <= 500) return [op];
+    if (op.action !== 'import des heures') {
+        throw new Error('Cette correction dépasse la capacité d’une transaction Firestore.');
+    }
+
+    return employes.flatMap(employeId => {
+        const creation = op.changes.find(c => c.table === 'employees' && c.recordId === employeId);
+        const plages = op.changes.filter(c => c.table === 'pointages' && c.record?.employeId === employeId);
+        const groupes = [];
+        const taille = 500 - 3;
+        for (let offset = 0; offset < plages.length; offset += taille) {
+            const changes = plages.slice(offset, offset + taille);
+            if (!offset && creation) changes.push(creation);
+            const groupe = { ...op, id: generateId(), recordId: changes[0].recordId, table: 'pointages', changes };
+            if (offset && creation) groupe.employeCree = employeId;
+            groupes.push(groupe);
+        }
+        return groupes;
+    });
+};
+
+const pointageConflitDistant = (changes, anciennes, now) => {
+    const modifies = new Set(changes.map(c => c.recordId));
+    const parJour = new Map();
+    const cle = (employeId, date) => JSON.stringify([employeId, date]);
+    for (const p of [...anciennes.filter(p => !modifies.has(p.id)), ...changes.map(c => c.record).filter(Boolean)]) {
+        const index = cle(p.employeId, p.date);
+        if (!parJour.has(index)) parJour.set(index, []);
+        parJour.get(index).push(p);
+    }
+    for (const { record: plage } of changes) {
+        if (!plage) continue;
+        const debut = parseHHMM(plage.heureDebut);
+        const fin = parseHHMM(plage.heureFin);
+        const pause = Number(plage.pause ?? 0);
+        if (v11ValidateId(plage.employeId) || !/^\d{4}-\d{2}-\d{2}$/.test(plage.date) || !isValidDateOnly(plage.date)
+            || debut === null || !Number.isInteger(pause) || pause < 0
+            || (plage.heureFin && (debut === fin || computePointageMinutes(debut, fin, pause) === null))) {
+            return 'Cette plage contient un employé, une date ou des heures invalides.';
+        }
+        const debutMs = pointageDebutMs(plage);
+        const voisins = pointageJoursVoisins(plage.date).flatMap(date => parJour.get(cle(plage.employeId, date)) || []);
+        const conflit = voisins.find(autre => {
+            if (autre.id === plage.id) return false;
+            const autreDebut = pointageDebutMs(autre);
+            if (!plage.heureFin && !autre.heureFin &&
+                Math.abs(debutMs - autreDebut) <= CONSTANTS.POINTAGE_OUVERT_MAX_H * 3600000) return true;
+            const iv = pointageIntervalle(plage, plage.date, now);
+            const autreIv = pointageIntervalle(autre, plage.date, now);
+            return iv && autreIv && pointageIntervallesChevauchent(iv, autreIv);
+        });
+        if (conflit) {
+            return `La plage du ${formatDate(plage.date)} (${pointagePlageLabel(plage)}) entre en conflit avec celle du ${formatDate(conflit.date)} (${pointagePlageLabel(conflit)}).`;
+        }
+    }
+    return '';
+};
+
+const v11LirePointagesDistants = async (changes) => {
+    const { getDocsFromServer, query, where } = window.firebaseApi;
+    const personnes = new Set(changes.map(c => c.record?.employeId).filter(Boolean));
+    const dates = [...new Set(changes.flatMap(c => c.record && isValidDateOnly(c.record.date)
+        ? pointageJoursVoisins(c.record.date) : []))];
+    const ref = v11GetRecordsCollRef('pointages');
+    const requetes = [];
+    for (let i = 0; i < dates.length; i += 30) {
+        requetes.push(getDocsFromServer(query(ref, where('record.date', 'in', dates.slice(i, i + 30)))));
+    }
+    const snapshots = await Promise.all(requetes);
+    if (snapshots.some(snap => !v11ServerSnapshot(snap))) {
+        throw new Error('Lecture du serveur incomplète. La saisie reste en attente de synchronisation.');
+    }
+    const documents = snapshots.flatMap(snap => snap.docs.filter(doc => personnes.has(doc.data().record?.employeId)));
+    const lignes = v11ValidateSnapshotBuffer(documents, 'pointages');
+    if (!lignes.valid) throw new Error(lignes.reason);
+    return lignes.records;
+};
+
+const v11CommitPointageGroup = async (op, session) => {
+    const { doc, runTransaction } = window.firebaseApi;
+    const db = window.firebaseDb;
+    const preuve = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
+    const changements = op.changes.filter(c => c.table === 'pointages');
+    const verrous = v11EmployesPointage(changements).map(id => doc(db, V11.SYNC_META_COLLECTION, 'pointage-' + id));
+    const refs = op.changes.map(c => v11GetRecordRef(c.table, c.recordId));
+    const dependance = op.employeCree ? v11GetRecordRef('employees', op.employeCree) : null;
+    const active = () => session === _appSessionGen && window.firebaseReady && !v11OpProtected(op);
+    if (!active()) return null;
+
+    return runTransaction(db, async transaction => {
+        const [confirmation, ...docs] = await Promise.all([preuve, ...refs].map(ref => transaction.get(ref)));
+        const actuels = docs.map((snap, index) => {
+            if (!snap.exists()) return null;
+            const record = snap.data()?.record;
+            if (record?.id !== op.changes[index].recordId) throw new Error('Document distant invalide.');
+            return record;
+        });
+        if (!active()) return null;
+        if (confirmation.exists()) return { records: actuels, conflict: confirmation.data().conflict };
+        const lectures = await Promise.all([...verrous, ...(dependance ? [dependance] : [])].map(ref => transaction.get(ref)));
+        const manqueEmploye = dependance && !lectures[verrous.length].exists();
+        const enErreur = op.changes.findIndex((c, i) => !v11Equal(c.base, actuels[i]));
+        let conflit = manqueEmploye ? 'La création de cet employé n’a pas été confirmée.' : '';
+        if (!conflit && enErreur !== -1) conflit = 'La plage ou l’employé a changé sur un autre appareil.';
+        if (!conflit) {
+            const distants = await v11LirePointagesDistants(changements);
+            const saisiLe = Number.isFinite(op.timestamp) ? new Date(op.timestamp) : new Date();
+            conflit = pointageConflitDistant(changements, distants, saisiLe);
+        }
+        if (!active()) return null;
+
+        const version = Date.now();
+        const updatedAt = new Date(version).toISOString();
+        if (conflit) {
+            transaction.set(preuve, { action: op.action, conflict: conflit, updatedAt });
+            return { records: actuels, conflict: conflit };
+        }
+        const records = op.changes.map(c => c.record);
+        records.forEach((record, i) => {
+            if (record) transaction.set(refs[i], { record, _version: version, updatedAt });
+            else transaction.delete(refs[i]);
+        });
+        verrous.forEach(ref => transaction.set(ref, { mouvementId: op.id, updatedAt }));
+        transaction.set(preuve, { action: op.action, updatedAt });
+        return { records, version };
+    });
+};
+
 const clockInEmployee = (empId) => {
     if (!empId) {
         showToast('Sélectionne un employé', 'error');
@@ -40,8 +177,8 @@ const clockInEmployee = (empId) => {
         return false;
     }
     pointages.push({ id: generateId(), employeId: empId, date: today, heureDebut, heureFin: '', pause: 0 });
-    if (!DB.set('pointages', pointages)) return false;
-    showToast(`Arrivée pointée à ${heureDebut}`);
+    if (!DB.setMany({ pointages }, 'arrivée')) return false;
+    showToast(`Arrivée à ${heureDebut} · synchronisation en attente`);
     return true;
 };
 
@@ -91,8 +228,8 @@ const clockOutEmployee = (empId) => {
         return corriger(`La plage ${pointagePlageLabel(plage)} chevauche celle du ${formatDate(conflit.date)} de ${pointagePlageLabel(conflit)}.`);
     }
     enCours.heureFin = heureFin;
-    if (!DB.set('pointages', pointages)) return false;
-    showToast(`Départ pointé à ${enCours.heureFin}${enCours.date !== today ? ` (pointage du ${formatDate(enCours.date)})` : ''}`);
+    if (!DB.setMany({ pointages }, 'départ')) return false;
+    showToast(`Départ à ${heureFin}${enCours.date !== today ? ` (pointage du ${formatDate(enCours.date)})` : ''} · synchronisation en attente`);
     return true;
 };
 
@@ -777,6 +914,8 @@ const renderPointage = () => {
     const pointages = DB.get('pointages') || [];
     const actifs = (DB.get('employees') || []).filter(e => e.actif);
     const vide = actifs.length === 0 && pointages.length === 0;
+    const refus = v11GetQueue().filter(op => op.type === 'pointage' && op.blockedReason).length;
+    const conflit = refus ? `<p class="text-warning">${dashPlural(refus, 'saisie refusée')} à vérifier. <a href="#parametres">Voir les conflits dans Paramètres</a></p>` : '';
 
     const segment = (value, label) => `<button type="button" class="segment${vue === value ? ' active' : ''}" data-click="pointage-vue" data-value="${value}" aria-pressed="${vue === value}">${label}</button>`;
     const saisir = actifs.length ? '<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures</button>' : '';
@@ -791,6 +930,7 @@ const renderPointage = () => {
 
     safeRender(`
         <div class="ptg">
+            ${conflit}
             ${vide ? '' : pageToolbar(actions, `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`)}
             ${vide ? `
                 <div class="empty-state">
@@ -1083,15 +1223,16 @@ const savePointageJour = () => {
         if (rec) Object.assign(rec, champs);
         else suivantes.push({ id: generateId(), ...champs });
     });
-    if (!DB.set('pointages', suivantes)) return;
+    if (!DB.setMany({ pointages: suivantes }, 'saisie des heures')) return;
 
     DB.setFilter('pointage_employe', employeId);
     modal.hide();
     const minutes = plages.reduce((s, pl) => s + pointageDuree({ ...pl, date }, now), 0);
     const nom = form.elements.employeId.selectedOptions[0]?.textContent || 'Employé';
-    showToast(plages.length
-        ? `${nom} : ${twinFmtDuration(minutes)} le ${pointageJourLabel(date)}`
-        : `Plages du ${pointageJourLabel(date)} supprimées`);
+    const bilan = plages.length
+        ? `${nom} · ${twinFmtDuration(minutes)} le ${pointageJourLabel(date)}`
+        : `Suppression du ${pointageJourLabel(date)}`;
+    showToast(`${bilan} · synchronisation en attente`);
     pointageAfficherJour(date);
     renderCurrentView();
 };
@@ -1624,17 +1765,19 @@ const importerPointagesExcel = () => {
         const [prenom, ...nom] = ligne.personne.split(/\s+/);
         crees.set(plage.employeId, { id: generateId(), nom: nom.join(' '), prenom, actif: true });
     });
-    if (crees.size > 0 && !DB.set('employees', [...employees, ...crees.values()])) return;
     const nouvelles = plan.nouvelles.map(({ plage }) => ({
         id: generateId(), ...plage, employeId: crees.get(plage.employeId)?.id || plage.employeId
     }));
-    if (!DB.set('pointages', [...toutes, ...nouvelles])) return;
+    const changements = { pointages: [...toutes, ...nouvelles] };
+    if (crees.size) changements.employees = [...employees, ...crees.values()];
+    if (!DB.setMany(changements, 'import des heures')) return;
 
     pointageImport = null;
     modal.hide();
     showToast([
         dashPlural(nouvelles.length, 'plage importée', 'plages importées'),
-        crees.size ? dashPlural(crees.size, 'employé créé', 'employés créés') : ''
+        crees.size ? dashPlural(crees.size, 'employé créé', 'employés créés') : '',
+        'synchronisation en attente'
     ].filter(Boolean).join(' · '));
     pointageAfficherJour(nouvelles.reduce((max, p) => (p.date > max ? p.date : max), ''));
     renderCurrentView();
@@ -1651,8 +1794,8 @@ const deletePointage = (id) => {
             showToast('Cette plage a changé depuis la demande de suppression. Vérifiez les heures.', 'warning');
             return;
         }
-        if (!DB.set('pointages', pointages.filter(x => x.id !== id))) return;
-        showToast('Plage supprimée');
+        if (!DB.setMany({ pointages: pointages.filter(x => x.id !== id) }, 'suppression de plage')) return;
+        showToast('Suppression en attente de synchronisation');
         renderCurrentView();
     });
 };

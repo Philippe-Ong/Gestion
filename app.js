@@ -66,6 +66,10 @@ const comptaExerciceCourant = () => {
 const comptaEcrituresDe = (annee, toutes = DB.get('compta_ecritures') || []) => toutes.filter(e => e.annee === annee);
 const comptaProchaineLigne = (annee, toutes = DB.get('compta_ecritures') || []) =>
     Math.max(COMPTA_XLSX.journal[0] - 1, ...comptaEcrituresDe(annee, toutes).map(e => Number(e.ligne) || 0)) + 1;
+const comptaNumerosEnAttente = () =>
+    v11PendingRecords(v11GetQueue().filter(op => !op.blockedReason)).filter(v11JournalChangeDeNumero);
+const comptaNumeroAffiche = (ecriture, annee, attentes = comptaNumerosEnAttente()) =>
+    attentes.some(c => c.recordId === ecriture.id) ? 'À confirmer' : comptaNumeroPiece(ecriture, annee);
 const comptaExercicePourDate = (iso, exercices = comptaExercices()) => exercices.find(x => iso >= x.debut && iso <= x.fin) || null;
 
 // Emplacements vides du plan (68), dans l'ordre du classeur
@@ -310,8 +314,14 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
         .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
 
     const doublons = new Set();
+    const attentes = comptaNumerosEnAttente();
+    const provisoires = new Set(attentes.map(c => c.recordId));
     const vus = new Set();
-    ecritures.forEach(e => { if (vus.has(e.ligne)) doublons.add(e.ligne); vus.add(e.ligne); });
+    ecritures.forEach(e => {
+        if (provisoires.has(e.id)) return;
+        if (vus.has(e.ligne)) doublons.add(e.ligne);
+        vus.add(e.ligne);
+    });
 
     const liste = ecritures.filter(e => {
         if (compte && comptaNum(e.debit) !== compte && comptaNum(e.credit) !== compte) return false;
@@ -325,29 +335,31 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
 
     const etat = (e) => {
         const tags = [];
-        if (doublons.has(e.ligne)) tags.push('<span class="badge badge-danger">n° en double</span>');
+        if (provisoires.has(e.id)) tags.push('<span class="badge badge-warning">Numéro en attente</span>');
+        else if (doublons.has(e.ligne)) tags.push('<span class="badge badge-danger">n° en double</span>');
         if (!calc.parNum.has(comptaNum(e.debit)) || !calc.parNum.has(comptaNum(e.credit))) tags.push('<span class="badge badge-danger">compte inconnu</span>');
         if (!comptaIsoValide(e.date) || e.date < ex.debut || e.date > ex.fin) tags.push('<span class="badge badge-warning">date hors exercice</span>');
         return tags.join('');
     };
     const ligne = (e) => {
-        const label = `Écriture n° ${e.ligne}`;
+        const numero = comptaNumeroAffiche(e, ex.annee, attentes);
+        const label = provisoires.has(e.id) ? 'Écriture en attente de numéro' : `Écriture n° ${numero}`;
         return `
             <tr>
-                <td class="num cpt-col-n">${escapeHtml(e.ligne)}</td>
+                <td class="num cpt-col-n">${escapeHtml(numero)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.debit)}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.credit)}</td>
                 <td class="cpt-col-lib">
                     <button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">${escapeHtml(e.libelle || '(sans libellé)')}</button>
-                    <span class="cpt-meta-mobile">n° ${escapeHtml(e.ligne)} · ${escapeHtml(comptaDate(e.date))} · ${escapeHtml(comptaNum(e.debit))} → ${escapeHtml(comptaNum(e.credit))}</span>
+                    <span class="cpt-meta-mobile">${escapeHtml(label)} · ${escapeHtml(comptaDate(e.date))} · ${escapeHtml(comptaNum(e.debit))} → ${escapeHtml(comptaNum(e.credit))}</span>
                     ${etat(e)}
                 </td>
                 <td class="num cpt-col-montant">${escapeHtml(comptaFmt(e.montant))}${Number(e.montantEur) ? `<span class="cpt-eur">${escapeHtml(comptaFmt(e.montantEur))} EUR</span>` : ''}</td>
                 <td class="cpt-col-menu">${rowMenuHtml(label, `
                     <button type="button" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">Modifier</button>
                     <button type="button" data-click="compta-ecriture-dupliquer" data-id="${escapeHtml(e.id)}">Dupliquer</button>
-                    ${doublons.has(e.ligne) ? `<button type="button" data-click="compta-ecriture-renumeroter" data-id="${escapeHtml(e.id)}">Nouveau numéro</button>` : ''}
+                    ${!provisoires.has(e.id) && doublons.has(e.ligne) ? `<button type="button" data-click="compta-ecriture-renumeroter" data-id="${escapeHtml(e.id)}">Nouveau numéro</button>` : ''}
                     <button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="${escapeHtml(e.id)}">Supprimer</button>`)}</td>
             </tr>`;
     };
@@ -405,11 +417,12 @@ const comptaGrandLivreHtml = ({ ex, ecritures, calc }) => {
         const liste = actifs.filter(x => x.classe === cl.id);
         return liste.length ? `<optgroup label="${escapeHtml(cl.label)}">${liste.map(option).join('')}</optgroup>` : '';
     };
+    const attentes = comptaNumerosEnAttente();
     const rang = (m) => `
         <tr>
-            <td class="num cpt-col-n">${escapeHtml(m.e.ligne)}</td>
+            <td class="num cpt-col-n">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))}</td>
             <td class="cpt-col-date">${escapeHtml(comptaDate(m.e.date))}</td>
-            <td class="cpt-col-lib"><button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="${escapeHtml(m.e.id)}">${escapeHtml(m.e.libelle || '(sans libellé)')}</button><span class="cpt-meta-mobile">n° ${escapeHtml(m.e.ligne)} · ${escapeHtml(comptaDate(m.e.date))} · ${escapeHtml(comptaNum(m.contre))}</span></td>
+            <td class="cpt-col-lib"><button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="${escapeHtml(m.e.id)}">${escapeHtml(m.e.libelle || '(sans libellé)')}</button><span class="cpt-meta-mobile">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))} · ${escapeHtml(comptaDate(m.e.date))} · ${escapeHtml(comptaNum(m.contre))}</span></td>
             <td class="cpt-col-compte">${comptaCompteHtml(calc, m.contre)}</td>
             <td class="num">${m.debit ? escapeHtml(comptaFmt(m.debit)) : ''}</td>
             <td class="num">${m.credit ? escapeHtml(comptaFmt(m.credit)) : ''}</td>
@@ -792,8 +805,9 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
         .filter(e => !ouvertes.includes(e))
         .sort((a, b) => b.annee - a.annee || b.ligne - a.ligne)
         .slice(0, 60);
+    const attentes = comptaNumerosEnAttente();
     const rang = (e, ouverte) => {
-        const num = comptaNumeroPiece(e, ex.annee);
+        const num = comptaNumeroAffiche(e, ex.annee, attentes);
         const echeance = e.piece?.echeance || '';
         const etat = comptaSoldePiece(e, toutes, ex.fin);
         const actuel = comptaSoldePiece(e, toutes);
@@ -906,7 +920,7 @@ const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
         ? comptaDerniereDate : (today >= ex.debut && today <= ex.fin ? today : ex.fin);
     const e = source ? { ...source } : { date: dateDefaut, debit: '', credit: '', libelle: '', montant: '', montantEur: '' };
     if (dupliquer) { e.date = dateDefaut; delete e.regle; delete e.reglements; delete e.piece; }
-    const titre = edition ? `Écriture n° ${source.ligne}` : `Nouvelle écriture n° ${comptaProchaineLigne(ex.annee, toutes)}`;
+    const titre = edition ? `Écriture · ${comptaNumeroAffiche(source, exE.annee)}` : 'Nouvelle écriture';
     const libelles = [...new Set(comptaEcrituresDe(ex.annee, toutes).sort((a, b) => b.ligne - a.ligne).map(x => String(x.libelle || '').trim()).filter(Boolean))].slice(0, 300);
     modal.show(titre, `
         <form id="comptaEcrForm" class="cpt-form cpt-ecr" data-id="${edition ? escapeHtml(source.id) : ''}" novalidate>
@@ -1021,6 +1035,7 @@ const majComptaEcriturePiece = () => {
         const lie = form.__regle ? toutes.find(x => x.id === form.__regle) : null;
         const liste = lie && !ouvertes.includes(lie) ? [lie, ...ouvertes] : ouvertes;
         const choisi = garde('regle') ?? (lie?.id || '');
+        const attentes = comptaNumerosEnAttente();
         return `
             <fieldset class="cpt-ecr-piece">
                 <legend>Règlement</legend>
@@ -1028,7 +1043,7 @@ const majComptaEcriturePiece = () => {
                 <label for="cptEcrRegle">${escapeHtml(label)}</label>
                 <select id="cptEcrRegle" name="regle" data-change="compta-ecr-regle">
                     <option value="">Aucune</option>
-                    ${liste.filter(x => x.id !== id).map(x => `<option value="${escapeHtml(x.id)}"${x.id === choisi ? ' selected' : ''}>${escapeHtml(`n° ${comptaNumeroPiece(x, ex.annee)} · ${comptaDate(x.date)} · ${comptaPieceTexte(x, type)} · ${comptaFmt(comptaSoldePiece(x, toutes).solde)}`)}</option>`).join('')}
+                    ${liste.filter(x => x.id !== id).map(x => `<option value="${escapeHtml(x.id)}"${x.id === choisi ? ' selected' : ''}>${escapeHtml(`${comptaNumeroAffiche(x, ex.annee, attentes)} · ${comptaDate(x.date)} · ${comptaPieceTexte(x, type)} · ${comptaFmt(comptaSoldePiece(x, toutes).solde)}`)}</option>`).join('')}
                 </select>
                 </div>
             </fieldset>`;
@@ -1125,12 +1140,13 @@ const enregistrerComptaEcriture = ({ suite = false } = {}) => {
         if (!comptaEnregistrerPaiement(toutes, ecriture, v.regle, exercices)) return;
     } else {
         const suivantes = avant ? toutes.map(x => x.id === id ? ecriture : x) : [...toutes, ecriture];
-        if (!DB.set('compta_ecritures', suivantes)) return;
+        if (!DB.setMany({ compta_ecritures: suivantes }, 'saisie d’écriture')) return;
     }
     comptaDerniereDate = v.date;
     if (exE.annee !== comptaExerciceCourant()?.annee) DB.setFilter('compta_annee', String(exE.annee));
-    if (estPaiement) showToast(`Règlement n° ${ligne} en attente de synchronisation.`, 'warning');
-    else showToast(`Écriture n° ${ligne} enregistrée`);
+    if (estPaiement) showToast('Règlement en attente de synchronisation.', 'warning');
+    else if (!avant || changeExercice) showToast('Écriture enregistrée. Numéro en attente de synchronisation.', 'warning');
+    else showToast('Modification de l’écriture en attente de synchronisation.');
     renderCurrentView();
     if (suite) showComptaEcritureModal();
     else modal.hide();
@@ -1165,8 +1181,12 @@ const renumeroterComptaEcriture = (id) => {
     const e = toutes.find(x => x.id === id);
     if (!e) return;
     const ligne = comptaProchaineLigne(e.annee, toutes);
-    if (!DB.set('compta_ecritures', toutes.map(x => (x.id === id ? { ...x, ligne } : x)))) return;
-    showToast(`Écriture renumérotée n° ${ligne}`);
+    if (ligne > COMPTA_XLSX.journal[1]) {
+        showToast(`Le journal ${e.annee} est plein.`, 'error');
+        return;
+    }
+    if (!DB.setMany({ compta_ecritures: toutes.map(x => x.id === id ? { ...x, ligne } : x) }, 'renumérotation du journal')) return;
+    showToast('Nouveau numéro en attente de synchronisation.', 'warning');
     renderCurrentView();
 };
 
@@ -1184,7 +1204,7 @@ const showComptaReglerModal = (id) => {
     const today = getLocalDateISOString();
     const exercicePaiement = comptaExercicePourDate(today) || ex;
     const compteDefaut = comptaNum(exercicePaiement.compteBanque) || '';
-    modal.show(`${type === 'creance' ? 'Encaisser la facture' : 'Payer la dette'} n° ${comptaNumeroPiece(piece, ex.annee)}`, `
+    modal.show(`${type === 'creance' ? 'Encaisser la facture' : 'Payer la dette'} · ${comptaNumeroAffiche(piece, ex.annee)}`, `
         <form id="comptaReglerForm" class="cpt-form cpt-ecr" data-id="${escapeHtml(piece.id)}" novalidate>
             <p class="cpt-form-resume"><strong>${escapeHtml(comptaPieceTexte(piece, type))}</strong><span>${escapeHtml(`${comptaDate(piece.date)} · total ${comptaFmt(piece.montant)} CHF · reste ${comptaFmt(etat.solde)} CHF`)}</span></p>
             <div class="form-row">
@@ -1289,7 +1309,7 @@ const showComptaPieceModal = (id) => {
     const type = estC ? 'creance' : 'dette';
     const p = e.piece || {};
     const champ = (id2, name, label, value, typeInput = 'text') => `<div class="form-group"><label for="${id2}">${escapeHtml(label)}</label><input type="${typeInput}" id="${id2}" name="${name}" value="${escapeHtml(value || '')}"></div>`;
-    modal.show(`${estC ? 'Facture' : 'Dette'} n° ${comptaNumeroPiece(e, ex.annee)}`, `
+    modal.show(`${estC ? 'Facture' : 'Dette'} · ${comptaNumeroAffiche(e, ex.annee)}`, `
         <form id="comptaPieceForm" class="cpt-form" data-id="${escapeHtml(e.id)}" novalidate>
             <p class="cpt-form-resume"><strong>${escapeHtml(e.libelle || '')}</strong><span>${escapeHtml(`${comptaDate(e.date)} · ${comptaFmt(e.montant)} CHF`)}</span></p>
             <div class="form-row">
@@ -2193,6 +2213,10 @@ const exporterComptaExcel = async (btn) => {
     const toutes = DB.get('compta_ecritures') || [];
     const exercices = comptaExercices();
     const ecritures = comptaEcrituresDe(ex.annee, toutes);
+    if (comptaNumerosEnAttente().some(c => [c.base, c.record].some(e => e && e.annee <= ex.annee))) {
+        showToast('Synchronisez le journal avant d’exporter les numéros des écritures.', 'warning');
+        return;
+    }
     const lignes = new Set();
     for (const e of ecritures) {
         if (e.ligne < COMPTA_XLSX.journal[0] || e.ligne > COMPTA_XLSX.journal[1]) { showToast(`Écriture n° ${e.ligne} hors des lignes du journal Excel`, 'error'); return; }

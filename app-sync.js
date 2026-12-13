@@ -54,7 +54,7 @@ const unmarkDirty = (key) => {
 };
 
 // V11 — Persistent offline operation queue (localStorage)
-const v11Groupe = op => ['stock', 'reglement', 'hygiene'].includes(op.type);
+const v11Groupe = op => ['stock', 'reglement', 'hygiene', 'pointage'].includes(op.type);
 
 const v11GetQueue = () => {
     try {
@@ -273,6 +273,12 @@ const v11ChangesOf = op => v11Groupe(op) ? op.changes : [op];
 
 const v11PendingRecords = (queue = v11GetQueue()) => queue.flatMap(v11ChangesOf);
 
+const v11ClesSerialisation = op => {
+    const cles = v11ChangesOf(op).map(c => c.table + '/' + c.recordId);
+    if (op.type === 'pointage') cles.push(...v11ClesSerialisationPointage(op));
+    return cles;
+};
+
 const v11OpProtected = op => v11ChangesOf(op).some(change => V11._memoryProtectedTables.has(change.table));
 
 const v11TableDiff = (table, prev, data, wasInvalid = false, force = false) => {
@@ -334,6 +340,60 @@ const v11ContexteComptable = (ex, changements) => {
     };
 };
 
+const v11JournalChangeDeNumero = ({ table, base, record }) => table === 'compta_ecritures' && record
+    && (!base || base.annee !== record.annee || base.ligne !== record.ligne);
+
+const v11JournalLigneValide = ligne => Number.isSafeInteger(ligne)
+    && ligne >= COMPTA_XLSX.journal[0] && ligne <= COMPTA_XLSX.journal[1];
+
+const v11PreparerJournal = async annee => {
+    if (!Number.isSafeInteger(annee) || annee <= 0) throw new Error('Exercice du journal invalide');
+    const { doc, getDoc, getDocsFromServer, query, where } = window.firebaseApi;
+    const ref = doc(window.firebaseDb, V11.SYNC_META_COLLECTION, 'journal-' + annee);
+    const snap = await getDoc(ref);
+    if (!v11ServerSnapshot(snap)) throw new Error('Index du journal non confirmé');
+    if (snap.exists()) return { ref };
+    const existantes = await getDocsFromServer(query(v11GetRecordsCollRef('compta_ecritures'), where('record.annee', '==', annee)));
+    if (!v11ServerSnapshot(existantes)) throw new Error('Numéros du journal non confirmés');
+    const docs = [];
+    existantes.forEach(lecture => docs.push(lecture));
+    const validation = v11ValidateSnapshotBuffer(docs, 'compta_ecritures');
+    if (!validation.valid) throw new Error(validation.reason);
+    const lignes = {};
+    let derniere = COMPTA_XLSX.journal[0] - 1;
+    for (const e of validation.records) {
+        if (e.annee !== annee || !v11JournalLigneValide(e.ligne)) continue;
+        (lignes[e.ligne] ??= []).push(e.id);
+        derniere = Math.max(derniere, e.ligne);
+    }
+    return { ref, initial: { derniere, lignes } };
+};
+
+const v11LireJournal = async (transaction, { ref, initial }) => {
+    const snap = await transaction.get(ref);
+    const index = snap.exists() ? snap.data() : initial;
+    if (!index || !Number.isSafeInteger(index.derniere) || !index.lignes || typeof index.lignes !== 'object' || Array.isArray(index.lignes)) {
+        throw new Error('Index des numéros du journal invalide');
+    }
+    return { ref, index };
+};
+
+const v11ReserverLigneJournal = (journal, ecriture, automatique) => {
+    const { index } = journal;
+    const ligne = automatique ? index.derniere + 1 : ecriture.ligne;
+    if (!v11JournalLigneValide(ligne)) {
+        return automatique ? `Le journal ${ecriture.annee} est plein.` : 'Le numéro est hors des lignes du journal Excel.';
+    }
+    const titulaires = index.lignes[ligne] || [];
+    if (titulaires.some(id => id !== ecriture.id)) {
+        return `Le n° ${ecriture.annee}-${ligne} appartient déjà à une autre écriture.`;
+    }
+    index.lignes[ligne] = [ecriture.id];
+    index.derniere = Math.max(index.derniere, ligne);
+    ecriture.ligne = ligne;
+    return '';
+};
+
 const v11SaveGroup = (action, data, snapshot, queue) => {
     const tables = Object.keys(data);
     const changes = tables.flatMap(table => {
@@ -354,12 +414,13 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
         id: generateId(), type: 'stock', action, table: main.table, recordId: main.recordId,
         timestamp: Date.now(), changes
     };
+    if (changes.some(c => c.table === 'pointages')) op.type = 'pointage';
     if (tables.length === 1 && main.table === 'hygiene') op.type = 'hygiene';
     if (tables.length === 1 && main.table === 'compta_ecritures') {
         op.type = 'reglement';
         const annees = new Set(changes.flatMap(c => [c.base?.annee, c.record?.annee]).filter(Boolean));
         op.exercices = comptaExercices().filter(ex => annees.has(ex.annee)).map(ex => v11ContexteComptable(ex, changes));
-        if (op.exercices.length !== annees.size) throw new Error('Exercice du règlement introuvable');
+        if (op.exercices.length !== annees.size) throw new Error('Exercice de l’écriture introuvable');
     }
     if (action === 'production' || action === 'ajout') {
         const number = main.record?.numLot;
@@ -368,7 +429,8 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
             op.provisional = number;
         }
     }
-    if (!v11SetQueue([...queue, op])) throw new Error('Mouvement non enregistré dans la file');
+    const ops = op.type === 'pointage' ? v11GroupesPointage(op) : [op];
+    if (!v11SetQueue([...queue, ...ops])) throw new Error('Mouvement non enregistré dans la file');
     for (const table of tables) localStorage.setItem('thecol_' + table, JSON.stringify(data[table]));
     if (window.firebaseReady && window.firebaseDb) setTimeout(() => v11FlushQueue(), 0);
     return true;
@@ -996,6 +1058,10 @@ const v11NotifyBlockedOp = (op) => {
         showToast(`Mouvement refusé. ${op.message} Détails conservés dans la sauvegarde des conflits.`, 'error');
         return;
     }
+    if (op.blockedReason === 'journal-number') {
+        showToast(`${op.message} L’écriture reste dans la sauvegarde des conflits.`, 'error');
+        return;
+    }
     const reason = op.blockedReason === 'remote-deleted'
         ? "l'enregistrement a été supprimé sur un autre appareil"
         : op.blockedReason === 'id-collision'
@@ -1166,12 +1232,17 @@ const v11StockRecord = (op, change, remote, locks) => {
 };
 
 const v11CommitGroup = async (op, session) => {
+    if (op.type === 'pointage') return v11CommitPointageGroup(op, session);
     const { doc, runTransaction } = window.firebaseApi;
     const db = window.firebaseDb;
     const proofRef = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
     const refs = op.changes.map(c => v11GetRecordRef(c.table, c.recordId));
     const counterRef = doc(db, V11.SYNC_META_COLLECTION, 'numbering-lots');
     const initial = op.provisional ? await v11InitialLotNumber(counterRef) : 0;
+    const changementsJournal = op.type === 'reglement'
+        ? op.changes.flatMap((change, i) => v11JournalChangeDeNumero(change) ? [i] : []) : [];
+    const anneesJournal = [...new Set(changementsJournal.map(i => op.changes[i].record.annee))];
+    const sourcesJournal = await Promise.all(anneesJournal.map(v11PreparerJournal));
     if (session !== _appSessionGen || !window.firebaseReady) return null;
     return runTransaction(db, async transaction => {
         const [proof, ...docs] = await Promise.all([proofRef, ...refs].map(ref => transaction.get(ref)));
@@ -1183,7 +1254,7 @@ const v11CommitGroup = async (op, session) => {
         });
         if (proof.exists()) {
             const saved = proof.data();
-            return { records: current, conflict: saved.conflict, numero: saved.numero };
+            return { records: current, conflict: saved.conflict, numero: saved.numero, numerosJournal: saved.numerosJournal };
         }
         const exercices = op.type === 'reglement' ? await Promise.all(op.exercices.map(async attendu => {
             const snap = await transaction.get(v11GetRecordRef('compta_exercices', attendu.id));
@@ -1204,19 +1275,30 @@ const v11CommitGroup = async (op, session) => {
         }) : op.changes;
         const lotChanges = changes.filter(c => c.table === 'lots');
         const locks = await v11ReadLotLocks(transaction, lotChanges.map(c => c.record || c.base));
+        const lecturesJournal = await Promise.all(sourcesJournal.map(source => v11LireJournal(transaction, source)));
+        const journaux = new Map(anneesJournal.map((annee, i) => [annee, lecturesJournal[i]]));
         if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return null;
         let records;
+        const numerosJournal = [];
         const version = Date.now();
         const updatedAt = new Date(version).toISOString();
         try {
-            if (exercices.some(ok => !ok)) v11StockRefusal('Le plan comptable ou l’exercice a changé. Vérifiez le règlement.');
+            if (exercices.some(ok => !ok)) v11StockRefusal('Le plan comptable ou l’exercice a changé. Vérifiez l’écriture.');
             records = changes.map((change, i) => v11StockRecord(op, change, current[i], locks));
+            for (const i of changementsJournal) {
+                const record = { ...records[i] };
+                const erreur = v11ReserverLigneJournal(journaux.get(record.annee), record, true);
+                if (erreur) v11StockRefusal(erreur);
+                records[i] = record;
+                numerosJournal.push({ id: record.id, annee: record.annee, avant: changes[i].record.ligne, ligne: record.ligne });
+            }
         } catch (error) {
             if (!error.stockConflict) throw error;
             transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt });
             return { records: current, conflict: error.message };
         }
         if (numero) transaction.set(counterRef, { lastNumber: Number(numero) });
+        lecturesJournal.forEach(({ ref, index }) => transaction.set(ref, index));
         if (op.action === 'blocage' || op.action === 'déblocage') {
             const lot = lotChanges[0].record;
             const ref = v11LotLockRef(getLotNumero(lot));
@@ -1227,8 +1309,8 @@ const v11CommitGroup = async (op, session) => {
             if (record === null) transaction.delete(refs[index]);
             else transaction.set(refs[index], { record, _version: version, updatedAt });
         });
-        transaction.set(proofRef, { action: op.action, updatedAt, numero });
-        return { records, version, numero };
+        transaction.set(proofRef, { action: op.action, updatedAt, numero, ...(numerosJournal.length ? { numerosJournal } : {}) });
+        return { records, version, numero, numerosJournal };
     });
 };
 
@@ -1266,12 +1348,58 @@ const v11ConfirmLotNumber = (op, numero, queue) => {
     return true;
 };
 
+const v11ReporterNumerosJournal = (attributions, queue, ecritures) => {
+    const renumerotees = new Map(attributions.filter(a => a.avant !== a.ligne).map(a => [a.id, a]));
+    if (!renumerotees.size) return;
+    const renumeroter = ecriture => {
+        const change = ecriture && renumerotees.get(ecriture.id);
+        return change && ecriture.annee === change.annee && ecriture.ligne === change.avant
+            ? { ...ecriture, ligne: change.ligne } : ecriture;
+    };
+    const exercices = comptaExercices();
+    const libelles = new Map();
+    const reporterLibelle = ecriture => {
+        if (!ecriture) return ecriture;
+        const libelle = libelles.get(ecriture.id)?.get(ecriture.libelle);
+        return libelle ? { ...ecriture, libelle } : ecriture;
+    };
+    for (const op of queue) {
+        if (op.blockedReason || op.type !== 'reglement') continue;
+        const pieces = op.changes.flatMap(c => {
+            const avant = c.record;
+            const apres = renumeroter(avant);
+            if (avant === apres) return [];
+            const ex = exercices.find(e => e.annee === avant.annee);
+            const type = ex && comptaEstFacture(avant, ex) ? 'creance' : ex && comptaEstDette(avant, ex) ? 'dette' : '';
+            return type ? [{ avant, apres, type }] : [];
+        });
+        for (const c of op.changes) {
+            const avant = c.record;
+            c.base = reporterLibelle(renumeroter(c.base));
+            c.record = reporterLibelle(renumeroter(avant));
+            if (!avant) continue;
+            for (const piece of pieces) {
+                if (comptaLieeAuPaiement(piece.avant, avant.id) && avant.libelle === comptaLibelleReglement(piece.avant, piece.type, avant.annee)) {
+                    const libelle = comptaLibelleReglement(piece.apres, piece.type, avant.annee);
+                    c.record = { ...c.record, libelle };
+                    if (!libelles.has(avant.id)) libelles.set(avant.id, new Map());
+                    libelles.get(avant.id).set(avant.libelle, libelle);
+                }
+            }
+            const courante = ecritures.get(c.recordId);
+            if (c.record !== avant && v11Equal(avant, courante)) ecritures.set(c.recordId, c.record);
+        }
+    }
+    for (const [id, ecriture] of ecritures) ecritures.set(id, reporterLibelle(renumeroter(ecriture)));
+};
+
 const v11SettleGroup = (op, result) => {
     const queue = v11GetQueue();
     const pending = queue.find(item => item.id === op.id);
     if (!pending || pending.blockedReason || v11OpProtected(op)) return;
     if (result.conflict) {
-        pending.blockedReason = op.type === 'hygiene' ? 'hygiene-conflict' : op.type === 'reglement' ? 'payment-conflict' : 'stock-conflict';
+        const motifs = { hygiene: 'hygiene-conflict', reglement: 'payment-conflict', pointage: 'pointage-conflict' };
+        pending.blockedReason = motifs[op.type] || 'stock-conflict';
         pending.blockedAt = new Date().toISOString();
         pending.message = result.conflict;
     } else {
@@ -1280,6 +1408,11 @@ const v11SettleGroup = (op, result) => {
     }
     const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));
     const tables = new Map();
+    if (result.numerosJournal?.length) {
+        const ecritures = new Map(DB.get('compta_ecritures').map(e => [e.id, e]));
+        v11ReporterNumerosJournal(result.numerosJournal, queue, ecritures);
+        tables.set('compta_ecritures', ecritures);
+    }
     op.changes.forEach(({ table, recordId }, index) => {
         const record = result.records[index];
         v11SetBase(table, recordId, record);
@@ -1304,7 +1437,7 @@ const v11SettleGroup = (op, result) => {
         V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: [result.conflict], at: pending.blockedAt });
         v11NotifyBlockedOp(pending);
     }
-    if (result.conflict || op.changes.some((change, i) => !v11Equal(change.record, result.records[i]))) {
+    if (result.conflict || result.numerosJournal?.length || op.changes.some((change, i) => !v11Equal(change.record, result.records[i]))) {
         _renderCurrentViewSafe();
     }
 };
@@ -1316,7 +1449,16 @@ const v11FlushQueue = async () => {
     if (V11._flushPromise) return V11._flushPromise;
 
     const { runTransaction, doc } = window.firebaseApi;
-    const rawQueue = v11GetQueue();
+    const files = v11GetQueue();
+    const rawQueue = files.map(op => {
+        if (op.blockedReason || v11Groupe(op) || op.table !== 'pointages') return op;
+        const { type, table, recordId, record, base, ...meta } = op;
+        return {
+            ...meta, type: 'pointage', table, recordId, action: 'synchronisation du pointage',
+            changes: [{ type, table, recordId, record: record || null, base: base || null }]
+        };
+    });
+    if (rawQueue.some((op, i) => op !== files[i]) && !v11SetQueue(rawQueue)) return;
     const session = _appSessionGen;
     const unprotectedQueue = rawQueue.filter(op => !v11OpProtected(op));
 
@@ -1333,7 +1475,7 @@ const v11FlushQueue = async () => {
             if (v11OpProtected(op)) continue;
             try {
                 if (v11Groupe(op)) {
-                    const keys = op.changes.map(c => c.table + '/' + c.recordId);
+                    const keys = v11ClesSerialisation(op);
                     if (keys.some(key => deferred.has(key))) {
                         keys.forEach(key => deferred.add(key));
                         continue;
@@ -1347,6 +1489,8 @@ const v11FlushQueue = async () => {
                     continue;
                 }
                 const ref = doc(window.firebaseDb, V11.TABLES_COLLECTION, op.table, V11.RECORDS_SUBCOLLECTION, op.recordId);
+                const sourceJournal = v11JournalChangeDeNumero(op) ? await v11PreparerJournal(op.record.annee) : null;
+                if (session !== _appSessionGen || !window.firebaseReady) return;
                 const newVersion = Date.now();
                 const result = await runTransaction(window.firebaseDb, async (transaction) => {
                     const snap = await transaction.get(ref);
@@ -1367,26 +1511,34 @@ const v11FlushQueue = async () => {
 
                     if (!op.record) return { action: 'noop', conflicts: [] };
 
+                    let merge;
                     if (!snap.exists()) {
                         if (base || !hasCapturedBase) {
                             return { action: 'blocked-upsert', reason: base ? 'remote-deleted' : 'base-unknown', merged: null };
                         }
-                        const record = v11Clone(op.record);
-                        transaction.set(ref, { record, updatedAt: new Date().toISOString(), _version: newVersion });
-                        return { action: 'created', conflicts: [], merged: record };
+                        merge = { record: v11Clone(op.record), conflicts: [] };
+                    } else {
+                        if (!base) {
+                            if (v11Equal(op.record, remoteRecord)) return { action: 'noop', conflicts: [] };
+                            return { action: 'blocked-upsert', reason: hasCapturedBase ? 'id-collision' : 'base-unknown', merged: remoteRecord };
+                        }
+                        if (v11CommandeStatutEnConflit(op, remoteRecord)) {
+                            return { action: 'blocked-upsert', reason: 'order-status', merged: remoteRecord };
+                        }
+                        if (sourceJournal && (base.annee !== remoteRecord.annee || base.ligne !== remoteRecord.ligne)) {
+                            return { action: 'blocked-upsert', reason: 'journal-number', message: 'Le numéro de cette écriture a changé sur un autre appareil.', merged: remoteRecord };
+                        }
+                        merge = v11MergeRecord(base, op.record, remoteRecord);
                     }
-
-                    if (!base) {
-                        if (v11Equal(op.record, remoteRecord)) return { action: 'noop', conflicts: [] };
-                        return { action: 'blocked-upsert', reason: hasCapturedBase ? 'id-collision' : 'base-unknown', merged: remoteRecord };
+                    if (sourceJournal && v11JournalChangeDeNumero({ table: op.table, base: remoteRecord, record: merge.record })) {
+                        const journal = await v11LireJournal(transaction, sourceJournal);
+                        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
+                        const erreur = v11ReserverLigneJournal(journal, merge.record, false);
+                        if (erreur) return { action: 'blocked-upsert', reason: 'journal-number', message: erreur, merged: remoteRecord };
+                        transaction.set(journal.ref, journal.index);
                     }
-
-                    if (v11CommandeStatutEnConflit(op, remoteRecord)) {
-                        return { action: 'blocked-upsert', reason: 'order-status', merged: remoteRecord };
-                    }
-                    const merge = v11MergeRecord(base, op.record, remoteRecord);
                     transaction.set(ref, { record: merge.record, updatedAt: new Date().toISOString(), _version: newVersion });
-                    return { action: 'merged', conflicts: merge.conflicts, merged: merge.record };
+                    return { action: snap.exists() ? 'merged' : 'created', conflicts: merge.conflicts, merged: merge.record };
                 });
 
                 if (result.action === 'suspended' || V11._memoryProtectedTables.has(op.table)) continue;
@@ -1398,6 +1550,7 @@ const v11FlushQueue = async () => {
                     if (pending && pending.type === 'upsert') {
                         pending.blockedReason = result.reason;
                         pending.blockedAt = new Date().toISOString();
+                        if (result.message) pending.message = result.message;
                         if (!v11SetQueue(latestQueue)) {
                             v11ProtectTable(op.table);
                             showToast(`Le conflit sur « ${op.table} » n'a pas pu être sauvegardé. Exportez vos données avant de recharger la page.`, 'error');
@@ -1489,7 +1642,7 @@ const v11FlushQueue = async () => {
 
                 successfulIds.add(op.id);
             } catch (e) {
-                for (const change of v11ChangesOf(op)) deferred.add(change.table + '/' + change.recordId);
+                v11ClesSerialisation(op).forEach(key => deferred.add(key));
                 console.error('[V11] Transaction error for', op.table, op.recordId, e);
             }
         }
@@ -2356,7 +2509,7 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     if (window.firebaseDb && window.firebaseAuth) return;
     const { initializeApp, getApps, getApp } = appSdk;
     const {
-        getFirestore, doc, setDoc, getDoc, getDocs, collection,
+        getFirestore, doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where,
         onSnapshot, deleteDoc, writeBatch, runTransaction
     } = firestoreSdk;
     const {
@@ -2400,7 +2553,7 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     });
 
     window.firebaseApi = {
-        doc, setDoc, getDoc, getDocs, collection,
+        doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where,
         onSnapshot, deleteDoc, writeBatch, runTransaction
     };
     window.firebaseDb = db;
