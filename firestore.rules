@@ -26,6 +26,29 @@ service cloud.firestore {
         && request.resource.data.record.id == id;
     }
 
+    function traceAuditValide(scope, id) {
+      let trace = request.resource.data.record;
+      return request.resource.data.keys().hasOnly(['record', 'updatedAt', '_version', 'confirmedAt'])
+        && request.resource.data._version is int
+        && request.resource.data.confirmedAt == request.time
+        && trace is map
+        && trace.keys().hasOnly(['id', 'operationId', 'table', 'recordId', 'action', 'before', 'after', 'date'])
+        && trace.id == id
+        && trace.operationId is string
+        && trace.operationId.matches('[a-zA-Z0-9_.:-]{1,120}')
+        && id.matches('[a-zA-Z0-9_.:-]{1,120}:[0-9]{1,3}')
+        && ((scope == 'pointages' && trace.table == 'pointages')
+          || (scope == 'stock' && trace.table in ['history', 'lots', 'inventaire']))
+        && trace.recordId is string
+        && trace.date is string
+        && request.resource.data.updatedAt == trace.date
+        && trace.before is map
+        && trace.before.id == trace.recordId
+        && ((trace.action == 'suppression' && trace.after == null)
+          || (trace.action == 'modification' && trace.after is map
+            && trace.after.id == trace.recordId && trace.before != trace.after));
+    }
+
     function migrationDepuisAncienFormat() {
       return false;
     }
@@ -33,6 +56,11 @@ service cloud.firestore {
     match /tables/{table}/records/{id} {
       allow read, delete: if compteTechnique() && tableGestion(table);
       allow create, update: if compteTechnique() && tableGestion(table) && ficheValide(id);
+    }
+
+    match /auditJournals/{scope}/records/{id} {
+      allow read: if compteTechnique() && scope in ['pointages', 'stock'];
+      allow create: if compteTechnique() && traceAuditValide(scope, id);
     }
 
     match /syncMeta/{id} {

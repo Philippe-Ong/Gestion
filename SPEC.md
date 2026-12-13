@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.2
+- Application web monopage ThéCol Gestion, version v14.3
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -114,6 +114,16 @@ Un document par enregistrement métier. Chaque document contient :
   "_version": "number (timestamp, utilisé pour le conflit)"
 }
 ```
+
+#### Journal des modifications de pointage et de stock (v14.3)
+
+Les journaux `auditJournals/pointages/records/{id}` et `auditJournals/stock/records/{id}` conservent les corrections et suppressions confirmées par le serveur. Une trace contient la table, l’identifiant de la fiche, l’opération, la fiche précédente et la fiche appliquée (`after: null` pour une suppression). Firestore fournit la date de confirmation. Un identifiant dérivé de l’opération et la vérification du reçu évitent les doublons lors des rejeux.
+
+La trace et la mutation sont écrites dans la même transaction. Ce journal couvre les plages de pointage modifiées ou supprimées, les corrections et retraits du journal des mouvements, les corrections de lots, les annulations de production et les corrections de quantité, de lot fournisseur, d’unité ou suppressions suivies dans l’inventaire. Les ajouts ordinaires figurent dans leurs journaux métier. Le retrait d’un mouvement de l’historique seul garde l’effet sur le stock déjà comptabilisé.
+
+Le bouton **Journal des corrections** dans Pointage et **Journal des modifications** dans Stock, Historique, Inventaire et le journal des productions donnent accès aux états avant et après. La liste est lue par pages en ligne directement depuis Firestore. Les règles permettent au compte technique de lire et d’ajouter des traces. Le journal se trouve en dehors des tables synchronisées et des restaurations JSON. Le compte technique est partagé, donc le journal identifie la fiche concernée et l’opération.
+
+Avant de publier l’application, déployer les règles qui autorisent ce journal. Tant que la transition est en cours, reprendre les droits de production sur `data/` pour le compte technique.
 
 #### Collection `syncMeta/schema`
 Document unique indiquant l'état de la migration :

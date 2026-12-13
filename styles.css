@@ -4386,6 +4386,13 @@ input[type="checkbox"] {
 .choice-card-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .choice-card-text { font-size: 12px; font-weight: 500; color: var(--text-light); font-variant-numeric: tabular-nums; }
 .conflit-champ-valeur { white-space: pre-wrap; overflow-wrap: anywhere; }
+.journal-audit-entree { border-bottom: 1px solid var(--border); padding: 10px 0; }
+.journal-audit-entree summary { cursor: pointer; overflow-wrap: anywhere; }
+.journal-audit-entree summary span { display: block; padding-left: 16px; }
+.journal-audit-reference { overflow-wrap: anywhere; }
+.journal-audit-champ { padding: 6px 0; }
+.journal-audit-versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; }
+.journal-audit-versions pre { margin: 2px 0 6px; }
 .input-affix { position: relative; display: flex; align-items: center; }
 .input-affix-text {
     position: absolute;

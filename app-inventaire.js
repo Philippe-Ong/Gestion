@@ -398,7 +398,8 @@ const renderInventaire = () => {
     const html = `
         ${pageToolbar(`
             <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="consommable">+ Article</button>
-            <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>`,
+            <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
+            ${boutonJournalModificationsStock}`,
             vide ? '' : `<div class="stock-search inv-search">
                 <svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input type="search" id="filterInventaireSearch" placeholder="Article, n° de lot, fournisseur…" aria-label="Rechercher un article" value="${escapeHtml(query)}" data-live-search="inventaire_search">

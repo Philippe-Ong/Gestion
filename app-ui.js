@@ -633,6 +633,139 @@ const modal = {
     }
 };
 
+const JOURNAL_AUDIT_TITRES = new Map([
+    ['pointages', 'Journal des corrections de pointage'],
+    ['stock', 'Journal des modifications de stock']
+]);
+
+const JOURNAL_AUDIT_CHAMPS = new Map(Object.entries({
+    employeId: 'Employé', date: 'Date de la plage', heureDebut: 'Arrivée', heureFin: 'Départ',
+    pause: 'Pause (min)', notes: 'Notes', note: 'Note', nom: 'Nom', numLot: 'Numéro de lot',
+    arome: 'Arôme', format: 'Format', quantite: 'Quantité', quantity: 'Quantité (bouteilles)',
+    dateProduction: 'Date de production', productionDate: 'Date de production',
+    unite: 'Unité', motif: 'Motif', lots: 'Lots fournisseur', bloque: 'Lot bloqué'
+}));
+
+const journalAuditSujet = (trace, employes) => {
+    const avant = trace.before;
+    if (trace.table === 'pointages') {
+        const employe = employes.get(avant.employeId);
+        const nom = [employe?.prenom, employe?.nom].filter(Boolean).join(' ') || avant.employeId;
+        return [nom, avant.date && formatDate(avant.date), avant.heureDebut].filter(Boolean).join(' · ');
+    }
+    if (trace.table === 'inventaire') return avant.nom || trace.recordId;
+    const reference = avant.numLot || avant.lotId || trace.recordId;
+    const type = trace.table === 'history'
+        ? { prod: 'Production', vente: 'Vente directe', sortie: 'Sortie', ajust: 'Ajustement', retour: 'Restitution' }[getHistoryType(avant)]
+        : '';
+    return [type, `Lot ${reference}`, avant.arome, avant.format].filter(Boolean).join(' · ');
+};
+
+const journalAuditValeur = (record, champ) => {
+    if (!record || !Object.hasOwn(record, champ)) return 'Champ absent';
+    const valeur = record[champ];
+    if (valeur === null) return 'Valeur nulle';
+    if (champ === 'motif' && Object.hasOwn(SORTIE_MOTIFS, valeur)) return SORTIE_MOTIFS[valeur];
+    if (typeof valeur === 'boolean') return valeur ? 'Oui' : 'Non';
+    return JSON.stringify(valeur, null, 2);
+};
+
+const journalAuditDetail = trace => {
+    const champs = [...new Set([...Object.keys(trace.before), ...Object.keys(trace.after || {})])]
+        .filter(champ => champ !== 'id' && !v11Equal(v11Field(trace.before, champ), v11Field(trace.after, champ)));
+    return `
+        <p class="text-muted journal-audit-reference">Référence de la fiche · ${escapeHtml(trace.recordId)}</p>
+        ${champs.map(champ => `
+            <div class="journal-audit-champ">
+                <strong>${escapeHtml(JOURNAL_AUDIT_CHAMPS.get(champ) || champ)}</strong>
+                <div class="journal-audit-versions">
+                    <div><span class="text-muted">Avant</span><pre class="conflit-champ-valeur">${escapeHtml(journalAuditValeur(trace.before, champ))}</pre></div>
+                    ${trace.after ? `<div><span class="text-muted">Après</span><pre class="conflit-champ-valeur">${escapeHtml(journalAuditValeur(trace.after, champ))}</pre></div>` : ''}
+                </div>
+            </div>
+        `).join('')}
+    `;
+};
+
+const ouvrirJournalAudit = scope => {
+    const titre = JOURNAL_AUDIT_TITRES.get(scope);
+    if (!titre || !window.firebaseReady || deconnexionPartageeEnCours()) return;
+    const session = _appSessionGen;
+    const taillePage = 25;
+    const curseurs = [null];
+    let chargement = false;
+    modal.show(titre, '<div id="journalAudit" class="trace-sheet" aria-busy="true"></div>',
+        '<button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>', 'large');
+    const contenu = document.getElementById('journalAudit');
+    const actif = () => session === _appSessionGen && window.firebaseReady && contenu.isConnected
+        && document.getElementById('modalOverlay')?.classList.contains('active');
+
+    const charger = async (page, focus = false) => {
+        if (!actif() || chargement) return;
+        chargement = true;
+        contenu.setAttribute('aria-busy', 'true');
+        contenu.innerHTML = '<p role="status">Chargement du journal…</p>';
+        try {
+            if (!navigator.onLine) throw new Error('Appareil hors ligne');
+            const { collection, query, orderBy, startAfter, limit, getDocsFromServer } = window.firebaseApi;
+            const ref = collection(window.firebaseDb, 'auditJournals', scope, 'records');
+            const clauses = [orderBy('confirmedAt', 'desc')];
+            if (curseurs[page]) clauses.push(startAfter(curseurs[page]));
+            const snapshot = await getDocsFromServer(query(ref, ...clauses, limit(taillePage + 1)));
+            if (!actif()) return;
+            if (!v11ServerSnapshot(snapshot)) throw new Error('Lecture du journal non confirmée');
+            const documents = snapshot.docs.slice(0, taillePage);
+            const entrees = documents.map(doc => doc.data());
+            if (entrees.some(({ record, confirmedAt }) => !record?.before || !confirmedAt?.toDate)) {
+                throw new Error('Trace mal formée dans le journal');
+            }
+            const suite = snapshot.docs.length > taillePage;
+            if (suite) curseurs[page + 1] = documents[documents.length - 1];
+            const employes = scope === 'pointages' ? new Map(DB.get('employees').map(e => [e.id, e])) : new Map();
+            contenu.innerHTML = `
+                <p class="text-muted" role="status" tabindex="-1" data-journal-audit-statut>
+                    ${entrees.length ? `Page ${page + 1} · Modifications confirmées, de la plus récente à la plus ancienne` : 'Aucune modification ou suppression enregistrée.'}
+                </p>
+                ${entrees.map(({ record, confirmedAt }) => `
+                    <details class="journal-audit-entree">
+                        <summary>
+                            <strong>${escapeHtml(journalAuditSujet(record, employes))}</strong>
+                            <span class="text-muted">${record.action === 'suppression' ? 'Suppression' : 'Modification'} · ${escapeHtml(formatDateTime(confirmedAt.toDate()))}</span>
+                        </summary>
+                        <div data-journal-audit-detail></div>
+                    </details>
+                `).join('')}
+                <div class="flex flex-between gap-2">
+                    ${page > 0 ? '<button type="button" class="btn btn-secondary" data-journal-audit-avant>Page précédente</button>' : ''}
+                    ${suite ? '<button type="button" class="btn btn-secondary" data-journal-audit-apres>Page suivante</button>' : ''}
+                </div>`;
+            contenu.querySelectorAll('.journal-audit-entree').forEach((detail, index) => {
+                detail.addEventListener('toggle', () => {
+                    const zone = detail.querySelector('[data-journal-audit-detail]');
+                    if (actif() && detail.open && !zone.hasChildNodes()) zone.innerHTML = journalAuditDetail(entrees[index].record);
+                });
+            });
+            contenu.querySelector('[data-journal-audit-avant]')?.addEventListener('click', () => charger(page - 1, true));
+            contenu.querySelector('[data-journal-audit-apres]')?.addEventListener('click', () => charger(page + 1, true));
+            if (focus) contenu.querySelector('[data-journal-audit-statut]')?.focus();
+        } catch (e) {
+            if (!actif()) return;
+            console.error('Lecture du journal des modifications impossible :', e);
+            const message = !navigator.onLine ? 'Reconnectez-vous pour consulter les modifications confirmées.'
+                : e.code === 'permission-denied' ? 'L’accès au journal est refusé par les règles Firebase.'
+                    : 'Le journal est momentanément indisponible.';
+            contenu.innerHTML = `<p role="alert">${escapeHtml(message)}</p><button type="button" class="btn btn-secondary" data-journal-audit-reessayer>Réessayer</button>`;
+            contenu.querySelector('[data-journal-audit-reessayer]').addEventListener('click', () => charger(page, true));
+        } finally {
+            chargement = false;
+            if (actif()) contenu.setAttribute('aria-busy', 'false');
+        }
+    };
+    charger(0);
+};
+
+CLICK_HANDLERS['ouvrir-journal-audit'] = el => ouvrirJournalAudit(el.dataset.scope);
+
 document.getElementById('modalClose').addEventListener('click', modal.hide);
 document.getElementById('modalOverlay').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) modal.hide();

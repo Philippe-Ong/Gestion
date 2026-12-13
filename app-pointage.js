@@ -21,9 +21,17 @@ const v11EmployesPointage = (changes) => [...new Set(changes
 
 const v11ClesSerialisationPointage = (op) => v11EmployesPointage(op.changes).map(id => `pointage-employe/${id}`);
 
+const v11TracesPointage = (changes, avant) => changes.flatMap(({ table, recordId, record }, index) => {
+    const before = avant[index];
+    return table === 'pointages' && before && !v11Equal(before, record)
+        ? [{ table, recordId, before, after: record }]
+        : [];
+});
+
 const v11GroupesPointage = (op) => {
     const employes = v11EmployesPointage(op.changes);
-    if (op.changes.length + employes.length + 1 <= 500) return [op];
+    const traces = v11TracesPointage(op.changes, op.changes.map(c => c.base));
+    if (op.changes.length + traces.length + employes.length + 1 <= 500) return [op];
     if (op.action !== 'import des heures') {
         throw new Error('Cette correction dépasse la capacité d’une transaction Firestore.');
     }
@@ -136,11 +144,16 @@ const v11CommitPointageGroup = async (op, session) => {
 
         const version = Date.now();
         const updatedAt = new Date(version).toISOString();
+        const traces = v11TracesPointage(op.changes, actuels);
+        if (!conflit && op.changes.length + traces.length + verrous.length + 1 > 500) {
+            conflit = 'Cette correction et ses traces dépassent la capacité d’une transaction. Corrigez moins de plages à la fois.';
+        }
         if (conflit) {
             transaction.set(preuve, { action: op.action, conflict: conflit, updatedAt });
             return { records: actuels, conflict: conflit };
         }
         const records = op.changes.map(c => c.record);
+        v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
         records.forEach((record, i) => {
             if (record) transaction.set(refs[i], { record, _version: version, updatedAt });
             else transaction.delete(refs[i]);
@@ -922,6 +935,8 @@ const renderPointage = () => {
     const actions = vue === 'semaine'
         ? `${actifs.length ? '<button type="button" class="btn btn-secondary" data-click="pointage-maintenant-modal">Pointer maintenant</button>' : ''}${saisir}`
         : `<button type="button" class="btn btn-secondary" data-click="pointage-import">Importer Excel</button><button type="button" class="btn btn-secondary" data-click="pointage-export">Exporter Excel</button>${saisir}`;
+    const journal = '<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections</button>';
+    const periodes = `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`;
     const contenu = {
         semaine: () => `${pointageEnCoursHtml(pointages, now)}${pointageSemaineHtml(now)}`,
         mois: () => pointageMoisHtml(now),
@@ -931,7 +946,7 @@ const renderPointage = () => {
     safeRender(`
         <div class="ptg">
             ${conflit}
-            ${vide ? '' : pageToolbar(actions, `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`)}
+            ${pageToolbar(vide ? journal : actions + journal, vide ? '' : periodes)}
             ${vide ? `
                 <div class="empty-state">
                     <p>Aucun employé.</p>
@@ -1784,8 +1799,9 @@ const importerPointagesExcel = () => {
 const deletePointage = (id) => {
     const p = (DB.get('pointages') || []).find(x => x.id === id);
     if (!p) return;
-    confirmDialog(`Supprimer la plage ${pointagePlageLabel(p)} du ${formatDate(p.date)} ?`, { danger: true, confirmLabel: 'Supprimer' }).then(ok => {
-        if (!ok) return;
+    const session = _appSessionGen;
+    confirmDialog(`Supprimer la plage ${pointagePlageLabel(p)} du ${formatDate(p.date)} ? La plage d’origine restera consultable dans le journal des corrections.`, { danger: true, confirmLabel: 'Supprimer' }).then(ok => {
+        if (!ok || session !== _appSessionGen) return;
         // Relecture après la confirmation : une saisie faite entre-temps ailleurs est conservée
         const pointages = DB.get('pointages');
         if (!v11Equal(p, pointages.find(x => x.id === id))) {

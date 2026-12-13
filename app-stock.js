@@ -5,6 +5,11 @@ const stockSubTabs = (active) => `
         <a href="#historique" class="sub-tab ${active === 'historique' ? 'active' : ''}" role="tab" aria-selected="${active === 'historique'}">Historique</a>
     </div>`;
 
+const boutonJournalModificationsStock = '<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>';
+const actionsStockHtml = `
+    ${boutonJournalModificationsStock}
+    <button type="button" class="btn btn-primary" onclick="showNouveauLotModal()">+ Lot</button>`;
+
 // Recherche « en direct » (Stock, Historique) : la saisie est gardée telle quelle
 // (espaces, majuscules) et la vue n'est re-rendue qu'après une courte pause, jamais
 // pendant une composition (clavier prédictif) ; le curseur est ensuite replacé.
@@ -599,7 +604,7 @@ const renderStock = () => {
     const selected = DB.getFilter('stockCell') || '';
 
     const html = `
-        ${pageToolbar('<button type="button" class="btn btn-primary" onclick="showNouveauLotModal()">+ Lot</button>', stockSubTabs('lots'))}
+        ${pageToolbar(actionsStockHtml, stockSubTabs('lots'))}
 
         <div class="stock-search">
             <svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -923,7 +928,7 @@ const renderHistorique = () => {
                                 </div>
                             </div>
                             <div class="hist-entry-qty ${e.delta < 0 ? 'neg' : 'pos'}">${e.delta < 0 ? '−' : '+'}${Math.abs(e.delta)}</div>
-                            ${e.type === 'prod' || e.productionId ? '' : `<button type="button" class="hist-entry-del" title="Supprimer" aria-label="Supprimer cet enregistrement" data-click="delete-hist-record" data-id="${escapeHtml(e.id)}">✕</button>`}
+                            ${e.type === 'prod' || e.productionId ? '' : `<button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="${escapeHtml(e.id)}">✕</button>`}
                         </div>`;
                     }).join('')}
                 </div>
@@ -931,7 +936,7 @@ const renderHistorique = () => {
         }).join('');
 
     const html = `
-        ${pageToolbar('<button type="button" class="btn btn-primary" onclick="showNouveauLotModal()">+ Lot</button>', stockSubTabs('historique'))}
+        ${pageToolbar(actionsStockHtml, stockSubTabs('historique'))}
 
         <div class="hist-summary">
             <button type="button" class="hist-summary-stat hist-summary-stat-btn" onclick="showProductionStatsModal()" aria-label="Voir les statistiques de production">
@@ -1107,7 +1112,10 @@ const deleteHistoryRecord = (recordId) => {
         showToast('Une production ne peut pas être effacée ligne par ligne. Utilisez le journal de production ou corrigez le lot.', 'warning');
         return;
     }
-    confirmDialog('Supprimer cet enregistrement ?', { danger: true }).then(ok => {
+    confirmDialog(
+        'Retirer ce mouvement de l’historique ? Le retrait concerne uniquement l’historique. Le mouvement d’origine sera conservé dans le journal des modifications après synchronisation.',
+        { danger: true, title: 'Retirer un mouvement', confirmLabel: 'Retirer le mouvement' }
+    ).then(ok => {
         if (!ok || session !== _appSessionGen) return;
         const history = DB.get('history');
         const index = history.findIndex(r => r.id === recordId);
@@ -1117,7 +1125,7 @@ const deleteHistoryRecord = (recordId) => {
         }
         history.splice(index, 1);
         if (!DB.set('history', history)) return;
-        showToast('Enregistrement supprimé');
+        showToast('Retrait du mouvement en attente de synchronisation.', 'warning');
         renderCurrentView();
     });
 };
@@ -1222,6 +1230,7 @@ const deleteLot = (id) => {
     modal.show('Supprimer le lot', `
         <form id="deleteLotForm">
             <p style="margin: 0 0 12px;">Le lot <strong>#${escapeHtml(formatLotNumero(getLotNumero(lot)))}</strong> (${escapeHtml(lot.arome || '?')} • ${escapeHtml(lot.format || '?')}) contient encore <strong>${escapeHtml(String(restant))} bt</strong>. Pour conserver la traçabilité, indiquez ce que deviennent ces bouteilles.</p>
+            <p>La fiche du lot avant suppression sera conservée dans le journal des modifications après synchronisation.</p>
             <div class="form-group">
                 <label for="deleteLotMotif">Motif</label>
                 <select id="deleteLotMotif" name="motif" required>
@@ -1269,7 +1278,8 @@ const confirmDeleteLot = (id) => {
     lots.splice(index, 1);
     if (!DB.setMany({ lots, history }, 'suppression')) return;
     modal.hide();
-    showToast(restant > 0 ? `Lot supprimé — ${restant} bt journalisée(s) : ${SORTIE_MOTIFS[motif]}` : 'Lot supprimé');
+    const detail = restant > 0 ? ` · ${restant} bt · ${SORTIE_MOTIFS[motif]}` : '';
+    showToast(`Suppression du lot en attente de synchronisation${detail}`, 'warning');
     renderCurrentView();
 };
 
@@ -2391,7 +2401,8 @@ const saveEditLot = (event, lotId) => {
 
             if (!DB.setMany({ lots, ...(histChanged ? { history } : {}) }, 'correction')) return;
             modal.hide();
-            showToast(delta !== 0 ? `Lot modifié — ajustement de ${delta > 0 ? '+' : '−'}${Math.abs(delta)} bt journalisé` : 'Lot modifié');
+            const detail = delta !== 0 ? ` · ajustement de ${delta > 0 ? '+' : '−'}${Math.abs(delta)} bt` : '';
+            showToast(`Correction du lot en attente de synchronisation${detail}`, 'warning');
             renderCurrentView();
         }
     } catch (e) {

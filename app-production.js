@@ -721,7 +721,10 @@ const renderProduction = () => {
     const ongletsHtml = `
         <div class="segmented-filter" role="group" aria-label="Vue">${segment('auto', 'Commandes')}${segment('manuel', 'Manuel')}${segment('journal', 'Journal')}
         </div>`;
-    const toolbar = pageToolbar('<button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques</button>', ongletsHtml);
+    const toolbar = pageToolbar(`
+        <button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques</button>
+        ${vue === 'journal' ? boutonJournalModificationsStock : ''}
+    `, ongletsHtml);
 
     if (vue === 'journal') {
         safeRender(`${toolbar}${productionJournalHtml()}`);
@@ -1514,7 +1517,7 @@ const annulerProduction = async (productionId) => {
         `Annuler la production ${prod.aromeNom} du ${prodFmtDate(prod.date)} (lot #${formatLotNumero(prod.numLot)}, ${prod.quantite} bt) ? `
         + 'Les bouteilles sortent du stock. Les ingrédients et les emballages enregistrés pour cette production reviennent à l’inventaire'
         + (prod.commandes.length ? ` et ${prod.commandes.map(c => `#${c.numero}`).join(', ')} repasse${prod.commandes.length > 1 ? 'nt' : ''} « en attente »` : '')
-        + '. La production disparaît du journal.',
+        + '. La production sera retirée du journal des productions. Ses mouvements d’origine resteront consultables dans le journal des modifications après synchronisation.',
         { danger: true, title: 'Annuler une production', confirmLabel: 'Annuler la production', cancelLabel: 'Garder' }
     );
     if (!ok) return;

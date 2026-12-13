@@ -1359,6 +1359,39 @@ const v11StockRecord = (op, change, remote, locks) => {
     return record;
 };
 
+const v11TraceAuditUtile = ({ before, after }) => before && !v11Equal(before, after);
+
+const v11ModificationStockTracee = (table, action, before, after) => {
+    if (table === 'history') return true;
+    if (table === 'lots') {
+        return action
+            ? ['correction', 'suppression', 'retrait des lots périmés', 'annulation de production', 'blocage', 'déblocage'].includes(action)
+            : after === null;
+    }
+    if (table !== 'inventaire') return false;
+    if (!action) return after === null || before?.quantite !== after?.quantite;
+    return ['correction de lot fournisseur', 'retrait de lot fournisseur', 'conversion d’unité'].includes(action);
+};
+
+const v11RefTraceAudit = (table, id) => {
+    const scope = table === 'pointages' ? 'pointages' : 'stock';
+    return window.firebaseApi.doc(window.firebaseDb, 'auditJournals', scope, 'records', id);
+};
+
+const v11EcrireTracesAudit = (transaction, operationId, changes, date) => {
+    const version = Date.parse(date);
+    changes.forEach((change, index) => {
+        if (!v11TraceAuditUtile(change)) return;
+        const { table, recordId, before, after } = change;
+        const id = operationId + ':' + index;
+        const action = after === null ? 'suppression' : 'modification';
+        const record = { id, operationId, table, recordId, action, before, after, date };
+        transaction.set(v11RefTraceAudit(table, id), {
+            record, _version: version, updatedAt: date, confirmedAt: window.firebaseApi.serverTimestamp()
+        });
+    });
+};
+
 const v11CommitGroup = async (op, session) => {
     if (op.type === 'pointage') return v11CommitPointageGroup(op, session);
     const { doc, runTransaction } = window.firebaseApi;
@@ -1408,6 +1441,7 @@ const v11CommitGroup = async (op, session) => {
         if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return null;
         let records;
         const numerosJournal = [];
+        let traces;
         const version = Date.now();
         const updatedAt = new Date(version).toISOString();
         try {
@@ -1420,6 +1454,13 @@ const v11CommitGroup = async (op, session) => {
                 records[i] = record;
                 numerosJournal.push({ id: record.id, annee: record.annee, avant: changes[i].record.ligne, ligne: record.ligne });
             }
+            traces = changes.map(({ table, recordId }, index) => ({
+                table, recordId, before: current[index], after: records[index]
+            })).filter(trace => v11TraceAuditUtile(trace)
+                && v11ModificationStockTracee(trace.table, op.action, trace.before, trace.after));
+            const ecritures = records.length + traces.length + lecturesJournal.length + 1
+                + (numero ? 1 : 0) + (op.action === 'blocage' || op.action === 'déblocage' ? 1 : 0);
+            if (ecritures > 500) v11StockRefusal('Ce mouvement dépasse la capacité d’une transaction avec son journal.');
         } catch (error) {
             if (!error.stockConflict) throw error;
             transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt });
@@ -1437,6 +1478,7 @@ const v11CommitGroup = async (op, session) => {
             if (record === null) transaction.delete(refs[index]);
             else transaction.set(refs[index], { record, _version: version, updatedAt });
         });
+        v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
         transaction.set(proofRef, { action: op.action, updatedAt, numero, ...(numerosJournal.length ? { numerosJournal } : {}) });
         return { records, version, numero, numerosJournal };
     });
@@ -1617,13 +1659,25 @@ const v11FlushQueue = async () => {
                     continue;
                 }
                 const ref = doc(window.firebaseDb, V11.TABLES_COLLECTION, op.table, V11.RECORDS_SUBCOLLECTION, op.recordId);
+                const traceRef = op.base && v11ModificationStockTracee(op.table, '', op.base, op.record ?? null)
+                    ? v11RefTraceAudit(op.table, op.id + ':0') : null;
                 const sourceJournal = v11JournalChangeDeNumero(op) ? await v11PreparerJournal(op.record.annee) : null;
                 if (session !== _appSessionGen || !window.firebaseReady) return;
                 const newVersion = Date.now();
+                const updatedAt = new Date(newVersion).toISOString();
                 const result = await runTransaction(window.firebaseDb, async (transaction) => {
-                    const snap = await transaction.get(ref);
-                    if (V11._memoryProtectedTables.has(op.table)) return { action: 'suspended' };
+                    const [snap, trace] = await Promise.all([
+                        transaction.get(ref), traceRef && transaction.get(traceRef)
+                    ]);
+                    if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
                     const remoteRecord = snap.exists() && snap.data().record ? snap.data().record : null;
+                    if (trace?.exists()) {
+                        const record = trace.data().record;
+                        if (record?.operationId !== op.id || record.table !== op.table || record.recordId !== op.recordId) {
+                            throw new Error('Trace d’audit incohérente.');
+                        }
+                        return { action: 'audit-replayed', merged: remoteRecord, confirmedVersion: snap.data()?._version };
+                    }
                     const base = op.base || null;
                     const hasCapturedBase = op.baseCaptured === true || !!base;
 
@@ -1634,6 +1688,9 @@ const v11FlushQueue = async () => {
                             return { action: 'blocked-delete', conflicts: [], merged: remoteRecord };
                         }
                         transaction.delete(ref);
+                        if (traceRef) v11EcrireTracesAudit(transaction, op.id, [{
+                            table: op.table, recordId: op.recordId, before: remoteRecord, after: null
+                        }], updatedAt);
                         return { action: 'deleted', conflicts: [] };
                     }
 
@@ -1669,7 +1726,12 @@ const v11FlushQueue = async () => {
                         if (erreur) return { action: 'blocked-upsert', reason: 'journal-number', message: erreur, merged: remoteRecord };
                         transaction.set(journal.ref, journal.index);
                     }
-                    transaction.set(ref, { record: merge.record, updatedAt: new Date().toISOString(), _version: newVersion });
+                    transaction.set(ref, { record: merge.record, updatedAt, _version: newVersion });
+                    if (traceRef && v11ModificationStockTracee(op.table, '', remoteRecord, merge.record)) {
+                        v11EcrireTracesAudit(transaction, op.id, [{
+                            table: op.table, recordId: op.recordId, before: remoteRecord, after: merge.record
+                        }], updatedAt);
+                    }
                     return { action: snap.exists() ? 'merged' : 'created', merged: merge.record, confirmedVersion: newVersion };
                 });
 
@@ -1764,7 +1826,16 @@ const v11FlushQueue = async () => {
                 }
 
                 // La base devient l'état réellement écrit sur le serveur.
-                if (result.action === 'deleted') {
+                if (result.action === 'audit-replayed' && !pending) {
+                    const current = DB.get(op.table);
+                    const local = current.find(record => record.id === op.recordId) ?? null;
+                    if (v11Equal(local, op.record ?? null) && !v11Equal(local, result.merged)) {
+                        const records = current.filter(record => record.id !== op.recordId);
+                        if (result.merged) records.push(v11Clone(result.merged));
+                        DB._applyRemoteSnapshot(op.table, records);
+                    }
+                }
+                if (result.action === 'deleted' || (result.action === 'audit-replayed' && !result.merged)) {
                     v11SetBase(op.table, op.recordId, null);
                 } else if (result.merged) {
                     v11SetBase(op.table, op.recordId, result.merged);
@@ -1772,10 +1843,10 @@ const v11FlushQueue = async () => {
                 }
 
                 // Update local version map
-                if (op.type === 'upsert' && op.recordId) {
+                if (result.confirmedVersion !== undefined) {
                     if (!V11._versions[op.table]) V11._versions[op.table] = {};
-                    if (result.confirmedVersion !== undefined) V11._versions[op.table][op.recordId] = result.confirmedVersion;
-                } else if (op.type === 'delete' && op.recordId) {
+                    V11._versions[op.table][op.recordId] = result.confirmedVersion;
+                } else if (op.type === 'delete' || result.action === 'audit-replayed') {
                     delete V11._versions[op.table]?.[op.recordId];
                 }
 
@@ -2648,8 +2719,8 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     if (window.firebaseDb && window.firebaseAuth) return;
     const { initializeApp, getApps, getApp } = appSdk;
     const {
-        getFirestore, doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where,
-        onSnapshot, deleteDoc, writeBatch, runTransaction
+        getFirestore, doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where, orderBy, startAfter, limit,
+        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp
     } = firestoreSdk;
     const {
         getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -2699,8 +2770,8 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     });
 
     window.firebaseApi = {
-        doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where,
-        onSnapshot, deleteDoc, writeBatch, runTransaction
+        doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where, orderBy, startAfter, limit,
+        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp
     };
     window.firebaseDb = db;
     window.firebaseAuth = {
