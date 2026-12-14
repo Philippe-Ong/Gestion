@@ -820,9 +820,12 @@ document.addEventListener('keydown', (e) => {
 let _appSessionGen = 0;
 
 // Navigation
+// Page d'accueil : le tableau de bord sur téléphone, l'atelier 3D ailleurs
+const pageParDefaut = () => (window.matchMedia?.('(max-width: 768px)').matches ? 'dashboard' : 'jumeau');
+
 const router = () => {
     if (!window.firebaseReady || !window._appStarted) return;
-    const hash = window.location.hash.slice(1) || 'jumeau';
+    const hash = window.location.hash.slice(1) || pageParDefaut();
     const page = hash.split('?')[0];
     navigateTo(page);
 };
@@ -838,7 +841,7 @@ const navigateTo = (page) => {
         document.querySelectorAll('[data-page="stock"]').forEach(el => el.classList.add('active'));
     }
     // Pages du menu « Plus » : allumer le bouton Plus
-    const morePages = ['dashboard', 'pointage', 'livraisons', 'inventaire', 'hygiene', 'comptabilite', 'parametres'];
+    const morePages = ['jumeau', 'pointage', 'livraisons', 'inventaire', 'hygiene', 'comptabilite', 'parametres'];
     if (morePages.includes(page)) {
         document.getElementById('moreNavBtn')?.classList.add('active');
     }
