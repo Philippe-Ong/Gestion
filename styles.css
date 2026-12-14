@@ -1638,7 +1638,17 @@ input[type="checkbox"] {
         flex: 1 0 100%;
         max-width: none;
         margin: 0;
+        display: none;
     }
+
+    /* Recherche repliée derrière la loupe ; « Quitter » est dans le volet « Plus » */
+    .header--search-open .global-search { display: block; }
+    .header .cmdk-trigger.search-toggle { display: inline-flex; }
+    .header--search-open .search-toggle {
+        background: var(--bg-secondary);
+        color: var(--primary);
+    }
+    #logoutBtnHeader { display: none !important; }
 
     .card {
         padding: 14px;
@@ -1666,7 +1676,9 @@ input[type="checkbox"] {
     }
 
     .segment {
-        flex: 1;
+        flex: 1 1 auto;
+        padding: 7px 8px;
+        white-space: nowrap;
     }
 
     .workflow-summary {
@@ -5062,12 +5074,11 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 }
 
 @media (max-width: 640px) {
+    /* Nom à gauche, actions compactes à droite : une ligne par fiche */
     .settings-item {
-        flex-direction: column;
-        align-items: stretch;
         gap: 10px;
+        padding: 10px 14px;
     }
-    .settings-item-actions .btn { flex: 1; }
 }
 
 /* Bottom sheet (mobile only) */
@@ -5116,6 +5127,18 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     font-weight: 500;
 }
 .bottom-sheet-item:active { background: var(--bg-secondary); }
+button.bottom-sheet-item {
+    width: 100%;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--border-light);
+    border-radius: 0;
+    margin-top: 8px;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
 .bottom-sheet-item svg { width: 22px; height: 22px; flex-shrink: 0; }
 
 /* Hide bottom sheet on desktop (769px+) */
@@ -5211,6 +5234,8 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     transition: var(--transition-fast);
     white-space: nowrap;
 }
+
+.cmdk-trigger.search-toggle { display: none; }
 
 .cmdk-trigger:hover {
     border-color: var(--primary-light);
@@ -6961,6 +6986,8 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
     box-shadow: inset 0 0 0 1px var(--primary);
 }
 .hyg-chip .dash-avatar { width: 28px; height: 28px; font-size: 11px; }
+/* Pastille de présence réduite pour ne pas cacher les initiales */
+.hyg-chip .dash-avatar.is-present::after { width: 8px; height: 8px; right: -3px; bottom: -3px; border-width: 1.5px; }
 
 .hyg-prod { margin-bottom: 14px; }
 .hyg-prod + .hyg-prod { padding-top: 14px; border-top: 1px solid var(--border-light); }

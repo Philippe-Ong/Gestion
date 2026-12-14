@@ -532,17 +532,35 @@ const initGlobalSearch = () => {
     const resultsEl = document.getElementById('globalSearchResults');
     if (!input || !resultsEl) return;
 
+    // Mobile : la recherche est repliée derrière une loupe pour libérer l'en-tête
+    const header = input.closest('.header');
+    const toggle = document.getElementById('searchToggle');
+    const setSearchOpen = (open) => {
+        header?.classList.toggle('header--search-open', open);
+        toggle?.setAttribute('aria-expanded', String(open));
+        if (open) input.focus();
+    };
+    toggle?.addEventListener('click', () => setSearchOpen(!header?.classList.contains('header--search-open')));
+    window.addEventListener('hashchange', () => {
+        if (!input.value) setSearchOpen(false);
+    });
+
     input.addEventListener('input', renderGlobalSearchResults);
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             input.value = '';
             resultsEl.classList.remove('active');
             resultsEl.innerHTML = '';
+            if (header?.classList.contains('header--search-open')) {
+                setSearchOpen(false);
+                toggle?.focus();
+            }
         }
     });
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.global-search')) {
             resultsEl.classList.remove('active');
+            if (!e.target.closest('#searchToggle') && !input.value) setSearchOpen(false);
         }
     });
 };
@@ -866,6 +884,8 @@ const navigateTo = (page) => {
     contentEl.classList.toggle('content--twin', target === 'jumeau');
     // Transition d'entrée uniquement au changement de page (pas sur un re-rendu temps réel)
     if (_lastRenderedPage !== target) {
+        // Une nouvelle page s'ouvre en haut, pas au défilement de la précédente
+        if (_lastRenderedPage !== null) window.scrollTo(0, 0);
         _lastRenderedPage = target;
         contentEl.classList.remove('content-enter');
         void contentEl.offsetWidth;

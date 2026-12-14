@@ -2574,6 +2574,11 @@ const initLoginListeners = () => {
     if (logoutHeaderBtn) {
         logoutHeaderBtn.addEventListener('click', window.handleLogout);
     }
+    // Sur mobile, la déconnexion est dans le volet « Plus »
+    document.getElementById('logoutBtnSheet')?.addEventListener('click', () => {
+        closeBottomSheet();
+        window.handleLogout();
+    });
 };
 
 // Exposer v11StopAllListeners pour le module Firebase Auth

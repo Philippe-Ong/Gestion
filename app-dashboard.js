@@ -402,7 +402,7 @@ const dashPrioriteRowHtml = (p) => `
         <span class="dash-prio-icon">${dashIcon(p.icon || DASH_LEVELS[p.level].icon)}</span>
         <span class="dash-prio-body">
             <span class="dash-prio-title"><span class="dash-sr">${DASH_LEVELS[p.level].label} : </span>${escapeHtml(p.title)}</span>
-            <span class="dash-prio-text">${escapeHtml(p.text)}</span>
+            ${p.text ? `<span class="dash-prio-text">${escapeHtml(p.text)}</span>` : ''}
         </span>
         <span class="dash-prio-chev">${dashIcon('chevron')}</span>
     </button></li>`;
