@@ -596,7 +596,7 @@ Cockpit du jour puis « Ventes » (v14.4, anciennement « Chiffres & tendances �
 - **Livraisons · 7 jours** : bande des 7 jours (commandes et bouteilles par jour ; un jour ouvre Commandes filtrée sur ce jour via `weekCalendarSelectedDate`) puis les 6 prochaines commandes, retards en tête.
 - **À faire** : tâches (`todos`) ; « Effacer les terminées » demande confirmation et relit la table après l'attente. La saisie en cours et le focus clavier survivent aux re-rendus temps réel.
 - **Ventes** : commandes livrées, datées par `dateLivraisonEffective` (repli sur `dateLivraison`) ; période 12 semaines (lundi → dimanche) ou 12 mois et mesure CA ou bouteilles (CA désactivé sans tarif), préférences locales `thecol_filter_dash_periode` / `thecol_filter_dash_mesure`. Chiffres de la fenêtre : CA (livraisons sans tarif signalées), bouteilles livrées (+ ventes directes `VENTE-`), livraisons, panier moyen, bouteilles produites (`PROD-`). Histogramme à une série (période en cours plus claire ; infobulle au survol, au toucher ou au clavier avec ← → ; tableau « Voir les données »), meilleurs clients (5) et ventes par arôme (6, part en %).
-- **Mise en page** : requêtes de conteneur (`container: dash`) — cartes (À régler, Livraisons, À faire) sur 2 colonnes quand la largeur le permet, 1 colonne sur téléphone.
+- **Mise en page** : requêtes de conteneur (`container: dash`) — sur 2 colonnes quand la largeur le permet : « À faire » à gauche sur toute la hauteur, « À régler » puis « Livraisons » à droite (choix de l'utilisateur) ; 1 colonne sur téléphone (À régler, Livraisons, À faire).
 
 ### 3.2 Gestion du Stock
 - Page organisée en quatre zones (v12.7) :
