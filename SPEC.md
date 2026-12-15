@@ -353,36 +353,15 @@ Les numéros de lot restent dans la fiche interne. Depuis v13.1, les compteurs t
 tiennent compte des `numeroBL` des BL existants, des commandes et de l'historique
 (`RESTAURE-`). Un numéro supprimé reste réservé à sa livraison.
 
-**Export PDF des BL (`exportBLPDF`, v11.12 — vrai fichier PDF via jsPDF) :**
-Génère et télécharge directement un fichier `.pdf` nommé `BL-XXXXX_YYYY-MM-DD.pdf` (même mécanisme de téléchargement que l'export Excel), sans fenêtre d'impression ni popup. La bibliothèque **jsPDF 3.0.3** est chargée via CDN dans `index.html` (cdnjs, empreinte SRI, hôte déjà autorisé par le CSP). Le rendu reste **pixel-perfect** : les données variables sont dessinées en vectoriel (texte net, sélectionnable) par-dessus deux fonds A4 rasterisés extraits du template Excel lui-même.
+**Mise en page commune du PDF et de l'Excel des BL :**
+Le modèle `templates/bl_template.xlsx` est la référence. `prepareBLExport()` fournit aux deux exports les mêmes articles (fusionnés par arôme + format, triés), les mêmes retours à la ligne (`couperTexteBL`) et les mêmes pages (`paginerBL`) ; les cotes communes sont dans `BL_LAYOUT`.
 
-- **Fonds rasterisés (depuis v11.11) :**
-  - `icons/bl-template/page-full.png` — fond complet de la dernière page (inclut logo, coordonnées, titre, tableau, IFCO, facturation, signature, décor montagne)
-  - `icons/bl-template/page-continuation.png` — fond des pages de continuation (en-tête avec logo, coordonnées, titre, tableau vide)
-  - Chaque fond est incorporé en pleine page A4 (`doc.addImage(..., 0, 0, 210, 297)`). Les images sont chargées une seule fois puis mises en cache en dataURL (`loadBLTemplateAsset`, cache `BL_PDF_ASSETS`). Tous les éléments fixes du template Excel (logo, trames, titres, grille du tableau, blocs IFCO/facturation/signature/montagne) sont dans le raster ; seules les données variables sont dessinées par-dessus.
-- **Données variables dessinées (cotes en mm identiques au gabarit v11.11) :**
-  - Numéro BL (centré sur 106,3 mm de la gauche, 16 mm du haut)
-  - Date (alignée à droite sur 181,2 mm, 50,8 mm du haut)
-  - Bloc destinataire (aligné à droite sur 181,3 mm, à partir de 61,7 mm du haut, jusqu'à 4 lignes, interligne 5,29 mm)
-  - En-têtes de colonnes « Arôme » (86,1 mm) et « Format » (115,7 mm)
-  - Lignes articles (à partir de 25,4 mm × 101 mm, largeur 101 mm, colonnes 13 / 47 / 29 / 11 %, hauteur de ligne fixe 5,29 mm, 11 pt)
-  - Caisses IFCO verte et noire (25,4 mm de la gauche, positions 154,7 mm et 160 mm du haut)
-  - Marques de facturation (115,5 mm de la gauche, positions 149 / 154,35 / 159,7 mm du haut)
-  - Société cliente en bas (27 mm × 192,65 mm, 16 pt)
-  - Pied de page « BL-XXX · Page X / N » (centré, en bas de page) — uniquement si `pageCount > 1`
-  - Mention « Suite — page X » sur les pages de continuation (121 mm × 21 mm)
-- **Typographie :** Helvetica (police standard PDF, équivalent proche d'Arial/Calibri). Le helper `baselineFromTop()` convertit les « top » CSS du gabarit en lignes de base PDF avec les métriques Calibri (ascent 0,75 em, interligne « normal » ≈ 1,226 em). Les textes trop longs pour leur colonne sont automatiquement réduits en taille (`maxWidth`) au lieu d'être tronqués.
-- **Fusion et tri :** les lignes de livraison de même arôme+format sont fusionnées (quantité cumulée). Les articles sont triés alphabétiquement par arôme puis par format.
-- **Données imprimées :** fond complet du template (logo, coordonnées, titre, grille, IFCO, signature, montagne) via raster + numéro BL, date, destinataire, en-têtes Arôme/Format, lignes article, caisses IFCO livrées, cases de facturation, société cliente.
-- **Données non imprimées :** numéro de commande, notes internes (`livraison.notes`), total bouteilles.
-- **Pagination :**
-  - 18 lignes articles maximum par page de continuation.
-  - Dernière page : **5** lignes maximum (alignée sur le tableau du template rasterisé).
-  - Le fond raster est utilisé : `page-continuation.png` pour toutes les pages sauf la dernière, `page-full.png` pour la dernière.
-- **Hors-ligne :** si jsPDF n'est pas chargé (`window.jspdf` absent), un toast d'erreur explicite s'affiche et rien n'est généré.
-- **Évolution :** v11.10 assemblait 6 médias individuels en HTML ; v11.11 a introduit les fonds A4 rasterisés avec `window.print()` ; v11.12 remplace la fenêtre d'impression par un vrai fichier téléchargé (jsPDF). Les 6 médias individuels (`logo.jpeg`, `contact.png`, `title.png`, `to.jpeg`, `signature.png`, `mountain.png`) sont conservés dans `icons/bl-template/` mais ne sont plus utilisés par `exportBLPDF`.
+- **Textes longs :** un arôme trop long passe à la ligne et agrandit sa rangée ; le destinataire, la société en bas de page et le format sont réduits ; l'adresse de facturation est réduite, puis passe à la ligne. « À » est placé au-dessus du nom du destinataire.
+- **Pagination :** jusqu'à 24 articles, une page, réduite au besoin. Au-delà, pages à 100 % : 28 lignes sur la première, 43 sur les suivantes, 17 sur la dernière avec le bloc facturation / caisses / signature. En-tête QTT / Description répété et pied « BL-XXX · Page X / N ».
+- **Export Excel (`exportBLExcel`) :** remplit le modèle.
+- **Export PDF (`exportBLPDF`) :** vrai fichier `.pdf` via **jsPDF 3.0.3** (cdnjs, SRI), dessiné en vectoriel aux cotes du modèle, avec les images de `icons/bl-template/`. Police Helvetica à 90 %, largeur apparente de Calibri. Sans jsPDF (hors-ligne), un toast d'erreur s'affiche et rien n'est généré.
+- **Non imprimés :** numéro de commande, notes internes (`livraison.notes`), total des bouteilles.
 - **Horodatage d'export :** seul `recordBLExportDate()` est appelé (clé locale `thecol_bl_export_dates`). Aucune opération V11 ni écriture Firestore.
-- **Export Excel (`exportBLExcel`) :** inchangé (toujours basé sur `templates/bl_template.xlsx`), disponible en parallèle. Le choix du format se fait depuis la modale Préparer BL via les boutons `data-click="export-bl-excel"` / `data-click="export-bl-pdf"`.
 - **Fonction de dispatch :** `exportPreparedBL(livraisonId, format)` — appelle `exportBLExcel` ou `exportBLPDF` selon le format.
 
 ### Pointages

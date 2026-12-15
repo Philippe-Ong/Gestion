@@ -90,7 +90,7 @@ Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et 
 ### Livraisons
 - Génération de Bulletins de Livraison (BL) depuis les commandes livrées
 - Export Excel des BL avec template pré-formaté
-- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF) ; rendu pixel-perfect : fonds A4 rasterisés (`page-full.png` / `page-continuation.png`) issus du template Excel + données variables (numéro BL, date, destinataire, lignes articles, IFCO, facturation) dessinées en vectoriel aux positions exactes du modèle
+- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF), avec la même mise en page, les mêmes retours à la ligne et les mêmes pages que l’export Excel
 - Remplissage automatique des lignes par arôme/format, triés alphabétiquement
 - Saisie des caisses IFCO vertes/noires livrées
 
