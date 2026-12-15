@@ -477,7 +477,7 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
     const seuil = Number(item.seuilAlerte) || 0;
     modal.show(item.nom, `
         <form id="invAjusterForm" data-stock="${safeNumAttr(item.quantite)}" data-unite="${escapeHtml(unite)}">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQte(seuil, unite))}` : ''}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
             <input type="hidden" name="mode" value="${mode}">
             <div class="segmented-filter" role="group" aria-label="Type d'ajustement">
                 ${Object.entries(INV_MODES).map(([m, d]) => `<button type="button" class="segment${m === mode ? ' active' : ''}" data-click="inventaire-ajuster-mode" data-mode="${m}" aria-pressed="${m === mode}">${d.label}</button>`).join('')}
@@ -594,7 +594,7 @@ const showInventaireLotsModal = (id) => {
 
     modal.show(item.nom, `
         <div class="inv-lots-modal">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQte(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
             ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
                 ${incertains.map(u => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(u.numLot)}">#${escapeHtml(formatLotNumero(u.numLot))}</button>`).join(' ')}
             </div>` : ''}
