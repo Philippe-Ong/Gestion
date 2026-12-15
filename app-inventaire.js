@@ -172,7 +172,7 @@ const invLotsOrdreUsage = (item) => invLotsEnStock(item).slice().sort((a, b) =>
 // Retire `qty` des lots d'un ingrédient : d'abord le stock sans n° de lot (le plus
 // ancien), puis les lots dans l'ordre d'utilisation. Ne touche pas à `quantite`
 // (l'appelant la diminue). Renvoie [{ numLot, fournisseur, quantite }], numLot ''
-// pour le stock sans n° de lot ou ce qui dépasse le stock.
+// pour le stock sans n° de lot ; ce qui dépasse le stock porte horsStock: true.
 const consommerLotsIngredient = (item, qty, ajustement = false) => {
     const allocations = [];
     let reste = arrondiInv(qty);
@@ -196,7 +196,7 @@ const consommerLotsIngredient = (item, qty, ajustement = false) => {
             ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {})
         });
     }
-    if (reste > 0) allocations.push({ numLot: '', fournisseur: '', quantite: reste });
+    if (reste > 0) allocations.push({ numLot: '', fournisseur: '', quantite: reste, horsStock: true });
     return allocations;
 };
 
@@ -281,7 +281,9 @@ const invLotsResumeHtml = (item) => {
 
 const invRowHtml = (item, besoin = 0) => {
     const id = escapeHtml(item.id);
-    const stock = Number(item.quantite) || 0;
+    const stockBrut = Number(item.quantite) || 0;
+    // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
+    const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
     const apres = arrondiInv(invStockProduction(item) - besoin);
     const seuil = Number(item.seuilAlerte) || 0;
     const equipement = item.categorie === 'equipement';

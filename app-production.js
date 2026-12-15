@@ -1129,7 +1129,7 @@ const majProductionModal = () => {
     if (matEl) {
         const inventaire = DB.get('inventaire') || [];
         const copie = JSON.parse(JSON.stringify(inventaire));
-        const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(copie, aromeNom, s.producedByFormat, s.litresProduit);
+        const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(copie, aromeNom, s.producedByFormat, s.litresProduit, { plancher: true });
         form.matieresPrevues = { ingredients, contenants, warnings };
         const parArticle = new Map();
         [...ingredients, ...contenants].forEach(l => {
@@ -1183,7 +1183,10 @@ const majProductionModal = () => {
 // ({ itemId, article, unite, numLot, fournisseur, quantite } ; numLot '' = sans n° de lot).
 // `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite }),
 // pour pouvoir annuler la production à l'identique.
-const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, litresProduit) => {
+// plancher (production réelle et ses contrôles) : un ingrédient ne descend pas sous
+// zéro ; la part au-delà du stock est tracée horsStock et n'est pas rendue à l'annulation.
+// Les simulations (manques, prévisions) gardent le stock négatif pour mesurer le manque.
+const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, litresProduit, { plancher = false } = {}) => {
     const aromes = DB.get('aromes') || [];
     const recettes = DB.get('recettes') || [];
     const arome = aromes.find(a => a.nom === aromeNom);
@@ -1246,16 +1249,22 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
                 warnings.push(`Stock insuffisant: ${item.nom}`);
                 if (ecartes.length) manquesLots.add(item.nom);
             }
+            const dispo = arrondiInv(Math.max(0, Math.min(Number(item.quantite) || 0, requis)));
             const allocations = isLotSuiviArticle(item)
                 ? consommerLotsIngredient(item, requis)
-                : [{ numLot: '', fournisseur: '', quantite: requis }];
+                : plancher && dispo < requis
+                    ? [dispo > 0 ? { numLot: '', fournisseur: '', quantite: dispo } : null,
+                        { numLot: '', fournisseur: '', quantite: arrondiInv(requis - dispo), horsStock: true }].filter(Boolean)
+                    : [{ numLot: '', fournisseur: '', quantite: requis }];
             allocations.forEach(a => {
                 const prix = a.numLot ? a.prixUnitaire : prixAchatDansUnite(item, invUnit);
                 if (estMontantConnu(prix)) coutLiquide += a.quantite * prix;
                 else if (a.quantite > 0) manquantsLiquide.add(item.nom);
                 ingredients.push({ itemId: item.id, article: item.nom, unite: invUnit, ...a, ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) });
             });
-            item.quantite = arrondiInv((Number(item.quantite) || 0) - allocations.reduce((s, a) => s + a.quantite, 0));
+            const deduit = allocations.reduce((s, a) => s + (plancher && a.horsStock ? 0 : a.quantite), 0);
+            item.quantite = arrondiInv((Number(item.quantite) || 0) - deduit);
+            if (plancher && item.quantite < 0) item.quantite = 0;
         });
     } else {
         manquantsLiquide.add(`recette ${aromeNom}`);
@@ -1351,7 +1360,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
         return false;
     }
     const controle = deduireInventaireProduction(
-        JSON.parse(JSON.stringify(DB.get('inventaire') || [])), aromeNom, producedByFormat, litresProduit);
+        JSON.parse(JSON.stringify(DB.get('inventaire') || [])), aromeNom, producedByFormat, litresProduit, { plancher: true });
     if (controle.conversionErrors.length > 0) return annulerProductionUnites(controle.conversionErrors);
 
     if (matieresPrevues && !v11Equal(matieresPrevues, {
@@ -1383,7 +1392,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     // réécrit la table entière : des tableaux lus avant l'attente effaceraient
     // ces changements sans qu'aucun conflit ne soit détecté.
     const inventaire = (DB.get('inventaire') || []).map(item => ({ ...item, ...(Array.isArray(item.lots) ? { lots: item.lots.map(l => ({ ...l })) } : {}) }));
-    const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(inventaire, aromeNom, producedByFormat, litresProduit);
+    const { warnings, conversionErrors, ingredients, contenants, couts } = deduireInventaireProduction(inventaire, aromeNom, producedByFormat, litresProduit, { plancher: true });
     if (conversionErrors.length > 0) return annulerProductionUnites(conversionErrors);
     if (!v11Equal(controle.ingredients, ingredients) || !v11Equal(controle.contenants, contenants) || !v11Equal(controle.warnings, warnings)) {
         showToast('Les matières ou les lots disponibles ont changé. Vérifiez la production avant de confirmer.', 'warning');
@@ -1548,6 +1557,7 @@ const annulerProduction = async (productionId) => {
     });
 
     for (const ligne of [...actuelle.ingredients, ...actuelle.contenants]) {
+        if (ligne.horsStock) continue; // jamais retiré du stock : rien à rendre
         const item = ligne.itemId ? inventaire.find(i => i.id === ligne.itemId) : findInventaireItemByName(inventaire, ligne.article);
         const qte = item && ligne.unite && normalizeUnit(item.unite) !== normalizeUnit(ligne.unite)
             ? convertirSoldeInv(ligne.quantite, ligne.unite, item.unite) : Number(ligne.quantite);

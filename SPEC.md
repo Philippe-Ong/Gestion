@@ -474,7 +474,7 @@ validation, y compris pour les anciennes données locales.
   "numeroBL": "string (RESTAURE- uniquement, v11.12 — n° du BL supprimé, jamais réattribué)",
   "dateLivraison": "datetime ou date (RESTAURE- uniquement, v11.12 — date de la livraison annulée)",
   "productionId": "string (PROD- du planificateur, v12.9 — commun aux formats d'une même production)",
-  "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite }] (PROD-, v12.9 ; itemId v13.2)",
+  "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite, horsStock? }] (PROD-, v12.9 ; itemId v13.2 ; horsStock v14.4 : part au-delà du stock, non déduite car un ingrédient ne descend pas sous zéro, et non rendue à l’annulation)",
   "litres": "number (PROD-, v13.2 — litres en bouteilles de toute la production)",
   "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides, bouchons et étiquettes effectivement déduits)",
   "commandes": "[{ id, numero }] (PROD-, v13.2 — commandes passées « produite » par cette production)"
