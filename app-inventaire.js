@@ -308,7 +308,7 @@ const invRowHtml = (item, besoin = 0) => {
             </div>
             <div class="inv-row-qty">
                 <strong>${escapeHtml(invFmtQte(stock, item.unite))}</strong>
-                ${seuil > 0 ? `<span>seuil ${escapeHtml(invFmtNombre(seuil))}</span>` : ''}
+                ${seuil > 0 ? `<span>seuil ${escapeHtml(invFmtPrecis(seuil))}</span>` : ''}
             </div>
             <div class="inv-row-prevu">
                 ${besoin > 0
@@ -360,7 +360,7 @@ const renderInventaire = () => {
                         const detail = [
                             apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour la production prévue`
                                 : b > 0 ? `${invFmtQte(apres, item.unite)} après la production prévue` : `${invFmtQte(apres, item.unite)} en stock`,
-                            seuil > 0 ? `seuil ${invFmtNombre(seuil)}` : ''
+                            seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
                         ].filter(Boolean).join(', ');
                         return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
                             <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
