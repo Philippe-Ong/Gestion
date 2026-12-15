@@ -4,7 +4,18 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.0**
+**v14.5**
+
+### Nouveautés v14.5
+
+Une version qui regroupe la refonte du style (v14.4) et les retouches de la version mobile.
+
+- **📱 Accueil sur téléphone** — L'application s'ouvre sur le tableau de bord. La barre du bas commence par « Accueil », et l'Atelier 3D passe dans le volet « Plus ».
+- **🧭 En-tête plus léger** — Sur téléphone, l'en-tête tient sur une ligne : la recherche s'ouvre avec la loupe, et « Se déconnecter » se trouve en bas du volet « Plus ».
+- **🔠 Taille du texte** — L'application Android ne grossit plus l'interface selon la taille de police du téléphone.
+- **📋 Tableau de bord allégé** — Sans les tuiles de chiffres ni les cartes « Production à lancer » et « Équipe ».
+- **↕️ Navigation** — Chaque page s'ouvre en haut. Les fiches des Paramètres tiennent sur une ligne.
+- **🎨 Style « registre »** (v14.4) — Nouvelle présentation plus sobre, police du système, palette au clavier seulement.
 
 ### Hygiène
 
