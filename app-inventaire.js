@@ -148,7 +148,7 @@ const saveInventairePrix = (id) => {
 
 const invLotsEnStock = (item) => (item?.lots || []).filter(l => Number(l.quantite) > 0);
 // Stock de départ d'une réception, d'un ajustement ou d'une correction : un
-// ingrédient encore négatif (données d'avant la v14.4) repart de 0.
+// ingrédient encore négatif (données d'avant la v14.5) repart de 0.
 const invStockDepart = (item) => {
     const q = Number(item?.quantite) || 0;
     return isIngredientArticle(item) ? Math.max(0, q) : q;
@@ -288,7 +288,7 @@ const invLotsResumeHtml = (item) => {
 const invRowHtml = (item, besoin = 0) => {
     const id = escapeHtml(item.id);
     const stockBrut = Number(item.quantite) || 0;
-    // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
+    // Un ingrédient n'affiche jamais de stock négatif (v14.5, choix de Philippe)
     const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
     const apres = arrondiInv(invStockProduction(item) - besoin);
     const seuil = Number(item.seuilAlerte) || 0;

@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.4
+- Application web monopage ThéCol Gestion, version v14.5
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -474,7 +474,7 @@ validation, y compris pour les anciennes données locales.
   "numeroBL": "string (RESTAURE- uniquement, v11.12 — n° du BL supprimé, jamais réattribué)",
   "dateLivraison": "datetime ou date (RESTAURE- uniquement, v11.12 — date de la livraison annulée)",
   "productionId": "string (PROD- du planificateur, v12.9 — commun aux formats d'une même production)",
-  "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite, horsStock? }] (PROD-, v12.9 ; itemId v13.2 ; horsStock v14.4 : part au-delà du stock, non déduite car un ingrédient ne descend pas sous zéro, et non rendue à l’annulation)",
+  "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite, horsStock? }] (PROD-, v12.9 ; itemId v13.2 ; horsStock v14.5 : part au-delà du stock, non déduite car un ingrédient ne descend pas sous zéro, et non rendue à l’annulation)",
   "litres": "number (PROD-, v13.2 — litres en bouteilles de toute la production)",
   "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides, bouchons et étiquettes effectivement déduits)",
   "commandes": "[{ id, numero }] (PROD-, v13.2 — commandes passées « produite » par cette production)"
@@ -605,15 +605,15 @@ Vue 3D de l'atelier, reconstruite par `buildTwinModel()` (lecture seule) à chaq
 - **Qualité** (`TWIN_QUALITY_LEVELS`, bouton ✦ du jumeau) : Haute (occlusion ambiante GTAO pleine résolution, ombres 4096, textures 1024), Standard (GTAO en demi-résolution, 2048, 512), Économie (rendu direct sans post-traitement, 1024, 256, bouteilles simplifiées, animations d'ambiance figées, HUD sans flou d'arrière-plan via la classe `twin--lite`). Auto choisit selon l'appareil (`twinDetectQuality` : Économie sur téléphones et tablettes — pointeur tactile ou écran ≤ 768 px — et rendu logiciel, sinon selon le GPU) et descend d'un niveau quand plus de 60 % des images d'un mouvement de caméra passent sous ~24 i/s sur 1,5 s de mouvement cumulé (`twinMonitorPerf`, `twinStepDown`) ; en Économie, le rapport de pixels du rendu est alors ramené à 1 (`Twin.dprCap`, Auto uniquement, le temps de la session). Un changement reconstruit le monde sans recréer le contexte WebGL (`twinApplyQuality`).
 
 ### 3.0bis Palette de commandes et raccourcis (v12.0)
-- `Ctrl/⌘ + K` : palette, au clavier seulement depuis la v14.4 (pages, actions, pointage par employé, zones du jumeau, objets de l'atelier, résultats de la recherche globale).
+- `Ctrl/⌘ + K` : palette, au clavier seulement depuis la v14.5 (pages, actions, pointage par employé, zones du jumeau, objets de l'atelier, résultats de la recherche globale).
 - `?` aide · `/` recherche · `G` puis `J/D/C/P/S/L/H/I/A/R` navigation · jumeau : `0–5` zones, `←/→` objet suivant, `R` vue d'ensemble, `F` plein écran, `Échap` fermer l'inspecteur.
 - Les actions d'enregistrement (lots, commandes, inventaire, clients) re-rendent la vue courante (`renderCurrentView()`), ce qui permet de les déclencher depuis n'importe quelle page.
 
 ### 3.1 Tableau de bord (v12.6)
-Cockpit du jour puis « Ventes » (v14.4, anciennement « Chiffres & tendances »). Pas de salutation : la date ouvre la page. Rendu en lecture seule par `renderDashboard()` à partir de `buildDashboardModel()`, qui réutilise `buildTwinModel()` (mêmes règles que le jumeau 3D) ; le jumeau reste la page d'accueil sur ordinateur, le tableau de bord sur téléphone.
+Cockpit du jour puis « Ventes » (v14.5, anciennement « Chiffres & tendances »). Pas de salutation : la date ouvre la page. Rendu en lecture seule par `renderDashboard()` à partir de `buildDashboardModel()`, qui réutilise `buildTwinModel()` (mêmes règles que le jumeau 3D) ; le jumeau reste la page d'accueil sur ordinateur, le tableau de bord sur téléphone.
 - **En-tête** : salutation, date, résumé (priorités critiques, commandes à livrer sous 7 jours, litres à produire) ; actions « + Commande » (`showCommandeModal`), « + Lot » (`showNouveauLotModal`), « Pointage ».
 - **Tuiles, Production à lancer et Équipe** : retirées (choix de l'utilisateur, décembre 2026) ; les besoins de production restent dans le résumé de l'en-tête, la page Production et le jumeau, le pointage dans la page Pointage.
-- **À régler** (priorités, titre v14.4) : alertes du jumeau (commandes en retard ou urgentes, lots expirés / invendables / DLV proche, consommables sous le seuil ou bas) et départs oubliés (`pointagesAClore`, même règle que la page Pointage), triés critique → attention → à surveiller (icône + libellé, jamais la couleur seule) ; 6 visibles puis « Voir N autres ». Chaque ligne ouvre l'action existante : `show-commande-details`, `twin-goto-stock` (stock filtré), `show-inventaire-modal`, `cloturer-pointage`.
+- **À régler** (priorités, titre v14.5) : alertes du jumeau (commandes en retard ou urgentes, lots expirés / invendables / DLV proche, consommables sous le seuil ou bas) et départs oubliés (`pointagesAClore`, même règle que la page Pointage), triés critique → attention → à surveiller (icône + libellé, jamais la couleur seule) ; 6 visibles puis « Voir N autres ». Chaque ligne ouvre l'action existante : `show-commande-details`, `twin-goto-stock` (stock filtré), `show-inventaire-modal`, `cloturer-pointage`.
 - **Livraisons · 7 jours** : bande des 7 jours (commandes et bouteilles par jour ; un jour ouvre Commandes filtrée sur ce jour via `weekCalendarSelectedDate`) puis les 6 prochaines commandes, retards en tête.
 - **À faire** : tâches (`todos`) ; « Effacer les terminées » demande confirmation et relit la table après l'attente. La saisie en cours et le focus clavier survivent aux re-rendus temps réel.
 - **Ventes** : commandes livrées, datées par `dateLivraisonEffective` (repli sur `dateLivraison`) ; période 12 semaines (lundi → dimanche) ou 12 mois et mesure CA ou bouteilles (CA désactivé sans tarif), préférences locales `thecol_filter_dash_periode` / `thecol_filter_dash_mesure`. Chiffres de la fenêtre : CA (livraisons sans tarif signalées), bouteilles livrées (+ ventes directes `VENTE-`), livraisons, panier moyen, bouteilles produites (`PROD-`). Histogramme à une série (période en cours plus claire ; infobulle au survol, au toucher ou au clavier avec ← → ; tableau « Voir les données »), meilleurs clients (5) et ventes par arôme (6, part en %).
@@ -622,7 +622,7 @@ Cockpit du jour puis « Ventes » (v14.4, anciennement « Chiffres & tendances �
 ### 3.2 Gestion du Stock
 - Page organisée en quatre zones (v12.7) :
   - **À traiter** : bandeau affiché seulement s'il y a une action (lots à écouler d'abord, bouteilles à produire, lots hors vente, lots dont l'arôme ou le format est absent des Paramètres)
-  - **Disponible à la vente** : barres arôme × format (v14.4 ; `buildStockOverview`, noms comparés par `normalizeName`) — une barre par arôme × format avec stock vendable, réservations ou besoin de production : libres (vendables − réservées), réservées, à produire, signal « DLV proche », longueur relative au plus gros total ; une barre filtre les lots (filtre `stockCell`). Chaque arôme actif a au moins une ligne (barre vide et « 0 bt » sans stock, ou ses formats hors vente) ; les formats hors vente d'un arôme qui a des barres tiennent sur une ligne
+  - **Disponible à la vente** : barres arôme × format (v14.5 ; `buildStockOverview`, noms comparés par `normalizeName`) — une barre par arôme × format avec stock vendable, réservations ou besoin de production : libres (vendables − réservées), réservées, à produire, signal « DLV proche », longueur relative au plus gros total ; une barre filtre les lots (filtre `stockCell`). Chaque arôme actif a au moins une ligne (barre vide et « 0 bt » sans stock, ou ses formats hors vente) ; les formats hors vente d'un arôme qui a des barres tiennent sur une ligne
   - **Lots vendables** : groupés par arôme × format, triés par DLV (FEFO), avec les commandes qui réservent ce stock ; actions « Sortie » et menu ⋯ (Tracer, Modifier, Supprimer)
   - **Hors vente** : lots expirés, invendables, bloqués ou à quantité invalide, avec l'action adaptée (Sortir, Rappel, Modifier)
 - Réservation : les commandes ouvertes réservent le stock par date de livraison, les « produite » d'abord puis les « en attente » (même règle que « Attribuer le stock ») ; c'est une prévision, la livraison choisit toujours ses lots. La modale « Sortie » affiche le stock libre et demande une confirmation si la sortie entame des bouteilles réservées (relecture des lots après la confirmation)
@@ -647,7 +647,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - Créer nouvelle commande (sélectionner client, articles, date)
 - Voir détails commande
 - Statut modifiable
-- **« Attribuer le stock » (v12.4, libellé v14.4 ; anciennement « ✓ Stock ») :** passe en « produite » les commandes en attente couvertes par le stock libre, par date de livraison. Les bouteilles des commandes déjà « produites » (pas encore livrées, donc toujours dans les lots) leur restent réservées et ne comptent pas comme libres.
+- **« Attribuer le stock » (v12.4, libellé v14.5 ; anciennement « ✓ Stock ») :** passe en « produite » les commandes en attente couvertes par le stock libre, par date de livraison. Les bouteilles des commandes déjà « produites » (pas encore livrées, donc toujours dans les lots) leur restent réservées et ne comptent pas comme libres.
 
 ### 3.5 Production (v13.2)
 - **Page (v14.0)** : trois onglets, « Commandes » et « Manuel » (les deux modes du plan) et « Journal » (le journal des productions seul ; `thecol_filter_production_vue`). Le plan commence directement par les commandes à couvrir (ou la saisie manuelle), sans tuiles de chiffres ni bloc « À traiter » (choix de l'utilisateur).
@@ -686,7 +686,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 
 ## 4. Design
 
-### Style « registre » (v14.4)
+### Style « registre » (v14.5)
 Fond gris clair, blocs blancs à filet fin (coins 6 px, sans ombre), filets entre les lignes, pas de dégradé, statuts en texte coloré, onglets et filtres soulignés. Les jetons sont dans `:root` de `styles.css`, les règles des composants dans la section « Style registre » en fin de fichier.
 
 ### Couleurs
