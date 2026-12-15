@@ -2700,6 +2700,9 @@ window.resetAppSession = resetAppSession;
 // Application mobile : la WebView Android applique la taille de police du
 // système, ce qui grossit tout le texte de l'interface. On garde la taille
 // prévue par la feuille de style (100 %), comme dans le navigateur.
+// Police embarquée dans l'application (voir .app-native dans styles.css)
+if (window.Capacitor?.isNativePlatform?.()) document.documentElement.classList.add('app-native');
+
 const fixerZoomTexteNatif = () => {
     const capacitor = window.Capacitor;
     const textZoom = capacitor?.isNativePlatform?.() ? capacitor.Plugins?.TextZoom : null;
