@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.5
+- Application web monopage ThéCol Gestion, version v14.6
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -712,7 +712,7 @@ Voir §3.5 (v13.2). Répartition d'un brassin en récipients (`getProductionReci
    - Une marge de 5 % est ajoutée au nombre de bouchons déduits
    - Ces articles sont créés ou migrés automatiquement depuis l'ancien nom "Capsules" par `syncRecettesInventaire`
 
-8. **Pas d’étiquettes (v14.5, choix de l’utilisateur).** La production ne déduit aucune étiquette et le coût n’en compte pas. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris les étiquettes déduites par d’anciennes productions.
+8. **Pas d’étiquettes (v14.6, choix de l’utilisateur).** La production ne déduit aucune étiquette et le coût n’en compte pas. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris les étiquettes déduites par d’anciennes productions.
 
 ### Pointage
 1. Après le travail : toucher sa case du jour (ou « + Saisir des heures »)

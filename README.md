@@ -4,7 +4,15 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.5**
+**v14.6**
+
+### Nouveautés v14.6
+
+- **🏭 Production jamais bloquée** — Une matière manquante (bouteilles, bouchons, ingrédient, lot écarté) donne un avertissement à confirmer, sans bloquer la production.
+- **🏷️ Plus d'étiquettes** — La production ne déduit plus d'étiquettes et ne les compte plus dans le coût. Le coût matières ne s'affiche que s'il est connu.
+- **📄 Bulletins de livraison** — Le PDF reprend la mise en page de l'Excel : mêmes lignes, même nombre de pages, police Carlito (identique à Calibri). Dans l'Excel, les noms longs ne sont plus coupés.
+- **🧾 Commandes** — Le tableau des articles est d'une seule teinte.
+- **📋 Tableau de bord** — « À faire » à gauche sur toute la hauteur, « À régler » et « Livraisons » à droite.
 
 ### Nouveautés v14.5
 
