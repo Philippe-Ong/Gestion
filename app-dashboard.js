@@ -442,7 +442,7 @@ const dashTodosHtml = (m) => {
             <button type="button" class="dash-todo-del" data-click="delete-todo" data-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(`Supprimer la tâche « ${t.text} »`)}">${dashIcon('croix')}</button>
         </li>`;
     return `
-        <section class="card dash-panel" aria-labelledby="dashTodoTitle">
+        <section class="card dash-panel dash-todos" aria-labelledby="dashTodoTitle">
             <div class="card-header">
                 <h3 class="card-title" id="dashTodoTitle">À faire</h3>
                 ${faites.length ? `<button type="button" class="dash-link" data-click="dash-clear-todos">Effacer les terminées (${twinFmtInt(faites.length)})</button>` : ''}
@@ -678,8 +678,10 @@ const renderDashboard = () => {
         <div class="dash">
             ${dashHeaderHtml(m)}
             <div class="dash-grid">
-                ${dashPrioritesHtml(m)}
-                ${dashLivraisonsHtml(m)}
+                <div class="dash-stack">
+                    ${dashPrioritesHtml(m)}
+                    ${dashLivraisonsHtml(m)}
+                </div>
                 ${dashTodosHtml(m)}
             </div>
             ${dashTendancesHtml(tendances)}

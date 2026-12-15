@@ -2273,9 +2273,17 @@ input[type="checkbox"] {
     font-weight: 600;
 }
 
-.items-matrix tbody tr:nth-child(even) td:first-child {
-    background: var(--bg-secondary);
+/* Une seule teinte (choix de l'utilisateur) : lignes blanches séparées par un filet */
+.items-matrix thead th,
+.items-matrix tbody tr,
+.items-matrix tbody tr:nth-child(even),
+.items-matrix tbody tr:nth-child(even) td:first-child,
+.items-matrix th:first-child {
+    background: var(--white);
 }
+.items-matrix thead th { border-bottom: 1px solid var(--border-light); }
+.items-matrix tbody td { border-bottom: 1px solid var(--border-light); }
+.items-matrix tbody tr:last-child td { border-bottom: none; }
 
 .items-matrix tbody tr:hover td:first-child {
     background: var(--primary-tint);
@@ -3033,6 +3041,9 @@ input[type="checkbox"] {
 }
 @container dash (min-width: 700px) {
     .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* « À faire » à gauche sur toute la hauteur, « À régler » et « Livraisons » à droite (choix de l'utilisateur) */
+    .dash-grid > .dash-todos { grid-column: 1; grid-row: 1; }
+    .dash-grid > .dash-stack { grid-column: 2; grid-row: 1; }
 }
 @container dash (min-width: 940px) {
     .dash-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }

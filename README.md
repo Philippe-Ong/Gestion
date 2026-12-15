@@ -4,7 +4,15 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.5**
+**v14.6**
+
+### Nouveautés v14.6
+
+- **🏭 Production jamais bloquée** — Une matière manquante (bouteilles, bouchons, ingrédient, lot écarté) donne un avertissement à confirmer, sans bloquer la production.
+- **🏷️ Plus d'étiquettes** — La production ne déduit plus d'étiquettes et ne les compte plus dans le coût. Le coût matières ne s'affiche que s'il est connu.
+- **📄 Bulletins de livraison** — Le PDF reprend la mise en page de l'Excel : mêmes lignes, même nombre de pages, police Carlito (identique à Calibri). Dans l'Excel, les noms longs ne sont plus coupés.
+- **🧾 Commandes** — Le tableau des articles est d'une seule teinte.
+- **📋 Tableau de bord** — « À faire » à gauche sur toute la hauteur, « À régler » et « Livraisons » à droite.
 
 ### Nouveautés v14.5
 
@@ -90,7 +98,7 @@ Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et 
 ### Livraisons
 - Génération de Bulletins de Livraison (BL) depuis les commandes livrées
 - Export Excel des BL avec template pré-formaté
-- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF) ; rendu pixel-perfect : fonds A4 rasterisés (`page-full.png` / `page-continuation.png`) issus du template Excel + données variables (numéro BL, date, destinataire, lignes articles, IFCO, facturation) dessinées en vectoriel aux positions exactes du modèle
+- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF), avec la même mise en page, les mêmes retours à la ligne et les mêmes pages que l’export Excel
 - Remplissage automatique des lignes par arôme/format, triés alphabétiquement
 - Saisie des caisses IFCO vertes/noires livrées
 
@@ -215,7 +223,7 @@ Nouvelle page Inventaire et suivi des lots d'ingrédients.
 - **🛒 À commander** — La liste de courses : chaque article qui, après la production prévue par les commandes, passe sous son seuil (ou manque), avec la quantité à commander arrondie au-dessus. Elle signale aussi ce qui fausse le calcul (arôme sans recette, ingrédient absent). « Copier la liste » pour l'envoyer à un fournisseur.
 - **🌿 Ingrédients suivis par lot** — À la réception, on saisit le n° de lot du fournisseur (obligatoire), et si on veut le fournisseur et la date limite. La production consomme d'abord le stock sans n° de lot (antérieur au suivi), puis le lot dont la date limite arrive en premier, et note quels lots ont servi.
 - **🔗 Traçabilité dans les deux sens** — Tracer et Rappel du lot (et leur export Excel) montrent les lots d'ingrédients utilisés ; la fenêtre d'un ingrédient montre, pour chaque lot, les lots de bouteilles produits avec, et « Rappel fournisseur » retrouve où ils sont partis.
-- **📋 Listes claires** — Ingrédients, contenants (bouteilles, bouchons, étiquettes) et équipement (replié) en listes séparées : stock, seuil, consommation prévue et reste après production, avec une barre par rapport au seuil. Les tuiles de comptage et les boutons ±1 disparaissent.
+- **📋 Listes claires** — Ingrédients, contenants (bouteilles, bouchons) et équipement (replié) en listes séparées : stock, seuil, consommation prévue et reste après production, avec une barre par rapport au seuil. Les tuiles de comptage et les boutons ±1 disparaissent.
 - **✏️ Ajuster** — Réception, recomptage ou sortie avec aperçu du résultat ; un ingrédient se corrige lot par lot, et un lot périmé ou perdu se retire. La modification d'un article ne touche plus à sa quantité ni à ses lots.
 - **🛡️ Plus de doublons** — Un inventaire vide n'est plus rempli automatiquement à l'affichage (cela créait des doublons sur un appareil neuf) : un bouton « Créer les articles de base » le fait sur demande. Un nom déjà utilisé est refusé.
 

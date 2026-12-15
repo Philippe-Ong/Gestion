@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.5
+- Application web monopage ThéCol Gestion, version v14.6
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -353,36 +353,15 @@ Les numéros de lot restent dans la fiche interne. Depuis v13.1, les compteurs t
 tiennent compte des `numeroBL` des BL existants, des commandes et de l'historique
 (`RESTAURE-`). Un numéro supprimé reste réservé à sa livraison.
 
-**Export PDF des BL (`exportBLPDF`, v11.12 — vrai fichier PDF via jsPDF) :**
-Génère et télécharge directement un fichier `.pdf` nommé `BL-XXXXX_YYYY-MM-DD.pdf` (même mécanisme de téléchargement que l'export Excel), sans fenêtre d'impression ni popup. La bibliothèque **jsPDF 3.0.3** est chargée via CDN dans `index.html` (cdnjs, empreinte SRI, hôte déjà autorisé par le CSP). Le rendu reste **pixel-perfect** : les données variables sont dessinées en vectoriel (texte net, sélectionnable) par-dessus deux fonds A4 rasterisés extraits du template Excel lui-même.
+**Mise en page commune du PDF et de l'Excel des BL :**
+Le modèle `templates/bl_template.xlsx` est la référence. `prepareBLExport()` fournit aux deux exports les mêmes articles (fusionnés par arôme + format, triés), les mêmes retours à la ligne (`couperTexteBL`) et les mêmes pages (`paginerBL`) ; les cotes communes sont dans `BL_LAYOUT`.
 
-- **Fonds rasterisés (depuis v11.11) :**
-  - `icons/bl-template/page-full.png` — fond complet de la dernière page (inclut logo, coordonnées, titre, tableau, IFCO, facturation, signature, décor montagne)
-  - `icons/bl-template/page-continuation.png` — fond des pages de continuation (en-tête avec logo, coordonnées, titre, tableau vide)
-  - Chaque fond est incorporé en pleine page A4 (`doc.addImage(..., 0, 0, 210, 297)`). Les images sont chargées une seule fois puis mises en cache en dataURL (`loadBLTemplateAsset`, cache `BL_PDF_ASSETS`). Tous les éléments fixes du template Excel (logo, trames, titres, grille du tableau, blocs IFCO/facturation/signature/montagne) sont dans le raster ; seules les données variables sont dessinées par-dessus.
-- **Données variables dessinées (cotes en mm identiques au gabarit v11.11) :**
-  - Numéro BL (centré sur 106,3 mm de la gauche, 16 mm du haut)
-  - Date (alignée à droite sur 181,2 mm, 50,8 mm du haut)
-  - Bloc destinataire (aligné à droite sur 181,3 mm, à partir de 61,7 mm du haut, jusqu'à 4 lignes, interligne 5,29 mm)
-  - En-têtes de colonnes « Arôme » (86,1 mm) et « Format » (115,7 mm)
-  - Lignes articles (à partir de 25,4 mm × 101 mm, largeur 101 mm, colonnes 13 / 47 / 29 / 11 %, hauteur de ligne fixe 5,29 mm, 11 pt)
-  - Caisses IFCO verte et noire (25,4 mm de la gauche, positions 154,7 mm et 160 mm du haut)
-  - Marques de facturation (115,5 mm de la gauche, positions 149 / 154,35 / 159,7 mm du haut)
-  - Société cliente en bas (27 mm × 192,65 mm, 16 pt)
-  - Pied de page « BL-XXX · Page X / N » (centré, en bas de page) — uniquement si `pageCount > 1`
-  - Mention « Suite — page X » sur les pages de continuation (121 mm × 21 mm)
-- **Typographie :** Helvetica (police standard PDF, équivalent proche d'Arial/Calibri). Le helper `baselineFromTop()` convertit les « top » CSS du gabarit en lignes de base PDF avec les métriques Calibri (ascent 0,75 em, interligne « normal » ≈ 1,226 em). Les textes trop longs pour leur colonne sont automatiquement réduits en taille (`maxWidth`) au lieu d'être tronqués.
-- **Fusion et tri :** les lignes de livraison de même arôme+format sont fusionnées (quantité cumulée). Les articles sont triés alphabétiquement par arôme puis par format.
-- **Données imprimées :** fond complet du template (logo, coordonnées, titre, grille, IFCO, signature, montagne) via raster + numéro BL, date, destinataire, en-têtes Arôme/Format, lignes article, caisses IFCO livrées, cases de facturation, société cliente.
-- **Données non imprimées :** numéro de commande, notes internes (`livraison.notes`), total bouteilles.
-- **Pagination :**
-  - 18 lignes articles maximum par page de continuation.
-  - Dernière page : **5** lignes maximum (alignée sur le tableau du template rasterisé).
-  - Le fond raster est utilisé : `page-continuation.png` pour toutes les pages sauf la dernière, `page-full.png` pour la dernière.
-- **Hors-ligne :** si jsPDF n'est pas chargé (`window.jspdf` absent), un toast d'erreur explicite s'affiche et rien n'est généré.
-- **Évolution :** v11.10 assemblait 6 médias individuels en HTML ; v11.11 a introduit les fonds A4 rasterisés avec `window.print()` ; v11.12 remplace la fenêtre d'impression par un vrai fichier téléchargé (jsPDF). Les 6 médias individuels (`logo.jpeg`, `contact.png`, `title.png`, `to.jpeg`, `signature.png`, `mountain.png`) sont conservés dans `icons/bl-template/` mais ne sont plus utilisés par `exportBLPDF`.
+- **Textes longs :** un arôme trop long passe à la ligne et agrandit sa rangée ; le destinataire, la société en bas de page et le format sont réduits ; l'adresse de facturation est réduite, puis passe à la ligne. « À » est placé au-dessus du nom du destinataire.
+- **Pagination :** jusqu'à 24 articles, une page, réduite au besoin. Au-delà, pages à 100 % : 28 lignes sur la première, 43 sur les suivantes, 17 sur la dernière avec le bloc facturation / caisses / signature. En-tête QTT / Description répété et pied « BL-XXX · Page X / N ».
+- **Export Excel (`exportBLExcel`) :** remplit le modèle.
+- **Export PDF (`exportBLPDF`) :** vrai fichier `.pdf` via **jsPDF 3.0.3** (cdnjs, SRI), dessiné en vectoriel aux cotes du modèle, avec les images de `icons/bl-template/`. Police Helvetica à 90 %, largeur apparente de Calibri. Sans jsPDF (hors-ligne), un toast d'erreur s'affiche et rien n'est généré.
+- **Non imprimés :** numéro de commande, notes internes (`livraison.notes`), total des bouteilles.
 - **Horodatage d'export :** seul `recordBLExportDate()` est appelé (clé locale `thecol_bl_export_dates`). Aucune opération V11 ni écriture Firestore.
-- **Export Excel (`exportBLExcel`) :** inchangé (toujours basé sur `templates/bl_template.xlsx`), disponible en parallèle. Le choix du format se fait depuis la modale Préparer BL via les boutons `data-click="export-bl-excel"` / `data-click="export-bl-pdf"`.
 - **Fonction de dispatch :** `exportPreparedBL(livraisonId, format)` — appelle `exportBLExcel` ou `exportBLPDF` selon le format.
 
 ### Pointages
@@ -476,7 +455,7 @@ validation, y compris pour les anciennes données locales.
   "productionId": "string (PROD- du planificateur, v12.9 — commun aux formats d'une même production)",
   "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite, horsStock? }] (PROD-, v12.9 ; itemId v13.2 ; horsStock v14.4 : part au-delà du stock, non déduite car un ingrédient ne descend pas sous zéro, et non rendue à l’annulation)",
   "litres": "number (PROD-, v13.2 — litres en bouteilles de toute la production)",
-  "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides, bouchons et étiquettes effectivement déduits)",
+  "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides et bouchons effectivement déduits ; étiquettes sur les productions antérieures)",
   "commandes": "[{ id, numero }] (PROD-, v13.2 — commandes passées « produite » par cette production)"
 }
 ```
@@ -617,7 +596,7 @@ Cockpit du jour puis « Ventes » (v14.4, anciennement « Chiffres & tendances �
 - **Livraisons · 7 jours** : bande des 7 jours (commandes et bouteilles par jour ; un jour ouvre Commandes filtrée sur ce jour via `weekCalendarSelectedDate`) puis les 6 prochaines commandes, retards en tête.
 - **À faire** : tâches (`todos`) ; « Effacer les terminées » demande confirmation et relit la table après l'attente. La saisie en cours et le focus clavier survivent aux re-rendus temps réel.
 - **Ventes** : commandes livrées, datées par `dateLivraisonEffective` (repli sur `dateLivraison`) ; période 12 semaines (lundi → dimanche) ou 12 mois et mesure CA ou bouteilles (CA désactivé sans tarif), préférences locales `thecol_filter_dash_periode` / `thecol_filter_dash_mesure`. Chiffres de la fenêtre : CA (livraisons sans tarif signalées), bouteilles livrées (+ ventes directes `VENTE-`), livraisons, panier moyen, bouteilles produites (`PROD-`). Histogramme à une série (période en cours plus claire ; infobulle au survol, au toucher ou au clavier avec ← → ; tableau « Voir les données »), meilleurs clients (5) et ventes par arôme (6, part en %).
-- **Mise en page** : requêtes de conteneur (`container: dash`) — cartes (À régler, Livraisons, À faire) sur 2 colonnes quand la largeur le permet, 1 colonne sur téléphone.
+- **Mise en page** : requêtes de conteneur (`container: dash`) — sur 2 colonnes quand la largeur le permet : « À faire » à gauche sur toute la hauteur, « À régler » puis « Livraisons » à droite (choix de l'utilisateur) ; 1 colonne sur téléphone (À régler, Livraisons, À faire).
 
 ### 3.2 Gestion du Stock
 - Page organisée en quatre zones (v12.7) :
@@ -657,7 +636,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 - **Brassins** : un par arôme, triés par échéance (première livraison non couverte). Volume brassé = litres en bouteilles arrondis au demi-litre supérieur, découpé par `getProductionRecipients()`. Les bouteilles de chaque format sont réparties entre récipients au prorata des litres (plus forts restes, total exact). Curseur par récipient (les autres compensent).
 - **Planning de l'atelier** (`planifierAtelier`) : récipients placés sur `ATELIER_CUVES` cuves et les casseroles `ATELIER_CASSEROLES_L`, fournée après fournée (premier poste libre de la première fournée qui a de la place ; une casserole sans plaque libre prend une cuve libre).
 - **Déplacement des récipients** : glisser-déposer ou sélectionner le poste de départ puis celui d’arrivée. Un poste d’arrivée occupé déclenche un échange si les deux volumes tiennent dans leur poste de destination. Déplacement et échange fonctionnent entre les fournées du plan courant.
-- **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, une étiquette par bouteille, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
+- **Matières nécessaires** (`controlerMatieresProduction`) : la déduction réelle (`deduireInventaireProduction` : recette × litres × `PRODUCTION_LOSS`, bouteilles vides, bouchons + `BOUCHON_MARGIN`) simulée sur une copie de l'inventaire, brassin après brassin ; besoin, stock, reste ou manque par article.
 - **Validation** (`showProductionModal` → `finaliserProductionFormats`) : un récipient (« Produite ») ou tout le brassin (« Produire tout »). La fenêtre affiche postes, n° de lot et DLV/DLC prévus, bouteilles modifiables, ingrédients à peser, déduction d'inventaire en direct et les commandes en attente que la production rend entièrement couvertes (`commandesPretesApresProduction`, attribution rejouée avec les lots simulés) : celles cochées passent « produite ». En mode manuel, les quantités produites sortent de la saisie.
 - **Confirmer (v14.0)** (`confirmerProductionHygiene`, bouton du Planning de l'atelier, seul élément d'hygiène de la page Production) : fige les récipients occupés du plan (toutes fournées) dans une production `hygiene`, à contrôler dans la page Hygiène. « Reconfirmer » remplace les cuves de la production du jour par le plan actuel en gardant celles déjà contrôlées (même poste, fournée et arôme : même identifiant) ; une production d'un autre jour encore ouverte est terminée d'abord.
 - **Journal des productions** (`getProductionsJournal`) : entrées `PROD-` groupées par `productionId` (12 dernières). « Annuler la production » (menu ⋯, `annulerProduction`) tant que toutes les bouteilles sont encore dans leurs lots et qu'aucune commande liée n'est livrée : lots diminués (supprimés à 0), ingrédients rendus à leurs lots fournisseur, contenants rendus, commandes liées remises « en attente », entrées `PROD-` retirées. Les productions antérieures à v13.2 (sans `contenants`) et les lots saisis à la main ne s'annulent pas.
@@ -733,7 +712,7 @@ Voir §3.5 (v13.2). Répartition d'un brassin en récipients (`getProductionReci
    - Une marge de 5 % est ajoutée au nombre de bouchons déduits
    - Ces articles sont créés ou migrés automatiquement depuis l'ancien nom "Capsules" par `syncRecettesInventaire`
 
-8. **Étiquettes.** Une bouteille produite déduit une étiquette, tous formats confondus et sans marge. Prévision, achats et production utilisent le consommable « Étiquettes » en pièces. S’il manque ou si son unité est incompatible, la confirmation indique la fiche à vérifier. Le coût comprend déjà une étiquette par bouteille. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris pour les anciennes productions.
+8. **Pas d’étiquettes (v14.6, choix de l’utilisateur).** La production ne déduit aucune étiquette et le coût n’en compte pas. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris les étiquettes déduites par d’anciennes productions.
 
 ### Pointage
 1. Après le travail : toucher sa case du jour (ou « + Saisir des heures »)
@@ -797,7 +776,7 @@ La transaction écrit ensemble les lignes livrées, les suppléments, le tarif e
 
 **Consommation** (`consommerLotsIngredient`) : d'abord le stock sans n° de lot, puis les lots par date limite croissante (repli : date de réception). Appelée par `deduireInventaireProduction` (production confirmée), qui renvoie `ingredients: [{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite }]`, et par le ± du jumeau (`updateInventaireQty`). Chaque entrée `PROD-` d'une production porte `productionId` et ces `ingredients` (quantités pour toute la production, tous formats).
 
-**Disponibilité des ingrédients.** Une date limite fournisseur dépassée ou invalide écarte le lot du stock disponible pour la production et du calcul des achats. Le stock physique reste visible. Le jour indiqué reste inclus et une date non renseignée reste admise. La simulation et la confirmation utilisent les mêmes lots. Un manque en présence d’un lot écarté suspend la production. Le formulaire signale le fournisseur, le numéro et la date à vérifier. Cette règle provisoire ne distingue pas les types de dates fournisseur.
+**Disponibilité des ingrédients.** Une date limite fournisseur dépassée ou invalide écarte le lot du stock disponible pour la production et du calcul des achats. Le stock physique reste visible. Le jour indiqué reste inclus et une date non renseignée reste admise. La simulation et la confirmation utilisent les mêmes lots. Un manque, même en présence d’un lot écarté, ne bloque pas la production : il s’affiche comme avertissement à confirmer et l’excédent est tracé hors stock. Le formulaire signale le fournisseur, le numéro et la date à vérifier. Cette règle provisoire ne distingue pas les types de dates fournisseur.
 
 **Changement d’unité.** Les lots en stock verrouillent l’unité de l’article. Pour les autres articles, la conversion du stock, du seuil et des quantités des lots épuisés se fait ensemble. Le seuil reste saisi dans l’unité affichée sur son libellé jusqu’à la sauvegarde. Les prix conservent leur unité d’achat. Un changement incompatible ou non représentable à quatre décimales est refusé pour les quantités existantes. L’annulation d’une ancienne production convertit les quantités du journal dans l’unité actuelle avant de les restituer.
 
@@ -813,9 +792,9 @@ La quantité déduite de chaque article est la somme des allocations enregistré
 
 Dans Inventaire, chaque consommable peut porter un `prixAchat` facultatif (`{ montant, unite }`, en CHF par unité). Le même champ sur un lot fournisseur prime sur le prix de référence de l’article. Lors d’une réception, un prix saisi pour un complément du même lot fournisseur s’applique à tout ce lot. Un montant nul indique la gratuité et un champ vide indique un prix inconnu.
 
-Le coût matières d’un brassin reprend les quantités de recette et les pertes appliquées à la production, avec le prix des lots consommés. Le coût du liquide est réparti selon le volume. Par format, le calcul ajoute les bouteilles vides, les bouchons réellement déduits et une étiquette par bouteille. L’eau est valorisée si elle figure dans la recette. La main-d’œuvre et les autres charges sont hors calcul.
+Le coût matières d’un brassin reprend les quantités de recette et les pertes appliquées à la production, avec le prix des lots consommés. Le coût du liquide est réparti selon le volume. Par format, le calcul ajoute les bouteilles vides, et les bouchons réellement déduits. L’eau est valorisée si elle figure dans la recette. La main-d’œuvre et les autres charges sont hors calcul.
 
-Production affiche le coût par format avant validation et l’enregistre dans les entrées `PROD-` avec `coutMatiereUnitaire` en CHF par bouteille. Le lot de stock porte le même champ facultatif avec le coût moyen pondéré de ses bouteilles restantes. Une entrée de stock de coût inconnu rend cette moyenne indisponible. Une annulation conserve un coût recalculable lorsque les productions restantes expliquent la totalité du stock du lot.
+Production affiche le coût par format avant validation lorsque tous ses prix sont connus (sinon rien, sans liste des données manquantes) et l’enregistre dans les entrées `PROD-` avec `coutMatiereUnitaire` en CHF par bouteille. Le lot de stock porte le même champ facultatif avec le coût moyen pondéré de ses bouteilles restantes. Une entrée de stock de coût inconnu rend cette moyenne indisponible. Une annulation conserve un coût recalculable lorsque les productions restantes expliquent la totalité du stock du lot.
 
 La transaction de livraison conserve aussi `items[].articleLivraison` (facultatif, arôme et format avec contenance). Le BL reprend ces libellés et le destinataire de livraison. La préparation permet de corriger le destinataire sur ce seul BL. Les anciens BL conservent leurs libellés et utilisent en priorité l’instantané de la commande, puis la fiche actuelle à vérifier avant export. Les deux exports regroupent les quantités par arôme et format, cadeaux compris sans mention particulière.
 
