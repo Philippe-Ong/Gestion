@@ -147,6 +147,12 @@ const saveInventairePrix = (id) => {
 };
 
 const invLotsEnStock = (item) => (item?.lots || []).filter(l => Number(l.quantite) > 0);
+// Stock de départ d'une réception, d'un ajustement ou d'une correction : un
+// ingrédient encore négatif (données d'avant la v14.4) repart de 0.
+const invStockDepart = (item) => {
+    const q = Number(item?.quantite) || 0;
+    return isIngredientArticle(item) ? Math.max(0, q) : q;
+};
 const invSansLot = (item) => Math.max(0, arrondiInv((Number(item?.quantite) || 0) - invLotsEnStock(item).reduce((s, l) => s + Number(l.quantite), 0)));
 const invDateTri = (d) => {
     const t = d ? dateOnly(d).getTime() : NaN;
@@ -478,8 +484,8 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
     const unite = displayUnit(item.unite || '');
     const seuil = Number(item.seuilAlerte) || 0;
     modal.show(item.nom, `
-        <form id="invAjusterForm" data-stock="${safeNumAttr(item.quantite)}" data-unite="${escapeHtml(unite)}">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
+        <form id="invAjusterForm" data-stock="${safeNumAttr(invStockDepart(item))}" data-unite="${escapeHtml(unite)}">
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
             <input type="hidden" name="mode" value="${mode}">
             <div class="segmented-filter" role="group" aria-label="Type d'ajustement">
                 ${Object.entries(INV_MODES).map(([m, d]) => `<button type="button" class="segment${m === mode ? ' active' : ''}" data-click="inventaire-ajuster-mode" data-mode="${m}" aria-pressed="${m === mode}">${d.label}</button>`).join('')}
@@ -544,7 +550,7 @@ const saveAjusterInventaire = (id) => {
         renderCurrentView();
         return;
     }
-    const avant = Number(item.quantite) || 0;
+    const avant = invStockDepart(item);
     item.quantite = arrondiInv(invCalculAjustement(avant, mode, v));
     if (!DB.set('inventaire', items)) return;
     modal.hide();
@@ -596,7 +602,7 @@ const showInventaireLotsModal = (id) => {
 
     modal.show(item.nom, `
         <div class="inv-lots-modal">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
             ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
                 ${incertains.map(u => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(u.numLot)}">#${escapeHtml(formatLotNumero(u.numLot))}</button>`).join(' ')}
             </div>` : ''}
@@ -781,7 +787,7 @@ const saveReception = (suite = false) => {
             });
         }
     }
-    item.quantite = arrondiInv((Number(item.quantite) || 0) + qte);
+    item.quantite = arrondiInv(invStockDepart(item) + qte);
     if (!DB.setMany({ inventaire: items }, 'réception')) return;
     const precision = suivi ? ` · lot ${numLot} · ${fournisseur || 'fournisseur non renseigné'}` : '';
     showToast(`Réception en attente de synchronisation · +${invFmtQte(qte, item.unite)} ${item.nom}${precision}`, 'warning');
@@ -855,7 +861,7 @@ const saveCorrigerLot = (itemId, lotId) => {
         if (valeur === '') delete lot.prixAchat;
         else lot.prixAchat = { montant: Number(valeur), unite: form.dataset.unite };
     }
-    item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) + delta));
+    item.quantite = arrondiInv(Math.max(0, invStockDepart(item) + delta));
     if (!DB.setMany({ inventaire: items }, 'correction de lot fournisseur')) return;
     showToast(`Correction en attente de synchronisation · ${item.nom}${lot ? ` · lot ${lot.numLot}` : ''} · ${invFmtQte(v, item.unite)}`, 'warning');
     showInventaireLotsModal(itemId);
@@ -881,7 +887,7 @@ const retirerLotIngredient = (itemId, lotId) => {
             const q = Number(lot.quantite) || 0;
             lot.quantite = 0;
             lot.dateRetrait = getLocalDateISOString();
-            item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) - q));
+            item.quantite = arrondiInv(Math.max(0, invStockDepart(item) - q));
             if (!DB.setMany({ inventaire: items }, 'retrait de lot fournisseur')) return;
             showToast(`Retrait du lot ${lot.numLot} en attente de synchronisation.`, 'warning');
             if (window.location.hash.startsWith('#inventaire')) renderInventaire();
@@ -1139,7 +1145,7 @@ const updateInventaireQty = (id, delta) => {
     const items = DB.get('inventaire');
     const item = items.find(i => i.id === id);
     if (item) {
-        const avant = Number(item.quantite) || 0;
+        const avant = invStockDepart(item);
         const apres = Math.max(0, avant + delta);
         if (apres < avant && isLotSuiviArticle(item)) consommerLotsIngredient(item, avant - apres, true);
         item.quantite = arrondiInv(apres);
