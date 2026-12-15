@@ -421,8 +421,9 @@ const stockAlertsHtml = (ov) => {
 
 // « Disponible à la vente » (v14.4) : une barre par arôme × format qui a du
 // stock vendable, des réservations ou un besoin de production (libres,
-// réservées, à produire), longueur relative au plus gros total. Les formats
-// seulement hors vente et les arômes sans stock tiennent chacun sur une ligne.
+// réservées, à produire), longueur relative au plus gros total. Chaque arôme
+// actif a au moins une ligne (barre vide sans stock vendable) ; les formats
+// seulement hors vente d'un arôme qui a des barres tiennent sur une ligne.
 const stockMatrixHtml = (ov, selected) => {
     if (ov.rows.length === 0 || ov.cols.length === 0) return '';
     const { libre, reserve, aProduire } = ov.totals;
@@ -432,10 +433,10 @@ const stockMatrixHtml = (ov, selected) => {
         aProduire ? `${twinFmtInt(aProduire)} à produire` : ''
     ].filter(Boolean).join(' · ');
     const barres = [];
+    const lignes = [];
     const horsVente = [];
-    const sansStock = [];
     ov.rows.forEach(row => {
-        let present = false;
+        const avant = barres.length;
         const hv = [];
         ov.cols.forEach(col => {
             const key = `${row.key}|${col.key}`;
@@ -443,15 +444,19 @@ const stockMatrixHtml = (ov, selected) => {
             if (!c) return;
             const nbHors = c.horsVente.length;
             if (c.vendable === 0 && c.commandes.size === 0) {
-                if (nbHors > 0) { hv.push({ key, col }); present = true; }
+                if (nbHors > 0) hv.push({ key, col });
                 return;
             }
-            present = true;
             const libres = Math.max(c.vendable - c.reserve, 0);
-            barres.push({ key, row, col, c, libres, total: libres + c.reserve + c.aProduire });
+            const barre = { key, row, col, c, libres, total: libres + c.reserve + c.aProduire };
+            barres.push(barre);
+            lignes.push({ barre });
         });
-        if (hv.length) horsVente.push({ row, hv });
-        if (!present) sansStock.push(row);
+        if (barres.length > avant) {
+            if (hv.length) horsVente.push({ row, hv });
+        } else if (!row.inactif || hv.length) {
+            lignes.push({ vide: row, hv });
+        }
     });
     const max = Math.max(1, ...barres.map(b => b.total));
     const pct = (n) => `${Math.round((n / max) * 1000) / 10}%`;
@@ -482,18 +487,25 @@ const stockMatrixHtml = (ov, selected) => {
             </span>
         </button></li>`;
     };
+    const lienHors = ({ key, col }) => `<button type="button" class="stock-bar-link${selected === key ? ' is-selected' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${selected === key}">${escapeHtml(col.nom)}</button>`;
+    const videHtml = (row, hv) => `<li class="stock-bar-row is-vide">
+            <span class="stock-bar-head">
+                <span class="stock-row-name"><span class="aroma-tile-dot" style="background:${row.couleur}"></span><span class="stock-row-label">${escapeHtml(row.nom)}</span></span>
+                <span class="stock-bar-num">${hv.length ? `hors vente : ${hv.map(lienHors).join(', ')}` : '0 bt'}</span>
+            </span>
+            <span class="stock-bar" aria-hidden="true"></span>
+        </li>`;
     const horsHtml = horsVente.length ? `<li class="stock-bar-note">Hors vente : ${horsVente.map(({ row, hv }) =>
-        `${escapeHtml(row.nom)} ${hv.map(({ key, col }) => `<button type="button" class="stock-bar-link${selected === key ? ' is-selected' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${selected === key}">${escapeHtml(col.nom)}</button>`).join(' et ')}`).join(', ')}</li>` : '';
+        `${escapeHtml(row.nom)} ${hv.map(lienHors).join(' et ')}`).join(', ')}</li>` : '';
     return `
         <section class="stock-section" aria-labelledby="stockDispoTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="stockDispoTitle">Disponible à la vente</h2>
                 <span class="stock-section-meta">${escapeHtml(meta)}</span>
             </div>
-            ${barres.length || horsHtml ? `<ul class="stock-bars">${barres.map(barreHtml).join('')}${horsHtml}</ul>` : ''}
+            ${lignes.length || horsHtml ? `<ul class="stock-bars">${lignes.map(l => l.barre ? barreHtml(l.barre) : videHtml(l.vide, l.hv)).join('')}${horsHtml}</ul>` : ''}
             ${barres.some(b => b.libres > 0 || b.c.reserve > 0 || b.c.aProduire > 0) ? `
                 <div class="stock-bar-legend" aria-hidden="true"><span><i class="stock-bar-libre"></i>libres</span><span><i class="stock-bar-reserve"></i>réservées</span><span><i class="stock-bar-produire"></i>à produire</span></div>` : ''}
-            ${sansStock.length ? `<p class="stock-bar-sans">Sans stock : ${escapeHtml(sansStock.map(r => r.nom).join(', '))}</p>` : ''}
         </section>`;
 };
 
