@@ -1149,17 +1149,16 @@ const majProductionModal = () => {
                 </li>`;
         }).join('');
         const notes = [...conversionErrors, ...warnings.filter(w => !w.startsWith('Stock insuffisant'))];
-        const prixManquants = [...new Set([...couts.values()].flatMap(c => [...c.manquants]))];
+        // Coût affiché seulement pour les formats dont tous les prix sont connus
         const coutsHtml = s.producedByFormat.map(({ format }) => {
             const cout = couts.get(format.id).unitaire;
-            return `<li>${escapeHtml(format.nom)} · <strong>${estMontantConnu(cout) ? `${escapeHtml(formatChfUnitaire(cout))} / bt` : 'indisponible'}</strong></li>`;
+            return estMontantConnu(cout) ? `<li>${escapeHtml(format.nom)} · <strong>${escapeHtml(formatChfUnitaire(cout))} / bt</strong></li>` : '';
         }).join('');
         matEl.innerHTML = `
             ${lignes ? `<ul class="prod-mat-list prod-mat-list--compact">${lignes}</ul>` : '<p class="text-muted">Rien à déduire.</p>'}
             ${notes.length ? `<ul class="prod-modal-notes">${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
             ${coutsHtml ? `<h4 class="prod-modal-h">Coût matières par bouteille</h4>
-                <ul class="ingredient-list">${coutsHtml}</ul>
-                ${prixManquants.length ? `<p class="text-muted">Données manquantes ou incompatibles : ${escapeHtml(prixManquants.join(', '))}.</p>` : ''}` : ''}`;
+                <ul class="ingredient-list">${coutsHtml}</ul>` : ''}`;
     }
 
     const cmdEl = document.getElementById('prodModalCommandes');
