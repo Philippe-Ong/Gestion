@@ -1,6 +1,6 @@
 /* ============================================================
    ThéCol Gestion — styles
-   v14.5 : style « registre » (fond blanc, filets, police système),
+   v14.4 : style « registre » (fond blanc, filets, police système),
    surcharges des composants en fin de fichier
    ============================================================ */
 
@@ -7112,7 +7112,7 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 }
 
 /* ============================================================
-   Style « registre » (v14.5)
+   Style « registre » (v14.4)
    Fond gris clair, blocs blancs à filet fin sans ombre, listes à
    filets, statuts en texte coloré, onglets soulignés. Ces règles complètent celles du
    haut du fichier ; les jetons de couleur sont dans :root.
@@ -7217,7 +7217,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .dash-empty-icon, .dash-empty--neutral .dash-empty-icon { background: none; }
 .stock-section > .dash-prio-list { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0 14px; }
 
-/* Disponible à la vente : barres libres / réservées / à produire (v14.5) */
+/* Disponible à la vente : barres libres / réservées / à produire (v14.4) */
 .stock-bars { list-style: none; margin: 0; padding: 0; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .stock-bars > li + li { border-top: 1px solid var(--border-light); }
 .stock-bar-row {

@@ -419,7 +419,7 @@ const stockAlertsHtml = (ov) => {
     return dashAlertesSectionHtml(items, 'stockAlertsTitle');
 };
 
-// « Disponible à la vente » (v14.5) : une barre par arôme × format qui a du
+// « Disponible à la vente » (v14.4) : une barre par arôme × format qui a du
 // stock vendable, des réservations ou un besoin de production (libres,
 // réservées, à produire), longueur relative au plus gros total. Chaque arôme
 // actif a au moins une ligne (barre vide sans stock vendable) ; les formats
