@@ -810,6 +810,33 @@ const facturationLignesBL = (texte) => {
     return reduit ? [texte] : couperTexteBL(texte, BL_LAYOUT.largeurFacturation, 11);
 };
 
+// Carlito (OFL, métriques identiques à Calibri, la police du modèle Excel) :
+// chargée une fois en base64 pour jsPDF. En cas d'échec, Helvetica réduite.
+let BL_PDF_POLICE = null;
+const chargerPoliceBL = () => {
+    if (!BL_PDF_POLICE) {
+        BL_PDF_POLICE = new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'vendor/fonts/Carlito-Regular.ttf', true);
+            xhr.responseType = 'arraybuffer';
+            xhr.onload = () => {
+                if (xhr.status !== 200) { reject(new Error('Police introuvable (HTTP ' + xhr.status + ')')); return; }
+                const octets = new Uint8Array(xhr.response);
+                let binaire = '';
+                for (let i = 0; i < octets.length; i += 0x8000) binaire += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+                resolve(btoa(binaire));
+            };
+            xhr.onerror = () => reject(new Error('Chargement de la police impossible'));
+            xhr.send();
+        }).catch(err => {
+            BL_PDF_POLICE = null;
+            console.warn('exportBLPDF : police Carlito indisponible, Helvetica utilisée', err);
+            return null;
+        });
+    }
+    return BL_PDF_POLICE;
+};
+
 const exportBLPDF = (livraisonId) => {
     const session = _appSessionGen;
     try {
@@ -827,8 +854,16 @@ const exportBLPDF = (livraisonId) => {
         }
 
         const images = ['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'signature.png', 'mountain.png'];
-        Promise.all(images.map(loadBLTemplateAsset)).then(([logo, slogan, contact, titre, signature, montagne]) => {
+        Promise.all([...images.map(loadBLTemplateAsset), chargerPoliceBL()]).then(([logo, slogan, contact, titre, signature, montagne, police]) => {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4', compress: true });
+            if (police) {
+                doc.addFileToVFS('Carlito-Regular.ttf', police);
+                doc.addFont('Carlito-Regular.ttf', 'Carlito', 'normal');
+            }
+            // Une seule police pour tout le document : Carlito (= Calibri), ou
+            // Helvetica à 90 %, qui a la largeur apparente de Calibri.
+            const POLICE = police ? 'Carlito' : 'helvetica';
+            const FACTEUR = police ? 1 : 0.9;
             doc.setProperties({ title: 'Bulletin de Livraison ' + blNum });
 
             const PAGE_W = 595.28;
@@ -850,9 +885,8 @@ const exportBLPDF = (livraisonId) => {
             const texte = (valeur, x, bas, opts = {}) => {
                 const str = String(valeur ?? '');
                 if (!str.trim()) return;
-                doc.setFont('helvetica', 'normal');
-                // Helvetica à 90 % a la largeur apparente de Calibri.
-                let taille = (opts.taille || 11) * 0.9 * s;
+                doc.setFont(POLICE, 'normal');
+                let taille = (opts.taille || 11) * FACTEUR * s;
                 doc.setFontSize(taille);
                 if (opts.largeur) {
                     const w = doc.getTextWidth(str);
@@ -944,8 +978,8 @@ const exportBLPDF = (livraisonId) => {
                 const bas = tableau(liste, p === 0 ? enteteH : ligneH, derniere);
                 if (derniere) pied(bas);
                 if (pages.length > 1) {
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(8);
+                    doc.setFont(POLICE, 'normal');
+                    doc.setFontSize(8 * FACTEUR);
                     doc.setTextColor(0, 0, 0);
                     doc.text(`BL-${blNum} · Page ${p + 1} / ${pages.length}`, PAGE_W / 2, PAGE_H - 38, { align: 'center' });
                 }

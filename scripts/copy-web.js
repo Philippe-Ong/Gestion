@@ -30,6 +30,7 @@ const assets = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'signature.png', 'mountain.png'].map(name => `icons/bl-template/${name}`),
   'vendor/fonts/roboto-latin-wght-normal.woff2', 'vendor/fonts/roboto-latin-ext-wght-normal.woff2',
+  'vendor/fonts/Carlito-Regular.ttf', 'vendor/fonts/LICENSE-Carlito.txt',
   ...['three.core.min', 'three.module.min', 'CopyShader', 'EffectComposer', 'GTAOPass',
     'GTAOShader', 'MaskPass', 'OrbitControls', 'OutputPass', 'OutputShader', 'Pass',
     'PoissonDenoiseShader', 'RenderPass', 'ShaderPass', 'SimplexNoise'].map(name => `vendor/three/${name}.js`)
