@@ -73,8 +73,17 @@ const isIngredientArticle = (item) => !!item && item.categorie !== 'equipement' 
 const isLotSuiviArticle = (item) => isIngredientArticle(item) && !isWaterIngredient(item.nom);
 
 const arrondiInv = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
-// Affichage au dixième (les calculs gardent arrondiInv) ; « || 0 » évite « -0 »
-const invFmtNombre = (n) => ((Math.round((Number(n) || 0) * 10) / 10) || 0).toLocaleString('fr-CH', { maximumFractionDigits: 1 });
+// Stock de l'inventaire affiché au dixième (les calculs gardent arrondiInv).
+// Une quantité non nulle qui s'arrondirait à 0 garde deux décimales ; « || 0 » évite « -0 ».
+const invFmtNombre = (n) => {
+    const v = Number(n) || 0;
+    const dixieme = Math.round(v * 10) / 10 || 0;
+    if (dixieme === 0 && v !== 0) return (Math.round(v * 100) / 100 || 0).toLocaleString('fr-CH', { maximumFractionDigits: 2 });
+    return dixieme.toLocaleString('fr-CH', { maximumFractionDigits: 1 });
+};
+// Dosages (recettes, production, traçabilité) : précision complète
+const invFmtPrecis = (n) => arrondiInv(n).toLocaleString('fr-CH', { maximumFractionDigits: 4 });
+const invFmtQtePrecis = (n, unite) => `${invFmtPrecis(n)} ${displayUnit(unite || '')}`.trim();
 const invFmtQte = (n, unite) => `${invFmtNombre(n)} ${displayUnit(unite || '')}`.trim();
 const normLotFournisseur = (v) => String(v ?? '').trim().toLowerCase();
 

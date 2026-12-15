@@ -358,22 +358,21 @@ const dashAlertesSectionHtml = (items, titleId) => items.length ? `
 
 const dashPrioritesHtml = (m) => {
     const items = m.priorites;
+    if (items.length === 0) return '';
     const reste = items.slice(DASH_PRIORITES_MAX);
     return `
         <section class="card dash-panel" aria-labelledby="dashPrioTitle">
             <div class="card-header">
                 <h3 class="card-title" id="dashPrioTitle">À régler</h3>
-                ${items.length ? `<span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>` : ''}
+                <span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>
             </div>
             <div class="dash-panel-body">
-                ${items.length === 0 ? dashEmptyHtml('check', "Rien d'urgent") : `
-                    <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
-                    ${reste.length ? `
-                        <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
-                            <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
-                            <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
-                        </details>` : ''}
-                `}
+                <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
+                ${reste.length ? `
+                    <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
+                        <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
+                        <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
+                    </details>` : ''}
             </div>
         </section>`;
 };
@@ -422,9 +421,7 @@ const dashLivraisonsHtml = (m) => {
                             <span class="dash-day-bt">${d.bt ? `${escapeHtml(dashCompact(d.bt))} bt` : '&nbsp;'}</span>
                         </button>`).join('')}
                 </div>
-                ${liste.length
-                    ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>`
-                    : dashEmptyHtml('check', 'Aucune livraison sous 7 jours')}
+                ${liste.length ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>` : ''}
             </div>
             <div class="dash-panel-foot">
                 <span>${escapeHtml(pied)}</span>

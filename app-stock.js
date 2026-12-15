@@ -1603,7 +1603,7 @@ const ingredientsTraceHtml = (ingredients, totalProduit) => {
                 <td>${escapeHtml(ing.article || '?')}</td>
                 <td>${ing.numLot ? `<code class="inv-lot-num">${escapeHtml(ing.numLot)}</code>` : '<span class="text-muted">sans n° de lot</span>'}</td>
                 <td>${ing.fournisseur ? escapeHtml(ing.fournisseur) : '—'}</td>
-                <td>${escapeHtml(invFmtQte(ing.quantite, ing.unite))}</td>
+                <td>${escapeHtml(invFmtQtePrecis(ing.quantite, ing.unite))}</td>
             </tr>`).join('')}
         </tbody>
     </table></div>`;

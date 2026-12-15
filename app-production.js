@@ -499,7 +499,7 @@ const productionRecipientHtml = (b, r, index) => {
 };
 
 const prodIngredientsHtml = (ingredients) => ingredients.map(ing => `
-    <li><span>${escapeHtml(ing.nom)}</span><strong>${escapeHtml(invFmtNombre(ing.quantite))} ${escapeHtml(displayUnit(ing.unite))}</strong></li>`).join('');
+    <li><span>${escapeHtml(ing.nom)}</span><strong>${escapeHtml(invFmtPrecis(ing.quantite))} ${escapeHtml(displayUnit(ing.unite))}</strong></li>`).join('');
 
 const productionBrassinHtml = (b) => {
     const etat = !b.recette
@@ -532,7 +532,7 @@ const productionMatieresHtml = (plan) => {
     const row = (l) => `
         <li class="prod-mat${l.manque ? ' is-short' : ''}">
             <span class="prod-mat-name">${escapeHtml(l.item.nom)}</span>
-            <span class="prod-mat-num"><span class="prod-mat-lbl">Besoin</span>${escapeHtml(invFmtQte(l.besoin, l.item.unite))}</span>
+            <span class="prod-mat-num"><span class="prod-mat-lbl">Besoin</span>${escapeHtml(invFmtQtePrecis(l.besoin, l.item.unite))}</span>
             <span class="prod-mat-num"><span class="prod-mat-lbl">Stock</span>${escapeHtml(invFmtQte(l.stock, l.item.unite))}</span>
             <span class="prod-mat-num prod-mat-after"><span class="prod-mat-lbl">${l.manque ? 'Manque' : 'Après'}</span>${escapeHtml(invFmtQte(l.manque ? -l.apres : l.apres, l.item.unite))}</span>
         </li>`;
@@ -1144,7 +1144,7 @@ const majProductionModal = () => {
             return `
                 <li class="prod-mat${apres < -1e-9 ? ' is-short' : ''}">
                     <span class="prod-mat-name">${escapeHtml(e.article)}${e.lots.length ? `<small> · lot${e.lots.length > 1 ? 's' : ''} ${escapeHtml([...new Set(e.lots)].join(', '))}</small>` : ''}</span>
-                    <span class="prod-mat-num"><span class="prod-mat-lbl">Déduit</span>${escapeHtml(invFmtQte(e.quantite, item?.unite || e.unite))}</span>
+                    <span class="prod-mat-num"><span class="prod-mat-lbl">Déduit</span>${escapeHtml(invFmtQtePrecis(e.quantite, item?.unite || e.unite))}</span>
                     <span class="prod-mat-num prod-mat-after"><span class="prod-mat-lbl">${apres < -1e-9 ? 'Manque' : 'Reste'}</span>${escapeHtml(invFmtQte(Math.abs(apres), item?.unite || e.unite))}</span>
                 </li>`;
         }).join('');
