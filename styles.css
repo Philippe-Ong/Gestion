@@ -7217,9 +7217,9 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 
 /* Barre latérale et en-tête : à plat */
-.sidebar { background: var(--bg-secondary); }
+.sidebar { background: var(--white); }
 .nav-item { border-radius: 3px; }
-.nav-item.active { background: var(--white); box-shadow: inset 0 0 0 1px var(--border); }
+.nav-item.active { background: var(--bg-secondary); box-shadow: inset 0 0 0 1px var(--border); }
 .nav-item.active::before { display: none !important; }
 .header { background: var(--white); }
 
