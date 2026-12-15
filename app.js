@@ -2574,6 +2574,11 @@ const initLoginListeners = () => {
     if (logoutHeaderBtn) {
         logoutHeaderBtn.addEventListener('click', window.handleLogout);
     }
+    // Sur mobile, la déconnexion est dans le volet « Plus »
+    document.getElementById('logoutBtnSheet')?.addEventListener('click', () => {
+        closeBottomSheet();
+        window.handleLogout();
+    });
 };
 
 // Exposer v11StopAllListeners pour le module Firebase Auth
@@ -2692,7 +2697,17 @@ window.resetAppSession = resetAppSession;
 // (réseau mobile) le premier rendu est retardé et l'app démarre sur un dashboard
 // vide — il faut retoucher un onglet pour qu'il s'affiche. La synchronisation
 // Firebase se fait ensuite en arrière-plan, avec un re-rendu si des données arrivent.
+// Application mobile : la WebView Android applique la taille de police du
+// système, ce qui grossit tout le texte de l'interface. On garde la taille
+// prévue par la feuille de style (100 %), comme dans le navigateur.
+const fixerZoomTexteNatif = () => {
+    const capacitor = window.Capacitor;
+    const textZoom = capacitor?.isNativePlatform?.() ? capacitor.Plugins?.TextZoom : null;
+    textZoom?.set?.({ value: 1 }).catch(e => console.warn('[mobile] zoom du texte', e));
+};
+
 const bootLocal = () => {
+    fixerZoomTexteNatif();
     DB.init();
     initGlobalSearch();
     initPaletteAndShortcuts();

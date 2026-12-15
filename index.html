@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=14.0&amp;rev=c2f4c617">
+    <link rel="stylesheet" href="styles.css?v=14.0&amp;rev=fbaf0382">
 </head>
 <body class="body--locked">
     <aside class="sidebar" id="sidebar" aria-label="Menu principal" inert>
@@ -98,6 +98,9 @@
                 <div class="global-search-results" id="globalSearchResults" role="listbox"></div>
             </div>
             <div class="header-actions" id="headerActions">
+                <button type="button" class="cmdk-trigger search-toggle" id="searchToggle" aria-controls="globalSearchInput" aria-expanded="false" aria-label="Rechercher">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
                 <button type="button" class="cmdk-trigger" id="cmdkTrigger" aria-label="Ouvrir la palette de commandes" aria-keyshortcuts="Control+K Meta+K">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                     <span class="cmdk-trigger-label">Actions</span>
@@ -121,9 +124,9 @@
 
     <!-- Bottom Navigation (mobile only, shown via @media) -->
     <nav class="bottom-nav" aria-label="Navigation mobile">
-        <a href="#jumeau" class="bottom-nav-item" data-page="jumeau">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>
-            <span>Atelier</span>
+        <a href="#dashboard" class="bottom-nav-item" data-page="dashboard" aria-label="Tableau de bord">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Accueil</span>
         </a>
         <a href="#commandes" class="bottom-nav-item" data-page="commandes">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -182,9 +185,9 @@
     <div class="bottom-sheet" id="bottomSheet" inert role="dialog" aria-modal="true" aria-label="Plus d'options">
         <div class="bottom-sheet-handle"></div>
         <button type="button" id="bottomSheetClose" class="btn btn-secondary btn-sm">Fermer le volet Plus</button>
-        <a href="#dashboard" class="bottom-sheet-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            <span>Tableau de bord</span>
+        <a href="#jumeau" class="bottom-sheet-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>
+            <span>Atelier 3D</span>
         </a>
         <a href="#pointage" class="bottom-sheet-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -210,6 +213,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span>Paramètres</span>
         </a>
+        <button type="button" class="bottom-sheet-item bottom-sheet-logout" id="logoutBtnSheet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Se déconnecter</span>
+        </button>
     </div>
 
     <!-- Écran de verrouillage / connexion (visible tant que non authentifié) -->
@@ -278,18 +285,18 @@
     </script>
     <script src="app-core.js?v=14.0&amp;rev=2820ba74"></script>
     <script src="app-sync.js?v=14.0&amp;rev=0221128e"></script>
-    <script src="app-ui.js?v=14.0&amp;rev=ede7a243"></script>
-    <script src="app-dashboard.js?v=14.0&amp;rev=6a03a698"></script>
+    <script src="app-ui.js?v=14.0&amp;rev=ed0c7ca0"></script>
+    <script src="app-dashboard.js?v=14.0&amp;rev=e180c3dd"></script>
     <script src="app-jumeau.js?v=14.0&amp;rev=12bd7d57"></script>
-    <script src="app-stock.js?v=14.0&amp;rev=54d17dba"></script>
+    <script src="app-stock.js?v=14.0&amp;rev=ce01b50b"></script>
     <script src="app-pointage.js?v=14.0&amp;rev=8fcba1df"></script>
-    <script src="app-commandes.js?v=14.0&amp;rev=c8982b80"></script>
+    <script src="app-commandes.js?v=14.0&amp;rev=3608c9ef"></script>
     <script src="app-livraisons.js?v=14.0&amp;rev=24272efe"></script>
     <script src="app-production.js?v=14.0&amp;rev=d277715f"></script>
     <script src="app-hygiene.js?v=14.0&amp;rev=f2b3066c"></script>
     <script src="app-inventaire.js?v=14.0&amp;rev=df833740"></script>
     <script src="app-parametres.js?v=14.0&amp;rev=015531db"></script>
     <script src="app-sauvegardes.js?v=14.0&amp;rev=bbeba4fd"></script>
-    <script src="app.js?v=14.0&amp;rev=1948997f"></script>
+    <script src="app.js?v=14.0&amp;rev=05220373"></script>
 </body>
 </html>

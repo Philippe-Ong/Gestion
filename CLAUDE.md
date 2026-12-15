@@ -45,7 +45,9 @@ Keep the classic application scripts in the order listed in `index.html` so they
 
 ### Routing
 
-After authentication and startup, `router()` in `app-ui.js` reads the URL hash and calls `navigateTo(page)`. The default route is `#jumeau` and accounting is available at `#comptabilite`. `navigateTo(page)` renders the view and plays a short transition when the page changes.
+After authentication and startup, `router()` in `app-ui.js` reads the URL hash and calls `navigateTo(page)`. The default route is `#jumeau` on larger screens and `#dashboard` on phones (≤ 768px, `pageParDefaut()`), and accounting is available at `#comptabilite`. `navigateTo(page)` renders the view and, when the page changes, scrolls back to the top and plays a short transition.
+
+Mobile header (≤ 768px): one row with the menu, the page title, a magnifier (`#searchToggle`, toggles `.header--search-open` to show the global search) and the actions button. The bottom bar starts with « Accueil » (the dashboard); the 3D twin is in the « Plus » sheet. « Quitter » is hidden there; logout is the « Se déconnecter » item at the bottom of the « Plus » sheet (`#logoutBtnSheet`).
 
 ### Jumeau numérique 3D & palette (v12.0)
 

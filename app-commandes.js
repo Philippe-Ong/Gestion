@@ -543,7 +543,7 @@ const showCommandeModal = (id = null, prefill = null) => {
                     <table class="items-matrix">
                         <thead>
                             <tr>
-                                <th>Arome</th>
+                                <th>Arôme</th>
                                 ${matrixFormats.map(f => `<th>${escapeHtml(f.nom)}${inactifTag(f)}</th>`).join('')}
                             </tr>
                         </thead>
