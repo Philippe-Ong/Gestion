@@ -42,7 +42,7 @@ const clearDoneTodos = async () => {
 };
 
 // =============================================================================
-// Tableau de bord (v12.6) — cockpit du jour + « Chiffres & tendances »
+// Tableau de bord (v12.6) — cockpit du jour + « Ventes »
 // Lecture seule : aucune écriture pendant le rendu. Le cockpit réutilise
 // buildTwinModel() pour appliquer les mêmes règles que le jumeau 3D (réserve
 // de stock par DLV, plan de production sur les cuves et casseroles, urgence
@@ -318,21 +318,19 @@ const dashEmptyHtml = (icon, title, text, tone = 'good') => `
     </div>`;
 
 const dashHeaderHtml = (m) => {
-    const heure = m.now.getHours();
     const date = dashCapitalize(m.now.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const critiques = m.priorites.filter(p => p.level === 'danger').length;
     const litres = m.twin.kpis.aProduireL;
     const parts = [
         critiques ? `<span class="is-danger">${dashIcon('critique')}${escapeHtml(dashPlural(critiques, 'priorité critique', 'priorités critiques'))}</span>` : '',
-        `<span>${dashIcon('commande')}${escapeHtml(m.aLivrer.length ? `${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours` : 'Aucune livraison sous 7 jours')}</span>`,
-        `<span>${dashIcon('production')}${escapeHtml(litres > 0 ? `${twinFmtLitres(litres)} à produire` : 'Rien à produire')}</span>`
+        m.aLivrer.length ? `<span>${dashIcon('commande')}${escapeHtml(`${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours`)}</span>` : '',
+        litres > 0 ? `<span>${dashIcon('production')}${escapeHtml(`${twinFmtLitres(litres)} à produire`)}</span>` : ''
     ].filter(Boolean);
     return `
         <header class="dash-head">
             <div class="dash-head-text">
-                <h1>${heure >= 18 || heure < 5 ? 'Bonsoir' : 'Bonjour'}</h1>
                 <p class="dash-date">${escapeHtml(date)}</p>
-                <p class="dash-summary">${parts.join('')}</p>
+                ${parts.length ? `<p class="dash-summary">${parts.join('')}</p>` : ''}
             </div>
             <div class="dash-actions">
                 <button type="button" class="btn btn-primary" data-click="dash-new-commande">${dashIcon('plus')}Commande</button>
@@ -360,22 +358,21 @@ const dashAlertesSectionHtml = (items, titleId) => items.length ? `
 
 const dashPrioritesHtml = (m) => {
     const items = m.priorites;
+    if (items.length === 0) return '';
     const reste = items.slice(DASH_PRIORITES_MAX);
     return `
         <section class="card dash-panel" aria-labelledby="dashPrioTitle">
             <div class="card-header">
-                <h3 class="card-title" id="dashPrioTitle">Priorités</h3>
-                ${items.length ? `<span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>` : ''}
+                <h3 class="card-title" id="dashPrioTitle">À régler</h3>
+                <span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>
             </div>
             <div class="dash-panel-body">
-                ${items.length === 0 ? dashEmptyHtml('check', "Rien d'urgent") : `
-                    <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
-                    ${reste.length ? `
-                        <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
-                            <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
-                            <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
-                        </details>` : ''}
-                `}
+                <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
+                ${reste.length ? `
+                    <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
+                        <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
+                        <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
+                    </details>` : ''}
             </div>
         </section>`;
 };
@@ -424,9 +421,7 @@ const dashLivraisonsHtml = (m) => {
                             <span class="dash-day-bt">${d.bt ? `${escapeHtml(dashCompact(d.bt))} bt` : '&nbsp;'}</span>
                         </button>`).join('')}
                 </div>
-                ${liste.length
-                    ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>`
-                    : dashEmptyHtml('check', 'Aucune livraison sous 7 jours')}
+                ${liste.length ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>` : ''}
             </div>
             <div class="dash-panel-foot">
                 <span>${escapeHtml(pied)}</span>
@@ -558,7 +553,7 @@ const dashTendancesHtml = (t) => {
         <section class="card dash-trends" aria-labelledby="dashTrendsTitle">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title" id="dashTrendsTitle">Chiffres &amp; tendances</h3>
+                    <h3 class="card-title" id="dashTrendsTitle">Ventes</h3>
                     <p class="dash-muted">Commandes livrées du ${escapeHtml(formatDate(t.from))} au ${escapeHtml(formatDate(t.to))}</p>
                 </div>
                 <div class="dash-controls">
