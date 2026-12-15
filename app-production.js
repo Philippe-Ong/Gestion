@@ -1193,7 +1193,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
     const warnings = [];
     const alertesLots = new Set();
-    const manquesLots = new Set();
     const ingredients = [];
     const contenants = [];
     const manquantsLiquide = new Set();
@@ -1245,10 +1244,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
                 const origine = [item.nom, `lot ${lot.numLot}`, lot.fournisseur, invMotifEcart(lot)].filter(Boolean).join(' · ');
                 alertesLots.add(`${origine}. Lot écarté de la production.`);
             }
-            if (invStockProduction(item) < requis) {
-                warnings.push(`Stock insuffisant: ${item.nom}`);
-                if (ecartes.length) manquesLots.add(item.nom);
-            }
+            if (invStockProduction(item) < requis) warnings.push(`Stock insuffisant: ${item.nom}`);
             const dispo = arrondiInv(Math.max(0, Math.min(Number(item.quantite) || 0, requis)));
             const allocations = isLotSuiviArticle(item)
                 ? consommerLotsIngredient(item, requis)
@@ -1292,8 +1288,11 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const bouchonGrandItem = findInventaireItemByName(inventaire, nomGrand);
     const etiquettes = findInventaireItemByName(inventaire, 'Étiquettes');
     const nbEtiquettes = btPetitBouchon + btGrandBouchon;
-    const erreurEtiquettes = nbEtiquettes > 0 && (!etiquettes || etiquettes.categorie === 'equipement' || normalizeUnit(etiquettes.unite) !== 'pcs')
-        ? 'Vérifiez le consommable « Étiquettes » en pièces dans l’inventaire.' : '';
+    // Étiquettes absentes ou mal saisies : avertissement seulement, rien n'est déduit
+    const alerteEtiquettes = nbEtiquettes <= 0 ? ''
+        : !etiquettes ? 'Étiquettes absentes de l\'inventaire'
+        : etiquettes.categorie === 'equipement' || normalizeUnit(etiquettes.unite) !== 'pcs'
+            ? 'Étiquettes non déduites : vérifiez le consommable « Étiquettes » en pièces dans l’inventaire' : '';
     const couts = new Map();
 
     producedByFormat.forEach(({ format, quantite }) => {
@@ -1320,7 +1319,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         couts.set(format.id, { unitaire: manquants.size || !estMontantConnu(unitaire) ? null : unitaire, manquants });
     });
 
-    if (erreurEtiquettes) warnings.push(erreurEtiquettes);
+    if (alerteEtiquettes) warnings.push(alerteEtiquettes);
     else if (nbEtiquettes > 0) deduireContenant(etiquettes, nbEtiquettes);
 
     if (bouchonsPetitsNecessaires > 0) {
@@ -1333,7 +1332,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     }
 
     warnings.push(...alertesLots);
-    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots, manquesLots, erreurEtiquettes };
+    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots };
 };
 
 // Annule une production pour incohérence d'unités (premier élément + nombre restant)
@@ -1368,14 +1367,6 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     })) {
         majProductionModal();
         showToast('Les matières ont changé. Vérifiez les lots et les quantités actualisés avant de confirmer.', 'warning');
-        return false;
-    }
-    if (controle.erreurEtiquettes) {
-        showToast(controle.erreurEtiquettes, 'error');
-        return false;
-    }
-    if (controle.manquesLots.size) {
-        showToast(`Production suspendue. Stock disponible insuffisant pour ${[...controle.manquesLots].join(', ')}. Vérifiez les lots écartés dans l’inventaire.`, 'error');
         return false;
     }
     const aConfirmer = controle.warnings.filter(w => !controle.alertesLots.has(w));
