@@ -452,7 +452,7 @@ const stockMatrixHtml = (ov, selected) => {
             c.dlvProche ? `${twinFmtInt(c.dlvProche)} en DLV proche` : ''
         ].filter(Boolean).join(', ');
         const isSel = selected === key;
-        return `<td><button type="button" class="stock-cell${isSel ? ' is-selected' : ''}${libreCell <= 0 && c.aProduire > 0 ? ' is-short' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${isSel}" aria-label="${escapeHtml(label)}">
+        return `<td><button type="button" class="stock-cell${isSel ? ' is-selected' : ''}${libreCell <= 0 && c.aProduire > 0 ? ' is-short' : ''}${vide ? ' is-hors' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${isSel}" aria-label="${escapeHtml(label)}">
             <span class="stock-cell-value">${vide ? '—' : escapeHtml(twinFmtInt(libreCell))}</span>
             ${subs.map(([cls, txt]) => `<span class="stock-cell-sub ${cls}">${escapeHtml(txt)}</span>`).join('')}
         </button></td>`;

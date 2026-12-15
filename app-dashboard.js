@@ -323,14 +323,14 @@ const dashHeaderHtml = (m) => {
     const litres = m.twin.kpis.aProduireL;
     const parts = [
         critiques ? `<span class="is-danger">${dashIcon('critique')}${escapeHtml(dashPlural(critiques, 'priorité critique', 'priorités critiques'))}</span>` : '',
-        `<span>${dashIcon('commande')}${escapeHtml(m.aLivrer.length ? `${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours` : 'Aucune livraison sous 7 jours')}</span>`,
-        `<span>${dashIcon('production')}${escapeHtml(litres > 0 ? `${twinFmtLitres(litres)} à produire` : 'Rien à produire')}</span>`
+        m.aLivrer.length ? `<span>${dashIcon('commande')}${escapeHtml(`${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours`)}</span>` : '',
+        litres > 0 ? `<span>${dashIcon('production')}${escapeHtml(`${twinFmtLitres(litres)} à produire`)}</span>` : ''
     ].filter(Boolean);
     return `
         <header class="dash-head">
             <div class="dash-head-text">
                 <p class="dash-date">${escapeHtml(date)}</p>
-                <p class="dash-summary">${parts.join('')}</p>
+                ${parts.length ? `<p class="dash-summary">${parts.join('')}</p>` : ''}
             </div>
             <div class="dash-actions">
                 <button type="button" class="btn btn-primary" data-click="dash-new-commande">${dashIcon('plus')}Commande</button>

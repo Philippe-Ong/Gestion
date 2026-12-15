@@ -550,12 +550,7 @@ const productionMatieresHtml = (plan) => {
 };
 
 const productionResultsHtml = (plan) => {
-    if (plan.brassins.length === 0) {
-        return `
-            <section class="stock-section">
-                ${dashEmptyHtml('check', 'Rien à produire')}
-            </section>`;
-    }
+    if (plan.brassins.length === 0) return '';
     return `
         ${productionAtelierHtml(plan)}
         <section class="stock-section" aria-labelledby="prodBrassinsTitle">

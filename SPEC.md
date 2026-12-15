@@ -687,11 +687,11 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 ## 4. Design
 
 ### Style « registre » (v14.4)
-Fond blanc, sections séparées par des filets, pas d'ombre ni de dégradé, statuts en texte coloré, onglets et filtres soulignés. Les jetons sont dans `:root` de `styles.css`, les règles des composants dans la section « Style registre » en fin de fichier.
+Fond gris clair, blocs blancs à filet fin (coins 6 px, sans ombre), filets entre les lignes, pas de dégradé, statuts en texte coloré, onglets et filtres soulignés. Les jetons sont dans `:root` de `styles.css`, les règles des composants dans la section « Style registre » en fin de fichier.
 
 ### Couleurs
 - **Primaire (actions):** #3F5A2A (olive foncé)
-- **Fond:** #FFFFFF ; fonds secondaires #F6F5F1 / #EFEDE7
+- **Fond de page:** #F4F3EF ; blocs #FFFFFF ; fonds secondaires #F6F5F1 / #EFEDE7
 - **Texte:** #1D1D1B ; secondaire #5E5C57
 - **Filets:** #DEDBD3 / #E9E7E1
 - **Danger:** #B3261E · **Attention:** #A86A00 · **Info:** #2F5F8A

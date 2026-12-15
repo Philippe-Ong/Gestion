@@ -15,7 +15,7 @@
     --accent: #24351A;
 
     /* Surfaces */
-    --bg: #FFFFFF;
+    --bg: #F4F3EF;
     --bg-secondary: #F6F5F1;
     --bg-tertiary: #EFEDE7;
     --white: #FFFFFF;
@@ -7210,8 +7210,8 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 
 /* ============================================================
    Style « registre » (v14.4)
-   Fond blanc, sections séparées par des filets, statuts en texte
-   coloré, onglets soulignés. Ces règles complètent celles du
+   Fond gris clair, blocs blancs à filet fin sans ombre, listes à
+   filets, statuts en texte coloré, onglets soulignés. Ces règles complètent celles du
    haut du fichier ; les jetons de couleur sont dans :root.
    ============================================================ */
 h1, h2, h3, .card-title { letter-spacing: -0.01em; }
@@ -7219,15 +7219,18 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 /* Barre latérale et en-tête : à plat */
 .sidebar { background: var(--bg-secondary); }
 .nav-item { border-radius: 3px; }
-.nav-item.active { background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+.nav-item.active { background: var(--white); box-shadow: inset 0 0 0 1px var(--border); }
 .nav-item.active::before { display: none !important; }
-.header { background: #fff; }
+.header { background: var(--white); }
 
-/* Cartes → sections séparées par un filet */
-.card, .dash .card {
-    border: 0; border-top: 1px solid var(--text); border-radius: 0;
-    box-shadow: none; background: transparent; padding: 14px 0 6px;
+/* Blocs : fond blanc, filet fin, coins à 6 px, sans ombre */
+.card, .dash .card, .settings-card, .stock-group, .hyg-box {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
 }
+.card, .dash .card { padding: 14px 16px; }
 .card-header { border-bottom: 0; padding-bottom: 0; margin-bottom: 10px; }
 .card-title { font-size: 15px; font-weight: 650; }
 
@@ -7264,36 +7267,53 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 
 /* Semaine de livraisons : grille à filets */
 .dash-week { gap: 0; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-.dash-day { border: 0; border-radius: 0; background: #fff; }
+.dash-day { border: 0; border-radius: 0; background: var(--white); }
 .dash-day + .dash-day { border-left: 1px solid var(--border-light); }
 .dash-day.is-today { background: var(--primary-tint); box-shadow: inset 0 -2px 0 var(--primary); }
 .dash-summary { font-size: 14px; }
 
 /* Commandes : liste au lieu de cartes à bordure colorée */
-.commandes-list { border-top: 1px solid var(--border); }
-.commande-card { border-radius: 0; box-shadow: none; background: none; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--border-light); }
+.commande-card { border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: none; background: var(--white); padding: 12px 14px; margin-bottom: 8px; }
 .commande-card::before { display: none; }
-.commande-card:hover { transform: none; box-shadow: none; background: var(--bg-secondary); }
+.commande-card:hover { transform: none; box-shadow: none; border-color: var(--text-lighter); }
 .week-calendar { gap: 0; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-.week-day { border: 0; border-radius: 0; min-height: 50px; }
+.week-day { border: 0; border-radius: 0; min-height: 50px; background: var(--white); }
 .week-day + .week-day { border-left: 1px solid var(--border-light); }
 .week-day.today { box-shadow: inset 0 -2px 0 var(--primary); background: var(--primary-tint); }
 
-/* Stock : tableau de chiffres */
-.stock-cell { border: 0; border-radius: 0; background: none; min-height: 52px; }
-.stock-cell.is-empty { border: 0; }
-.stock-matrix td, .stock-matrix th { border-bottom: 1px solid var(--border-light); }
+/* Stock : vrai tableau, en-tête grisé, colonne des arômes fixe au défilement */
+.stock-matrix-wrap { margin: 0; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.stock-matrix-label { width: 40%; }
+.stock-row-label { overflow-wrap: normal; hyphens: auto; }
+.stock-matrix { border-collapse: collapse; border-spacing: 0; min-width: calc(140px + var(--stock-cols, 3) * 84px); }
+.stock-matrix thead th, .stock-matrix thead td {
+    padding: 9px 10px; background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--text-light);
+}
+.stock-matrix tbody th { padding: 6px 12px; font-size: 14px; }
+.stock-matrix tbody th, .stock-matrix tbody td { border-bottom: 1px solid var(--border-light); }
+.stock-matrix tbody tr:last-child > * { border-bottom: 0; }
+.stock-matrix th + th, .stock-matrix td + th, .stock-matrix th + td, .stock-matrix td + td { border-left: 1px solid var(--border-light); }
+.stock-matrix tbody th, .stock-matrix thead td:first-child { position: sticky; left: 0; z-index: 1; }
+.stock-matrix tbody th { background: var(--white); }
+.stock-matrix tbody tr:hover > * { background: var(--bg-secondary); }
+.stock-cell { border: 0; border-radius: 0; background: none; min-height: 58px; padding: 6px; }
+.stock-cell:hover { background: none; }
+.stock-cell.is-selected { background: var(--primary-tint); box-shadow: inset 0 0 0 2px var(--primary); }
+.stock-cell.is-empty { border: 0; color: var(--border); }
+.stock-cell-value { font-size: 18px; }
+.stock-cell.is-hors .stock-cell-value { color: var(--text-lighter); }
 .stock-search input, .global-search input { border-radius: 4px; }
 
 /* Paramètres : la ligne s'ouvre, « Modifier » devient un lien */
-.settings-item { padding: 12px 0; }
+.settings-item { padding: 10px 16px; }
 .settings-item .btn-secondary:not(.row-menu-btn) { box-shadow: none; background: none; color: var(--primary); padding: 0 6px; }
 
 /* Barre du bas */
 .bottom-nav { box-shadow: none; border-top: 1px solid var(--border); }
 .bottom-nav-item.active { color: var(--text); }
-.settings-card { border: 0; border-top: 1px solid var(--text); border-radius: 0; box-shadow: none; background: transparent; }
-.settings-card-header { background: none; padding: 14px 0 8px; border-bottom: 1px solid var(--border-light); }
+.settings-card { overflow: hidden; }
+.settings-card-header { background: none; border-bottom: 1px solid var(--border-light); }
 .settings-card-header .btn-primary { background: var(--white); color: var(--primary); box-shadow: inset 0 0 0 1px var(--border); }
 .dash-count { background: none !important; color: var(--text-light); font-weight: 600; padding: 0; min-width: 0; }
 .dash-count.is-danger { color: var(--danger); }
@@ -7301,8 +7321,6 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 
 /* Autres pages */
 .segmented-filter { border: 0; border-bottom: 1px solid var(--border); }
-.stock-group { background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
-.stock-group.inv-order { border: 0; border-top: 1px solid var(--border); }
 .dash-postes, .prod-postes { background: none; border: 1px solid var(--border-light); }
 .prod-recipient { background: none; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0; }
 .dash-chip { background: none !important; padding: 0; border-radius: 0; font-weight: 600; }
@@ -7310,13 +7328,16 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .dash-avatar, .ptg-avatar { background: var(--bg-tertiary); color: var(--text); font-weight: 600; }
 .dash-avatar.is-present { box-shadow: inset 0 0 0 1.5px var(--primary); }
 .ptg-cell { border-radius: 2px; }
-.ptg-cell.has-hours { background: #fff; border-color: var(--border); }
+.ptg-cell.has-hours { background: var(--white); border-color: var(--border); }
 .ptg-cell.is-today { box-shadow: inset 0 -2px 0 var(--primary); }
 .ptg-cell.is-future { border-color: transparent; }
-.filters { background: none; border: 0; padding: 0; }
+.filters { background: var(--white); border: 1px solid var(--border); }
 .commande-empty, .empty-state { background: none; border: 0; border-radius: 0; }
 .inv-order-icon { background: none !important; width: auto; }
 .inv-order-row.is-warning { background: none; }
 .hyg-chip { border-radius: 4px; background: var(--white); }
 .hyg-chip[aria-pressed="true"] { border-color: var(--text); background: var(--white); }
-.hyg-box { background: none; border-top: 1px solid var(--border); border-radius: 0; }
+
+.dash-empty { background: none; border: 0; }
+.dash-empty-icon, .dash-empty--neutral .dash-empty-icon { background: none; }
+.stock-section > .dash-prio-list { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0 14px; }

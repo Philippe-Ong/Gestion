@@ -73,7 +73,8 @@ const isIngredientArticle = (item) => !!item && item.categorie !== 'equipement' 
 const isLotSuiviArticle = (item) => isIngredientArticle(item) && !isWaterIngredient(item.nom);
 
 const arrondiInv = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
-const invFmtNombre = (n) => arrondiInv(n).toLocaleString('fr-CH', { maximumFractionDigits: 4 });
+// Affichage au dixième (les calculs gardent arrondiInv) ; « || 0 » évite « -0 »
+const invFmtNombre = (n) => ((Math.round((Number(n) || 0) * 10) / 10) || 0).toLocaleString('fr-CH', { maximumFractionDigits: 1 });
 const invFmtQte = (n, unite) => `${invFmtNombre(n)} ${displayUnit(unite || '')}`.trim();
 const normLotFournisseur = (v) => String(v ?? '').trim().toLowerCase();
 
