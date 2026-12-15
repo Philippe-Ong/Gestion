@@ -622,7 +622,7 @@ Cockpit du jour puis « Ventes » (v14.4, anciennement « Chiffres & tendances �
 ### 3.2 Gestion du Stock
 - Page organisée en quatre zones (v12.7) :
   - **À traiter** : bandeau affiché seulement s'il y a une action (lots à écouler d'abord, bouteilles à produire, lots hors vente, lots dont l'arôme ou le format est absent des Paramètres)
-  - **Disponible à la vente** : tableau arôme × format (`buildStockOverview`, noms comparés par `normalizeName`) — bouteilles libres (vendables − réservées), réservées, à produire, signal « DLV proche » ; une case filtre les lots (filtre `stockCell`)
+  - **Disponible à la vente** : barres arôme × format (v14.4 ; `buildStockOverview`, noms comparés par `normalizeName`) — une barre par arôme × format avec stock vendable, réservations ou besoin de production : libres (vendables − réservées), réservées, à produire, signal « DLV proche », longueur relative au plus gros total ; une barre filtre les lots (filtre `stockCell`). Les formats seulement hors vente et les arômes sans stock tiennent chacun sur une ligne
   - **Lots vendables** : groupés par arôme × format, triés par DLV (FEFO), avec les commandes qui réservent ce stock ; actions « Sortie » et menu ⋯ (Tracer, Modifier, Supprimer)
   - **Hors vente** : lots expirés, invendables, bloqués ou à quantité invalide, avec l'action adaptée (Sortir, Rappel, Modifier)
 - Réservation : les commandes ouvertes réservent le stock par date de livraison, les « produite » d'abord puis les « en attente » (même règle que « Attribuer le stock ») ; c'est une prévision, la livraison choisit toujours ses lots. La modale « Sortie » affiche le stock libre et demande une confirmation si la sortie entame des bouteilles réservées (relecture des lots après la confirmation)

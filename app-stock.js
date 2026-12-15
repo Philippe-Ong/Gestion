@@ -419,7 +419,10 @@ const stockAlertsHtml = (ov) => {
     return dashAlertesSectionHtml(items, 'stockAlertsTitle');
 };
 
-// Tableau arôme × format : bouteilles libres en grand, réservées, à produire, DLV proche
+// « Disponible à la vente » (v14.4) : une barre par arôme × format qui a du
+// stock vendable, des réservations ou un besoin de production (libres,
+// réservées, à produire), longueur relative au plus gros total. Les formats
+// seulement hors vente et les arômes sans stock tiennent chacun sur une ligne.
 const stockMatrixHtml = (ov, selected) => {
     if (ov.rows.length === 0 || ov.cols.length === 0) return '';
     const { libre, reserve, aProduire } = ov.totals;
@@ -428,53 +431,69 @@ const stockMatrixHtml = (ov, selected) => {
         reserve ? `${twinFmtInt(reserve)} réservées` : '',
         aProduire ? `${twinFmtInt(aProduire)} à produire` : ''
     ].filter(Boolean).join(' · ');
-    const tag = (x) => (x.inconnu ? '<span class="stock-tag">inconnu</span>' : x.inactif ? '<span class="stock-tag">inactif</span>' : '');
-    const cellHtml = (row, col) => {
-        const key = `${row.key}|${col.key}`;
-        const c = ov.cells.get(key);
-        const horsVente = c ? c.horsVente.length : 0;
-        if (!c || (c.vendable === 0 && c.commandes.size === 0 && horsVente === 0)) {
-            return `<td><span class="stock-cell is-empty"><span aria-hidden="true">—</span><span class="dash-sr">${escapeHtml(`${row.nom} ${col.nom} : aucun stock`)}</span></span></td>`;
-        }
-        const libreCell = c.vendable - c.reserve;
-        const vide = c.vendable === 0 && c.commandes.size === 0;
-        const subs = [
-            c.aProduire > 0 ? ['is-danger', `${twinFmtInt(c.aProduire)} à produire`] : null,
-            c.reserve > 0 ? ['', `${twinFmtInt(c.reserve)} rés.`] : null,
-            c.dlvProche > 0 ? ['is-warning', 'DLV proche'] : null,
-            vide ? ['', 'hors vente'] : null
+    const barres = [];
+    const horsVente = [];
+    const sansStock = [];
+    ov.rows.forEach(row => {
+        let present = false;
+        const hv = [];
+        ov.cols.forEach(col => {
+            const key = `${row.key}|${col.key}`;
+            const c = ov.cells.get(key);
+            if (!c) return;
+            const nbHors = c.horsVente.length;
+            if (c.vendable === 0 && c.commandes.size === 0) {
+                if (nbHors > 0) { hv.push({ key, col }); present = true; }
+                return;
+            }
+            present = true;
+            const libres = Math.max(c.vendable - c.reserve, 0);
+            barres.push({ key, row, col, c, libres, total: libres + c.reserve + c.aProduire });
+        });
+        if (hv.length) horsVente.push({ row, hv });
+        if (!present) sansStock.push(row);
+    });
+    const max = Math.max(1, ...barres.map(b => b.total));
+    const pct = (n) => `${Math.round((n / max) * 1000) / 10}%`;
+    const barreHtml = ({ key, row, col, c, libres }) => {
+        const isSel = selected === key;
+        const nom = `${row.nom} · ${col.nom}`;
+        const detail = [
+            c.vendable > 0 ? `${twinFmtInt(libres)} ${libres > 1 ? 'libres' : 'libre'} / ${twinFmtInt(c.vendable)}` : '',
+            c.aProduire > 0 ? `<span class="is-danger">${escapeHtml(`${twinFmtInt(c.aProduire)} à produire`)}</span>` : '',
+            c.dlvProche > 0 ? '<span class="is-warning">DLV proche</span>' : ''
         ].filter(Boolean);
         const label = [
-            `${row.nom} ${col.nom}`,
-            vide ? 'aucune bouteille vendable, lots hors vente' : `${twinFmtInt(libreCell)} libres`,
+            nom,
+            `${twinFmtInt(libres)} libres`,
             c.reserve ? `${twinFmtInt(c.reserve)} réservées` : '',
             c.aProduire ? `${twinFmtInt(c.aProduire)} à produire` : '',
             c.dlvProche ? `${twinFmtInt(c.dlvProche)} en DLV proche` : ''
         ].filter(Boolean).join(', ');
-        const isSel = selected === key;
-        return `<td><button type="button" class="stock-cell${isSel ? ' is-selected' : ''}${libreCell <= 0 && c.aProduire > 0 ? ' is-short' : ''}${vide ? ' is-hors' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${isSel}" aria-label="${escapeHtml(label)}">
-            <span class="stock-cell-value">${vide ? '—' : escapeHtml(twinFmtInt(libreCell))}</span>
-            ${subs.map(([cls, txt]) => `<span class="stock-cell-sub ${cls}">${escapeHtml(txt)}</span>`).join('')}
-        </button></td>`;
+        return `<li><button type="button" class="stock-bar-row${isSel ? ' is-selected' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${isSel}" aria-label="${escapeHtml(label)}">
+            <span class="stock-bar-head">
+                <span class="stock-row-name"><span class="aroma-tile-dot" style="background:${row.couleur}"></span><span class="stock-row-label">${escapeHtml(nom)}</span></span>
+                <span class="stock-bar-num">${detail.map(d => d.startsWith('<') ? d : escapeHtml(d)).join(' · ')}</span>
+            </span>
+            <span class="stock-bar" aria-hidden="true">
+                ${libres > 0 ? `<i class="stock-bar-libre" style="width:${pct(libres)}"></i>` : ''}
+                ${c.reserve > 0 ? `<i class="stock-bar-reserve" style="width:${pct(c.reserve)}"></i>` : ''}
+                ${c.aProduire > 0 ? `<i class="stock-bar-produire" style="width:${pct(c.aProduire)}"></i>` : ''}
+            </span>
+        </button></li>`;
     };
+    const horsHtml = horsVente.length ? `<li class="stock-bar-note">Hors vente : ${horsVente.map(({ row, hv }) =>
+        `${escapeHtml(row.nom)} ${hv.map(({ key, col }) => `<button type="button" class="stock-bar-link${selected === key ? ' is-selected' : ''}" data-click="stock-select-cell" data-key="${escapeHtml(key)}" aria-pressed="${selected === key}">${escapeHtml(col.nom)}</button>`).join(' et ')}`).join(', ')}</li>` : '';
     return `
         <section class="stock-section" aria-labelledby="stockDispoTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="stockDispoTitle">Disponible à la vente</h2>
                 <span class="stock-section-meta">${escapeHtml(meta)}</span>
             </div>
-            <div class="stock-matrix-wrap">
-                <table class="stock-matrix" style="--stock-cols: ${ov.cols.length}">
-                    <colgroup><col class="stock-matrix-label">${ov.cols.map(() => '<col>').join('')}</colgroup>
-                    <thead><tr><td></td>${ov.cols.map(col => `<th scope="col">${escapeHtml(col.nom)}${tag(col)}</th>`).join('')}</tr></thead>
-                    <tbody>${ov.rows.map(row => `
-                        <tr>
-                            <th scope="row"><span class="stock-row-name"><span class="aroma-tile-dot" style="background:${row.couleur}"></span><span class="stock-row-label">${escapeHtml(row.nom)}</span></span>${tag(row)}</th>
-                            ${ov.cols.map(col => cellHtml(row, col)).join('')}
-                        </tr>`).join('')}
-                    </tbody>
-                </table>
-            </div>
+            ${barres.length || horsHtml ? `<ul class="stock-bars">${barres.map(barreHtml).join('')}${horsHtml}</ul>` : ''}
+            ${barres.some(b => b.libres > 0 || b.c.reserve > 0 || b.c.aProduire > 0) ? `
+                <div class="stock-bar-legend" aria-hidden="true"><span><i class="stock-bar-libre"></i>libres</span><span><i class="stock-bar-reserve"></i>réservées</span><span><i class="stock-bar-produire"></i>à produire</span></div>` : ''}
+            ${sansStock.length ? `<p class="stock-bar-sans">Sans stock : ${escapeHtml(sansStock.map(r => r.nom).join(', '))}</p>` : ''}
         </section>`;
 };
 
@@ -654,7 +673,7 @@ const selectStockCell = (key, force = false) => {
     DB.setFilter('stockCell', next);
     renderStock();
     if (key && window.CSS?.escape) {
-        document.querySelector(`.stock-cell[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+        document.querySelector(`.stock-bars [data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
     }
     if (next) stockRevealSection('stockLotsTitle');
 };
