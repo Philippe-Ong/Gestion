@@ -1020,7 +1020,7 @@ const v11UpdateSyncStatus = () => {
         if (btn) {
             btn.title = message;
             btn.setAttribute('aria-label', 'Synchroniser. ' + message);
-            if (!btn.disabled) btn.textContent = issues.size ? '⚠ Sync' : V11._queueSize ? `Sync (${V11._queueSize})` : '🔄 Sync';
+            if (!btn.disabled) btn.textContent = issues.size ? '⚠ Sync' : V11._queueSize ? `Sync (${V11._queueSize})` : 'Sync';
         }
         const info = document.getElementById('syncDetails');
         if (info) info.textContent = message;

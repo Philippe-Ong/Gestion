@@ -1,49 +1,49 @@
 /* ============================================================
-   ThéCol Gestion — Refonte UI v9.3
-   Drop-in replacement for styles.css
-   Conserves all class names — just modernizes the look
+   ThéCol Gestion — styles
+   v14.4 : style « registre » (fond blanc, filets, police système),
+   surcharges des composants en fin de fichier
    ============================================================ */
 
 /* ── Design Tokens ────────────────────────────────────────── */
 :root {
     /* Brand */
-    --primary: #5D7B3E;
-    --primary-dark: #4A6530;
-    --primary-darker: #2C4A2E;
-    --primary-light: #8BA66B;
-    --primary-tint: #EEF2E5;
-    --accent: #2C4A2E;
+    --primary: #3F5A2A;
+    --primary-dark: #30461F;
+    --primary-darker: #24351A;
+    --primary-light: #7F9562;
+    --primary-tint: #EEF0E6;
+    --accent: #24351A;
 
     /* Surfaces */
-    --bg: #F5F5F0;
-    --bg-secondary: #FAFAF7;
-    --bg-tertiary: #EFECE4;
+    --bg: #FFFFFF;
+    --bg-secondary: #F6F5F1;
+    --bg-tertiary: #EFEDE7;
     --white: #FFFFFF;
     --surface-elevated: #FFFFFF;
 
     /* Text */
-    --text: #2A2A2A;
-    --text-light: #6B6B6B;
-    --text-lighter: #999999;
+    --text: #1D1D1B;
+    --text-light: #5E5C57;
+    --text-lighter: #8C8A84;
     --text-muted: #8B8B85;
 
     /* Borders */
-    --border: #E0DDD5;
-    --border-light: #EEEAE2;
+    --border: #DEDBD3;
+    --border-light: #E9E7E1;
     --border-strong: #C8C3B8;
 
     /* Status — bright tones (text/icons) */
-    --danger: #C0392B;
-    --danger-dark: #A93226;
+    --danger: #B3261E;
+    --danger-dark: #8E1D17;
     --danger-light: #E74C3C;
-    --warning: #C8960A;
-    --warning-dark: #A07020;
+    --warning: #A86A00;
+    --warning-dark: #7F5000;
     --warning-light: #F1C40F;
     --success: #5C8A3C;
     --success-dark: #3D6A25;
     --success-light: #7BB865;
-    --info: #2E72B8;
-    --info-dark: #1F5A95;
+    --info: #2F5F8A;
+    --info-dark: #234A6C;
 
     /* Status — soft backgrounds */
     --bg-success: #DCE9C9;
@@ -53,11 +53,11 @@
     --bg-neutral: #E8E5DD;
 
     /* Shadows */
-    --shadow-xs: 0 1px 2px rgba(40, 50, 30, 0.04);
-    --shadow-sm: 0 1px 3px rgba(40, 50, 30, 0.06), 0 1px 2px rgba(40, 50, 30, 0.04);
-    --shadow: 0 2px 6px rgba(40, 50, 30, 0.06), 0 1px 2px rgba(40, 50, 30, 0.04);
-    --shadow-md: 0 4px 12px rgba(40, 50, 30, 0.08), 0 2px 4px rgba(40, 50, 30, 0.04);
-    --shadow-lg: 0 8px 24px rgba(40, 50, 30, 0.10), 0 4px 8px rgba(40, 50, 30, 0.06);
+    --shadow-xs: none;
+    --shadow-sm: none;
+    --shadow: none;
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.10);
+    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.14);
     --shadow-xl: 0 16px 48px rgba(40, 50, 30, 0.14);
     --shadow-color-soft: rgba(40, 50, 30, 0.18);
     --shadow-color-strong: rgba(40, 50, 30, 0.32);
@@ -66,17 +66,17 @@
     --overlay: rgba(30, 35, 25, 0.42);
 
     /* Radii */
-    --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius: 8px;
-    --radius-md: 10px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
+    --radius-xs: 2px;
+    --radius-sm: 3px;
+    --radius: 4px;
+    --radius-md: 4px;
+    --radius-lg: 6px;
+    --radius-xl: 8px;
     --radius-pill: 999px;
 
     /* Transitions */
-    --transition: all 0.18s cubic-bezier(0.32, 0, 0.18, 1);
-    --transition-fast: all 0.12s ease;
+    --transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    --transition-fast: background-color 0.1s, color 0.1s;
     --transition-slow: all 0.32s cubic-bezier(0.32, 0, 0.18, 1);
 
     /* Layout */
@@ -96,7 +96,8 @@ html {
 }
 
 body {
-    font-family: 'Outfit', sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -397,12 +398,8 @@ body {
 }
 
 .btn-primary:hover {
-    background: var(--primary-dark);
-    box-shadow: var(--shadow-sm);
-    transform: translateY(-1px);
+    background: var(--primary-darker);
 }
-
-.btn-primary:active { transform: translateY(0); }
 
 .btn-secondary {
     background: var(--bg-tertiary);
@@ -2385,13 +2382,7 @@ input[type="checkbox"] {
     justify-content: space-between;
     gap: 14px 24px;
 }
-.dash-head h1 {
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.5px;
-}
-.dash-date { margin-top: 4px; font-size: 13px; color: var(--text-light); }
+.dash-date { font-size: 14px; color: var(--text-light); }
 .dash-summary {
     display: flex;
     flex-wrap: wrap;
@@ -3028,7 +3019,6 @@ input[type="checkbox"] {
 
 @media (max-width: 768px) {
     .dash { gap: 12px; }
-    .dash-head h1 { font-size: 24px; }
     .dash-actions { width: 100%; }
     .dash-actions .btn { flex: 1; }
     .dash .card { padding: 16px; }
@@ -5199,7 +5189,6 @@ button.bottom-sheet-item {
 /* ── Raccourcis : touches ────────────────────────────────── */
 .cmdk kbd,
 .twin kbd,
-.cmdk-trigger kbd,
 .shortcuts-table kbd {
     display: inline-flex;
     align-items: center;
@@ -6415,8 +6404,6 @@ button.bottom-sheet-item {
 }
 
 @media (max-width: 768px) {
-    .cmdk-trigger .cmdk-trigger-label,
-    .cmdk-trigger .cmdk-trigger-key { display: none; }
     .cmdk-trigger { padding: 8px; }
 
     button.bottom-nav-item {
@@ -7220,3 +7207,116 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
     .hyg-periode { min-height: 40px; }
     .client-name-link { display: inline-flex; align-items: center; min-height: 40px; }
 }
+
+/* ============================================================
+   Style « registre » (v14.4)
+   Fond blanc, sections séparées par des filets, statuts en texte
+   coloré, onglets soulignés. Ces règles complètent celles du
+   haut du fichier ; les jetons de couleur sont dans :root.
+   ============================================================ */
+h1, h2, h3, .card-title { letter-spacing: -0.01em; }
+
+/* Barre latérale et en-tête : à plat */
+.sidebar { background: var(--bg-secondary); }
+.nav-item { border-radius: 3px; }
+.nav-item.active { background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+.nav-item.active::before { display: none !important; }
+.header { background: #fff; }
+
+/* Cartes → sections séparées par un filet */
+.card, .dash .card {
+    border: 0; border-top: 1px solid var(--text); border-radius: 0;
+    box-shadow: none; background: transparent; padding: 14px 0 6px;
+}
+.card-header { border-bottom: 0; padding-bottom: 0; margin-bottom: 10px; }
+.card-title { font-size: 15px; font-weight: 650; }
+
+/* Boutons */
+.btn { box-shadow: none; }
+.btn-secondary { background: var(--white); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.btn-secondary:hover { background: var(--bg-secondary); }
+
+/* Badges : texte coloré, sans pastille */
+.badge { background: none !important; padding: 0; border-radius: 0; font-size: 12px; font-weight: 600; }
+
+/* Onglets : soulignés */
+.sub-tabs, .segmented-filter { background: none; padding: 0; gap: 18px; border-bottom: 1px solid var(--border); border-radius: 0; }
+.sub-tab, .segmented-filter .segment { flex: 0 0 auto; padding: 10px 0; border-radius: 0; background: none !important; box-shadow: none !important;
+    color: var(--text-light); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.sub-tab.active, .segmented-filter .segment.active { color: var(--text); border-bottom-color: var(--text); }
+
+/* Filtres de statut : texte souligné, pas de pilules */
+.status-pills { gap: 18px; border-bottom: 1px solid var(--border); }
+.status-pill { border: 0; border-radius: 0; background: none; padding: 8px 0; color: var(--text-light); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.status-pill.active { background: none; color: var(--text); border-bottom-color: var(--text); }
+.status-pill:hover { background: none; color: var(--text); }
+
+/* Priorités : lignes simples, mot de statut à gauche */
+.dash-prio-list { gap: 0; }
+.dash-prio-list > li + li .dash-prio { border-top: 1px solid var(--border-light); }
+.dash-prio { border: 0; border-radius: 0; padding: 10px 0; background: none; }
+.dash-prio:hover { background: none; border-color: var(--border-light); }
+.dash-prio-icon { width: auto; height: auto; background: none !important; border-radius: 0; align-self: flex-start; padding-top: 2px; }
+.dash-prio--danger .dash-prio-icon { color: var(--danger); }
+.dash-prio--warning .dash-prio-icon { color: var(--warning); }
+.dash-prio--info .dash-prio-icon { color: var(--info); }
+.dash-prio-title { font-size: 14px; }
+
+/* Semaine de livraisons : grille à filets */
+.dash-week { gap: 0; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.dash-day { border: 0; border-radius: 0; background: #fff; }
+.dash-day + .dash-day { border-left: 1px solid var(--border-light); }
+.dash-day.is-today { background: var(--primary-tint); box-shadow: inset 0 -2px 0 var(--primary); }
+.dash-summary { font-size: 14px; }
+
+/* Commandes : liste au lieu de cartes à bordure colorée */
+.commandes-list { border-top: 1px solid var(--border); }
+.commande-card { border-radius: 0; box-shadow: none; background: none; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--border-light); }
+.commande-card::before { display: none; }
+.commande-card:hover { transform: none; box-shadow: none; background: var(--bg-secondary); }
+.week-calendar { gap: 0; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.week-day { border: 0; border-radius: 0; min-height: 50px; }
+.week-day + .week-day { border-left: 1px solid var(--border-light); }
+.week-day.today { box-shadow: inset 0 -2px 0 var(--primary); background: var(--primary-tint); }
+
+/* Stock : tableau de chiffres */
+.stock-cell { border: 0; border-radius: 0; background: none; min-height: 52px; }
+.stock-cell.is-empty { border: 0; }
+.stock-matrix td, .stock-matrix th { border-bottom: 1px solid var(--border-light); }
+.stock-search input, .global-search input { border-radius: 4px; }
+
+/* Paramètres : la ligne s'ouvre, « Modifier » devient un lien */
+.settings-item { padding: 12px 0; }
+.settings-item .btn-secondary:not(.row-menu-btn) { box-shadow: none; background: none; color: var(--primary); padding: 0 6px; }
+
+/* Barre du bas */
+.bottom-nav { box-shadow: none; border-top: 1px solid var(--border); }
+.bottom-nav-item.active { color: var(--text); }
+.settings-card { border: 0; border-top: 1px solid var(--text); border-radius: 0; box-shadow: none; background: transparent; }
+.settings-card-header { background: none; padding: 14px 0 8px; border-bottom: 1px solid var(--border-light); }
+.settings-card-header .btn-primary { background: var(--white); color: var(--primary); box-shadow: inset 0 0 0 1px var(--border); }
+.dash-count { background: none !important; color: var(--text-light); font-weight: 600; padding: 0; min-width: 0; }
+.dash-count.is-danger { color: var(--danger); }
+@media (max-width: 768px) { .dash-summary { flex-direction: column; align-items: flex-start; gap: 2px; } }
+
+/* Autres pages */
+.segmented-filter { border: 0; border-bottom: 1px solid var(--border); }
+.stock-group { background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
+.stock-group.inv-order { border: 0; border-top: 1px solid var(--border); }
+.dash-postes, .prod-postes { background: none; border: 1px solid var(--border-light); }
+.prod-recipient { background: none; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0; }
+.dash-chip { background: none !important; padding: 0; border-radius: 0; font-weight: 600; }
+.dash-chip.is-ok { color: var(--success-dark); }
+.dash-avatar, .ptg-avatar { background: var(--bg-tertiary); color: var(--text); font-weight: 600; }
+.dash-avatar.is-present { box-shadow: inset 0 0 0 1.5px var(--primary); }
+.ptg-cell { border-radius: 2px; }
+.ptg-cell.has-hours { background: #fff; border-color: var(--border); }
+.ptg-cell.is-today { box-shadow: inset 0 -2px 0 var(--primary); }
+.ptg-cell.is-future { border-color: transparent; }
+.filters { background: none; border: 0; padding: 0; }
+.commande-empty, .empty-state { background: none; border: 0; border-radius: 0; }
+.inv-order-icon { background: none !important; width: auto; }
+.inv-order-row.is-warning { background: none; }
+.hyg-chip { border-radius: 4px; background: var(--white); }
+.hyg-chip[aria-pressed="true"] { border-color: var(--text); background: var(--white); }
+.hyg-box { background: none; border-top: 1px solid var(--border); border-radius: 0; }

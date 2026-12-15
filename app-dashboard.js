@@ -42,7 +42,7 @@ const clearDoneTodos = async () => {
 };
 
 // =============================================================================
-// Tableau de bord (v12.6) — cockpit du jour + « Chiffres & tendances »
+// Tableau de bord (v12.6) — cockpit du jour + « Ventes »
 // Lecture seule : aucune écriture pendant le rendu. Le cockpit réutilise
 // buildTwinModel() pour appliquer les mêmes règles que le jumeau 3D (réserve
 // de stock par DLV, plan de production sur les cuves et casseroles, urgence
@@ -318,7 +318,6 @@ const dashEmptyHtml = (icon, title, text, tone = 'good') => `
     </div>`;
 
 const dashHeaderHtml = (m) => {
-    const heure = m.now.getHours();
     const date = dashCapitalize(m.now.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const critiques = m.priorites.filter(p => p.level === 'danger').length;
     const litres = m.twin.kpis.aProduireL;
@@ -330,7 +329,6 @@ const dashHeaderHtml = (m) => {
     return `
         <header class="dash-head">
             <div class="dash-head-text">
-                <h1>${heure >= 18 || heure < 5 ? 'Bonsoir' : 'Bonjour'}</h1>
                 <p class="dash-date">${escapeHtml(date)}</p>
                 <p class="dash-summary">${parts.join('')}</p>
             </div>
@@ -364,7 +362,7 @@ const dashPrioritesHtml = (m) => {
     return `
         <section class="card dash-panel" aria-labelledby="dashPrioTitle">
             <div class="card-header">
-                <h3 class="card-title" id="dashPrioTitle">Priorités</h3>
+                <h3 class="card-title" id="dashPrioTitle">À régler</h3>
                 ${items.length ? `<span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>` : ''}
             </div>
             <div class="dash-panel-body">
@@ -558,7 +556,7 @@ const dashTendancesHtml = (t) => {
         <section class="card dash-trends" aria-labelledby="dashTrendsTitle">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title" id="dashTrendsTitle">Chiffres &amp; tendances</h3>
+                    <h3 class="card-title" id="dashTrendsTitle">Ventes</h3>
                     <p class="dash-muted">Commandes livrées du ${escapeHtml(formatDate(t.from))} au ${escapeHtml(formatDate(t.to))}</p>
                 </div>
                 <div class="dash-controls">

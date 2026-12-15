@@ -993,11 +993,11 @@ const twinPlateMaterial = (key, title, sub, accent) => twinCanvasMaterial(`plate
     g.fillStyle = '#2A2A2A';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 46px Outfit, sans-serif';
+    g.font = '700 46px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(title, w / 2, sub ? 56 : 70);
     if (sub) {
         g.fillStyle = '#6B6B6B';
-        g.font = '500 30px Outfit, sans-serif';
+        g.font = '500 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
         g.fillText(sub, w / 2, 100);
     }
 });
@@ -1008,10 +1008,10 @@ const twinSignMaterial = (key, bg, fg, title, sub) => twinCanvasMaterial(`sign:$
     g.fillStyle = fg;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 132px Outfit, sans-serif';
+    g.font = '700 132px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(title, w / 2, sub ? 104 : 128);
     if (sub) {
-        g.font = '500 46px Outfit, sans-serif';
+        g.font = '500 46px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
         g.fillText(sub, w / 2, 200);
     }
 });
@@ -1026,9 +1026,9 @@ const twinBottleLabelMaterial = (arome, color) => twinCanvasMaterial(`bottle:${n
     g.fillStyle = '#2B2B2B';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 42px Outfit, sans-serif';
+    g.font = '700 42px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText('ThéCol', w / 2, 56);
-    g.font = '500 22px Outfit, sans-serif';
+    g.font = '500 22px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(String(arome).slice(0, 22), w / 2, 88);
 }, { roughness: 0.55 });
 
@@ -1040,10 +1040,10 @@ const twinTagMaterial = (key, title, sub, color) => twinCanvasMaterial(`tag:${ke
     g.fillRect(0, 0, 22, h);
     g.fillStyle = '#262626';
     g.textBaseline = 'middle';
-    g.font = '700 34px Outfit, sans-serif';
+    g.font = '700 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(String(title).slice(0, 13), 36, 52);
     g.fillStyle = '#5E5E5E';
-    g.font = '500 28px Outfit, sans-serif';
+    g.font = '500 28px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(String(sub).slice(0, 15), 36, 108);
 }, { roughness: 0.7 });
 
@@ -1053,15 +1053,15 @@ const twinSheetMaterial = (key, numero, client, stripe) => twinCanvasMaterial(`s
     g.fillStyle = stripe;
     g.fillRect(0, 0, w, 14);
     g.fillStyle = '#5D7B3E';
-    g.font = '700 26px Outfit, sans-serif';
+    g.font = '700 26px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.textBaseline = 'top';
     g.fillText('ThéCol', 18, 26);
     g.fillStyle = '#262626';
-    g.font = '700 21px Outfit, sans-serif';
+    g.font = '700 21px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText('BON DE LIVRAISON', 18, 66);
-    g.font = '700 30px Outfit, sans-serif';
+    g.font = '700 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(`#${numero}`, 18, 98);
-    g.font = '500 20px Outfit, sans-serif';
+    g.font = '500 20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillStyle = '#4A4A4A';
     g.fillText(String(client).slice(0, 20), 18, 140);
     g.fillStyle = '#C9C6BE';
@@ -1944,7 +1944,7 @@ const twinWeckBoxMaterial = () => twinCanvasMaterial('weckBox', 256, 256, (g, w)
     g.stroke();
     g.fillStyle = '#D23B33';
     g.fillRect(182, 172, 24, 8);
-    g.font = '700 30px Outfit, sans-serif';
+    g.font = '700 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.textAlign = 'center';
     g.fillText('Einkochautomat', 128, 46);
 }, { roughness: 0.85 });

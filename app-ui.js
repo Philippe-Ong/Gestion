@@ -1130,8 +1130,6 @@ const initPaletteAndShortcuts = () => {
     const overlay = document.getElementById('cmdkOverlay');
     const input = document.getElementById('cmdkInput');
     const list = document.getElementById('cmdkList');
-    document.getElementById('cmdkTrigger')?.addEventListener('click', () => openPalette());
-    document.querySelectorAll('.cmdk-trigger-key').forEach(el => { el.textContent = IS_MAC ? '⌘K' : 'Ctrl K'; });
     if (overlay && input && list) {
         overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closePalette(); });
         input.addEventListener('input', () => { Palette.index = 0; paletteRender(); });
