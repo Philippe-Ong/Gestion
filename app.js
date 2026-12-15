@@ -25,8 +25,8 @@ const COMPTA_XLSX = {
     }
 };
 const COMPTA_VUES = [
-    ['journal', 'Journal'], ['grand-livre', 'Grand livre'], ['bilan', 'Bilan'], ['resultat', 'Résultat'], ['stats', 'Statistiques'],
-    ['creances', 'Créances'], ['dettes', 'Dettes'], ['plan', 'Plan comptable']
+    ['journal', 'Journal'], ['grand-livre', 'Grand livre'], ['bilan', 'Bilan'], ['resultat', 'Résultat'],
+    ['creances', 'Créances'], ['dettes', 'Dettes'], ['plan', 'Plan comptable'], ['stats', 'Statistiques']
 ];
 const COMPTA_JOURNAL_PAGE = 150;
 
