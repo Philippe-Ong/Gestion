@@ -20,7 +20,6 @@ const DEFAULT_CONSOMMABLES = [
     { nom: 'Poire à botzi', unite: 'kg', seuilAlerte: 0 },
     { nom: 'Sureau', unite: 'kg', seuilAlerte: 0 },
     { nom: 'Herbes des alpes', unite: 'kg', seuilAlerte: 0 },
-    { nom: 'Étiquettes', unite: 'pcs', seuilAlerte: 0 },
     ...CONTAINER_CONSOMMABLES
 ];
 
@@ -410,7 +409,7 @@ const renderInventaire = () => {
     const vide = items.length === 0;
     const sections = [
         section('invIngredientsTitle', 'Ingrédients', `${ingredients.length} article${ingredients.length > 1 ? 's' : ''} · suivis par lot`, ingredients),
-        section('invContenantsTitle', 'Contenants', 'bouteilles, bouchons, étiquettes', contenants)
+        section('invContenantsTitle', 'Contenants', 'bouteilles, bouchons', contenants)
     ].join('');
 
     const html = `
@@ -424,7 +423,7 @@ const renderInventaire = () => {
             </div>`)}
         ${vide ? `
             <div class="empty-state">
-                <p>L'inventaire est vide. Créez les articles de base (ingrédients, bouteilles, bouchons, étiquettes) ou ajoutez-les un par un.</p>
+                <p>L'inventaire est vide. Créez les articles de base (ingrédients, bouteilles, bouchons) ou ajoutez-les un par un.</p>
                 <button type="button" class="btn btn-primary" data-click="inventaire-seed">Créer les articles de base</button>
             </div>` : `
             ${q ? '' : commanderHtml}

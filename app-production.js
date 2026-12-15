@@ -1286,13 +1286,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const nomGrand = 'Bouchons 50cl/100cl';
     const bouchonPetitItem = findInventaireItemByName(inventaire, nomPetit);
     const bouchonGrandItem = findInventaireItemByName(inventaire, nomGrand);
-    const etiquettes = findInventaireItemByName(inventaire, 'Étiquettes');
-    const nbEtiquettes = btPetitBouchon + btGrandBouchon;
-    // Étiquettes absentes ou mal saisies : avertissement seulement, rien n'est déduit
-    const alerteEtiquettes = nbEtiquettes <= 0 ? ''
-        : !etiquettes ? 'Étiquettes absentes de l\'inventaire'
-        : etiquettes.categorie === 'equipement' || normalizeUnit(etiquettes.unite) !== 'pcs'
-            ? 'Étiquettes non déduites : vérifiez le consommable « Étiquettes » en pièces dans l’inventaire' : '';
     const couts = new Map();
 
     producedByFormat.forEach(({ format, quantite }) => {
@@ -1308,8 +1301,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         const emballages = [
             { item: bottleItem, nom: `Bouteilles vides ${format.nom}`, parBouteille: 1 },
             { item: petit ? bouchonPetitItem : bouchonGrandItem, nom: petit ? nomPetit : nomGrand,
-                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon },
-            { item: etiquettes, nom: 'Étiquettes', parBouteille: 1 }
+                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon }
         ];
         emballages.forEach(({ item, nom, parBouteille }) => {
             const prix = prixAchatDansUnite(item, 'pcs');
@@ -1318,9 +1310,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         });
         couts.set(format.id, { unitaire: manquants.size || !estMontantConnu(unitaire) ? null : unitaire, manquants });
     });
-
-    if (alerteEtiquettes) warnings.push(alerteEtiquettes);
-    else if (nbEtiquettes > 0) deduireContenant(etiquettes, nbEtiquettes);
 
     if (bouchonsPetitsNecessaires > 0) {
         if (bouchonPetitItem) deduireContenant(bouchonPetitItem, bouchonsPetitsNecessaires);
