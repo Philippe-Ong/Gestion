@@ -360,7 +360,7 @@ const renderCommandes = () => {
             </button>
             ${showArchives
                 ? `<button type="button" class="btn btn-secondary" onclick="exportArchivesExcel(false)" title="Exporter Excel">📤 Excel</button>`
-                : `<button type="button" class="btn btn-secondary" onclick="checkStockAndUpdateCommandes()" title="Marquer produites les commandes en attente réalisables avec le stock libre (hors bouteilles réservées aux commandes déjà produites)">✓ Stock</button>
+                : `<button type="button" class="btn btn-secondary" onclick="checkStockAndUpdateCommandes()" title="Marquer produites les commandes en attente réalisables avec le stock libre (hors bouteilles réservées aux commandes déjà produites)">Attribuer le stock</button>
                    <button type="button" class="btn btn-primary" onclick="showCommandeModal()">+ Créer</button>`}
         `)}
 
@@ -543,7 +543,7 @@ const showCommandeModal = (id = null, prefill = null) => {
                     <table class="items-matrix">
                         <thead>
                             <tr>
-                                <th>Arome</th>
+                                <th>Arôme</th>
                                 ${matrixFormats.map(f => `<th>${escapeHtml(f.nom)}${inactifTag(f)}</th>`).join('')}
                             </tr>
                         </thead>

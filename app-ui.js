@@ -532,17 +532,35 @@ const initGlobalSearch = () => {
     const resultsEl = document.getElementById('globalSearchResults');
     if (!input || !resultsEl) return;
 
+    // Mobile : la recherche est repliée derrière une loupe pour libérer l'en-tête
+    const header = input.closest('.header');
+    const toggle = document.getElementById('searchToggle');
+    const setSearchOpen = (open) => {
+        header?.classList.toggle('header--search-open', open);
+        toggle?.setAttribute('aria-expanded', String(open));
+        if (open) input.focus();
+    };
+    toggle?.addEventListener('click', () => setSearchOpen(!header?.classList.contains('header--search-open')));
+    window.addEventListener('hashchange', () => {
+        if (!input.value) setSearchOpen(false);
+    });
+
     input.addEventListener('input', renderGlobalSearchResults);
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             input.value = '';
             resultsEl.classList.remove('active');
             resultsEl.innerHTML = '';
+            if (header?.classList.contains('header--search-open')) {
+                setSearchOpen(false);
+                toggle?.focus();
+            }
         }
     });
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.global-search')) {
             resultsEl.classList.remove('active');
+            if (!e.target.closest('#searchToggle') && !input.value) setSearchOpen(false);
         }
     });
 };
@@ -802,9 +820,12 @@ document.addEventListener('keydown', (e) => {
 let _appSessionGen = 0;
 
 // Navigation
+// Page d'accueil : le tableau de bord sur téléphone, l'atelier 3D ailleurs
+const pageParDefaut = () => (window.matchMedia?.('(max-width: 768px)').matches ? 'dashboard' : 'jumeau');
+
 const router = () => {
     if (!window.firebaseReady || !window._appStarted) return;
-    const hash = window.location.hash.slice(1) || 'jumeau';
+    const hash = window.location.hash.slice(1) || pageParDefaut();
     const page = hash.split('?')[0];
     navigateTo(page);
 };
@@ -820,7 +841,7 @@ const navigateTo = (page) => {
         document.querySelectorAll('[data-page="stock"]').forEach(el => el.classList.add('active'));
     }
     // Pages du menu « Plus » : allumer le bouton Plus
-    const morePages = ['dashboard', 'pointage', 'livraisons', 'inventaire', 'hygiene', 'comptabilite', 'parametres'];
+    const morePages = ['jumeau', 'pointage', 'livraisons', 'inventaire', 'hygiene', 'comptabilite', 'parametres'];
     if (morePages.includes(page)) {
         document.getElementById('moreNavBtn')?.classList.add('active');
     }
@@ -866,6 +887,8 @@ const navigateTo = (page) => {
     contentEl.classList.toggle('content--twin', target === 'jumeau');
     // Transition d'entrée uniquement au changement de page (pas sur un re-rendu temps réel)
     if (_lastRenderedPage !== target) {
+        // Une nouvelle page s'ouvre en haut, pas au défilement de la précédente
+        if (_lastRenderedPage !== null) window.scrollTo(0, 0);
         _lastRenderedPage = target;
         contentEl.classList.remove('content-enter');
         void contentEl.offsetWidth;
@@ -1107,8 +1130,6 @@ const initPaletteAndShortcuts = () => {
     const overlay = document.getElementById('cmdkOverlay');
     const input = document.getElementById('cmdkInput');
     const list = document.getElementById('cmdkList');
-    document.getElementById('cmdkTrigger')?.addEventListener('click', () => openPalette());
-    document.querySelectorAll('.cmdk-trigger-key').forEach(el => { el.textContent = IS_MAC ? '⌘K' : 'Ctrl K'; });
     if (overlay && input && list) {
         overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closePalette(); });
         input.addEventListener('input', () => { Palette.index = 0; paletteRender(); });

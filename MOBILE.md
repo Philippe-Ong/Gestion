@@ -70,8 +70,9 @@ Puis dans Xcode : Product → Archive → Distribute App.
 
 - **localStorage fonctionne** dans Capacitor (il utilise WebView native).
 - **Firebase Auth** utilise le compte technique avec la méthode Email/Password, comme sur le Web.
-- **Ressources externes.** Le SDK Firebase, Outfit, XLSX, JSZip et jsPDF sont chargés depuis des CDN. Une connexion est nécessaire lorsque ces ressources ne sont pas en cache.
+- **Ressources externes.** Le SDK Firebase, XLSX, JSZip et jsPDF sont chargés depuis des CDN. Une connexion est nécessaire lorsque ces ressources ne sont pas en cache.
 - **Exports natifs.** Les applications utilisent Capacitor Filesystem et Share. Après `npm ci --ignore-scripts` et `npm run sync`, recompiler et réinstaller l’application pour intégrer les modules à Android ou iOS. Les PDF, les classeurs Excel et les sauvegardes JSON sont préparés dans le cache privé de l’application. Le sélecteur du système permet de choisir une destination. Sur le web, le navigateur télécharge le fichier.
+- **Taille du texte.** Le module Capacitor Text Zoom fixe le zoom du texte de la WebView à 100 % au démarrage (`fixerZoomTexteNatif` dans `app.js`). Sans lui, Android applique la taille de police du système et l’interface paraît trop grande. Recompiler l’application après `npm run sync` pour l’intégrer.
 - **Fichiers temporaires.** Une annulation efface le fichier du cache. Les fichiers partagés restent disponibles pour l’application destinataire. À l’export suivant, ThéCol retire de son cache les fichiers préparés depuis plus de 24 heures.
 - **Confidentialité iOS.** La cible App inclut `PrivacyInfo.xcprivacy` pour l’accès aux dates des fichiers du cache par Filesystem. [Exigences de Filesystem](https://capacitorjs.com/docs/apis/filesystem#apple-privacy-manifest-requirements)
 - L'**ID de l'app** est `ch.thecol.gestion` (modifiable dans `capacitor.config.json` + projets natifs).

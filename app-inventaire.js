@@ -73,7 +73,17 @@ const isIngredientArticle = (item) => !!item && item.categorie !== 'equipement' 
 const isLotSuiviArticle = (item) => isIngredientArticle(item) && !isWaterIngredient(item.nom);
 
 const arrondiInv = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
-const invFmtNombre = (n) => arrondiInv(n).toLocaleString('fr-CH', { maximumFractionDigits: 4 });
+// Stock de l'inventaire affiché au dixième (les calculs gardent arrondiInv).
+// Une quantité non nulle qui s'arrondirait à 0 garde deux décimales ; « || 0 » évite « -0 ».
+const invFmtNombre = (n) => {
+    const v = Number(n) || 0;
+    const dixieme = Math.round(v * 10) / 10 || 0;
+    if (dixieme === 0 && v !== 0) return (Math.round(v * 100) / 100 || 0).toLocaleString('fr-CH', { maximumFractionDigits: 2 });
+    return dixieme.toLocaleString('fr-CH', { maximumFractionDigits: 1 });
+};
+// Dosages (recettes, production, traçabilité) : précision complète
+const invFmtPrecis = (n) => arrondiInv(n).toLocaleString('fr-CH', { maximumFractionDigits: 4 });
+const invFmtQtePrecis = (n, unite) => `${invFmtPrecis(n)} ${displayUnit(unite || '')}`.trim();
 const invFmtQte = (n, unite) => `${invFmtNombre(n)} ${displayUnit(unite || '')}`.trim();
 const normLotFournisseur = (v) => String(v ?? '').trim().toLowerCase();
 
@@ -137,6 +147,12 @@ const saveInventairePrix = (id) => {
 };
 
 const invLotsEnStock = (item) => (item?.lots || []).filter(l => Number(l.quantite) > 0);
+// Stock de départ d'une réception, d'un ajustement ou d'une correction : un
+// ingrédient encore négatif (données d'avant la v14.4) repart de 0.
+const invStockDepart = (item) => {
+    const q = Number(item?.quantite) || 0;
+    return isIngredientArticle(item) ? Math.max(0, q) : q;
+};
 const invSansLot = (item) => Math.max(0, arrondiInv((Number(item?.quantite) || 0) - invLotsEnStock(item).reduce((s, l) => s + Number(l.quantite), 0)));
 const invDateTri = (d) => {
     const t = d ? dateOnly(d).getTime() : NaN;
@@ -162,7 +178,7 @@ const invLotsOrdreUsage = (item) => invLotsEnStock(item).slice().sort((a, b) =>
 // Retire `qty` des lots d'un ingrédient : d'abord le stock sans n° de lot (le plus
 // ancien), puis les lots dans l'ordre d'utilisation. Ne touche pas à `quantite`
 // (l'appelant la diminue). Renvoie [{ numLot, fournisseur, quantite }], numLot ''
-// pour le stock sans n° de lot ou ce qui dépasse le stock.
+// pour le stock sans n° de lot ; ce qui dépasse le stock porte horsStock: true.
 const consommerLotsIngredient = (item, qty, ajustement = false) => {
     const allocations = [];
     let reste = arrondiInv(qty);
@@ -186,7 +202,7 @@ const consommerLotsIngredient = (item, qty, ajustement = false) => {
             ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {})
         });
     }
-    if (reste > 0) allocations.push({ numLot: '', fournisseur: '', quantite: reste });
+    if (reste > 0) allocations.push({ numLot: '', fournisseur: '', quantite: reste, horsStock: true });
     return allocations;
 };
 
@@ -271,7 +287,9 @@ const invLotsResumeHtml = (item) => {
 
 const invRowHtml = (item, besoin = 0) => {
     const id = escapeHtml(item.id);
-    const stock = Number(item.quantite) || 0;
+    const stockBrut = Number(item.quantite) || 0;
+    // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
+    const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
     const apres = arrondiInv(invStockProduction(item) - besoin);
     const seuil = Number(item.seuilAlerte) || 0;
     const equipement = item.categorie === 'equipement';
@@ -298,7 +316,7 @@ const invRowHtml = (item, besoin = 0) => {
             </div>
             <div class="inv-row-qty">
                 <strong>${escapeHtml(invFmtQte(stock, item.unite))}</strong>
-                ${seuil > 0 ? `<span>seuil ${escapeHtml(invFmtNombre(seuil))}</span>` : ''}
+                ${seuil > 0 ? `<span>seuil ${escapeHtml(invFmtPrecis(seuil))}</span>` : ''}
             </div>
             <div class="inv-row-prevu">
                 ${besoin > 0
@@ -350,7 +368,7 @@ const renderInventaire = () => {
                         const detail = [
                             apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour la production prévue`
                                 : b > 0 ? `${invFmtQte(apres, item.unite)} après la production prévue` : `${invFmtQte(apres, item.unite)} en stock`,
-                            seuil > 0 ? `seuil ${invFmtNombre(seuil)}` : ''
+                            seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
                         ].filter(Boolean).join(', ');
                         return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
                             <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
@@ -466,8 +484,8 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
     const unite = displayUnit(item.unite || '');
     const seuil = Number(item.seuilAlerte) || 0;
     modal.show(item.nom, `
-        <form id="invAjusterForm" data-stock="${safeNumAttr(item.quantite)}" data-unite="${escapeHtml(unite)}">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQte(seuil, unite))}` : ''}</p>
+        <form id="invAjusterForm" data-stock="${safeNumAttr(invStockDepart(item))}" data-unite="${escapeHtml(unite)}">
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
             <input type="hidden" name="mode" value="${mode}">
             <div class="segmented-filter" role="group" aria-label="Type d'ajustement">
                 ${Object.entries(INV_MODES).map(([m, d]) => `<button type="button" class="segment${m === mode ? ' active' : ''}" data-click="inventaire-ajuster-mode" data-mode="${m}" aria-pressed="${m === mode}">${d.label}</button>`).join('')}
@@ -532,7 +550,7 @@ const saveAjusterInventaire = (id) => {
         renderCurrentView();
         return;
     }
-    const avant = Number(item.quantite) || 0;
+    const avant = invStockDepart(item);
     item.quantite = arrondiInv(invCalculAjustement(avant, mode, v));
     if (!DB.set('inventaire', items)) return;
     modal.hide();
@@ -584,7 +602,7 @@ const showInventaireLotsModal = (id) => {
 
     modal.show(item.nom, `
         <div class="inv-lots-modal">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(item.quantite, unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQte(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
             ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
                 ${incertains.map(u => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(u.numLot)}">#${escapeHtml(formatLotNumero(u.numLot))}</button>`).join(' ')}
             </div>` : ''}
@@ -769,7 +787,7 @@ const saveReception = (suite = false) => {
             });
         }
     }
-    item.quantite = arrondiInv((Number(item.quantite) || 0) + qte);
+    item.quantite = arrondiInv(invStockDepart(item) + qte);
     if (!DB.setMany({ inventaire: items }, 'réception')) return;
     const precision = suivi ? ` · lot ${numLot} · ${fournisseur || 'fournisseur non renseigné'}` : '';
     showToast(`Réception en attente de synchronisation · +${invFmtQte(qte, item.unite)} ${item.nom}${precision}`, 'warning');
@@ -843,7 +861,7 @@ const saveCorrigerLot = (itemId, lotId) => {
         if (valeur === '') delete lot.prixAchat;
         else lot.prixAchat = { montant: Number(valeur), unite: form.dataset.unite };
     }
-    item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) + delta));
+    item.quantite = arrondiInv(Math.max(0, invStockDepart(item) + delta));
     if (!DB.setMany({ inventaire: items }, 'correction de lot fournisseur')) return;
     showToast(`Correction en attente de synchronisation · ${item.nom}${lot ? ` · lot ${lot.numLot}` : ''} · ${invFmtQte(v, item.unite)}`, 'warning');
     showInventaireLotsModal(itemId);
@@ -869,7 +887,7 @@ const retirerLotIngredient = (itemId, lotId) => {
             const q = Number(lot.quantite) || 0;
             lot.quantite = 0;
             lot.dateRetrait = getLocalDateISOString();
-            item.quantite = arrondiInv(Math.max(0, (Number(item.quantite) || 0) - q));
+            item.quantite = arrondiInv(Math.max(0, invStockDepart(item) - q));
             if (!DB.setMany({ inventaire: items }, 'retrait de lot fournisseur')) return;
             showToast(`Retrait du lot ${lot.numLot} en attente de synchronisation.`, 'warning');
             if (window.location.hash.startsWith('#inventaire')) renderInventaire();
@@ -1127,7 +1145,7 @@ const updateInventaireQty = (id, delta) => {
     const items = DB.get('inventaire');
     const item = items.find(i => i.id === id);
     if (item) {
-        const avant = Number(item.quantite) || 0;
+        const avant = invStockDepart(item);
         const apres = Math.max(0, avant + delta);
         if (apres < avant && isLotSuiviArticle(item)) consommerLotsIngredient(item, avant - apres, true);
         item.quantite = arrondiInv(apres);

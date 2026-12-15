@@ -42,7 +42,7 @@ const clearDoneTodos = async () => {
 };
 
 // =============================================================================
-// Tableau de bord (v12.6) — cockpit du jour + « Chiffres & tendances »
+// Tableau de bord (v12.6) — cockpit du jour + « Ventes »
 // Lecture seule : aucune écriture pendant le rendu. Le cockpit réutilise
 // buildTwinModel() pour appliquer les mêmes règles que le jumeau 3D (réserve
 // de stock par DLV, plan de production sur les cuves et casseroles, urgence
@@ -317,33 +317,20 @@ const dashEmptyHtml = (icon, title, text, tone = 'good') => `
         <div><strong>${escapeHtml(title)}</strong>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>
     </div>`;
 
-// `sub` est du HTML déjà échappé par l'appelant (il peut contenir une icône)
-const dashTileHtml = ({ href, icon, label, value, unit = '', unitFirst = false, sub = '', tone = '' }) => {
-    const unitHtml = unit ? `<small>${escapeHtml(unit)}</small>` : '';
-    return `
-        <a href="${href}" class="dash-tile">
-            <span class="dash-tile-label">${dashIcon(icon)}${escapeHtml(label)}</span>
-            <span class="dash-tile-value">${unitFirst ? unitHtml : ''}${escapeHtml(value)}${unitFirst ? '' : unitHtml}</span>
-            <span class="dash-tile-sub${tone ? ` is-${tone}` : ''}">${sub}</span>
-        </a>`;
-};
-
 const dashHeaderHtml = (m) => {
-    const heure = m.now.getHours();
     const date = dashCapitalize(m.now.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const critiques = m.priorites.filter(p => p.level === 'danger').length;
     const litres = m.twin.kpis.aProduireL;
     const parts = [
         critiques ? `<span class="is-danger">${dashIcon('critique')}${escapeHtml(dashPlural(critiques, 'priorité critique', 'priorités critiques'))}</span>` : '',
-        `<span>${dashIcon('commande')}${escapeHtml(m.aLivrer.length ? `${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours` : 'Aucune livraison sous 7 jours')}</span>`,
-        `<span>${dashIcon('production')}${escapeHtml(litres > 0 ? `${twinFmtLitres(litres)} à produire` : 'Rien à produire')}</span>`
+        m.aLivrer.length ? `<span>${dashIcon('commande')}${escapeHtml(`${dashPlural(m.aLivrer.length, 'commande')} à livrer sous 7 jours`)}</span>` : '',
+        litres > 0 ? `<span>${dashIcon('production')}${escapeHtml(`${twinFmtLitres(litres)} à produire`)}</span>` : ''
     ].filter(Boolean);
     return `
         <header class="dash-head">
             <div class="dash-head-text">
-                <h1>${heure >= 18 || heure < 5 ? 'Bonsoir' : 'Bonjour'}</h1>
                 <p class="dash-date">${escapeHtml(date)}</p>
-                <p class="dash-summary">${parts.join('')}</p>
+                ${parts.length ? `<p class="dash-summary">${parts.join('')}</p>` : ''}
             </div>
             <div class="dash-actions">
                 <button type="button" class="btn btn-primary" data-click="dash-new-commande">${dashIcon('plus')}Commande</button>
@@ -353,56 +340,12 @@ const dashHeaderHtml = (m) => {
         </header>`;
 };
 
-const dashKpisHtml = (m) => {
-    const k = m.twin.kpis;
-    const litres = Math.round((Number(k.aProduireL) || 0) * 10) / 10;
-    const pretes = m.aLivrer.filter(o => o.statut === 'produite').length;
-    const lotsAlerte = k.lotsExpires + k.lotsInvendables;
-    const lotsSurveiller = lotsAlerte + k.lotsWarning;
-    const caDispo = m.mois.caConnu || (!m.mois.livraisons && m.moisPrec.caConnu);
-    const delta = !m.mois.sansTarif && !m.moisPrec.sansTarif && m.moisPrec.ca > 0 ? Math.round((m.mois.ca - m.moisPrec.ca) / m.moisPrec.ca * 100) : null;
-    const periodePrec = `1–${m.finPrec.getDate()} ${m.debutPrec.toLocaleDateString('fr-CH', { month: 'short' })}`;
-    const deltaHtml = delta === null ? '' : `<span class="dash-delta${delta > 0 ? ' is-up' : delta < 0 ? ' is-down' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${Math.abs(delta)} %</span> vs ${escapeHtml(periodePrec)}`;
-    return [
-        dashTileHtml({
-            href: '#production', icon: 'production', label: 'À produire',
-            value: litres.toLocaleString('fr-CH'), unit: 'L',
-            sub: litres > 0 ? escapeHtml(`${twinFmtInt(k.aProduireBt)} bt · ${k.postesOccupes}/${k.postesTotal} postes`) : `${dashIcon('check')}Stock suffisant`,
-            tone: litres > 0 ? '' : 'good'
-        }),
-        dashTileHtml({
-            href: '#commandes', icon: 'commande', label: 'Livraisons · 7 j',
-            value: twinFmtInt(m.aLivrer.length),
-            sub: m.enRetard.length
-                ? `${dashIcon('critique')}${escapeHtml(`${twinFmtInt(m.enRetard.length)} en retard`)}`
-                : escapeHtml(m.aLivrer.length ? `${twinFmtInt(pretes)} prête${pretes > 1 ? 's' : ''} sur ${twinFmtInt(m.aLivrer.length)}` : 'Rien de prévu'),
-            tone: m.enRetard.length ? 'danger' : ''
-        }),
-        dashTileHtml({
-            href: '#stock', icon: 'stock', label: 'Stock vendable',
-            value: twinFmtInt(k.stockVendable), unit: 'bt',
-            sub: lotsSurveiller
-                ? `${dashIcon(lotsAlerte ? 'critique' : 'attention')}${escapeHtml(`${dashPlural(lotsSurveiller, 'lot')} à surveiller`)}`
-                : escapeHtml(m.produitesSemaine ? `+${twinFmtInt(m.produitesSemaine)} bt produites en 7 j` : 'Aucune production en 7 j'),
-            tone: lotsAlerte ? 'danger' : lotsSurveiller ? 'warning' : ''
-        }),
-        dashTileHtml({
-            href: '#archives', icon: 'ventes', label: caDispo && m.mois.sansTarif ? 'CA partiel du mois' : 'Livré ce mois',
-            value: caDispo ? formatChf(m.mois.ca).replace(/^CHF\s*/, '') : twinFmtInt(m.mois.bt),
-            unit: caDispo ? 'CHF' : 'bt', unitFirst: caDispo,
-            sub: m.mois.sansTarif ? escapeHtml(dashTarifsManquants(m.mois)) : caDispo
-                ? (deltaHtml || escapeHtml(dashPlural(m.mois.livraisons, 'livraison')))
-                : escapeHtml(m.mois.livraisons ? `${dashPlural(m.mois.livraisons, 'livraison')} · tarifs manquants` : 'Aucune livraison ce mois')
-        })
-    ].join('');
-};
-
 const dashPrioriteRowHtml = (p) => `
     <li><button type="button" class="dash-prio dash-prio--${p.level}" ${dashAttrs(p.attrs)}>
         <span class="dash-prio-icon">${dashIcon(p.icon || DASH_LEVELS[p.level].icon)}</span>
         <span class="dash-prio-body">
             <span class="dash-prio-title"><span class="dash-sr">${DASH_LEVELS[p.level].label} : </span>${escapeHtml(p.title)}</span>
-            <span class="dash-prio-text">${escapeHtml(p.text)}</span>
+            ${p.text ? `<span class="dash-prio-text">${escapeHtml(p.text)}</span>` : ''}
         </span>
         <span class="dash-prio-chev">${dashIcon('chevron')}</span>
     </button></li>`;
@@ -415,22 +358,21 @@ const dashAlertesSectionHtml = (items, titleId) => items.length ? `
 
 const dashPrioritesHtml = (m) => {
     const items = m.priorites;
+    if (items.length === 0) return '';
     const reste = items.slice(DASH_PRIORITES_MAX);
     return `
         <section class="card dash-panel" aria-labelledby="dashPrioTitle">
             <div class="card-header">
-                <h3 class="card-title" id="dashPrioTitle">Priorités</h3>
-                ${items.length ? `<span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>` : ''}
+                <h3 class="card-title" id="dashPrioTitle">À régler</h3>
+                <span class="dash-count${items.some(p => p.level === 'danger') ? ' is-danger' : ''}">${twinFmtInt(items.length)}</span>
             </div>
             <div class="dash-panel-body">
-                ${items.length === 0 ? dashEmptyHtml('check', "Rien d'urgent") : `
-                    <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
-                    ${reste.length ? `
-                        <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
-                            <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
-                            <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
-                        </details>` : ''}
-                `}
+                <ul class="dash-prio-list">${items.slice(0, DASH_PRIORITES_MAX).map(dashPrioriteRowHtml).join('')}</ul>
+                ${reste.length ? `
+                    <details class="dash-more" data-dash-key="prio"${dashOpenAttr('prio')}>
+                        <summary>Voir ${dashPlural(reste.length, 'autre priorité', 'autres priorités')}</summary>
+                        <ul class="dash-prio-list">${reste.map(dashPrioriteRowHtml).join('')}</ul>
+                    </details>` : ''}
             </div>
         </section>`;
 };
@@ -479,105 +421,11 @@ const dashLivraisonsHtml = (m) => {
                             <span class="dash-day-bt">${d.bt ? `${escapeHtml(dashCompact(d.bt))} bt` : '&nbsp;'}</span>
                         </button>`).join('')}
                 </div>
-                ${liste.length
-                    ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>`
-                    : dashEmptyHtml('check', 'Aucune livraison sous 7 jours')}
+                ${liste.length ? `<ul class="dash-rows">${liste.map(row).join('')}</ul>` : ''}
             </div>
             <div class="dash-panel-foot">
                 <span>${escapeHtml(pied)}</span>
                 <a href="#commandes" class="dash-link">Toutes les commandes${dashIcon('chevron')}</a>
-            </div>
-        </section>`;
-};
-
-const dashProductionHtml = (m) => {
-    const prod = m.twin.production;
-    const postes = m.twin.equipement;
-    const occupes = postes.filter(e => e.status === 'planned').length;
-    const poste = (e) => {
-        const nom = e.kind === 'cuve' ? `Cuve ${e.numero}` : `Cass. ${e.capacite} L`;
-        const detail = e.status === 'planned' ? `${e.arome} · ${twinFmtLitres(e.litres)}` : 'libre';
-        return `
-            <div class="dash-poste${e.status === 'planned' ? '' : ' is-idle'}" role="listitem" aria-label="${escapeHtml(`${e.label} : ${detail}`)}">
-                <span class="dash-vessel dash-vessel--${e.kind}" aria-hidden="true">
-                    <span class="dash-vessel-fill" style="height:${Math.round(e.fill * 100)}%;--fill:${safeColor(e.couleur)}"></span>
-                </span>
-                <span class="dash-poste-name" aria-hidden="true">${escapeHtml(nom)}</span>
-                <span class="dash-poste-sub" aria-hidden="true">${escapeHtml(e.status === 'planned' ? e.arome : 'Libre')}</span>
-            </div>`;
-    };
-    // Échéance du manque (première livraison non couverte par le stock)
-    const quand = (p) => {
-        if (p.urgency === 9999) return 'sans date de livraison';
-        if (p.urgency < 0) return 'pour une livraison en retard';
-        if (p.urgency <= 1) return `pour ${twinRelativeDay(p.urgency)}`;
-        return `pour le ${dashWeekdayDay(new Date(m.today.getFullYear(), m.today.getMonth(), m.today.getDate() + p.urgency))}`;
-    };
-    const row = (p) => `
-        <li class="dash-prod">
-            <div class="dash-prod-head">
-                <span class="dash-prod-name"><span class="dash-dot" style="background:${safeColor(p.couleur)}" aria-hidden="true"></span>${escapeHtml(p.arome)}</span>
-                <span class="dash-prod-qty">${escapeHtml(twinFmtLitres(p.litres))}<small> · ${escapeHtml(twinFmtInt(p.bouteilles))} bt</small></span>
-            </div>
-            <div class="dash-prod-meta">
-                ${p.recipients.map(r => `<span class="dash-chip${r.poste ? '' : ' is-wait'}">${escapeHtml(`${r.poste || `Fournée ${r.fournee}`} · ${twinFmtLitres(r.litres)}`)}</span>`).join('')}
-                ${p.hasRecette ? '' : '<span class="dash-chip is-warn">Recette manquante</span>'}
-                <span class="dash-prod-when">${escapeHtml(quand(p))}</span>
-            </div>
-            <div class="dash-prod-formats">${escapeHtml(p.besoins.map(b => `${twinFmtInt(b.bouteilles)} × ${b.format}`).join(' · '))}</div>
-        </li>`;
-    return `
-        <section class="card dash-panel" aria-labelledby="dashProdTitle">
-            <div class="card-header">
-                <h3 class="card-title" id="dashProdTitle">Production à lancer</h3>
-                ${prod.litres > 0 ? `<span class="dash-count">${escapeHtml(twinFmtLitres(prod.litres))}</span>` : ''}
-            </div>
-            <div class="dash-panel-body">
-                <div class="dash-postes" role="list" aria-label="Postes de l'atelier">${postes.map(poste).join('')}</div>
-                ${prod.aromes.length === 0
-                    ? dashEmptyHtml('check', 'Rien à produire')
-                    : `<ul class="dash-prod-list">${prod.aromes.map(row).join('')}</ul>`}
-            </div>
-            <div class="dash-panel-foot">
-                <span>${escapeHtml(prod.enAttente.length
-                    ? `${dashPlural(prod.enAttente.length, 'contenant')} en attente : fournées suivantes`
-                    : `${occupes}/${postes.length} postes occupés`)}</span>
-                <a href="#production" class="btn btn-sm btn-primary">Planifier</a>
-            </div>
-        </section>`;
-};
-
-const dashEquipeHtml = (m) => {
-    const staff = m.twin.staff;
-    const k = m.twin.kpis;
-    const etat = (s) => {
-        if (s.present) return `Sur place depuis ${s.since} · ${twinFmtDuration(s.minutes)}`;
-        return s.minutes > 0 ? `${twinFmtDuration(s.minutes)} pointées aujourd'hui` : '';
-    };
-    const row = (s) => `
-        <li class="dash-member">
-            <span class="dash-avatar${s.present ? ' is-present' : ''}" style="--avatar:${safeColor(s.couleur)}" aria-hidden="true">${escapeHtml(s.initiales)}</span>
-            <span class="dash-member-main">
-                <span class="dash-member-name">${escapeHtml(s.nom)}</span>
-                ${etat(s) ? `<span class="dash-member-sub">${escapeHtml(etat(s))}</span>` : ''}
-            </span>
-            <button type="button" class="btn btn-sm ${s.present ? 'btn-secondary' : 'btn-primary'}" data-click="${s.present ? 'twin-clock-out' : 'twin-clock-in'}" data-id="${escapeHtml(s.employeId)}"
-                aria-label="${escapeHtml(`${s.present ? 'Pointer le départ' : "Pointer l'arrivée"} de ${s.nom}`)}">${s.present ? 'Départ' : 'Arrivée'}</button>
-        </li>`;
-    return `
-        <section class="card dash-panel" aria-labelledby="dashTeamTitle">
-            <div class="card-header">
-                <h3 class="card-title" id="dashTeamTitle">Équipe</h3>
-                ${staff.length ? `<span class="dash-count">${k.presents}/${k.effectif} sur place</span>` : ''}
-            </div>
-            <div class="dash-panel-body">
-                ${staff.length
-                    ? `<ul class="dash-team">${staff.map(row).join('')}</ul>`
-                    : dashEmptyHtml('equipe', 'Aucun employé actif', '', 'neutral')}
-            </div>
-            <div class="dash-panel-foot">
-                <span>${escapeHtml(m.minutesEquipe > 0 ? `Total aujourd'hui : ${twinFmtDuration(m.minutesEquipe)}` : '')}</span>
-                <a href="#pointage" class="dash-link">Pointage${dashIcon('chevron')}</a>
             </div>
         </section>`;
 };
@@ -705,7 +553,7 @@ const dashTendancesHtml = (t) => {
         <section class="card dash-trends" aria-labelledby="dashTrendsTitle">
             <div class="card-header">
                 <div>
-                    <h3 class="card-title" id="dashTrendsTitle">Chiffres &amp; tendances</h3>
+                    <h3 class="card-title" id="dashTrendsTitle">Ventes</h3>
                     <p class="dash-muted">Commandes livrées du ${escapeHtml(formatDate(t.from))} au ${escapeHtml(formatDate(t.to))}</p>
                 </div>
                 <div class="dash-controls">
@@ -829,15 +677,10 @@ const renderDashboard = () => {
     safeRender(`
         <div class="dash">
             ${dashHeaderHtml(m)}
-            <div class="dash-kpis">${dashKpisHtml(m)}</div>
             <div class="dash-grid">
                 ${dashPrioritesHtml(m)}
                 ${dashLivraisonsHtml(m)}
-                ${dashProductionHtml(m)}
-                <div class="dash-stack">
-                    ${dashEquipeHtml(m)}
-                    ${dashTodosHtml(m)}
-                </div>
+                ${dashTodosHtml(m)}
             </div>
             ${dashTendancesHtml(tendances)}
         </div>

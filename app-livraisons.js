@@ -87,7 +87,7 @@ const renderLivraisons = () => {
     });
 
     let html = `
-        <div class="card">
+        <div class="livraisons-page">
             <div class="filters">
                 <input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="${escapeHtml(savedSearch)}" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
                 <select id="filterLivraisonYear" onchange="DB.setFilter('livraison_year', this.value); renderLivraisons()">

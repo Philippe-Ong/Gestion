@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v14.3** (13 décembre 2026)
+**v14.5**
 
 ## Adresse
 
@@ -12,7 +12,18 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 L’APK Android signé est publié dans les [releases GitHub](https://github.com/Philippe-Ong/Gestion/releases) à chaque tag `vX.Y[.Z]`.
 
-## Nouveautés v14.1 à v14.3
+## Nouveautés v14.1 à v14.5
+
+### Interface (v14.4 et v14.5)
+
+Une version qui regroupe la refonte du style (v14.4) et les retouches de la version mobile.
+
+- **📱 Accueil sur téléphone** — L'application s'ouvre sur le tableau de bord. La barre du bas commence par « Accueil », et l'Atelier 3D passe dans le volet « Plus ».
+- **🧭 En-tête plus léger** — Sur téléphone, l'en-tête tient sur une ligne : la recherche s'ouvre avec la loupe, et « Se déconnecter » se trouve en bas du volet « Plus ».
+- **🔠 Taille du texte** — L'application Android ne grossit plus l'interface selon la taille de police du téléphone.
+- **📋 Tableau de bord allégé** — Sans les tuiles de chiffres ni les cartes « Production à lancer » et « Équipe ».
+- **↕️ Navigation** — Chaque page s'ouvre en haut. Les fiches des Paramètres tiennent sur une ligne.
+- **🎨 Style « registre »** (v14.4) — Nouvelle présentation plus sobre, police du système, palette au clavier seulement.
 
 ### Synchronisation et conflits
 
@@ -55,14 +66,15 @@ L’APK Android signé est publié dans les [releases GitHub](https://github.com
 ## Fonctionnalités
 
 ### Atelier 3D
-- Page d’accueil (`#jumeau`) : maquette 3D de l’atelier (laboratoire, stock, expédition, magasin, chambre froide, vestiaire) construite à partir des données
+- Page d’accueil sur ordinateur (`#jumeau`), dans le volet « Plus » sur téléphone : maquette 3D de l’atelier (laboratoire, stock, expédition, magasin, chambre froide, vestiaire) construite à partir des données
 - Cuves et casseroles du plan de production, bouteilles réellement en stock, consommables et équipe présente
-- Trois niveaux de qualité (Auto, selon l’appareil) ; palette de commandes `Ctrl/⌘+K`
+- Trois niveaux de qualité (Auto, selon l’appareil) ; palette de commandes au clavier `Ctrl/⌘+K`
 
 ### Dashboard
 - Vue d'ensemble du stock (total bouteilles, expirations)
-- Commandes en attente et production à lancer
+- Commandes en attente
 - Heures travaillées aujourd'hui et départs oubliés
+- Page d’accueil sur téléphone
 
 ### Stock
 - Gestion des lots de production (arôme, format, quantité)
