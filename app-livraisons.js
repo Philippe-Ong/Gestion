@@ -59,6 +59,7 @@ const renderLivraisons = () => {
     const clients = DB.get('clients') || [];
     const aromes = DB.get('aromes') || [];
     const formats = DB.get('formats') || [];
+    const ecrituresCompta = DB.get('compta_ecritures') || [];
 
     const savedFilterYear = DB.getFilter('livraison_year');
     const savedFilterClient = DB.getFilter('livraison_client');
@@ -117,6 +118,8 @@ const renderLivraisons = () => {
                         const more = (liv.lignes || []).length > 3 ? ` • +${liv.lignes.length - 3}` : '';
                         const lastExportRaw = getBLLastExportDate(liv);
                         const lastExport = lastExportRaw ? formatDateTime(lastExportRaw) : 'Jamais exporté';
+                        const ecritureFacture = factureEcriture(liv, ecrituresCompta);
+                        const etatFacture = factureEtat(ecritureFacture, ecrituresCompta);
 
                         return `<div class="commande-card">
                             <div class="commande-card-header">
@@ -127,10 +130,12 @@ const renderLivraisons = () => {
                             <div class="commande-card-items">${escapeHtml(articlesPreview + more)} • ${totalItems} bt</div>
                             <div class="commande-card-footer">
                                 <span class="badge ${traceItems > 0 ? 'badge-success' : 'badge-default'}">${traceItems > 0 ? `${traceItems} bt tracées` : 'Non tracé'}</span>
+                                ${etatFacture ? `<span class="facture-etat${etatFacture.regle ? ' is-regle' : etatFacture.echue ? ' is-echue' : ''}">${escapeHtml(`Facture ${factureNumero(ecritureFacture)} · ${etatFacture.texte.toLowerCase()}`)}</span>` : ''}
                                 <span class="text-muted" style="font-size: 11px;">${escapeHtml(lastExport)}</span>
                             </div>
                             <div class="lot-card-actions" style="margin-top: 10px;">
                                 <button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(liv.id)}">Préparer / Exporter</button>
+                                <button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(liv.id)}">${ecritureFacture ? 'Facture' : 'Facturer'}</button>
                                 <button class="btn btn-sm btn-secondary" data-click="show-livraison-details" data-id="${escapeHtml(liv.id)}">Détails</button>
                                 ${rowMenuHtml(`BL-${getBLNumero(liv)}`, `<button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`)}
                             </div>
@@ -285,6 +290,7 @@ const showLivraisonDetails = (id) => {
     `, `
         <button class="btn btn-ghost btn-ghost-danger modal-footer-start" data-click="delete-livraison" data-id="${escapeHtml(id)}">Supprimer</button>
         <button class="btn btn-secondary" onclick="modal.hide()">Fermer</button>
+        <button class="btn btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(id)}">${factureEcriture(livraison) ? 'Facture' : 'Facturer'}</button>
         <button class="btn btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(id)}">Préparer / Exporter</button>
     `);
 };

@@ -4,7 +4,11 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.7**
+**v14.8**
+
+### Nouveautés v14.8
+
+- **🧾 Factures** — Un bulletin de livraison se facture en un clic (« Facturer ») : articles et prix du client repris, bouteilles offertes à 0 CHF, livraison, envoi par poste et caisses IFCO non rendues, autres lignes au besoin. La facture crée sa créance dans la Comptabilité, dont le n° d'écriture devient le n° de facture, et s'exporte en PDF et en Excel selon le modèle « Facture ». Son état (ouverte, échue, réglée) s'affiche sur le BL.
 
 ### Nouveautés v14.7
 
