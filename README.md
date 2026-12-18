@@ -12,7 +12,13 @@ Application de gestion pour votre entreprise de thé froid.
 - **📏 Unités** — Rouleau, paquet, boîte, sachet, carton, bidon, flacon, bouteille, feuille, paire et ensemble s'ajoutent aux unités existantes.
 - **🗂️ Onglets** — La page Inventaire se filtre par type.
 - **📥 Inventaire comptable** — Import de l'ancien classeur Excel (consommables et immobilisés, prix, n° de pièce, année) et export au même format avec les totaux.
-- **🔢 Comptage** — « Compter le stock » permet de saisir toutes les quantités sur une page, lot par lot pour les ingrédients, avec l'écart de chaque ligne. Le comptage reste en cours jusqu'à son enregistrement, même en changeant de page.
+- **🔢 Comptage** — « Compter le stock » permet de saisir toutes les quantités sur une page, lot par lot pour les ingrédients, avec l'écart de chaque ligne. Le comptage reste en cours jusqu'à son enregistrement, même en changeant de page. Un article créé pendant le comptage compte comme compté.
+- **🧾 Pièce comptable** — Un article peut être lié à une écriture du journal de la Comptabilité, cherchée par n°, libellé, montant ou date, dans le prix d'achat comme dans « + Article ». Le bouton « Pièce n° » de l'article ouvre l'écriture.
+- **🔗 Site d'achat** — Chaque article peut garder l'adresse du site où il a été acheté ; le lien s'ouvre depuis la liste.
+- **🔠 Noms** — Les noms d'articles commencent par une majuscule.
+- **🔎 Suggestions** — Les barres de recherche (Inventaire, Stock, Historique, Livraisons, Comptabilité) et le champ client d'une commande proposent les résultats pendant la frappe.
+- **📒 Comptabilité** — L'import s'arrête à la ligne « Total » du journal, ferme les factures absentes de la liste des créances du fichier et relie les paiements de factures des années précédentes (« facture 2025-557 »). L'export accepte toutes les factures ouvertes. L'écart avec le solde du compte des créances ou des dettes est détaillé, avec « Rattacher » pour chaque paiement sans facture. Sur ordinateur, la barre « + Écriture » reste visible en descendant ; chaque vue retrouve sa position, et un bouton rond va tout en bas puis revient en haut.
+- **🧪 Hygiène** — Chaque cuve a un ID du type 000123-1 : le n° de lot des bouteilles, fixé à « Confirmer », et l'ordre du récipient dans ce lot.
 
 ### Nouveautés v14.6
 

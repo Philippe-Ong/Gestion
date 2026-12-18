@@ -1350,7 +1350,8 @@ const v11InitialLotNumber = async counterRef => {
         if (!valid.valid) throw new Error(valid.reason);
         return valid.records;
     }));
-    return maxLotNumero(...values);
+    // Données du serveur seulement (ni réservations ni compteur locaux)
+    return maxLotNumero(...values, [], 0);
 };
 
 const v11LotLockRef = numero => window.firebaseApi.doc(
@@ -1572,7 +1573,7 @@ const v11CommitGroup = async (op, session) => {
             action: op.action, updatedAt, numero,
             ...(numerosJournal.length ? { numerosJournal } : {}), ...(renumerotes.length ? { renumerotes } : {})
         });
-        return { records, version, numero, numerosJournal, renumerotes };
+        return { records, version, numero, numerosJournal, renumerotes, compteur };
     });
 };
 
@@ -1668,6 +1669,9 @@ const v11SettleGroup = (op, result) => {
         queue.splice(queue.indexOf(pending), 1);
         if (result.numero && result.numero !== op.provisional && !v11ConfirmLotNumber(op, result.numero, queue)) return;
         if (result.renumerotes?.length && !v11ReporterReservations(result.renumerotes, queue)) return;
+        if (Number.isSafeInteger(result.compteur) && result.compteur > compteurLotsConnu()) {
+            try { localStorage.setItem(LOTS_COMPTEUR_KEY, String(result.compteur)); } catch { /* plancher facultatif */ }
+        }
     }
     const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));
     const tables = new Map();

@@ -409,40 +409,6 @@ const onCommandeClientChange = (select) => {
     updateCommandeTotalModal();
 };
 
-const filterClientOptions = (query) => {
-    const select = document.querySelector('select[name="clientId"]');
-    if (!select) return;
-    const q = (query || '').trim();
-    const previousValue = select.value;
-
-    // Reconstruire les options via DOM API à partir de la source sûre
-    select.textContent = '';
-    const matching = !q
-        ? _commandeModalClientOptions
-        : _commandeModalClientOptions.filter(c => includesText(c.label, q));
-
-    matching.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.id;
-        opt.textContent = c.label;
-        select.appendChild(opt);
-    });
-
-    const ponctuelOpt = document.createElement('option');
-    ponctuelOpt.value = '__ponctuel__';
-    ponctuelOpt.textContent = '➕ Client ponctuel (non récurrent)';
-    select.appendChild(ponctuelOpt);
-
-    // Restaurer la sélection si elle correspond encore, sinon aucune sélection automatique
-    if (previousValue && Array.from(select.options).some(o => o.value === previousValue)) {
-        select.value = previousValue;
-    } else {
-        select.selectedIndex = -1;
-    }
-
-    onCommandeClientChange(select);
-};
-
 const lireArticlesCommande = form => {
     const articles = [];
     for (const input of form.querySelectorAll('.item-qty-input')) {

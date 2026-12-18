@@ -1360,7 +1360,7 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
         return;
     }
     const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
-    const option = (i) => `<option value="${escapeHtml(i.id)}"${i.id === itemId ? ' selected' : ''}>${escapeHtml(i.nom)} (${escapeHtml(displayUnit(i.unite || ''))})</option>`;
+    const option = (i) => `<option value="${escapeHtml(i.id)}"${i.id === itemId ? ' selected' : ''}>${escapeHtml(invMajuscule(i.nom))} (${escapeHtml(displayUnit(i.unite || ''))})</option>`;
     const fournisseurs = [...new Set((DB.get('inventaire') || []).flatMap(i => (i.lots || []).map(l => l.fournisseur).filter(Boolean)))].sort((a, b) => a.localeCompare(b, 'fr'));
 
     modal.show('Réception', `
@@ -1369,8 +1369,10 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
                 <label for="recArticle">Article</label>
                 <select id="recArticle" name="article" required onchange="majChampsReception()">
                     <option value="">Choisir un article…</option>
-                    <optgroup label="Ingrédients">${items.filter(isIngredientArticle).sort(parNom).map(option).join('')}</optgroup>
-                    <optgroup label="Contenants">${items.filter(i => !isIngredientArticle(i)).sort(parNom).map(option).join('')}</optgroup>
+                    ${Object.keys(INV_TYPES).map(k => {
+                        const duType = items.filter(i => invTypeArticle(i) === k).sort(parNom);
+                        return duType.length ? `<optgroup label="${escapeHtml(INV_TYPES[k].titre)}">${duType.map(option).join('')}</optgroup>` : '';
+                    }).join('')}
                 </select>
             </div>
             <div class="form-group">
@@ -1534,7 +1536,7 @@ const showCorrigerLotModal = (itemId, lotId) => {
     const unite = displayUnit(item.unite || '');
     modal.show(`Corriger ${lot ? `le lot ${lot.numLot}` : 'le stock sans n° de lot'}`, `
         <form id="corrigerLotForm" data-unite="${escapeHtml(unite)}">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(item.nom)}${origine ? ` · ${escapeHtml(origine)}` : ''} · actuellement ${escapeHtml(invFmtQte(actuel, unite))}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invMajuscule(item.nom))}${origine ? ` · ${escapeHtml(origine)}` : ''} · actuellement ${escapeHtml(invFmtQte(actuel, unite))}</p>
             <div class="form-group">
                 <label for="corrLotQte">Quantité restante comptée (${escapeHtml(unite)})</label>
                 <input type="number" id="corrLotQte" name="quantite" min="0" step="any" inputmode="decimal" value="${safeNumAttr(actuel)}" required>
@@ -1792,6 +1794,8 @@ const showInventaireModal = (type, id = null) => {
     if (item) {
         const form = document.getElementById('inventaireForm');
         form.articleInitial = item;
+        // « Prix d'achat et pièce comptable » remplace la fenêtre : refusé tant que la fiche a des modifications
+        form.saisieInitiale = JSON.stringify([...new FormData(form)]);
         const unite = document.getElementById('invUnite');
         const seuil = document.getElementById('invSeuil');
         const note = document.getElementById('invConversion');

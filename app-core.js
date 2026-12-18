@@ -521,8 +521,15 @@ const lotBloquePourProduction = (lots, arome, dateProduction) => lotsAvecBlocage
 // Plus grand numéro de lot séquentiel jamais attribué. On scanne aussi les
 // commandes livrées et les BL : un lot épuisé dont l'entrée PROD- a été
 // supprimée ne doit jamais voir son numéro réattribué.
-const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || []) => {
-    let max = 0;
+// Dernier n° du compteur de lots confirmé par le serveur sur cet appareil (v14.7) : un n°
+// réservé à « Confirmer » puis abandonné (confirmation retirée) n'est pas proposé à nouveau
+const LOTS_COMPTEUR_KEY = 'thecol_v11_lots_compteur';
+const compteurLotsConnu = () => {
+    const n = parseInt(localStorage.getItem(LOTS_COMPTEUR_KEY) || '', 10);
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+};
+const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || [], plancher = compteurLotsConnu()) => {
+    let max = plancher;
     const scan = (v) => {
         const s = String(v ?? '').trim();
         if (/^\d+$/.test(s)) { const n = parseInt(s, 10); if (n > max) max = n; }
