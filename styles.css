@@ -7377,3 +7377,23 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .inv-combo-liste li[aria-selected="true"], .inv-combo-liste li[data-id]:hover { background: var(--bg-secondary); }
 .inv-combo-liste .inv-combo-plus { color: var(--text-light); cursor: default; }
 @media (max-width: 768px), (pointer: coarse) { .inv-combo-liste li { min-height: 40px; display: flex; align-items: center; } }
+
+/* Suggestions sous les barres de recherche (v14.7) */
+.search-suggestions {
+    position: fixed;
+    z-index: 1200;
+    max-height: 320px;
+    margin: 0;
+    padding: 4px 0;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+.search-suggestions li { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+.search-suggestions li[aria-selected="true"], .search-suggestions li:hover { background: var(--bg-secondary); }
+.search-suggestions-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.search-suggestions-sub { margin-left: auto; flex-shrink: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-light); }
+@media (max-width: 768px), (pointer: coarse) { .search-suggestions li { min-height: 40px; align-items: center; } }

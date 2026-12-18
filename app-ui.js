@@ -43,6 +43,7 @@ const initEventDelegation = () => {
     document.addEventListener('change', _onChange);
     initRowMenus();
     initLiveSearch();
+    initSearchSuggestions();
 };
 
 // ---------------------------------------------------------------------------
