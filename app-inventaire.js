@@ -77,6 +77,12 @@ const INV_TYPES = {
     fourniture: { titre: 'Fournitures', label: 'Fourniture' },
     equipement: { titre: 'Équipement', label: 'Équipement' }
 };
+// Nom d'article avec une majuscule initiale (v14.7, choix de Philippe) :
+// appliqué à l'enregistrement, à l'import et à l'affichage des anciens noms
+const invMajuscule = (nom) => {
+    const s = String(nom ?? '').trim();
+    return s ? s.charAt(0).toLocaleUpperCase('fr-CH') + s.slice(1) : s;
+};
 const INV_UNITES = ['pcs', 'kg', 'g', 'L', 'mL', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
 const invTypeArticle = (item) => {
     if (!item) return null;
@@ -340,7 +346,7 @@ const invRowHtml = (item, besoin = 0) => {
     return `
         <li class="inv-row inv-row--${etat}">
             <div class="inv-row-main">
-                <div class="inv-row-name">${escapeHtml(item.nom)} ${chip}</div>
+                <div class="inv-row-name">${escapeHtml(invMajuscule(item.nom))} ${chip}</div>
                 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
                 </button>
@@ -427,7 +433,7 @@ const renderInventaire = () => {
                         ].filter(Boolean).join(', ');
                         return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
                             <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
-                            <span class="inv-order-main"><span class="inv-order-name">${escapeHtml(item.nom)}</span><span class="inv-order-sub">${escapeHtml(detail)}</span></span>
+                            <span class="inv-order-main"><span class="inv-order-name">${escapeHtml(invMajuscule(item.nom))}</span><span class="inv-order-sub">${escapeHtml(detail)}</span></span>
                             <strong class="inv-order-qty">${escapeHtml(invFmtQte(qte, item.unite))}</strong>
                         </li>`;
                     }).join('')}
@@ -596,7 +602,7 @@ const renderComptageInventaire = (items) => {
                 </div>
                 <div class="stock-group"><ul class="inv-list inv-count-list">
                     ${rows.map(item => `<li class="inv-count-row">
-                        <div class="inv-count-name">${escapeHtml(item.nom)}</div>
+                        <div class="inv-count-name">${escapeHtml(invMajuscule(item.nom))}</div>
                         <ul class="inv-count-lignes">${invLignesComptage(item).map(l => invCompteLigneHtml(item, l, valeurs)).join('')}</ul>
                     </li>`).join('')}
                 </ul></div>
@@ -868,7 +874,7 @@ const showInventaireImportModal = () => {
                             const cle = escapeHtml(l.cle);
                             return `<tr class="${bloque ? 'is-muted' : ''}">
                                 <td><input type="checkbox" name="importer" value="${cle}" ${bloque ? 'disabled' : 'checked'} aria-label="${escapeHtml(`Importer ${l.nom}`)}"></td>
-                                <td>${escapeHtml(l.nom)}${l.deja ? ' <span class="text-muted">déjà dans l’inventaire</span>' : l.doublon ? ' <span class="text-muted">en double dans le fichier</span>' : ''}</td>
+                                <td>${escapeHtml(invMajuscule(l.nom))}${l.deja ? ' <span class="text-muted">déjà dans l’inventaire</span>' : l.doublon ? ' <span class="text-muted">en double dans le fichier</span>' : ''}</td>
                                 <td class="text-right">${escapeHtml(invFmtQtePrecis(l.quantite, l.unite))}${l.uniteSource && invImportUnite(l.uniteSource) === 'paquet' && !/^pa/i.test(l.uniteSource) ? ` <span class="text-muted">(${escapeHtml(l.uniteSource)})</span>` : ''}</td>
                                 <td class="text-right">${l.prix == null ? '—' : escapeHtml(formatChfUnitaire(arrondiInv(l.prix)))}</td>
                                 <td><select name="type-${cle}" aria-label="${escapeHtml(`Type de ${l.nom}`)}" ${bloque ? 'disabled' : ''}>${optionsType(l.type)}</select></td>
@@ -901,7 +907,7 @@ const saveInventaireImport = () => {
             id: generateId(),
             categorie: equipement ? 'equipement' : 'consommable',
             ...(equipement ? {} : { type }),
-            nom: l.nom.slice(0, 80),
+            nom: invMajuscule(l.nom).slice(0, 80),
             quantite: avecQte ? arrondiInv(l.quantite) : 0,
             unite: l.unite,
             seuilAlerte: 0,
@@ -943,7 +949,8 @@ const exporterInventaireComptable = async () => {
         else if (typeof v === 'number') ws[ref] = { t: 'n', v };
         else if (v != null && v !== '') ws[ref] = { t: 's', v: String(v) };
     };
-    const lignesArticle = (item) => {
+    const lignesArticle = (article) => {
+        const item = { ...article, nom: invMajuscule(article.nom) };
         const unite = displayUnit(item.unite || '');
         const stock = Math.max(0, Number(item.quantite) || 0);
         const prixArticle = prixAchatDansUnite(item, unite);
@@ -1575,7 +1582,7 @@ const showInventaireModal = (type, id = null) => {
         <form id="inventaireForm">
             <div class="form-group">
                 <label for="invNom">Nom</label>
-                <input type="text" id="invNom" name="nom" value="${escapeHtml(item?.nom || '')}" maxlength="80" required>
+                <input type="text" id="invNom" name="nom" autocapitalize="sentences" value="${escapeHtml(item?.nom || '')}" maxlength="80" required>
             </div>
             <div class="form-group">
                 <label for="invType">Type</label>
@@ -1637,7 +1644,7 @@ const saveInventaireItem = (event, id) => {
         const form = document.getElementById('inventaireForm');
         if (!form?.reportValidity()) return;
         const formData = new FormData(form);
-        const nom = (formData.get('nom') || '').toString().trim();
+        const nom = invMajuscule(formData.get('nom'));
         if (!nom) {
             showToast('Le nom est obligatoire', 'error');
             return;
