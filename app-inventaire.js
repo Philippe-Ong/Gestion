@@ -405,6 +405,7 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
                 ${rowMenuHtml(item.nom, `
                     ${suivi ? `<button type="button" data-click="inventaire-reception" data-id="${id}">Réception</button>` : ''}
                     <button type="button" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier l'article</button>
+                    <button type="button" data-click="inventaire-prix" data-id="${id}">Prix d’achat et pièce comptable</button>
                     <button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="${id}">Supprimer</button>`)}
             </div>
         </li>`;
@@ -1649,6 +1650,11 @@ const showInventaireModal = (type, id = null) => {
                     <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
                 </div>
             </div>
+            ${item ? `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-prix" data-id="${escapeHtml(item.id)}">Prix d’achat et pièce comptable</button>`
+                : `<div class="form-group">
+                <label for="invPrixNouveau">Prix d’achat (CHF par unité)</label>
+                <input type="number" id="invPrixNouveau" name="prixAchat" min="0" step="any" inputmode="decimal">
+            </div>`}
             ${item ? '<p id="invConversion" class="trace-alert" role="status" hidden></p>' : ''}
         </form>
     `, `
@@ -1740,6 +1746,8 @@ const saveInventaireItem = (event, id) => {
                 quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
                 unite: displayUnit(formData.get('unite')),
                 seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
+                ...((formData.get('prixAchat') ?? '') !== '' && Number(formData.get('prixAchat')) >= 0
+                    ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
             });
         }
         const conversion = id && displayUnit(form.articleInitial.unite) !== displayUnit(items.find(i => i.id === id).unite);
