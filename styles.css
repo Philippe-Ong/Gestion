@@ -7402,6 +7402,8 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .inv-import-table tr.is-muted td { color: var(--text-light); }
 .inv-import-table select { min-width: 150px; }
 .inv-ref { margin-left: 8px; font-size: 12px; color: var(--text-light); }
+.inv-site { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; text-decoration: none; }
+.inv-site svg { flex-shrink: 0; }
 .inv-ecriture-recherche { width: 100%; }
 .inv-combo { position: relative; }
 .inv-combo-liste {

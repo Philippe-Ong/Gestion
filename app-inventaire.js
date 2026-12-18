@@ -83,6 +83,26 @@ const invMajuscule = (nom) => {
     const s = String(nom ?? '').trim();
     return s ? s.charAt(0).toLocaleUpperCase('fr-CH') + s.slice(1) : s;
 };
+// Site d'achat d'un article (v14.7, choix de Philippe) : http(s) seulement, « https:// »
+// ajouté si l'adresse est tapée sans (« galaxus.ch/… »). null = adresse invalide
+const invUrlAchat = (valeur) => {
+    const brut = String(valeur ?? '').trim();
+    if (!brut) return '';
+    const avecSchema = /^[a-z][a-z0-9+.-]*:/i.test(brut) ? brut : `https://${brut.replace(/^\/+/, '')}`;
+    try {
+        const url = new URL(avecSchema);
+        if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) return null;
+        return url.href;
+    } catch { return null; }
+};
+const invSiteNom = (href) => {
+    try { return new URL(href).hostname.replace(/^www\./, ''); } catch { return ''; }
+};
+const invLienSiteHtml = (item) => {
+    const href = invUrlAchat(item?.urlAchat);
+    if (!href) return '';
+    return `<a class="btn btn-sm btn-ghost inv-site" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}">${escapeHtml(invSiteNom(href))}<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`;
+};
 const INV_UNITES = ['pcs', 'kg', 'g', 'L', 'mL', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
 const invTypeArticle = (item) => {
     if (!item) return null;
@@ -483,6 +503,7 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
                 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
                 </button>
+                ${invLienSiteHtml(item)}
                 ${ref.ecriture ? `<button type="button" class="btn btn-sm btn-ghost" data-click="compta-ecriture-modifier" data-id="${escapeHtml(ref.ecriture.id)}">${escapeHtml(`Pièce n° ${ref.piece} · ${ref.annee}`)}</button>`
                     : ref.piece ? `<span class="inv-ref">${escapeHtml(`pièce ${ref.piece}${ref.annee ? ` · ${ref.annee}` : ''}`)}</span>` : ''}
                 ${equipement ? '' : `<div class="inv-bar" aria-hidden="true"><span style="width:${pct(stock)}%"></span>${seuil > 0 ? `<i style="left:${pct(seuil)}%"></i>` : ''}</div>`}
@@ -539,7 +560,7 @@ const renderInventaire = () => {
     const ecritures = DB.get('compta_ecritures') || [];
     const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
     const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
-    const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
+    const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
     const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(parNom);
     const consommables = items.filter(i => i.categorie !== 'equipement');
 
@@ -726,7 +747,7 @@ const renderComptageInventaire = (items) => {
     const q = query.trim();
     const onglet = invOngletActif(items);
     const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
-    const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
+    const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
     const resume = invCompteResume(items, valeurs);
 
     const section = (k) => {
@@ -1747,6 +1768,10 @@ const showInventaireModal = (type, id = null) => {
                     <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
                 </div>
             </div>
+            <div class="form-group">
+                <label for="invUrl">Site d’achat</label>
+                <input type="text" id="invUrl" name="urlAchat" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="https://…" value="${escapeHtml(item?.urlAchat || '')}">
+            </div>
             ${item ? `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-prix" data-id="${escapeHtml(item.id)}">Prix d’achat et pièce comptable</button>`
                 : `<div class="form-group">
                 <label for="invPrixNouveau">Prix d’achat (CHF par unité)</label>
@@ -1796,6 +1821,13 @@ const saveInventaireItem = (event, id) => {
             return;
         }
 
+        const urlAchat = invUrlAchat(formData.get('urlAchat'));
+        if (urlAchat === null) {
+            showToast('Adresse du site invalide (ex. https://www.galaxus.ch/…)', 'error');
+            document.getElementById('invUrl')?.focus();
+            return;
+        }
+
         const items = DB.get('inventaire') || [];
         let nouveauId = null;
         const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
@@ -1826,6 +1858,8 @@ const saveInventaireItem = (event, id) => {
                 return;
             }
             Object.assign(item, article, { nom });
+            if (urlAchat) item.urlAchat = urlAchat;
+            else delete item.urlAchat;
             // Sélecteur désactivé (ingrédient avec lots) : type inchangé
             if (type) {
                 item.categorie = equipement ? 'equipement' : 'consommable';
@@ -1845,6 +1879,7 @@ const saveInventaireItem = (event, id) => {
                 quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
                 unite: displayUnit(formData.get('unite')),
                 seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
+                ...(urlAchat ? { urlAchat } : {}),
                 ...((formData.get('prixAchat') ?? '') !== '' && Number(formData.get('prixAchat')) >= 0
                     ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
                 ...(() => {
