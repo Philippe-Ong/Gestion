@@ -607,6 +607,7 @@ const renderComptageInventaire = (items) => {
     safeRender(`
         ${pageToolbar(`
             <button type="button" class="btn btn-secondary" data-click="inventaire-comptage-annuler">Abandonner</button>
+            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
             <button type="button" class="btn btn-primary" id="invCompteEnregistrer" data-click="inventaire-comptage-enregistrer">${escapeHtml(invCompteBoutonTexte(resume))}</button>`,
             invRechercheHtml(query))}
         ${invOngletsHtml(items, onglet)}
@@ -1659,6 +1660,7 @@ const saveInventaireItem = (event, id) => {
         }
 
         const items = DB.get('inventaire') || [];
+        let nouveauId = null;
         const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
         const equipement = type === 'equipement';
         // Taille de bouteille vide (25, 50 ou 100 cl) : place l'article sur la bonne palette de l'atelier 3D
@@ -1698,8 +1700,9 @@ const saveInventaireItem = (event, id) => {
             if (bouteilleCl) item.bouteilleCl = bouteilleCl;
             else if (type) delete item.bouteilleCl;
         } else {
+            nouveauId = generateId();
             items.push({
-                id: generateId(),
+                id: nouveauId,
                 categorie: equipement ? 'equipement' : 'consommable',
                 ...(equipement ? {} : { type: type || 'ingredient' }),
                 nom,
@@ -1714,6 +1717,13 @@ const saveInventaireItem = (event, id) => {
             if (!DB.setMany({ inventaire: items }, 'conversion d’unité')) return;
         } else if (!DB.set('inventaire', items)) return;
 
+        // Article créé pendant un comptage : sa quantité saisie compte comme comptée
+        const brouillon = nouveauId ? invCompteBrouillon() : null;
+        if (brouillon) {
+            const cree = items.find(i => i.id === nouveauId);
+            brouillon.valeurs[isLotSuiviArticle(cree) ? `${nouveauId}|sans` : nouveauId] = String(cree.quantite);
+            invCompteEcrire(brouillon);
+        }
         modal.hide();
         if (conversion) showToast('Conversion enregistrée sur cet appareil. Synchronisation en attente.', 'warning');
         else showToast('Article enregistré');
