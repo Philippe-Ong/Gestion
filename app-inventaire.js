@@ -155,14 +155,24 @@ const invRefComptable = (item, ecritures) => {
     return e ? { piece: String(e.ligne ?? ''), annee: String(e.annee ?? ''), ecriture: e }
         : { piece: item?.refPiece || '', annee: item?.refAnnee || '', ecriture: null };
 };
-const invOptionsEcritures = (item) => {
-    const ecritures = (DB.get('compta_ecritures') || []).slice()
+// `recherche` : mots à retrouver dans le n°, la date, le libellé, le montant ou
+// les comptes ; l'écriture choisie (`choisieId`) reste toujours dans la liste
+const invTexteEcriture = (e) => `n° ${e.ligne} · ${comptaDate(e.date)} · ${e.libelle || 'sans libellé'} · ${comptaFmt(e.montant)} CHF`;
+const invOptionsEcritures = (item, recherche = '', choisieId = null) => {
+    const toutes = (DB.get('compta_ecritures') || []).slice()
         .sort((a, b) => (Number(b.annee) || 0) - (Number(a.annee) || 0) || (Number(b.ligne) || 0) - (Number(a.ligne) || 0));
-    const choisie = invEcritureLiee(item, ecritures)
-        || ecritures.find(e => item.refPiece && String(e.ligne) === String(item.refPiece) && String(e.annee) === String(item.refAnnee));
+    const choisie = choisieId !== null ? toutes.find(e => e.id === choisieId) || null
+        : invEcritureLiee(item, toutes)
+        || toutes.find(e => item.refPiece && String(e.ligne) === String(item.refPiece) && String(e.annee) === String(item.refAnnee));
+    const mots = invNormTexte(recherche).split(' ').filter(Boolean);
+    const trouve = (e) => {
+        const texte = invNormTexte(`${invTexteEcriture(e)} ${e.annee} ${e.montant} ${e.debit || ''} ${e.credit || ''}`);
+        return mots.every(m => texte.includes(m));
+    };
+    const ecritures = mots.length ? toutes.filter(e => e === choisie || trouve(e)) : toutes;
     const annees = [...new Set(ecritures.map(e => e.annee))];
     return `<option value="">Aucune</option>${annees.map(a => `<optgroup label="${escapeHtml(String(a))}">${ecritures.filter(e => e.annee === a).map(e =>
-        `<option value="${escapeHtml(e.id)}" data-piece="${escapeHtml(String(e.ligne ?? ''))}" data-annee="${escapeHtml(String(e.annee ?? ''))}" ${e === choisie ? 'selected' : ''}>${escapeHtml(`n° ${e.ligne} · ${comptaDate(e.date)} · ${e.libelle || 'sans libellé'} · ${comptaFmt(e.montant)} CHF`)}</option>`).join('')}</optgroup>`).join('')}`;
+        `<option value="${escapeHtml(e.id)}" data-piece="${escapeHtml(String(e.ligne ?? ''))}" data-annee="${escapeHtml(String(e.annee ?? ''))}" ${e === choisie ? 'selected' : ''}>${escapeHtml(invTexteEcriture(e))}</option>`).join('')}</optgroup>`).join('')}`;
 };
 
 const showInventairePrixModal = (id) => {
@@ -174,6 +184,7 @@ const showInventairePrixModal = (id) => {
             ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
             ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group">
                 <label for="invEcriture">Pièce comptable</label>
+                <input type="search" id="invEcritureRecherche" class="inv-ecriture-recherche" placeholder="Rechercher : n°, libellé, montant, date…" aria-label="Rechercher une pièce comptable" autocomplete="off">
                 <select id="invEcriture">${invOptionsEcritures(item)}</select>
             </div>` : ''}
             <div class="form-row">
@@ -192,8 +203,20 @@ const showInventairePrixModal = (id) => {
         <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
     `);
     const form = document.getElementById('invPrixForm');
+    // Recherche : la liste ne garde que les écritures trouvées ; une seule
+    // trouvée est choisie d'office
+    const recherche = document.getElementById('invEcritureRecherche');
+    const choix = document.getElementById('invEcriture');
+    recherche?.addEventListener('input', () => {
+        choix.innerHTML = invOptionsEcritures(item, recherche.value, choix.value || '');
+        const trouvees = [...choix.options].filter(o => o.value);
+        if (recherche.value.trim() && trouvees.length === 1 && !choix.value) {
+            choix.value = trouvees[0].value;
+            choix.dispatchEvent(new Event('change'));
+        }
+    });
     // Une écriture choisie remplit le n° de pièce et l'année
-    document.getElementById('invEcriture')?.addEventListener('change', (e) => {
+    choix?.addEventListener('change', (e) => {
         const opt = e.target.selectedOptions[0];
         if (!opt?.value) return;
         document.getElementById('invRefPiece').value = opt.getAttribute('data-piece') || '';
