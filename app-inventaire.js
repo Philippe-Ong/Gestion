@@ -768,13 +768,6 @@ const invImportType = (nom, immobilise) => {
     if (/carnet|carte de visite|calibration|gobelet|papier|stylo|enveloppe/.test(n)) return 'fourniture';
     return 'ingredient';
 };
-const invImportBouteilleCl = (nom) => {
-    const n = invNormTexte(nom);
-    if (!/^bouteilles? /.test(n) || /vendable|produit|brilsec/.test(n)) return 0;
-    const m = /(25|50|100)\s*cl/.exec(n);
-    return m ? Number(m[1]) : 0;
-};
-
 const analyserInventaireExcel = (wb) => {
     const lignes = [];
     wb.SheetNames.forEach(nomFeuille => {
@@ -904,7 +897,6 @@ const saveInventaireImport = () => {
         const select = [...form.querySelectorAll('select')].find(s => s.name === `type-${l.cle}`);
         const type = INV_TYPES[select?.value] ? select.value : l.type;
         const equipement = type === 'equipement';
-        const bouteilleCl = type === 'emballage' ? invImportBouteilleCl(l.nom) : 0;
         items.push({
             id: generateId(),
             categorie: equipement ? 'equipement' : 'consommable',
@@ -915,8 +907,7 @@ const saveInventaireImport = () => {
             seuilAlerte: 0,
             ...(l.prix != null ? { prixAchat: { montant: Math.round(l.prix * 1e6) / 1e6, unite: l.unite } } : {}),
             ...(l.refPiece ? { refPiece: l.refPiece.slice(0, 40) } : {}),
-            ...(l.refAnnee ? { refAnnee: l.refAnnee.slice(0, 12) } : {}),
-            ...(bouteilleCl ? { bouteilleCl } : {})
+            ...(l.refAnnee ? { refAnnee: l.refAnnee.slice(0, 12) } : {})
         });
         ajoutes += 1;
     });
@@ -1609,12 +1600,6 @@ const showInventaireModal = (type, id = null) => {
                     <label for="invSeuil">Seuil d’alerte${item ? ` en ${escapeHtml(displayUnit(item.unite))}` : ''}</label>
                     <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
                 </div>
-                <div class="form-group" id="invBouteilleGroupe" ${typeActuel === 'emballage' ? '' : 'hidden'}>
-                    <label for="invBouteille">Bouteille vide</label>
-                    <select id="invBouteille" name="bouteilleCl">
-                        ${[[0, 'Non'], [25, '25 cl'], [50, '50 cl'], [100, '1 L']].map(([cl, label]) => `<option value="${cl}" ${(Number(item?.bouteilleCl) || 0) === cl ? 'selected' : ''}>${label}</option>`).join('')}
-                    </select>
-                </div>
             </div>
             ${item ? '<p id="invConversion" class="trace-alert" role="status" hidden></p>' : ''}
         </form>
@@ -1625,7 +1610,6 @@ const showInventaireModal = (type, id = null) => {
     const choixType = document.getElementById('invType');
     choixType.addEventListener('change', () => {
         document.getElementById('invSeuilRow').hidden = choixType.value === 'equipement';
-        document.getElementById('invBouteilleGroupe').hidden = choixType.value !== 'emballage';
     });
     if (item) {
         const form = document.getElementById('inventaireForm');
@@ -1663,8 +1647,6 @@ const saveInventaireItem = (event, id) => {
         let nouveauId = null;
         const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
         const equipement = type === 'equipement';
-        // Taille de bouteille vide (25, 50 ou 100 cl) : place l'article sur la bonne palette de l'atelier 3D
-        const bouteilleCl = type === 'emballage' ? [25, 50, 100].find(cl => cl === Number(formData.get('bouteilleCl'))) || 0 : 0;
         const doublon = items.find(i => i.id !== id && normalizeName(i.nom) === normalizeName(nom));
         if (doublon) {
             showToast(`« ${doublon.nom} » existe déjà dans l'inventaire`, 'error');
@@ -1697,8 +1679,9 @@ const saveInventaireItem = (event, id) => {
                 if (equipement) delete item.type;
                 else item.type = type;
             }
-            if (bouteilleCl) item.bouteilleCl = bouteilleCl;
-            else if (type) delete item.bouteilleCl;
+            // Champ « Bouteille vide » retiré (v14.7, choix de Philippe) : l'atelier 3D
+            // déduit la taille du nom
+            delete item.bouteilleCl;
         } else {
             nouveauId = generateId();
             items.push({
@@ -1709,7 +1692,6 @@ const saveInventaireItem = (event, id) => {
                 quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
                 unite: displayUnit(formData.get('unite')),
                 seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
-                ...(bouteilleCl ? { bouteilleCl } : {})
             });
         }
         const conversion = id && displayUnit(form.articleInitial.unite) !== displayUnit(items.find(i => i.id === id).unite);
