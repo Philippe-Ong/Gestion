@@ -1371,7 +1371,7 @@ const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
     champ.setAttribute('autocomplete', 'off');
     champ.addEventListener('input', ouvrir);
     champ.addEventListener('focus', () => { if (champ.value.trim()) ouvrir(); });
-    champ.addEventListener('blur', () => setTimeout(fermer, 0));
+    champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 0));
     champ.addEventListener('keydown', (e) => {
         if (ul.hidden || ul.__champ !== champ) {
             if (e.key === 'ArrowDown') { e.preventDefault(); ouvrir(); }

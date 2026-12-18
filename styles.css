@@ -2568,30 +2568,6 @@ input[type="checkbox"] {
     border-radius: 50%;
     flex-shrink: 0;
 }
-.dash-empty {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px;
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-secondary);
-}
-.dash-empty-icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--bg-success);
-    color: var(--success-dark);
-}
-.dash-empty--neutral .dash-empty-icon { background: var(--bg-neutral); color: var(--text-light); }
-.dash-empty-icon svg { width: 16px; height: 16px; }
-.dash-empty strong { display: block; font-size: 13.5px; font-weight: 600; }
-.dash-empty p { margin-top: 2px; font-size: 12px; color: var(--text-light); }
-
 /* Priorités */
 .dash-prio-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .dash-prio {
@@ -7296,8 +7272,6 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .hyg-chip { border-radius: 4px; background: var(--white); }
 .hyg-chip[aria-pressed="true"] { border-color: var(--text); background: var(--white); }
 
-.dash-empty { background: none; border: 0; }
-.dash-empty-icon, .dash-empty--neutral .dash-empty-icon { background: none; }
 .stock-section > .dash-prio-list { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0 14px; }
 
 /* Disponible à la vente : barres libres / réservées / à produire (v14.4) */

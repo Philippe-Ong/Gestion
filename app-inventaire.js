@@ -266,7 +266,15 @@ const invBrancherChampsPiece = () => {
         fermer();
     };
     champ.addEventListener('input', () => {
+        // L'écriture choisie n'est plus liée : son n° et son année repris dessous partent avec elle
+        const avant = cache.value ? invEcrituresTriees().find(e => e.id === cache.value) : null;
         cache.value = '';
+        if (avant) {
+            const piece = document.getElementById('invRefPiece');
+            const annee = document.getElementById('invRefAnnee');
+            if (piece && piece.value.trim() === String(avant.ligne ?? '')) piece.value = '';
+            if (annee && annee.value.trim() === String(avant.annee ?? '')) annee.value = '';
+        }
         if (!champ.value.trim()) {
             fermer();
             return;
@@ -298,7 +306,18 @@ const invBrancherChampsPiece = () => {
         ev.preventDefault();
         choisir(li.getAttribute('data-id'));
     });
-    champ.addEventListener('blur', () => setTimeout(fermer, 0));
+    // Fermée seulement si le focus est vraiment parti (pas revenu au champ entre-temps)
+    champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 0));
+};
+
+// Texte tapé dans « Pièce comptable » sans choisir d'écriture : il serait perdu sans le dire
+const invPieceNonChoisie = () => {
+    const champ = document.getElementById('invEcritureRecherche');
+    const cache = document.getElementById('invEcriture');
+    if (!champ || !cache || cache.value || !champ.value.trim()) return false;
+    showToast('Choisissez la pièce comptable dans la liste, ou videz le champ', 'warning');
+    champ.focus();
+    return true;
 };
 
 const showInventairePrixModal = (id) => {
@@ -325,7 +344,7 @@ const showInventairePrixModal = (id) => {
 
 const saveInventairePrix = (id) => {
     const form = document.getElementById('invPrixForm');
-    if (!form?.reportValidity()) return;
+    if (!form?.reportValidity() || invPieceNonChoisie()) return;
     const item = DB.get('inventaire').find(i => i.id === id);
     if (!item || displayUnit(item.unite) !== form.dataset.unite) {
         showToast('L’article a changé. Rouvrez son prix d’achat.', 'error');
@@ -1825,6 +1844,7 @@ const saveInventaireItem = (event, id) => {
             return;
         }
 
+        if (invPieceNonChoisie()) return;
         const urlAchat = invUrlAchat(formData.get('urlAchat'));
         if (urlAchat === null) {
             showToast('Adresse du site invalide (ex. https://www.galaxus.ch/…)', 'error');
