@@ -692,8 +692,8 @@ const exportFacturePDF = async (livraisonId) => {
         return;
     }
     try {
-        const [logo, contact, titre, twint, slogan, montagne, police] = await Promise.all([
-            ...['facture-template/logo.jpeg', 'facture-template/contact.png', 'facture-template/titre.jpeg', 'facture-template/twint.png',
+        const [logo, contact, titre, slogan, montagne, police] = await Promise.all([
+            ...['facture-template/logo.jpeg', 'facture-template/contact.png', 'facture-template/titre.jpeg',
                 'bl-template/tagline.png', 'bl-template/mountain.png'].map(n => chargerImageFacture(`icons/${n}`)),
             chargerPoliceBL()
         ]);
@@ -707,14 +707,16 @@ const exportFacturePDF = async (livraisonId) => {
         const FACTEUR = police ? 1 : 0.9;
         doc.setProperties({ title: `Facture ${d.numero}` });
 
-        // Colonnes du modèle (pt) : A 34,5 · B 121,5 · C 84,75 · D 32,25 · E 60 · F 80,25
+        // Colonnes du modèle (pt) : A 34,5 · B 121,5 · C 84,75 · D 32,25 · E 60 · F 80,25.
+        // Comme l'impression Excel : zone A1:F77 (le QR TWINT des colonnes G-H n'y est
+        // pas, choix de Philippe), marges de 2,54 cm, ajustée à une page.
         const COL = { A: 0, B: 34.5, C: 156, D: 240.75, E: 273, F: 333, G: 413.25 };
         const H = 14.4;
         const PAGE_W = 595.28;
         const PAGE_H = 841.89;
-        const MARGE_X = 36;
-        const MARGE_Y = 43;
-        const LARGEUR = 514;
+        const MARGE_X = 72;
+        const MARGE_Y = 72;
+        const LARGEUR = COL.G;
         // Hauteurs du modèle : en-tête 214,2 pt, lignes 14,4, total 14,25, pied 214,2
         const PIED = 9 * H + 2.85 + 7.5 + 2.25 + 72;
         const hauteurTotale = 214.2 + (d.lignes.length + d.frais.length + 1) * H + 14.25 + PIED;
@@ -790,7 +792,7 @@ const exportFacturePDF = async (livraisonId) => {
         ecrire(factureFmtChf(d.total), (COL.F + COL.G) / 2, y, { align: 'center', gras: true, taille: 12 });
         doc.rect(X(COL.F), Y(y - 14.25), (COL.G - COL.F) * s, 14.25 * s);
 
-        // Pied : coordonnées bancaires, TWINT, conditions de paiement, montagne
+        // Pied : coordonnées bancaires, conditions de paiement, montagne
         y += H;
         const haut = y;
         FACTURE_BANQUE.forEach((l, i) => {
@@ -798,7 +800,6 @@ const exportFacturePDF = async (livraisonId) => {
             ecrire(l.texte, COL.B + 2, bas, { couleur: VERT, gras: l.gras });
         });
         ecrire(d.paiement, COL.B + 2, haut + 9 * H + 2.85, { couleur: VERT });
-        image(twint, 'PNG', COL.G + 21.2, haut + H + 1.7, 79, 122.3);
         const hautMontagne = haut + 9 * H + 2.85 + 7.5 + 2.25;
         image(montagne, 'PNG', COL.D + 1.75, hautMontagne, 169, 72);
 
