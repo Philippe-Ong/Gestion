@@ -1770,7 +1770,7 @@ const showInventaireModal = (type, id = null) => {
             </div>
             <div class="form-group">
                 <label for="invUrl">Site d’achat</label>
-                <input type="text" id="invUrl" name="urlAchat" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="https://…" value="${escapeHtml(item?.urlAchat || '')}">
+                <input type="text" id="invUrl" name="urlAchat" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="https://…" value="${escapeHtml(item?.urlAchat || '')}">
             </div>
             ${item ? `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-prix" data-id="${escapeHtml(item.id)}">Prix d’achat et pièce comptable</button>`
                 : `<div class="form-group">
