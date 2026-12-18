@@ -704,6 +704,7 @@ const restaurerCommande = (id) => {
     const estLivree = statutConfirme === 'livrée';
     const estAnnulee = statutConfirme === 'annulee';
     if (!estLivree && !estAnnulee) { showToast('Cette commande ne peut pas être restaurée', 'error'); return; }
+    if (estLivree && refuserSiBLFacture(blAffiches)) return;
 
     const message = estLivree
         ? 'Restaurer cette commande ? Le stock sera restitué (bouteilles re-créditées aux lots), le bulletin de livraison sera supprimé, et la commande repassera en statut « produite ».'
@@ -2060,6 +2061,7 @@ const confirmAnnulerCommande = (id) => {
         return;
     }
     const bl = DB.get('livraisons').filter(l => l.commandeId === id);
+    if (refuserSiBLFacture(bl)) return;
     confirmDialog('Annuler définitivement cette commande ? Le bulletin de livraison associé sera supprimé.', { danger: true, confirmLabel: 'Annuler la commande' }).then(ok => {
         if (!ok || session !== _appSessionGen || !updateCommandeStatut(id, 'annulee', commande, bl)) return;
         modal.hide();

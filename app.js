@@ -2574,8 +2574,10 @@ CLICK_HANDLERS['compta-export'] = (el) => exporterComptaExcel(el);
 
 initMenusMobiles();
 
-// V11 — Online listener: s'il y a queue, bootstrap ou schéma non prêt,
-// appelle v11BootFirebase() (qui sérialise via _bootPromise), sinon flush.
+// V11 — Online listener: bootstrap, schéma non prêt ou abonnements incomplets →
+// v11BootFirebase() (qui sérialise via _bootPromise) ; sinon flush de la file. Les
+// abonnements encore actifs se reconnectent seuls : un redémarrage relirait toutes
+// les fiches (quota de lectures Firestore) sans rien apporter à l'envoi de la file.
 // Ne déclenche jamais loadFromFirebase legacy pour une queue v11 pending.
 // GARDE stricte : si non authentifié, sortir immédiatement sans réinitialiser
 // Firebase — le SDK est déjà chargé, c'est juste l'utilisateur qui n'est pas
@@ -2593,7 +2595,7 @@ if (!window.__v11OnlineListenerRegistered) {
             return; // Jamais de V11 sans session
         }
         const queue = v11GetQueue();
-        const needsBoot = queue.length > 0 || V11._bootstrapping || V11._migrating || !V11._isReady
+        const needsBoot = V11._bootstrapping || V11._migrating || !V11._isReady
             || V11._syncIssues.size > 0 || Object.keys(V11._listeners).length !== ALL_TABLES.length;
         if (needsBoot) {
             console.log('[V11] Online — boot nécessaire (queue=' + queue.length + ', bootstrapping=' + V11._bootstrapping + ', isReady=' + V11._isReady + ')');

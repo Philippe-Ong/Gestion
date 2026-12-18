@@ -7421,3 +7421,46 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .search-suggestions-vide { color: var(--text-light); cursor: default; }
 .search-suggestions-sub { margin-left: auto; flex-shrink: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-light); }
 @media (max-width: 768px), (pointer: coarse) { .search-suggestions li { min-height: 40px; align-items: center; } }
+
+/* --- Factures (v14.8) --- */
+.facture-form { display: flex; flex-direction: column; gap: 16px; }
+.facture-client { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.facture-table, .facture-table.facture-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text); }
+.facture-table th { font-size: 13px; font-weight: 600; color: var(--text-light); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+.facture-table th, .facture-table td { white-space: normal; }
+.facture-table td { padding: 6px; border-bottom: 1px solid var(--border-light, var(--border)); vertical-align: middle; }
+.facture-table input { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); color: var(--text); font: inherit; font-size: 14px; }
+.facture-table input.is-invalid { border-color: var(--danger); background: var(--bg-danger); }
+.facture-col-qte { width: 76px; text-align: right; }
+.facture-col-prix { width: 110px; text-align: right; }
+.facture-col-montant { width: 110px; text-align: right; white-space: nowrap; }
+.facture-col-action { width: 40px; text-align: center; }
+.facture-table th.facture-col-qte, .facture-table th.facture-col-prix, .facture-table th.facture-col-montant { text-align: right; }
+.facture-table td.facture-col-qte input, .facture-table td.facture-col-prix input { text-align: right; }
+.facture-table tfoot th { color: var(--text); font-size: 15px; border-bottom: 0; border-top: 1px solid var(--text); }
+.facture-table-frais td { color: var(--text-light); }
+.facture-table .facture-col-montant { white-space: nowrap; }
+.facture-detail { font-size: 12px; color: var(--text-light); }
+.facture-table thead th { position: static; }
+.facture-table + .btn, .table-responsive + .btn { margin-top: 10px; }
+.facture-frais { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; color: var(--text-light); font-variant-numeric: tabular-nums; }
+.facture-frais li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border-light, var(--border)); }
+.facture-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+.facture-total strong { font-size: 18px; }
+.facture-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.facture-etat { font-size: 12px; color: var(--warning-dark); }
+.facture-etat.is-regle { color: var(--success-dark); }
+.facture-etat.is-echue { color: var(--danger-dark); }
+.facture-frais li span:last-child { white-space: nowrap; }
+@media (max-width: 768px), (pointer: coarse) {
+    .facture-table input { height: 40px; }
+}
+@media (max-width: 768px) {
+    .facture-table { font-size: 13px; }
+    .facture-table th, .facture-table td { padding: 6px 4px; }
+    .facture-col-qte { width: 52px; }
+    .facture-col-prix { width: 72px; }
+    .facture-col-montant { width: 84px; }
+    .facture-col-action { width: 36px; }
+    .facture-form .facture-col-montant { display: none; }
+}
