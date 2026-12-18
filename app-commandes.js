@@ -125,72 +125,6 @@ const updateCommandeTotalModal = () => {
     if (totalSubEl) totalSubEl.textContent = `${totalBouteilles} bouteille${totalBouteilles > 1 ? 's' : ''}`;
 };
 
-const showCommandeMontantDiagModal = (commandeId) => {
-    const commandes = DB.get('commandes') || [];
-    const clients = DB.get('clients') || [];
-    const formats = DB.get('formats') || [];
-    const aromes = DB.get('aromes') || [];
-    const commande = commandes.find(c => c.id === commandeId);
-    if (!commande) return;
-    const r = diagnoseCommandeMontant(commande, clients, formats);
-
-    const headerLine = (label, value, ok) => `
-        <div style="display:flex; justify-content:space-between; padding: 6px 0; border-bottom: 1px solid var(--border-light); font-size: 12px;">
-            <span style="color: var(--text-light);">${escapeHtml(label)}</span>
-            <span style="font-weight: 600; color: ${ok ? 'var(--success-light)' : 'var(--danger)'};">${escapeHtml(value)}</span>
-        </div>`;
-
-    const itemRows = r.items.map(it => {
-        const arome = aromes.find(a => a.id === it.aromeId);
-        const aromeNom = arome?.nom || '(arôme inconnu)';
-        const fmtLabel = it.formatFound
-            ? `<span style="color: var(--success-light);">\u2713 ${escapeHtml(it.formatNom || '')}${it.contenanceCl ? ' (' + it.contenanceCl + ' cl)' : ''}</span>`
-            : `<span style="color: var(--danger);">\u2717 format introuvable<br><small style="color: var(--text-light);">formatId: ${escapeHtml(String(it.formatId || ''))}</small></span>`;
-        const keyLabel = it.priceKey
-            ? `<span style="color: var(--success-light);">${escapeHtml(it.priceKey)}</span>`
-            : `<span style="color: var(--danger);">\u2014 (mapping inconnu)</span>`;
-        const priceSource = it.priceFromClient > 0 ? `${it.priceFromClient.toFixed(2)} CHF (client)`
-                          : it.priceFromPreset > 0 ? `${it.priceFromPreset.toFixed(2)} CHF (preset)`
-                          : '\u2014';
-        const lineColor = it.priceUsed > 0 ? 'var(--success-light)' : 'var(--danger)';
-        return `
-            <div style="background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px; margin-bottom: 8px;">
-                <div style="font-weight: 700; color: var(--text); margin-bottom: 6px;">${escapeHtml(aromeNom)} \u00d7 ${it.quantite} bt</div>
-                <div style="display:flex; justify-content:space-between; padding: 4px 0; font-size: 12px;"><span style="color: var(--text-light);">Format</span>${fmtLabel}</div>
-                <div style="display:flex; justify-content:space-between; padding: 4px 0; font-size: 12px;"><span style="color: var(--text-light);">Cl\u00e9 prix</span>${keyLabel}</div>
-                <div style="display:flex; justify-content:space-between; padding: 4px 0; font-size: 12px;"><span style="color: var(--text-light);">Prix utilis\u00e9</span><span style="color: ${lineColor}; font-weight: 600;">${escapeHtml(priceSource)}</span></div>
-                <div style="display:flex; justify-content:space-between; padding: 4px 0; font-size: 12px;"><span style="color: var(--text-light);">Total ligne</span><span style="font-weight: 700; color: ${lineColor};">${it.ligneTotal > 0 ? formatChf(it.ligneTotal) : '\u2014'}</span></div>
-            </div>`;
-    }).join('');
-
-    const recommendation = !r.clientFound
-        ? '<p style="color: var(--danger);">\u26a0 Client introuvable : <code>' + escapeHtml(String(r.clientId)) + '</code></p>'
-        : r.items.some(i => !i.formatFound)
-            ? '<p style="color: var(--warning);">\u26a0 Au moins un format de la commande n\'existe plus en DB (renomm\u00e9/supprim\u00e9). Ouvre la commande pour la modifier et res\u00e9lectionner les formats actuels.</p>'
-            : r.items.some(i => !i.priceKey)
-                ? '<p style="color: var(--warning);">\u26a0 Le format de cette commande n\'a pas de prix correspondant (contenance non standard : 25cl/50cl/1L attendus).</p>'
-                : r.hasPrice
-                    ? ''
-                    : '<p style="color: var(--warning);">\u26a0 Tous les prix sont vides. Configure les prix du client ou applique un preset (Distributeur/Priv\u00e9).</p>';
-
-    modal.show('Diagnostic Total CHF',
-        `<div style="font-size: 13px;">
-            <div style="background: var(--white); border-radius: var(--radius-lg); padding: 12px; margin-bottom: 12px; border: 1px solid var(--border-light);">
-                ${headerLine('Commande', '#' + r.cmdNumero, true)}
-                ${headerLine('Client trouv\u00e9', r.clientLabel, r.clientFound)}
-                ${headerLine('Cat\u00e9gorie tarif', r.tarifsCategorie || '\u2014', !!r.tarifsCategorie && r.tarifsCategorie !== 'custom')}
-                ${headerLine('Items', String(r.items.length), r.items.length > 0)}
-                ${headerLine('Total calculable', r.complet ? 'Oui' : 'Non', r.complet)}
-                ${headerLine('Lignes sans tarif', String(r.lignesSansTarif), !r.lignesSansTarif)}
-            </div>
-            <div style="margin-bottom: 12px;">${recommendation}</div>
-            <h4 style="margin-bottom: 8px; font-size: 15px;">D\u00e9tail par ligne</h4>
-            ${itemRows || '<p style="color: var(--text-light);">Aucun article.</p>'}
-        </div>`,
-        `<button class="btn btn-secondary" onclick="modal.hide()">Fermer</button>`
-    );
-};
-
 // Step tracker and week calendar for commandes
 const renderStepTracker = (statut) => {
     if (statut === 'annulee') return '';
@@ -409,40 +343,6 @@ const onCommandeClientChange = (select) => {
     updateCommandeTotalModal();
 };
 
-const filterClientOptions = (query) => {
-    const select = document.querySelector('select[name="clientId"]');
-    if (!select) return;
-    const q = (query || '').trim();
-    const previousValue = select.value;
-
-    // Reconstruire les options via DOM API à partir de la source sûre
-    select.textContent = '';
-    const matching = !q
-        ? _commandeModalClientOptions
-        : _commandeModalClientOptions.filter(c => includesText(c.label, q));
-
-    matching.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.id;
-        opt.textContent = c.label;
-        select.appendChild(opt);
-    });
-
-    const ponctuelOpt = document.createElement('option');
-    ponctuelOpt.value = '__ponctuel__';
-    ponctuelOpt.textContent = '➕ Client ponctuel (non récurrent)';
-    select.appendChild(ponctuelOpt);
-
-    // Restaurer la sélection si elle correspond encore, sinon aucune sélection automatique
-    if (previousValue && Array.from(select.options).some(o => o.value === previousValue)) {
-        select.value = previousValue;
-    } else {
-        select.selectedIndex = -1;
-    }
-
-    onCommandeClientChange(select);
-};
-
 const lireArticlesCommande = form => {
     const articles = [];
     for (const input of form.querySelectorAll('.item-qty-input')) {
@@ -506,7 +406,7 @@ const showCommandeModal = (id = null, prefill = null) => {
             <div class="form-row">
                 <div class="form-group">
                     <label>Client</label>
-                    <input type="search" placeholder="Filtrer les clients…" aria-label="Filtrer les clients" oninput="filterClientOptions(this.value)" style="margin-bottom: 8px;">
+                    <input type="search" id="cmdClientRecherche" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="margin-bottom: 8px;">
                     <select name="clientId" required onchange="onCommandeClientChange(this)">
                         ${clientOptions.map(c => `<option value="${escapeHtml(c.id)}" ${source?.clientId === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
                         <option value="__ponctuel__">➕ Client ponctuel (non récurrent)</option>
@@ -576,6 +476,30 @@ const showCommandeModal = (id = null, prefill = null) => {
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
         <button class="btn btn-primary" data-click="save-commande" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+
+    // Client : suggestions sous le champ de recherche (v14.7) ; le choix règle la liste
+    // Tous les mots tapés doivent se trouver dans la société, le nom, la personne de contact, l'adresse ou l'e-mail
+    const fichesClients = new Map(DB.get('clients').map(c => [c.id, c]));
+    const clientCorrespond = (c, texte) => {
+        const fiche = fichesClients.get(c.id) || {};
+        const champs = [c.label, fiche.nom, fiche.societe, fiche.contact, fiche.adresse, fiche.email].filter(Boolean).join(' ');
+        return texte.trim().split(/\s+/).every(mot => includesText(champs, mot));
+    };
+    brancherSuggestionsChamp(document.getElementById('cmdClientRecherche'), (texte) => [
+        ..._commandeModalClientOptions.filter(c => clientCorrespond(c, texte)).map(c => {
+            const fiche = fichesClients.get(c.id) || {};
+            const autre = fiche.societe && fiche.nom && fiche.nom !== c.label ? fiche.nom : '';
+            return { label: c.label, sub: autre, valeur: c.id };
+        }),
+        ...(includesText('Client ponctuel', texte) ? [{ label: 'Client ponctuel', sub: 'non récurrent', valeur: '__ponctuel__' }] : [])
+    ], (s) => {
+        const select = document.querySelector('#commandeForm select[name="clientId"]');
+        if (!select) return;
+        select.value = s.valeur;
+        select.dispatchEvent(new Event('change'));
+        const champ = document.getElementById('cmdClientRecherche');
+        if (champ) champ.value = '';
+    });
 
     // Visibilité des champs ponctuels + recalcul initial du total
     const clientSelect = document.querySelector('#commandeForm select[name="clientId"]');

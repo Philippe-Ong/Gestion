@@ -8,7 +8,9 @@
 //
 // Table `hygiene` :
 //   { type: 'production', date, confirmeLe, cloture, cuves: [{ id, poste, posteKind,
-//     posteNumero, fournee, arome, litres }] }
+//     posteNumero, fournee, arome, litres, numLot?, rang? }] }
+//   numLot : n° de lot réservé à « Confirmer » (les bouteilles le reçoivent), rang : ordre
+//   du récipient dans ce lot ; ID affiché « 000123-1 » (v14.7, choix de Philippe)
 //   { type: 'mesure', controle, valeur?, moment?, remarque?, date, heure, par, parId,
 //     productionId?, cuveId? } — ajout seul : une correction est une nouvelle mesure
 // =============================================================================
@@ -99,6 +101,80 @@ const hygieneLotsDuJour = (date, history = DB.get('history') || []) => {
         lots.get(h.arome).add(`#${formatLotNumero(h.numLot)}`);
     });
     return lots;
+};
+
+// --- ID des cuves : n° de lot des bouteilles + ordre dans le lot (« 000123-1 ») ---
+
+// N° de lot réservé pour un arôme ce jour-là, s'il n'appartient pas déjà à un autre lot
+const hygieneLotReserve = (aromeNom, date, lots = DB.get('lots') || [], history = DB.get('history') || [], tout = hygieneTout()) => {
+    const cuve = hygieneProductions(tout).filter(p => p.date === date)
+        .flatMap(p => p.cuves).find(c => c.arome === aromeNom && c.numLot);
+    if (!cuve) return '';
+    const n = normLotNumero(cuve.numLot);
+    const ailleurs = (l) => normLotNumero(l.numLot) === n && (l.arome !== aromeNom || (l.dateProduction || l.productionDate) !== date);
+    return lots.some(ailleurs) || history.some(h => ailleurs({ numLot: h.numLot, arome: h.arome, dateProduction: h.productionDate })) ? '' : cuve.numLot;
+};
+
+// Lots réellement produits un jour donné, par arôme (n° bruts)
+const hygieneNumerosDuJour = (date, history = DB.get('history') || []) => {
+    const res = new Map();
+    history.forEach(h => {
+        if (!String(h.id || '').startsWith('PROD-') || h.productionDate !== date || !h.arome || !h.numLot) return;
+        if (!res.has(h.arome)) res.set(h.arome, []);
+        if (!res.get(h.arome).some(n => normLotNumero(n) === normLotNumero(h.numLot))) res.get(h.arome).push(h.numLot);
+    });
+    return res;
+};
+
+// ID affiché d'une cuve : le lot des bouteilles s'il existe (il prime si le serveur a dû
+// renuméroter), sinon le n° réservé ; rang enregistré, sinon ordre parmi les cuves de
+// l'arôme dans la production (anciennes productions)
+const hygieneCuveIdLot = (prod, cuve, numerosDuJour = hygieneNumerosDuJour(prod.date)) => {
+    const produits = numerosDuJour.get(cuve.arome) || [];
+    const reserve = cuve.numLot && (!produits.length || produits.some(n => normLotNumero(n) === normLotNumero(cuve.numLot)));
+    const numLot = reserve ? cuve.numLot : produits[0];
+    if (!numLot) return '';
+    const rang = Number(cuve.rang) || (prod.cuves.filter(c => c.arome === cuve.arome).indexOf(cuve) + 1) || 1;
+    return `${formatLotNumero(numLot)}-${rang}`;
+};
+
+// À « Confirmer » : un n° de lot par arôme (lot déjà produit aujourd'hui, n° déjà réservé,
+// sinon le suivant, distinct pour chaque arôme) et un rang par récipient dans son lot.
+// Les cuves gardées (même id) conservent leur n° et leur rang.
+const hygieneNumeroterCuves = (cuves, date, tout, remplaceeId = '') => {
+    const lots = DB.get('lots') || [];
+    const history = DB.get('history') || [];
+    let suivant = maxLotNumero(lots, history, undefined, undefined, tout);
+    const parArome = new Map();
+    cuves.forEach(c => { if (c.numLot && !parArome.has(c.arome)) parArome.set(c.arome, c.numLot); });
+    const numero = (arome) => {
+        if (parArome.has(arome)) return parArome.get(arome);
+        const existant = lots.find(l => l.arome === arome && l.dateProduction === date);
+        const n = existant ? (existant.numLot || existant.id)
+            : hygieneLotReserve(arome, date, lots, history, tout) || String(++suivant).padStart(6, '0');
+        parArome.set(arome, n);
+        return n;
+    };
+    // Rangs déjà pris pour ce lot (autres productions du jour, cuves gardées)
+    const ids = new Set(cuves.map(c => c.id));
+    const pris = new Map();
+    const prendre = (n, r) => {
+        const k = normLotNumero(n);
+        if (!pris.has(k)) pris.set(k, new Set());
+        pris.get(k).add(Number(r));
+    };
+    hygieneProductions(tout).filter(p => p.id !== remplaceeId).flatMap(p => p.cuves)
+        .filter(c => !ids.has(c.id) && c.numLot && c.rang).forEach(c => prendre(c.numLot, c.rang));
+    cuves.filter(c => c.numLot && c.rang).forEach(c => prendre(c.numLot, c.rang));
+    return cuves.map(c => {
+        if (c.numLot && c.rang) return c;
+        const n = c.numLot || numero(c.arome);
+        const occupes = pris.get(normLotNumero(n)) || new Set();
+        let r = 1;
+        while (occupes.has(r)) r++;
+        prendre(n, r);
+        return { ...c, numLot: n, rang: r };
+    });
 };
 
 const hygieneCouleurArome = (nom, aromes) => aromes.find(a => normalizeName(a.nom) === normalizeName(nom))?.couleur;
@@ -236,7 +312,13 @@ const confirmerProductionHygiene = async () => {
             return { id: i >= 0 ? libres.splice(i, 1)[0].id : generateId(), ...c };
         });
         libres.filter(x => mesurees.has(x.id)).forEach(x => cuves.push(x));
-        suivantes = suivantes.map(r => (r.id === ouverteDuJour.id ? { ...r, cuves } : r));
+        // Une cuve gardée (même poste, fournée et arôme) garde son n° et son rang
+        const gardees = new Map(ouverteDuJour.cuves.map(x => [x.id, x]));
+        const numerotees = hygieneNumeroterCuves(cuves.map(c => {
+            const avant = gardees.get(c.id);
+            return avant?.numLot && avant.rang ? { ...c, numLot: avant.numLot, rang: avant.rang } : c;
+        }), today, suivantes, ouverteDuJour.id);
+        suivantes = suivantes.map(r => (r.id === ouverteDuJour.id ? { ...r, cuves: numerotees } : r));
     } else {
         suivantes.push({
             id: generateId(),
@@ -245,7 +327,7 @@ const confirmerProductionHygiene = async () => {
             date: today,
             confirmeLe: maintenant,
             cloture: '',
-            cuves: cuvesPlan.map(c => ({ id: generateId(), ...c }))
+            cuves: hygieneNumeroterCuves(cuvesPlan.map(c => ({ id: generateId(), ...c })), today, suivantes)
         });
     }
     if (!DB.setMany({ hygiene: suivantes }, 'confirmation du planning')) return;
@@ -361,10 +443,11 @@ const hygEtatCuve = (c) => {
     return ['', '', 'À venir'];
 };
 
-const hygieneCuveHtml = (prod, c, { multiFournees, lots, aromes }) => {
+const hygieneCuveHtml = (prod, c, { multiFournees, lots, aromes, numeros }) => {
     const prochaine = hygProchaineEtape(c);
     const [carte, chip, etat] = hygEtatCuve(c);
     const nom = hygieneCuveNom(c.cuve, multiFournees);
+    const idLot = hygieneCuveIdLot(prod, c.cuve, numeros);
     const cle = (k) => hygCle(prod.id, c.cuve.id, k);
     const lotsArome = [...(lots.get(c.cuve.arome) || [])];
     // La cuve se nettoie dès qu'elle est vidée (contenu conforme), même si le lot est jeté
@@ -383,11 +466,11 @@ const hygieneCuveHtml = (prod, c, { multiFournees, lots, aromes }) => {
            ${c.net.remarque ? `<div class="hyg-remarque">${escapeHtml(c.net.remarque)}</div>` : ''}`
         : netActif ? hygFaitFormHtml(cle('net'), 'Nettoyée', `Remarque, nettoyage ${nom}`) : '<span class="hyg-attente" aria-label="À venir">—</span>';
     return `
-        <article class="hyg-cuve ${carte}" data-hyg-cuve="${escapeHtml(c.cuve.id)}" aria-label="${escapeHtml(`${nom}, ${c.cuve.arome}, ${etat}`)}">
+        <article class="hyg-cuve ${carte}" data-hyg-cuve="${escapeHtml(c.cuve.id)}" aria-label="${escapeHtml([nom, idLot, c.cuve.arome, etat].filter(Boolean).join(', '))}">
             <div class="hyg-cuve-head">
                 <div class="hyg-cuve-id">
-                    <h3 class="hyg-cuve-nom">${escapeHtml(nom)}</h3>
-                    <div class="hyg-cuve-sub"><span class="aroma-tile-dot" style="background:${safeColor(hygieneCouleurArome(c.cuve.arome, aromes))}"></span>${escapeHtml([c.cuve.arome || '?', prodFmtL(c.cuve.litres), lotsArome.length ? `lot ${lotsArome.join(', ')}` : ''].filter(Boolean).join(' · '))}</div>
+                    <h3 class="hyg-cuve-nom">${escapeHtml(nom)}${idLot ? ` <span class="hyg-cuve-lotid">${escapeHtml(idLot)}</span>` : ''}</h3>
+                    <div class="hyg-cuve-sub"><span class="aroma-tile-dot" style="background:${safeColor(hygieneCouleurArome(c.cuve.arome, aromes))}"></span>${escapeHtml([c.cuve.arome || '?', prodFmtL(c.cuve.litres), !idLot && lotsArome.length ? `lot ${lotsArome.join(', ')}` : ''].filter(Boolean).join(' · '))}</div>
                 </div>
                 <span class="dash-chip ${chip}">${escapeHtml(etat)}</span>
             </div>
@@ -457,6 +540,7 @@ const hygieneProductionOuverteHtml = (prod, mesures, { aromes, history, avecPiec
     const etat = hygieneEtat(prod, mesures);
     const multiFournees = new Set(prod.cuves.map(c => Number(c.fournee) || 1)).size > 1;
     const lots = hygieneLotsDuJour(prod.date, history);
+    const numeros = hygieneNumerosDuJour(prod.date, history);
     return `
         <div class="hyg-prod" data-hyg-prod="${escapeHtml(prod.id)}">
             <div class="hyg-prod-head">
@@ -467,7 +551,7 @@ const hygieneProductionOuverteHtml = (prod, mesures, { aromes, history, avecPiec
                         `<button type="button" class="is-danger" data-click="hyg-supprimer" data-id="${escapeHtml(prod.id)}">Retirer la confirmation</button>`)}
                 </span>
             </div>
-            <div class="hyg-cuves">${etat.cuves.map(c => hygieneCuveHtml(prod, c, { multiFournees, lots, aromes })).join('')}</div>
+            <div class="hyg-cuves">${etat.cuves.map(c => hygieneCuveHtml(prod, c, { multiFournees, lots, aromes, numeros })).join('')}</div>
             <div class="hyg-annexes">
                 ${hygLaveVaisselleHtml(etat)}
                 ${hygSolHtml(etat)}
@@ -674,6 +758,7 @@ const showHygieneDetails = (id) => {
     if (!prod) { showToast('Production introuvable', 'error'); return; }
     const etat = hygieneEtat(prod, hygieneMesures(tout));
     const lots = hygieneLotsDuJour(prod.date);
+    const numeros = hygieneNumerosDuJour(prod.date);
     const multiFournees = new Set(prod.cuves.map(c => Number(c.fournee) || 1)).size > 1;
     const valeurs = (k, essais) => (essais.length
         ? essais.map(e => `<span class="hyg-val-cell${hygConforme(k, e.valeur) ? '' : ' is-bad'}">${escapeHtml(hygFmtValeur(k, e.valeur))}</span>`).join(' → ')
@@ -692,13 +777,13 @@ const showHygieneDetails = (id) => {
                     `Clôture le ${escapeHtml(formatDateTime(r.cloture))} · Réouverture le ${escapeHtml(formatDateTime(r.date))}`
                 ).join('<br>')}</caption>` : ''}
                 <thead><tr>
-                    <th scope="col">Cuve</th><th scope="col">Lot</th>
+                    <th scope="col">Cuve</th><th scope="col">ID</th>
                     <th scope="col">Contenu</th><th scope="col">Tête</th><th scope="col">pH</th><th scope="col">Nettoyage</th>
                 </tr></thead>
                 <tbody>${etat.cuves.map(c => `
                     <tr>
                         <td data-label="Cuve"><strong>${escapeHtml(hygieneCuveNom(c.cuve, multiFournees))}</strong><div class="hyg-meta">${escapeHtml(`${c.cuve.arome || '?'} · ${prodFmtL(c.cuve.litres)}`)}</div></td>
-                        <td data-label="Lot">${escapeHtml([...(lots.get(c.cuve.arome) || [])].join(', ') || '—')}</td>
+                        <td data-label="ID">${escapeHtml(hygieneCuveIdLot(prod, c.cuve, numeros) || [...(lots.get(c.cuve.arome) || [])].join(', ') || '—')}</td>
                         <td data-label="Contenu">${valeurs('temp', c.temp)}</td>
                         <td data-label="Tête">${valeurs('tete', c.tete)}</td>
                         <td data-label="pH">${valeurs('ph', c.ph)}</td>
@@ -720,6 +805,14 @@ const hygieneFiches = (periode) => {
     const mesures = hygieneMesures(tout).filter(m => String(m.date || '').startsWith(periode));
     const prods = new Map(hygieneProductions(tout).map(p => [p.id, p]));
     const cuveDe = (m) => prods.get(m.productionId)?.cuves.find(c => c.id === m.cuveId) || null;
+    const numerosParJour = new Map();
+    const idCuve = (m) => {
+        const prod = prods.get(m.productionId);
+        const c = cuveDe(m);
+        if (!prod || !c) return '—';
+        if (!numerosParJour.has(prod.date)) numerosParJour.set(prod.date, hygieneNumerosDuJour(prod.date));
+        return hygieneCuveIdLot(prod, c, numerosParJour.get(prod.date)) || '—';
+    };
     const de = (k) => mesures.filter(m => m.controle === k);
     const val = (k) => (m) => ({ k, v: m.valeur });
     const cuve = (m) => cuveDe(m)?.poste || '—';
@@ -735,7 +828,7 @@ const hygieneFiches = (periode) => {
         return {
             id, titre, feuille, regle, cols: [...entete, ...cols],
             lignes: de(id).map(m => ({
-                m, cells: [heure(m), ...(surCuve ? [cuveDe(m)?.fournee ?? '—', m.cuveId || '—'] : []), ...cellules.map(f => f(m))]
+                m, cells: [heure(m), ...(surCuve ? [cuveDe(m)?.fournee ?? '—', idCuve(m)] : []), ...cellules.map(f => f(m))]
             }))
         };
     };

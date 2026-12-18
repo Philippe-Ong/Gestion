@@ -690,7 +690,7 @@ const ingredientRowHtml = (ing = {}) => `
 
 const ingredientsFormHtml = (ingredients) => {
     const inventaire = DB.get('inventaire');
-    const noms = inventaire.filter(i => i.categorie === 'consommable').map(i => i.nom);
+    const noms = inventaire.filter(isIngredientArticle).map(i => i.nom);
     return `
         <fieldset class="form-group recette-ingredients">
             <legend>Ingrédients pour 1 litre</legend>

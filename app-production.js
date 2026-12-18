@@ -995,7 +995,8 @@ const productionLotPrevu = (aromeNom, lots = DB.get('lots') || [], history = DB.
     return {
         dateProduction,
         ...calculateDates(dateProduction),
-        numLot: existant ? (existant.numLot || existant.id) : nextLotNumero(lots, history),
+        numLot: existant ? (existant.numLot || existant.id)
+            : hygieneLotReserve(aromeNom, dateProduction, lots, history) || nextLotNumero(lots, history),
         existant: !!existant,
         bloque: !!bloque
     };
@@ -1149,17 +1150,16 @@ const majProductionModal = () => {
                 </li>`;
         }).join('');
         const notes = [...conversionErrors, ...warnings.filter(w => !w.startsWith('Stock insuffisant'))];
-        const prixManquants = [...new Set([...couts.values()].flatMap(c => [...c.manquants]))];
+        // Coût affiché seulement pour les formats dont tous les prix sont connus
         const coutsHtml = s.producedByFormat.map(({ format }) => {
             const cout = couts.get(format.id).unitaire;
-            return `<li>${escapeHtml(format.nom)} · <strong>${estMontantConnu(cout) ? `${escapeHtml(formatChfUnitaire(cout))} / bt` : 'indisponible'}</strong></li>`;
+            return estMontantConnu(cout) ? `<li>${escapeHtml(format.nom)} · <strong>${escapeHtml(formatChfUnitaire(cout))} / bt</strong></li>` : '';
         }).join('');
         matEl.innerHTML = `
             ${lignes ? `<ul class="prod-mat-list prod-mat-list--compact">${lignes}</ul>` : '<p class="text-muted">Rien à déduire.</p>'}
             ${notes.length ? `<ul class="prod-modal-notes">${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
             ${coutsHtml ? `<h4 class="prod-modal-h">Coût matières par bouteille</h4>
-                <ul class="ingredient-list">${coutsHtml}</ul>
-                ${prixManquants.length ? `<p class="text-muted">Données manquantes ou incompatibles : ${escapeHtml(prixManquants.join(', '))}.</p>` : ''}` : ''}`;
+                <ul class="ingredient-list">${coutsHtml}</ul>` : ''}`;
     }
 
     const cmdEl = document.getElementById('prodModalCommandes');
@@ -1193,7 +1193,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
     const warnings = [];
     const alertesLots = new Set();
-    const manquesLots = new Set();
     const ingredients = [];
     const contenants = [];
     const manquantsLiquide = new Set();
@@ -1245,10 +1244,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
                 const origine = [item.nom, `lot ${lot.numLot}`, lot.fournisseur, invMotifEcart(lot)].filter(Boolean).join(' · ');
                 alertesLots.add(`${origine}. Lot écarté de la production.`);
             }
-            if (invStockProduction(item) < requis) {
-                warnings.push(`Stock insuffisant: ${item.nom}`);
-                if (ecartes.length) manquesLots.add(item.nom);
-            }
+            if (invStockProduction(item) < requis) warnings.push(`Stock insuffisant: ${item.nom}`);
             const dispo = arrondiInv(Math.max(0, Math.min(Number(item.quantite) || 0, requis)));
             const allocations = isLotSuiviArticle(item)
                 ? consommerLotsIngredient(item, requis)
@@ -1290,10 +1286,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     const nomGrand = 'Bouchons 50cl/100cl';
     const bouchonPetitItem = findInventaireItemByName(inventaire, nomPetit);
     const bouchonGrandItem = findInventaireItemByName(inventaire, nomGrand);
-    const etiquettes = findInventaireItemByName(inventaire, 'Étiquettes');
-    const nbEtiquettes = btPetitBouchon + btGrandBouchon;
-    const erreurEtiquettes = nbEtiquettes > 0 && (!etiquettes || etiquettes.categorie === 'equipement' || normalizeUnit(etiquettes.unite) !== 'pcs')
-        ? 'Vérifiez le consommable « Étiquettes » en pièces dans l’inventaire.' : '';
     const couts = new Map();
 
     producedByFormat.forEach(({ format, quantite }) => {
@@ -1309,8 +1301,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         const emballages = [
             { item: bottleItem, nom: `Bouteilles vides ${format.nom}`, parBouteille: 1 },
             { item: petit ? bouchonPetitItem : bouchonGrandItem, nom: petit ? nomPetit : nomGrand,
-                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon },
-            { item: etiquettes, nom: 'Étiquettes', parBouteille: 1 }
+                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon }
         ];
         emballages.forEach(({ item, nom, parBouteille }) => {
             const prix = prixAchatDansUnite(item, 'pcs');
@@ -1319,9 +1310,6 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         });
         couts.set(format.id, { unitaire: manquants.size || !estMontantConnu(unitaire) ? null : unitaire, manquants });
     });
-
-    if (erreurEtiquettes) warnings.push(erreurEtiquettes);
-    else if (nbEtiquettes > 0) deduireContenant(etiquettes, nbEtiquettes);
 
     if (bouchonsPetitsNecessaires > 0) {
         if (bouchonPetitItem) deduireContenant(bouchonPetitItem, bouchonsPetitsNecessaires);
@@ -1333,7 +1321,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
     }
 
     warnings.push(...alertesLots);
-    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots, manquesLots, erreurEtiquettes };
+    return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots };
 };
 
 // Annule une production pour incohérence d'unités (premier élément + nombre restant)
@@ -1368,14 +1356,6 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     })) {
         majProductionModal();
         showToast('Les matières ont changé. Vérifiez les lots et les quantités actualisés avant de confirmer.', 'warning');
-        return false;
-    }
-    if (controle.erreurEtiquettes) {
-        showToast(controle.erreurEtiquettes, 'error');
-        return false;
-    }
-    if (controle.manquesLots.size) {
-        showToast(`Production suspendue. Stock disponible insuffisant pour ${[...controle.manquesLots].join(', ')}. Vérifiez les lots écartés dans l’inventaire.`, 'error');
         return false;
     }
     const aConfirmer = controle.warnings.filter(w => !controle.alertesLots.has(w));

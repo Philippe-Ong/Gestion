@@ -262,6 +262,11 @@ const renderComptabilite = () => {
     const ecritures = comptaEcrituresDe(ex.annee, toutes);
     const calc = comptaCalcul(ex, ecritures);
     const ctx = { ex, exercices, toutes, ecritures, calc };
+    // Position mémorisée de cette vue : le journal complet s'il était affiché en entier
+    const cle = comptaPositionCle(vue, ex.annee);
+    const entree = cle !== comptaPositionRendue || !document.querySelector('#content > .cpt');
+    const position = comptaPositions()[cle];
+    if (entree && vue === 'journal' && position?.tout) comptaJournalTout = true;
 
     const segment = ([v, label]) => `<button type="button" class="segment${vue === v ? ' active' : ''}" data-click="compta-vue" data-value="${v}" aria-pressed="${vue === v}">${escapeHtml(label)}</button>`;
     const choixExercice = exercices.length > 1
@@ -272,6 +277,8 @@ const renderComptabilite = () => {
         <button type="button" data-click="compta-exercice-donnees">Données de base</button>
         <button type="button" data-click="compta-ouverture">Bilan d'ouverture</button>
         <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>`);
+    const fleche = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    const bas = `<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">${fleche}</button>`;
     const actions = `${choixExercice}${menu}<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel</button><button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture</button>`;
 
     const contenu = {
@@ -289,13 +296,90 @@ const renderComptabilite = () => {
         <div class="cpt">
             ${pageToolbar(actions, `<div class="cpt-vues"><div class="segmented-filter" role="group" aria-label="Vue">${COMPTA_VUES.map(segment).join('')}</div></div>`)}
             ${contenu(ctx)}
+            ${bas}
         </div>`);
     if (vue === 'bilan' && comptaOuvertureEdition) initComptaOuvertureEdition();
     if (vue === 'stats') {
         bindBarChart(document.getElementById('cptStatsChart'));
         bindDetailsMemoire();
     }
+    comptaPositionRendue = cle;
+    comptaRestaurerPosition(position, entree);
+    comptaMajBoutonBas();
 };
+
+// --- Position dans la page (v14.7, choix de l'utilisateur) ---------------------------
+// Chaque vue (et compte du grand livre) garde, sur cet appareil, la ligne en haut de
+// l'écran et son décalage ; elle est rétablie au retour et après chaque rafraîchissement
+let comptaPositionRendue = '';
+let comptaPositionMinuteur = null;
+let comptaPositionEnCours = false;
+const comptaPositionCle = (vue, annee) => `${annee}:${vue}${vue === 'grand-livre' ? `:${DB.getFilter('compta_compte_gl') || ''}` : ''}`;
+const comptaPositions = () => {
+    try {
+        const v = JSON.parse(DB.getFilter('compta_position') || 'null');
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+};
+// Position dans le document d'après la mise en page (sans l'animation d'entrée de la page)
+const comptaHautDocument = (el) => {
+    let y = 0;
+    for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+    return y;
+};
+const comptaDefiler = (y) => window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: 'instant' });
+const comptaHautVisible = () => {
+    const barre = document.querySelector('.cpt > .page-toolbar');
+    const entete = document.querySelector('.header');
+    const collee = barre && getComputedStyle(barre).position === 'sticky';
+    return Math.max(collee ? barre.getBoundingClientRect().bottom : 0, entete ? entete.getBoundingClientRect().bottom : 0);
+};
+const comptaMemoriserPosition = () => {
+    if (comptaPositionEnCours || !comptaPositionRendue || !document.querySelector('#content > .cpt')) return;
+    const haut = comptaHautVisible();
+    const ancre = [...document.querySelectorAll('.cpt [data-pos-id]')].find(el => comptaHautDocument(el) + el.offsetHeight - window.scrollY > haut + 1);
+    const toutes = comptaPositions();
+    const cles = Object.keys(toutes).filter(k => k !== comptaPositionRendue).slice(-30);
+    const garder = Object.fromEntries(cles.map(k => [k, toutes[k]]));
+    garder[comptaPositionRendue] = {
+        y: Math.round(window.scrollY),
+        id: window.scrollY > 0 && ancre ? ancre.getAttribute('data-pos-id') : '',
+        decalage: ancre ? Math.round(comptaHautDocument(ancre) - window.scrollY) : 0,
+        tout: comptaJournalTout
+    };
+    DB.setFilter('compta_position', JSON.stringify(garder));
+};
+const comptaRestaurerPosition = (position, entree) => {
+    if (!position) return;
+    const cible = position.id ? [...document.querySelectorAll('.cpt [data-pos-id]')].find(el => el.getAttribute('data-pos-id') === position.id) : null;
+    let y = null;
+    if (cible) y = comptaHautDocument(cible) - position.decalage;
+    else if (entree) y = position.y || 0;
+    if (y === null) return;
+    comptaPositionEnCours = true;
+    comptaDefiler(y);
+    requestAnimationFrame(() => { comptaPositionEnCours = false; });
+};
+const comptaAuFond = () => window.innerHeight + window.scrollY >= document.scrollingElement.scrollHeight - 80;
+const comptaMajBoutonBas = () => {
+    const btn = document.getElementById('cptBas');
+    if (!btn) return;
+    // Rien à faire défiler (bilan court, liste vide) : pas de bouton
+    const inutile = document.scrollingElement.scrollHeight <= window.innerHeight + 80 && !document.querySelector('[data-click="compta-journal-tout"]');
+    if (btn.hidden !== inutile) btn.hidden = inutile;
+    const haut = comptaAuFond() && window.scrollY > 0;
+    if (btn.classList.contains('cpt-bas--haut') === haut) return;
+    btn.classList.toggle('cpt-bas--haut', haut);
+    const texte = haut ? 'Revenir tout en haut' : 'Aller tout en bas';
+    btn.setAttribute('aria-label', texte);
+    btn.title = texte;
+};
+window.addEventListener('scroll', () => {
+    if (!document.querySelector('#content > .cpt')) return;
+    comptaMajBoutonBas();
+    clearTimeout(comptaPositionMinuteur);
+    comptaPositionMinuteur = setTimeout(comptaMemoriserPosition, 150);
+}, { passive: true });
 
 const comptaCompteHtml = (calc, num) => {
     const c = calc.parNum.get(comptaNum(num));
@@ -345,7 +429,7 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
         const numero = comptaNumeroAffiche(e, ex.annee, attentes);
         const label = provisoires.has(e.id) ? 'Écriture en attente de numéro' : `Écriture n° ${numero}`;
         return `
-            <tr>
+            <tr data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(numero)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.debit)}</td>
@@ -419,7 +503,7 @@ const comptaGrandLivreHtml = ({ ex, ecritures, calc }) => {
     };
     const attentes = comptaNumerosEnAttente();
     const rang = (m) => `
-        <tr>
+        <tr data-pos-id="${escapeHtml(m.e.id)}">
             <td class="num cpt-col-n">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))}</td>
             <td class="cpt-col-date">${escapeHtml(comptaDate(m.e.date))}</td>
             <td class="cpt-col-lib"><button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="${escapeHtml(m.e.id)}">${escapeHtml(m.e.libelle || '(sans libellé)')}</button><span class="cpt-meta-mobile">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))} · ${escapeHtml(comptaDate(m.e.date))} · ${escapeHtml(comptaNum(m.contre))}</span></td>
@@ -790,6 +874,80 @@ const comptaStatsHtml = (ctx) => {
 };
 
 // --- Créances et dettes ----------------------------------------------------------------
+// Détail de l'écart entre les pièces ouvertes et le solde du compte : paiements du journal
+// rattachés à aucune pièce, ouverture différente des pièces antérieures encore ouvertes,
+// pièces marquées réglées sans paiement au journal, reste
+const comptaDetailEcart = (ex, type, toutes, exercices, calc) => {
+    const estC = type === 'creance';
+    const compte = comptaNum(estC ? ex.compteCreances : ex.compteDettes);
+    const lie = new Map();
+    toutes.forEach(p => comptaVersements(p, toutes).forEach(v => {
+        lie.set(v.ecritureId, (lie.get(v.ecritureId) || 0) + comptaCentimes(v.montant));
+    }));
+    const paiements = toutes
+        .filter(e => e.annee === ex.annee && comptaNum(estC ? e.credit : e.debit) === compte && comptaNum(e.debit) !== comptaNum(e.credit))
+        .map(e => ({ e, reste: (comptaCentimes(e.montant) - (lie.get(e.id) || 0)) / 100 }))
+        .filter(x => x.reste !== 0)
+        .sort((a, b) => String(a.e.date).localeCompare(String(b.e.date)) || (a.e.ligne || 0) - (b.e.ligne || 0));
+    const veille = (() => {
+        const d = new Date(`${ex.debut}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - 1);
+        return d.toISOString().slice(0, 10);
+    })();
+    const pieces = comptaPieces(ex, type, toutes, exercices);
+    const report = comptaRound(pieces.filter(p => p.annee < ex.annee)
+        .reduce((s, p) => s + comptaSoldePiece(p, toutes, veille).solde, 0));
+    const ouverture = comptaRound(calc.parNum.get(compte)?.ouverture ?? 0);
+    const manuelles = pieces.filter(p => {
+        const etat = comptaSoldePiece(p, toutes, ex.fin);
+        if (!etat.manuel) return false;
+        return p.regle.date ? p.regle.date >= ex.debut : p.annee === ex.annee;
+    });
+    const manuel = comptaRound(manuelles.reduce((s, p) => s + Number(p.montant || 0), 0));
+    // Paiements de pièces d'exercices précédents absents de l'app (« facture 2025-557 ») :
+    // ils soldent le solde d'ouverture, pas une pièce de l'app
+    const anterieur = (x) => {
+        const refs = comptaReferencesAnterieures(x.e.libelle).filter(r => r.annee < ex.annee);
+        return refs.length > 0 && refs.every(r => !exercices.some(y => y.annee === r.annee));
+    };
+    const paiementsAnterieurs = paiements.filter(anterieur);
+    const sansPieceListe = paiements.filter(x => !anterieur(x));
+    const encaisseAnterieur = comptaRound(paiementsAnterieurs.reduce((s, x) => s + x.reste, 0));
+    const sansPiece = comptaRound(sansPieceListe.reduce((s, x) => s + x.reste, 0));
+    return {
+        paiements: sansPieceListe, sansPiece, ouverture, report, paiementsAnterieurs, encaisseAnterieur,
+        ecartOuverture: comptaRound(ouverture - report - encaisseAnterieur), manuelles, manuel
+    };
+};
+
+const comptaEcartHtml = (ctx, type, solde, total) => {
+    const estC = type === 'creance';
+    const compte = comptaNum(estC ? ctx.ex.compteCreances : ctx.ex.compteDettes);
+    const d = comptaDetailEcart(ctx.ex, type, ctx.toutes, ctx.exercices, ctx.calc);
+    const reste = comptaRound(solde - total - d.ecartOuverture + d.sansPiece - d.manuel);
+    const lignes = [];
+    if (d.paiements.length) {
+        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.paiements.length, estC ? 'encaissement' : 'paiement'))} sans ${estC ? 'facture' : 'dette'} · ${escapeHtml(comptaFmt(-d.sansPiece))} CHF</strong>
+            <ul class="cpt-ecart-paiements">${d.paiements.slice(0, 30).map(({ e, reste: r }) => `
+                <li><span>${escapeHtml(comptaDate(e.date))} · ${escapeHtml(e.libelle || '(sans libellé)')} · ${escapeHtml(comptaFmt(r))} CHF${r !== Number(e.montant) ? ` sur ${escapeHtml(comptaFmt(e.montant))}` : ''}</span>
+                <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">Rattacher</button></li>`).join('')}
+            </ul></li>`);
+    }
+    if (d.ecartOuverture) {
+        lignes.push(`<li><strong>Ouverture · ${escapeHtml(comptaFmt(d.ecartOuverture))} CHF</strong> : solde d'ouverture du compte ${escapeHtml(compte)} ${escapeHtml(comptaFmt(d.ouverture))} CHF, ${estC ? 'factures' : 'dettes'} des exercices précédents encore ouvertes ${escapeHtml(comptaFmt(d.report))} CHF${d.encaisseAnterieur ? `, ${estC ? 'encaissées' : 'payées'} cette année sans être dans l'app ${escapeHtml(comptaFmt(d.encaisseAnterieur))} CHF` : ''}
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture">Bilan d'ouverture</button></li>`);
+    }
+    if (d.manuelles.length) {
+        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.manuelles.length, estC ? 'facture marquée payée' : 'dette marquée réglée'))} sans paiement au journal · ${escapeHtml(comptaFmt(d.manuel))} CHF</strong></li>`);
+    }
+    if (reste) lignes.push(`<li><strong>Autre · ${escapeHtml(comptaFmt(reste))} CHF</strong></li>`);
+    return `
+        <div class="cpt-avert cpt-ecart">
+            <p>Écart de ${escapeHtml(comptaFmt(solde - total))} CHF avec le solde du compte ${escapeHtml(compte)}</p>
+            ${lignes.length ? `<ul class="cpt-ecart-liste">${lignes.join('')}</ul>` : ''}
+        </div>`;
+};
+
 const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
     const estC = type === 'creance';
     const compte = comptaNum(estC ? ex.compteCreances : ex.compteDettes);
@@ -822,7 +980,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 ? `<button type="button" data-click="compta-marquer-regle" data-id="${escapeHtml(e.id)}">Marquer comme ${estC ? 'payée' : 'réglée'}</button>`
                 : `<button type="button" data-click="compta-rouvrir" data-id="${escapeHtml(e.id)}">Rouvrir</button>`}`);
         return `
-            <tr>
+            <tr data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(num)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-lib">
@@ -853,7 +1011,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 <h2 class="stock-section-title">${estC ? 'Factures ouvertes' : 'Dettes ouvertes'}</h2>
                 <span class="stock-section-meta">${escapeHtml(dashPlural(ouvertes.length, estC ? 'facture' : 'dette'))} · ${escapeHtml(comptaFmt(total))} CHF · compte ${escapeHtml(`${compte} ${nomCompte}`.trim())} ${escapeHtml(comptaFmt(solde))} CHF</span>
             </div>
-            ${total !== comptaRound(solde) ? `<p class="cpt-avert">Écart de ${escapeHtml(comptaFmt(solde - total))} CHF avec le solde du compte ${escapeHtml(compte)}</p>` : ''}
+            ${total !== comptaRound(solde) ? comptaEcartHtml({ ex, calc, toutes, exercices }, type, solde, total) : ''}
             ${ouvertes.length ? tableau(ouvertes, true) : `<div class="commande-empty">Aucune ${estC ? 'facture ouverte' : 'dette ouverte'}.</div>`}
         </section>
         ${reglees.length ? `
@@ -1718,6 +1876,8 @@ const analyserComptaClasseur = (wb) => {
     for (let r = COMPTA_XLSX.journal[0]; r <= COMPTA_XLSX.journal[1]; r++) {
         const brut = [0, 1, 3, 5, 6, 7].map(c => journal(r, c));
         if (brut.every(v => v === null || v === '')) continue;
+        // Ligne « Total » du journal (plus haut que 1620 si des lignes ont été supprimées) : fin des écritures
+        if ([0, 1, 2].every(i => brut[i] === null || brut[i] === '') && /^total$/i.test(comptaValeurTexte(brut[3]))) break;
         ecritures.push({
             ligne: r,
             date: comptaValeurDate(brut[0]),
@@ -1808,6 +1968,13 @@ const comptaReferencesPieces = (libelle) => {
     return [...new Set(refs)];
 };
 
+// « facture 2025-557 du 03.12.25 », « 2025.505 » → pièce 557 / 505 de l'exercice 2025
+const comptaReferencesAnterieures = (libelle) => {
+    const refs = [];
+    for (const m of String(libelle || '').matchAll(/(?:^|[^\d])(20\d{2})\s*[-.]\s*(\d{1,4})(?![\d])(?!\.\d)/g)) refs.push({ annee: Number(m[1]), ligne: Number(m[2]) });
+    return refs;
+};
+
 // Plan d'import sur les données enregistrées à cet instant (ajout et mise à jour, jamais de suppression)
 const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, remplacerPlan = false } = {}) => {
     const existant = exercices.find(x => x.annee === imp.annee) || null;
@@ -1817,7 +1984,9 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
     };
     const planDiffere = !!existant && JSON.stringify((existant.comptes || []).map(c => [comptaNum(c.numero), c.nom || '', c.remarque || '', comptaRound(c.ouverture)]))
         !== JSON.stringify(imp.exercice.comptes.map(c => [c.numero, c.nom, c.remarque, comptaRound(c.ouverture)]));
-    const actuelles = comptaEcrituresDe(imp.annee, toutes);
+    // Une ligne « Total » importée par une version précédente (sans date ni comptes) est retirée
+    const ligneTotal = (e) => !e.date && !comptaNum(e.debit) && !comptaNum(e.credit) && /^total$/i.test(String(e.libelle || '').trim());
+    const actuelles = comptaEcrituresDe(imp.annee, toutes).filter(e => !ligneTotal(e));
     const parLigne = new Map(actuelles.map(e => [e.ligne, e]));
     const pareil = (a, b) => a.date === b.date && comptaNum(a.debit) === b.debit && comptaNum(a.credit) === b.credit
         && String(a.libelle || '') === b.libelle && comptaRound(a.montant) === comptaRound(b.montant) && comptaRound(a.montantEur) === comptaRound(b.montantEur);
@@ -1879,8 +2048,21 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
                 const ambigus = candidats.some(x => comptaReferencesPieces(x.libelle).length !== 1 ||
                     toutes.some(piece => piece.id !== e.id && comptaLieeAuPaiement(piece, x.id)));
                 const incoherent = p && !p.payeLe && p.soldeFichier != null && comptaCentimes(p.soldeFichier) !== reste;
+                const fermerSelonFichier = () => {
+                    // Absente de la liste du fichier : réglée dans Excel, même si les paiements du
+                    // journal ne la couvrent pas exactement (paiement groupé, n° cité deux fois, reste)
+                    if (p || e.reglements?.length) return;
+                    e.regle = { date: candidats.map(x => x.date).sort().pop() || '', ecritureId: '' };
+                    if (!nouvelle) regleesDepuis++;
+                };
                 if (ambigus || incoherent || reste < 0 || e.reglements?.some(v => !candidats.some(x => x.id === v.ecritureId))) {
                     aVerifier.add(e.ligne);
+                    fermerSelonFichier();
+                    return;
+                }
+                if (reste > 0 && !p && !e.reglements?.length) {
+                    aVerifier.add(e.ligne);
+                    fermerSelonFichier();
                     return;
                 }
                 Object.assign(e, comptaAffecter(e, affectations));
@@ -1899,7 +2081,28 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
     if (ex.compteCreances && imp.piecesC) appliquer('creance', imp.piecesC);
     if (ex.compteDettes && imp.piecesD) appliquer('dette', imp.piecesD);
 
-    return { ex, existant, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste, aVerifier: [...aVerifier] };
+    // Pièces des exercices précédents déjà dans l'app, réglées par un paiement de ce fichier
+    // qui les cite avec l'année (« facture 2025-557 ») pour le montant exact restant
+    const anterieures = [];
+    const lieesAilleurs = new Set(toutes.flatMap(piece => comptaVersements(piece, toutes).map(v => v.ecritureId)));
+    const parAnnee = new Map(exercices.map(x => [x.annee, x]));
+    liste.filter(x => nouveauxIds.has(x.id) && x.montant > 0 && comptaNum(x.debit) !== comptaNum(x.credit) && !lieesAilleurs.has(x.id)).forEach(x => {
+        const refs = comptaReferencesAnterieures(x.libelle).filter(r => r.annee < imp.annee);
+        if (refs.length !== 1) return;
+        const exP = parAnnee.get(refs[0].annee);
+        const piece = exP && toutes.find(e => e.annee === refs[0].annee && e.ligne === refs[0].ligne);
+        if (!piece || anterieures.some(a => a.id === piece.id)) return;
+        const type = comptaEstFacture(piece, exP) ? 'creance' : comptaEstDette(piece, exP) ? 'dette' : '';
+        if (!type || x.date < piece.date) return;
+        const compte = comptaNum(type === 'creance' ? ex.compteCreances : ex.compteDettes);
+        if (!compte || comptaNum(type === 'creance' ? x.credit : x.debit) !== compte) return;
+        const etat = comptaSoldePiece(piece, toutes);
+        if (etat.manuel || comptaCentimes(etat.solde) !== comptaCentimes(x.montant)) return;
+        anterieures.push(comptaAffecter(piece, [...etat.versements, { ecritureId: x.id, date: x.date, montant: x.montant }]));
+    });
+
+    const totauxRetires = comptaEcrituresDe(imp.annee, toutes).filter(ligneTotal).length;
+    return { ex, existant, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste, anterieures, totauxRetires, aVerifier: [...aVerifier] };
 };
 
 const showComptaImportModal = () => {
@@ -1950,6 +2153,8 @@ const majComptaImport = () => {
         plan.modifiees.length ? rang('Modifiées dans le fichier', twinFmtInt(plan.modifiees.length)) : '',
         plan.aVerifier.length ? rang('Règlements à vérifier dans le journal', plan.aVerifier.join(', ')) : '',
         plan.regleesDepuis ? rang('Réglées depuis', dashPlural(plan.regleesDepuis, 'pièce')) : '',
+        plan.anterieures.length ? rang('Pièces des exercices précédents réglées', twinFmtInt(plan.anterieures.length)) : '',
+        plan.totauxRetires ? rang('Ligne « Total » retirée du journal', twinFmtInt(plan.totauxRetires)) : '',
         rang('Factures ouvertes', `${twinFmtInt(oc.length)} · ${somme(oc)} CHF`),
         rang('Dettes ouvertes', `${twinFmtInt(od.length)} · ${somme(od)} CHF`),
         rang(comptaResultatLabel(calc.resultat), `${comptaFmt(Math.abs(calc.resultat))} CHF`)
@@ -1972,7 +2177,7 @@ const majComptaImport = () => {
             </ul>
         </details>` : '';
 
-    const aFaire = plan.nouvelles.length + (options.remplacerModifiees ? plan.modifiees.length : 0) + plan.regleesDepuis + (!plan.existant || options.remplacerPlan ? 1 : 0);
+    const aFaire = plan.nouvelles.length + (options.remplacerModifiees ? plan.modifiees.length : 0) + plan.regleesDepuis + plan.anterieures.length + plan.totauxRetires + (!plan.existant || options.remplacerPlan ? 1 : 0);
     const ok = document.getElementById('cptImpOk');
     if (ok) {
         ok.disabled = aFaire === 0;
@@ -1992,8 +2197,8 @@ const importerComptaExcel = () => {
         const autres = exercices.filter(x => x.annee !== imp.annee);
         if (!DB.set('compta_exercices', [...autres, plan.ex])) return;
     }
-    const ids = new Set(plan.liste.map(e => e.id));
-    const suivantes = [...toutes.filter(e => e.annee !== imp.annee && !ids.has(e.id)), ...plan.liste];
+    const ids = new Set([...plan.liste, ...plan.anterieures].map(e => e.id));
+    const suivantes = [...toutes.filter(e => e.annee !== imp.annee && !ids.has(e.id)), ...plan.anterieures, ...plan.liste];
     if (!DB.set('compta_ecritures', suivantes)) return;
     DB.setFilter('compta_annee', String(imp.annee));
     comptaImport = null;
@@ -2034,8 +2239,34 @@ const comptaXmlCellules = (xml, valeurs) => {
         return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${comptaXmlEsc(v)}</t></is></c>`;
     });
     const manquantes = [...valeurs.entries()].filter(([ref, val]) => !val.cache && !vues.has(ref)).map(([ref]) => ref);
-    if (manquantes.length) throw new Error(`cellules absentes du modèle : ${manquantes.slice(0, 5).join(', ')}`);
-    return res;
+    return manquantes.reduce((xml, ref) => comptaXmlAjouterCellule(xml, ref, valeurs.get(ref).v), res);
+};
+
+// Cellule absente du modèle (le classeur d'origine en a quelques-unes, ex. C25 de
+// Créance-client) : ajoutée dans sa ligne, à sa place, avec le style de la même colonne
+// sur la ligne au-dessus
+const comptaXmlColonne = (lettres) => [...lettres].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const comptaXmlAjouterCellule = (xml, ref, v) => {
+    const [, col, ligneTxt] = /^([A-Z]+)(\d+)$/.exec(ref);
+    const ligne = Number(ligneTxt);
+    const dessus = new RegExp(`<c r="${col}${ligne - 1}"([^>]*?)(?:/>|>)`).exec(xml);
+    const styleDessus = dessus ? (/\ss="\d+"/.exec(dessus[1]) || [''])[0] : '';
+    const cellule = v === null || v === undefined || v === ''
+        ? `<c r="${ref}"${styleDessus}/>`
+        : typeof v === 'number'
+            ? `<c r="${ref}"${styleDessus}><v>${comptaXmlValeur(v)}</v></c>`
+            : `<c r="${ref}"${styleDessus} t="inlineStr"><is><t xml:space="preserve">${comptaXmlEsc(v)}</t></is></c>`;
+    const reLigne = new RegExp(`<row r="${ligne}"([^>]*?)(/>|>([\\s\\S]*?)</row>)`);
+    const m = reLigne.exec(xml);
+    if (!m) throw new Error(`ligne ${ligne} absente du modèle`);
+    if (m[2] === '/>') return xml.replace(m[0], () => `<row r="${ligne}"${m[1]}>${cellule}</row>`);
+    const cellules = m[3];
+    const n = comptaXmlColonne(col);
+    let pos = cellules.length;
+    for (const c of cellules.matchAll(/<c r="([A-Z]+)\d+"/g)) {
+        if (comptaXmlColonne(c[1]) > n) { pos = c.index; break; }
+    }
+    return xml.replace(m[0], () => `<row r="${ligne}"${m[1]}>${cellules.slice(0, pos)}${cellule}${cellules.slice(pos)}</row>`);
 };
 
 const comptaCompteXlsx = (num) => (/^\d+$/.test(comptaNum(num)) ? Number(comptaNum(num)) : comptaNum(num));
@@ -2282,6 +2513,15 @@ CLICK_HANDLERS['compta-stats-mesure'] = (el) => {
     renderComptabilite();
 };
 CLICK_HANDLERS['compta-journal-tout'] = () => { comptaJournalTout = true; renderComptabilite(); };
+CLICK_HANDLERS['compta-bas'] = (el) => {
+    if (el.classList.contains('cpt-bas--haut')) { comptaDefiler(0); return; }
+    // Le bas du journal : toutes les écritures, pas seulement les 150 premières
+    if (!comptaJournalTout && document.querySelector('[data-click="compta-journal-tout"]')) {
+        comptaJournalTout = true;
+        renderComptabilite();
+    }
+    comptaDefiler(document.scrollingElement.scrollHeight);
+};
 CLICK_HANDLERS['compta-ecriture-nouvelle'] = () => showComptaEcritureModal();
 CLICK_HANDLERS['compta-ecriture-modifier'] = (el) => showComptaEcritureModal({ id: el.getAttribute('data-id') });
 CLICK_HANDLERS['compta-ecriture-dupliquer'] = (el) => showComptaEcritureModal({ id: el.getAttribute('data-id'), dupliquer: true });
@@ -2700,6 +2940,9 @@ window.resetAppSession = resetAppSession;
 // Application mobile : la WebView Android applique la taille de police du
 // système, ce qui grossit tout le texte de l'interface. On garde la taille
 // prévue par la feuille de style (100 %), comme dans le navigateur.
+// Police embarquée dans l'application (voir .app-native dans styles.css)
+if (window.Capacitor?.isNativePlatform?.()) document.documentElement.classList.add('app-native');
+
 const fixerZoomTexteNatif = () => {
     const capacitor = window.Capacitor;
     const textZoom = capacitor?.isNativePlatform?.() ? capacitor.Plugins?.TextZoom : null;

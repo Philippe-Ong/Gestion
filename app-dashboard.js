@@ -311,12 +311,6 @@ const buildDashboardTrends = (m, periode, mesure) => {
     return { periode, metric, hasCa, buckets, from, to, totals, produites, ventesDirectes, clients: rank(clients, 5), aromes: rank(aromes, 6) };
 };
 
-const dashEmptyHtml = (icon, title, text, tone = 'good') => `
-    <div class="dash-empty dash-empty--${tone}">
-        <span class="dash-empty-icon">${dashIcon(icon)}</span>
-        <div><strong>${escapeHtml(title)}</strong>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>
-    </div>`;
-
 const dashHeaderHtml = (m) => {
     const date = dashCapitalize(m.now.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const critiques = m.priorites.filter(p => p.level === 'danger').length;
@@ -442,7 +436,7 @@ const dashTodosHtml = (m) => {
             <button type="button" class="dash-todo-del" data-click="delete-todo" data-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(`Supprimer la tâche « ${t.text} »`)}">${dashIcon('croix')}</button>
         </li>`;
     return `
-        <section class="card dash-panel" aria-labelledby="dashTodoTitle">
+        <section class="card dash-panel dash-todos" aria-labelledby="dashTodoTitle">
             <div class="card-header">
                 <h3 class="card-title" id="dashTodoTitle">À faire</h3>
                 ${faites.length ? `<button type="button" class="dash-link" data-click="dash-clear-todos">Effacer les terminées (${twinFmtInt(faites.length)})</button>` : ''}
@@ -678,8 +672,10 @@ const renderDashboard = () => {
         <div class="dash">
             ${dashHeaderHtml(m)}
             <div class="dash-grid">
-                ${dashPrioritesHtml(m)}
-                ${dashLivraisonsHtml(m)}
+                <div class="dash-stack">
+                    ${dashPrioritesHtml(m)}
+                    ${dashLivraisonsHtml(m)}
+                </div>
                 ${dashTodosHtml(m)}
             </div>
             ${dashTendancesHtml(tendances)}

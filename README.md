@@ -4,7 +4,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v14.5**
+**v14.7**
 
 ## Adresse
 
@@ -12,7 +12,29 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 L’APK Android signé est publié dans les [releases GitHub](https://github.com/Philippe-Ong/Gestion/releases) à chaque tag `vX.Y[.Z]`.
 
-## Nouveautés v14.1 à v14.5
+## Nouveautés v14.1 à v14.7
+
+### Nouveautés v14.7
+
+- **📦 Types d'articles** — Chaque article de l'inventaire a un type : ingrédient, emballage, nettoyage et hygiène, fourniture ou équipement. Seuls les ingrédients ont des lots fournisseur.
+- **📏 Unités** — Rouleau, paquet, boîte, sachet, carton, bidon, flacon, bouteille, feuille, paire et ensemble s'ajoutent aux unités existantes.
+- **🗂️ Onglets** — La page Inventaire se filtre par type.
+- **📥 Inventaire comptable** — Import de l'ancien classeur Excel (consommables et immobilisés, prix, n° de pièce, année) et export au même format avec les totaux.
+- **🔢 Comptage** — « Compter le stock » permet de saisir toutes les quantités sur une page, lot par lot pour les ingrédients, avec l'écart de chaque ligne. Le comptage reste en cours jusqu'à son enregistrement, même en changeant de page. Un article créé pendant le comptage compte comme compté.
+- **🧾 Pièce comptable** — Un article peut être lié à une écriture du journal de la Comptabilité, cherchée par n°, libellé, montant ou date, dans le prix d'achat comme dans « + Article ». Le bouton « Pièce n° » de l'article ouvre l'écriture.
+- **🔗 Site d'achat** — Chaque article peut garder l'adresse du site où il a été acheté ; le lien s'ouvre depuis la liste.
+- **🔠 Noms** — Les noms d'articles commencent par une majuscule.
+- **🔎 Suggestions** — Les barres de recherche (Inventaire, Stock, Historique, Livraisons, Comptabilité) et le champ client d'une commande proposent les résultats pendant la frappe.
+- **📒 Comptabilité** — L'import s'arrête à la ligne « Total » du journal, ferme les factures absentes de la liste des créances du fichier et relie les paiements de factures des années précédentes (« facture 2025-557 »). L'export accepte toutes les factures ouvertes. L'écart avec le solde du compte des créances ou des dettes est détaillé, avec « Rattacher » pour chaque paiement sans facture. Sur ordinateur, la barre « + Écriture » reste visible en descendant ; chaque vue retrouve sa position, et un bouton rond va tout en bas puis revient en haut.
+- **🧪 Hygiène** — Chaque cuve a un ID du type 000123-1 : le n° de lot des bouteilles, fixé à « Confirmer », et l'ordre du récipient dans ce lot.
+
+### Nouveautés v14.6
+
+- **🏭 Production jamais bloquée** — Une matière manquante (bouteilles, bouchons, ingrédient, lot écarté) donne un avertissement à confirmer, sans bloquer la production.
+- **🏷️ Plus d'étiquettes** — La production ne déduit plus d'étiquettes et ne les compte plus dans le coût. Le coût matières ne s'affiche que s'il est connu.
+- **📄 Bulletins de livraison** — Le PDF reprend la mise en page de l'Excel : mêmes lignes, même nombre de pages, police Carlito (identique à Calibri). Dans l'Excel, les noms longs ne sont plus coupés.
+- **🧾 Commandes** — Le tableau des articles est d'une seule teinte.
+- **📋 Tableau de bord** — « À faire » à gauche sur toute la hauteur, « À régler » et « Livraisons » à droite.
 
 ### Interface (v14.4 et v14.5)
 
@@ -37,7 +59,7 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 
 - **Journal des corrections** (v14.3) : les modifications et suppressions de plages de pointage, ainsi que les corrections et retraits du journal des mouvements de stock, sont enregistrées dans `auditJournals/pointages` et `auditJournals/stock`, avec la fiche avant et après. La trace et la modification sont écrites dans la même transaction.
 - **Stock et production** : chaque sortie est débitée une seule fois avec son historique ; les stocks, les brassins et les restitutions sont synchronisés ensemble ; les numéros de lots sont réservés ; une écriture locale partielle est annulée en cas de panne.
-- **Lots fournisseurs** : les lots à vérifier sont isolés, les quantités réellement attribuées sont déduites et les lots sont distingués à la réception, en production et lors des rappels. Une étiquette est déduite par bouteille produite.
+- **Lots fournisseurs** : les lots à vérifier sont isolés, les quantités réellement attribuées sont déduites et les lots sont distingués à la réception, en production et lors des rappels.
 - **Blocages** étendus à tous les formats d’un même lot.
 
 ### Ventes, livraisons et comptabilité
@@ -71,9 +93,8 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 - Trois niveaux de qualité (Auto, selon l’appareil) ; palette de commandes au clavier `Ctrl/⌘+K`
 
 ### Dashboard
-- Vue d'ensemble du stock (total bouteilles, expirations)
-- Commandes en attente
-- Heures travaillées aujourd'hui et départs oubliés
+- « À faire », « À régler » (priorités, dont les départs oubliés) et « Livraisons »
+- Ventes
 - Page d’accueil sur téléphone
 
 ### Stock
@@ -104,7 +125,7 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 ### Livraisons
 - Génération de Bulletins de Livraison (BL) depuis les commandes livrées
 - Export Excel des BL avec template pré-formaté
-- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF) ; rendu pixel-perfect : fonds A4 rasterisés (`page-full.png` / `page-continuation.png`) issus du template Excel + données variables (numéro BL, date, destinataire, lignes articles, IFCO, facturation) dessinées en vectoriel aux positions exactes du modèle
+- Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF), avec la même mise en page, les mêmes retours à la ligne et les mêmes pages que l’export Excel
 - Remplissage automatique des lignes par arôme/format, triés alphabétiquement
 - Saisie des caisses IFCO vertes/noires livrées
 - Livraison partielle (reliquat) et bouteilles en plus ou offertes, validées dans une transaction Firestore
@@ -217,8 +238,9 @@ L’application web est emballée via **Capacitor 8**. Le code source reste à l
 | `styles.css` | Styles, variables de thème, responsive, écran de connexion |
 | `firestore.rules` | Modèle des règles Firestore à publier dans la console |
 | `templates/` | Modèles Excel du BL (`bl_template.xlsx`) et de la comptabilité (`compta_template.xlsx`) |
-| `icons/` | Icônes de l’application et fonds A4 du BL PDF (`icons/bl-template/`) |
+| `icons/` | Icônes de l’application et images du BL (`icons/bl-template/`) |
 | `vendor/three/` | Three.js 0.185.1 (MIT) pour l’Atelier 3D |
+| `vendor/fonts/` | Police Carlito du BL PDF et police Roboto de l’application mobile |
 | `scripts/copy-web.js` | Copie les fichiers racine vers `www/` pour Capacitor |
 | `capacitor.config.json` | Configuration Capacitor (appId, webDir) |
 | `android/` `ios/` | Projets natifs Capacitor 8 |
@@ -275,7 +297,7 @@ Le « jumeau numérique » s’appelle désormais **Atelier 3D**.
 
 - L’entrepôt ne montre que les bouteilles réellement en stock : plus d’emplacements hachurés ni de badges de manque (ce qui reste à produire se lit en Production).
 - La chambre froide a sept étagères, toujours en place.
-- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille se règle sur l’article (champ « Bouteille vide »), sinon elle est déduite du nom.
+- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille est déduite du nom de l’article (25, 50, 1L).
 - Les caisses sont des IFCO 60 × 40 : 50 bouteilles de 25 cl, 40 de 50 cl ou 16 de 1 L.
 - Vue éloignée : plus de scintillement des sols ni d’ombres d’arbres coupées.
 
@@ -343,7 +365,7 @@ Nouvelle page Inventaire et suivi des lots d'ingrédients.
 - **🛒 À commander** — La liste de courses : chaque article qui, après la production prévue par les commandes, passe sous son seuil (ou manque), avec la quantité à commander arrondie au-dessus. Elle signale aussi ce qui fausse le calcul (arôme sans recette, ingrédient absent). « Copier la liste » pour l'envoyer à un fournisseur.
 - **🌿 Ingrédients suivis par lot** — À la réception, on saisit le n° de lot du fournisseur (obligatoire), et si on veut le fournisseur et la date limite. La production consomme d'abord le stock sans n° de lot (antérieur au suivi), puis le lot dont la date limite arrive en premier, et note quels lots ont servi.
 - **🔗 Traçabilité dans les deux sens** — Tracer et Rappel du lot (et leur export Excel) montrent les lots d'ingrédients utilisés ; la fenêtre d'un ingrédient montre, pour chaque lot, les lots de bouteilles produits avec, et « Rappel fournisseur » retrouve où ils sont partis.
-- **📋 Listes claires** — Ingrédients, contenants (bouteilles, bouchons, étiquettes) et équipement (replié) en listes séparées : stock, seuil, consommation prévue et reste après production, avec une barre par rapport au seuil. Les tuiles de comptage et les boutons ±1 disparaissent.
+- **📋 Listes claires** — Ingrédients, contenants (bouteilles, bouchons) et équipement (replié) en listes séparées : stock, seuil, consommation prévue et reste après production, avec une barre par rapport au seuil. Les tuiles de comptage et les boutons ±1 disparaissent.
 - **✏️ Ajuster** — Réception, recomptage ou sortie avec aperçu du résultat ; un ingrédient se corrige lot par lot, et un lot périmé ou perdu se retire. La modification d'un article ne touche plus à sa quantité ni à ses lots.
 - **🛡️ Plus de doublons** — Un inventaire vide n'est plus rempli automatiquement à l'affichage (cela créait des doublons sur un appareil neuf) : un bouton « Créer les articles de base » le fait sur demande. Un nom déjà utilisé est refusé.
 
