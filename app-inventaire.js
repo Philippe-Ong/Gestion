@@ -155,33 +155,41 @@ const invRefComptable = (item, ecritures) => {
     return e ? { piece: String(e.ligne ?? ''), annee: String(e.annee ?? ''), ecriture: e }
         : { piece: item?.refPiece || '', annee: item?.refAnnee || '', ecriture: null };
 };
-// `recherche` : mots à retrouver dans le n°, la date, le libellé, le montant ou
-// les comptes ; l'écriture choisie (`choisieId`) reste toujours dans la liste
-const invTexteEcriture = (e) => `n° ${e.ligne} · ${comptaDate(e.date)} · ${e.libelle || 'sans libellé'} · ${comptaFmt(e.montant)} CHF`;
-const invOptionsEcritures = (item, recherche = '', choisieId = null) => {
-    const toutes = (DB.get('compta_ecritures') || []).slice()
-        .sort((a, b) => (Number(b.annee) || 0) - (Number(a.annee) || 0) || (Number(b.ligne) || 0) - (Number(a.ligne) || 0));
-    const choisie = choisieId !== null ? toutes.find(e => e.id === choisieId) || null
-        : invEcritureLiee(item, toutes)
-        || toutes.find(e => item.refPiece && String(e.ligne) === String(item.refPiece) && String(e.annee) === String(item.refAnnee));
+// Pièce comptable : un seul champ avec suggestions (v14.7). On tape un n°, un
+// mot du libellé, un montant, une date ou un compte ; la liste sous le champ
+// propose les écritures du journal qui contiennent tous les mots. Le choix est
+// gardé dans le champ caché #invEcriture ; vider le champ retire le lien.
+const invTexteEcriture = (e) => `n° ${e.ligne} · ${e.annee} · ${comptaDate(e.date)} · ${e.libelle || 'sans libellé'} · ${comptaFmt(e.montant)} CHF`;
+const INV_SUGGESTIONS_MAX = 30;
+const invEcrituresTriees = () => (DB.get('compta_ecritures') || []).slice()
+    .sort((a, b) => (Number(b.annee) || 0) - (Number(a.annee) || 0) || (Number(b.ligne) || 0) - (Number(a.ligne) || 0));
+const invEcrituresTrouvees = (recherche) => {
     const mots = invNormTexte(recherche).split(' ').filter(Boolean);
-    const trouve = (e) => {
-        const texte = invNormTexte(`${invTexteEcriture(e)} ${e.annee} ${e.montant} ${e.debit || ''} ${e.credit || ''}`);
+    const toutes = invEcrituresTriees();
+    if (!mots.length) return toutes;
+    return toutes.filter(e => {
+        const texte = invNormTexte(`${invTexteEcriture(e)} ${e.montant} ${e.debit || ''} ${e.credit || ''}`);
         return mots.every(m => texte.includes(m));
-    };
-    const ecritures = mots.length ? toutes.filter(e => e === choisie || trouve(e)) : toutes;
-    const annees = [...new Set(ecritures.map(e => e.annee))];
-    return `<option value="">Aucune</option>${annees.map(a => `<optgroup label="${escapeHtml(String(a))}">${ecritures.filter(e => e.annee === a).map(e =>
-        `<option value="${escapeHtml(e.id)}" data-piece="${escapeHtml(String(e.ligne ?? ''))}" data-annee="${escapeHtml(String(e.annee ?? ''))}" ${e === choisie ? 'selected' : ''}>${escapeHtml(invTexteEcriture(e))}</option>`).join('')}</optgroup>`).join('')}`;
+    });
+};
+const invEcritureInitiale = (item) => {
+    const toutes = DB.get('compta_ecritures') || [];
+    return invEcritureLiee(item, toutes)
+        || toutes.find(e => item.refPiece && String(e.ligne) === String(item.refPiece) && String(e.annee) === String(item.refAnnee))
+        || null;
 };
 
-// Champs « Pièce comptable » (recherche, écriture du journal, n°, année),
-// communs à la fenêtre du prix d'achat et à la fiche d'un nouvel article
-const invChampsPieceHtml = (item = {}) => `
-    ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group">
-        <label for="invEcriture">Pièce comptable</label>
-        <input type="search" id="invEcritureRecherche" class="inv-ecriture-recherche" placeholder="Rechercher : n°, libellé, montant, date…" aria-label="Rechercher une pièce comptable" autocomplete="off">
-        <select id="invEcriture">${invOptionsEcritures(item)}</select>
+// Champs « Pièce comptable » (champ à suggestions, n°, année), communs à la
+// fenêtre du prix d'achat et à la fiche d'un nouvel article
+const invChampsPieceHtml = (item = {}) => {
+    const choisie = invEcritureInitiale(item);
+    return `
+    ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group inv-combo">
+        <label for="invEcritureRecherche">Pièce comptable</label>
+        <input type="text" id="invEcritureRecherche" class="inv-ecriture-recherche" placeholder="N°, libellé, montant, date…" autocomplete="off"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="invEcritureSuggestions" value="${escapeHtml(choisie ? invTexteEcriture(choisie) : '')}">
+        <input type="hidden" id="invEcriture" value="${escapeHtml(choisie?.id || '')}">
+        <ul class="inv-combo-liste" id="invEcritureSuggestions" role="listbox" aria-label="Écritures du journal" hidden></ul>
     </div>` : ''}
     <div class="form-row">
         <div class="form-group">
@@ -193,26 +201,84 @@ const invChampsPieceHtml = (item = {}) => `
             <input type="text" id="invRefAnnee" maxlength="12" value="${escapeHtml(item.refAnnee || '')}">
         </div>
     </div>`;
-const invBrancherChampsPiece = (item = {}) => {
-    // Recherche : la liste ne garde que les écritures trouvées ; une seule
-    // trouvée est choisie d'office
-    const recherche = document.getElementById('invEcritureRecherche');
-    const choix = document.getElementById('invEcriture');
-    recherche?.addEventListener('input', () => {
-        choix.innerHTML = invOptionsEcritures(item, recherche.value, choix.value || '');
-        const trouvees = [...choix.options].filter(o => o.value);
-        if (recherche.value.trim() && trouvees.length === 1 && !choix.value) {
-            choix.value = trouvees[0].value;
-            choix.dispatchEvent(new Event('change'));
+};
+
+const invBrancherChampsPiece = () => {
+    const champ = document.getElementById('invEcritureRecherche');
+    const cache = document.getElementById('invEcriture');
+    const liste = document.getElementById('invEcritureSuggestions');
+    if (!champ || !cache || !liste) return;
+    let trouvees = [];
+    let actif = -1;
+    const fermer = () => {
+        liste.hidden = true;
+        champ.setAttribute('aria-expanded', 'false');
+        champ.removeAttribute('aria-activedescendant');
+        actif = -1;
+    };
+    const marquer = () => {
+        [...liste.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === actif)));
+        const li = liste.children[actif];
+        if (li) {
+            champ.setAttribute('aria-activedescendant', li.id);
+            li.scrollIntoView({ block: 'nearest' });
+        }
+    };
+    const ouvrir = () => {
+        trouvees = invEcrituresTrouvees(champ.value === invTexteEcriture(invEcrituresTriees().find(e => e.id === cache.value) || {}) ? '' : champ.value);
+        const visibles = trouvees.slice(0, INV_SUGGESTIONS_MAX);
+        liste.innerHTML = visibles.length
+            ? visibles.map((e, i) => `<li role="option" id="invSugg${i}" data-id="${escapeHtml(e.id)}" aria-selected="false">${escapeHtml(invTexteEcriture(e))}</li>`).join('')
+              + (trouvees.length > visibles.length ? `<li class="inv-combo-plus" aria-disabled="true">${trouvees.length - visibles.length} autres écritures</li>` : '')
+            : '<li class="inv-combo-plus" aria-disabled="true">Aucune écriture trouvée</li>';
+        actif = visibles.length ? 0 : -1;
+        liste.hidden = false;
+        champ.setAttribute('aria-expanded', 'true');
+        marquer();
+    };
+    const choisir = (id) => {
+        const e = invEcrituresTriees().find(x => x.id === id);
+        if (!e) return;
+        cache.value = e.id;
+        champ.value = invTexteEcriture(e);
+        document.getElementById('invRefPiece').value = String(e.ligne ?? '');
+        document.getElementById('invRefAnnee').value = String(e.annee ?? '');
+        fermer();
+    };
+    champ.addEventListener('input', () => {
+        cache.value = '';
+        if (!champ.value.trim()) {
+            fermer();
+            return;
+        }
+        ouvrir();
+    });
+    champ.addEventListener('focus', () => { if (!cache.value) ouvrir(); });
+    champ.addEventListener('keydown', (ev) => {
+        const n = Math.min(trouvees.length, INV_SUGGESTIONS_MAX);
+        if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            if (liste.hidden) ouvrir();
+            else if (n) { actif = (actif + 1) % n; marquer(); }
+        } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            if (n) { actif = (actif - 1 + n) % n; marquer(); }
+        } else if (ev.key === 'Enter' && !liste.hidden) {
+            ev.preventDefault();
+            if (actif >= 0) choisir(liste.children[actif]?.getAttribute('data-id'));
+        } else if (ev.key === 'Escape' && !liste.hidden) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            fermer();
         }
     });
-    // Une écriture choisie remplit le n° de pièce et l'année
-    choix?.addEventListener('change', (e) => {
-        const opt = e.target.selectedOptions[0];
-        if (!opt?.value) return;
-        document.getElementById('invRefPiece').value = opt.getAttribute('data-piece') || '';
-        document.getElementById('invRefAnnee').value = opt.getAttribute('data-annee') || '';
+    liste.addEventListener('mousedown', (ev) => {
+        const li = ev.target.closest('li[data-id]');
+        if (!li) return;
+        ev.preventDefault();
+        choisir(li.getAttribute('data-id'));
     });
+    champ.addEventListener('blur', () => setTimeout(fermer, 0));
 };
 
 const showInventairePrixModal = (id) => {
@@ -229,7 +295,7 @@ const showInventairePrixModal = (id) => {
         <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
     `);
     const form = document.getElementById('invPrixForm');
-    invBrancherChampsPiece(item);
+    invBrancherChampsPiece();
     const initial = lirePrixAchatInventaire(form);
     if (item.ecritureId) initial.ecritureId = item.ecritureId;
     else delete initial.ecritureId;
