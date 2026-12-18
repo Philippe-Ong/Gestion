@@ -43,6 +43,8 @@ const initEventDelegation = () => {
     document.addEventListener('change', _onChange);
     initRowMenus();
     initLiveSearch();
+    initSearchSuggestions();
+    suivreHauteurEntete();
 };
 
 // ---------------------------------------------------------------------------
@@ -219,7 +221,14 @@ CLICK_HANDLERS['update-inventaire-qty'] = (el) => updateInventaireQty(el.getAttr
 CLICK_HANDLERS['show-inventaire-modal'] = (el) => showInventaireModal(el.getAttribute('data-type'), el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-inventaire-item'] = (el) => deleteInventaireItem(el.getAttribute('data-id'));
 CLICK_HANDLERS['save-inventaire-item'] = (el, e) => saveInventaireItem(e, el.getAttribute('data-id') || '');
-CLICK_HANDLERS['inventaire-prix'] = (el) => showInventairePrixModal(el.getAttribute('data-id'));
+CLICK_HANDLERS['inventaire-prix'] = (el) => {
+    const fiche = el.closest('#inventaireForm');
+    if (fiche?.saisieInitiale && JSON.stringify([...new FormData(fiche)]) !== fiche.saisieInitiale) {
+        showToast('Enregistrez d’abord les modifications de l’article', 'warning');
+        return;
+    }
+    showInventairePrixModal(el.getAttribute('data-id'));
+};
 CLICK_HANDLERS['inventaire-prix-save'] = (el) => saveInventairePrix(el.getAttribute('data-id'));
 
 CLICK_HANDLERS['inventaire-ajuster'] = (el) => ouvrirAjusterInventaire(el.getAttribute('data-id'));
@@ -234,6 +243,14 @@ CLICK_HANDLERS['inventaire-lot-retirer'] = (el) => retirerLotIngredient(el.getAt
 CLICK_HANDLERS['inventaire-rappel-fournisseur'] = (el) => showRappelFournisseurModal(el.getAttribute('data-id'), el.getAttribute('data-lot'));
 CLICK_HANDLERS['inventaire-copier-commande'] = () => copierListeACommander();
 CLICK_HANDLERS['inventaire-seed'] = () => seedInventaireParDefaut();
+CLICK_HANDLERS['inventaire-comptage'] = () => commencerComptageInventaire();
+CLICK_HANDLERS['inventaire-import'] = () => ouvrirImportInventaire();
+CLICK_HANDLERS['inventaire-import-save'] = () => saveInventaireImport();
+CLICK_HANDLERS['inventaire-export-comptable'] = () => exporterInventaireComptable();
+CHANGE_HANDLERS['inventaire-import-fichier'] = (el) => lireInventaireExcel(el);
+CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventaire();
+CLICK_HANDLERS['inventaire-comptage-enregistrer'] = (el) => enregistrerComptageInventaire(el);
+CLICK_HANDLERS['inventaire-compte-egal'] = (el) => reprendreStockComptage(el.getAttribute('data-cle'));
 CHANGE_HANDLERS['import-clients-excel'] = (el, e) => importClientsExcel(e);
 
 // ---------------------------------------------------------------------------
@@ -1274,4 +1291,107 @@ const initMenusMobiles = () => {
 };
 const closeBottomSheet = () => {
     if (menuMobileActif === 'bottomSheet') afficherMenuMobile();
+};
+
+// --- Suggestions sous un champ de fiche (v14.7) ---
+// `source(texte)` renvoie [{ label, sub?, valeur }] ; `choisir(s)` reçoit la
+// suggestion retenue. Liste flottante unique dans <body> (au-dessus des fenêtres).
+const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
+    if (!champ) return;
+    let ul = document.getElementById('champSuggestions');
+    if (!ul) {
+        ul = document.createElement('ul');
+        ul.id = 'champSuggestions';
+        ul.className = 'search-suggestions';
+        ul.setAttribute('role', 'listbox');
+        ul.hidden = true;
+        document.body.appendChild(ul);
+    }
+    let items = [];
+    let actif = -1;
+    const fermer = () => {
+        if (ul.__champ !== champ) return;
+        ul.hidden = true;
+        champ.setAttribute('aria-expanded', 'false');
+        champ.removeAttribute('aria-activedescendant');
+        actif = -1;
+    };
+    const placer = () => {
+        const r = champ.getBoundingClientRect();
+        ul.style.left = `${Math.round(r.left)}px`;
+        ul.style.top = `${Math.round(r.bottom + 2)}px`;
+        ul.style.width = `${Math.round(Math.max(r.width, 240))}px`;
+    };
+    const marquer = () => {
+        [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === actif)));
+        if (ul.children[actif]) champ.setAttribute('aria-activedescendant', ul.children[actif].id);
+    };
+    const valider = (i) => {
+        const s = items[i];
+        if (!s) return;
+        fermer();
+        choisir(s);
+    };
+    const ouvrir = () => {
+        items = source(champ.value).slice(0, max);
+        ul.__champ = champ;
+        if (!items.length) {
+            if (!champ.value.trim()) {
+                ul.hidden = true;
+                champ.setAttribute('aria-expanded', 'false');
+                return;
+            }
+            // Rien ne correspond : le dire plutôt que de ne rien afficher
+            ul.innerHTML = '<li class="search-suggestions-vide" aria-disabled="true">Aucun résultat</li>';
+            ul.onmousedown = (e) => e.preventDefault();
+            actif = -1;
+            ul.hidden = false;
+            champ.setAttribute('aria-expanded', 'true');
+            champ.removeAttribute('aria-activedescendant');
+            placer();
+            return;
+        }
+        ul.innerHTML = items.map((s, i) => `<li role="option" id="champSugg${i}" data-index="${i}" aria-selected="false">
+            <span class="search-suggestions-label">${escapeHtml(s.label)}</span>${s.sub ? `<span class="search-suggestions-sub">${escapeHtml(s.sub)}</span>` : ''}
+        </li>`).join('');
+        ul.onmousedown = (e) => {
+            const li = e.target.closest('li[data-index]');
+            e.preventDefault();
+            if (li) valider(Number(li.getAttribute('data-index')));
+        };
+        actif = 0;
+        ul.hidden = false;
+        champ.setAttribute('role', 'combobox');
+        champ.setAttribute('aria-autocomplete', 'list');
+        champ.setAttribute('aria-controls', 'champSuggestions');
+        champ.setAttribute('aria-expanded', 'true');
+        marquer();
+        placer();
+    };
+    champ.setAttribute('autocomplete', 'off');
+    champ.addEventListener('input', ouvrir);
+    champ.addEventListener('focus', () => { if (champ.value.trim()) ouvrir(); });
+    champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 0));
+    champ.addEventListener('keydown', (e) => {
+        if (ul.hidden || ul.__champ !== champ) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); ouvrir(); }
+            return;
+        }
+        if (!items.length) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); actif = (actif + 1) % items.length; marquer(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); actif = (actif - 1 + items.length) % items.length; marquer(); }
+        else if (e.key === 'Enter') { e.preventDefault(); valider(actif); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); }
+    });
+};
+
+// Hauteur réelle de la barre du haut (--entete-h) : les barres d'outils collantes se
+// placent juste dessous (elle varie avec l'encoche et le contenu)
+const suivreHauteurEntete = () => {
+    const entete = document.querySelector('.header');
+    if (!entete) return;
+    const majHauteur = () => document.documentElement.style.setProperty('--entete-h', `${Math.round(entete.getBoundingClientRect().height)}px`);
+    majHauteur();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(majHauteur).observe(entete);
+    else window.addEventListener('resize', majHauteur);
 };

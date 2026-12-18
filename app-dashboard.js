@@ -311,12 +311,6 @@ const buildDashboardTrends = (m, periode, mesure) => {
     return { periode, metric, hasCa, buckets, from, to, totals, produites, ventesDirectes, clients: rank(clients, 5), aromes: rank(aromes, 6) };
 };
 
-const dashEmptyHtml = (icon, title, text, tone = 'good') => `
-    <div class="dash-empty dash-empty--${tone}">
-        <span class="dash-empty-icon">${dashIcon(icon)}</span>
-        <div><strong>${escapeHtml(title)}</strong>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>
-    </div>`;
-
 const dashHeaderHtml = (m) => {
     const date = dashCapitalize(m.now.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     const critiques = m.priorites.filter(p => p.level === 'danger').length;

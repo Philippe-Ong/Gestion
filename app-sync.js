@@ -435,6 +435,75 @@ const v11ReserverLigneJournal = (journal, ecriture, automatique) => {
     return '';
 };
 
+// --- N° de lot réservés à « Confirmer » (cuves de l'Hygiène, v14.7) ---
+// La confirmation réserve, pour un arôme sans lot connu, un n° au-delà de tous ceux connus.
+// Le serveur relève le compteur de lots jusqu'à ce n° (renuméroté s'il est déjà pris), puis
+// le donne au lot produit, quel que soit l'ordre dans lequel les brassins sont validés.
+const v11NouvellesReservations = (changes, hygieneAvant) => {
+    const max = maxLotNumero(DB.get('lots'), DB.get('history'), undefined, undefined, hygieneAvant);
+    const reservations = new Map();
+    for (const { table, record } of changes) {
+        if (table !== 'hygiene' || record?.type !== 'production' || !Array.isArray(record.cuves)) continue;
+        for (const cuve of record.cuves) {
+            const numero = String(cuve.numLot ?? '').trim();
+            if (!/^\d+$/.test(numero) || parseInt(numero, 10) <= max || reservations.has(normLotNumero(numero))) continue;
+            reservations.set(normLotNumero(numero), { numero, arome: cuve.arome, hygieneId: record.id });
+        }
+    }
+    return [...reservations.values()];
+};
+
+// Fiche d'hygiène du jour qui a réservé le n° de ce lot (même arôme, même date)
+const v11ReservationDuLot = (lot) => {
+    const numero = normLotNumero(lot?.numLot);
+    const fiche = (DB.get('hygiene') || []).find(r => r.type === 'production' && r.date === lot.dateProduction
+        && Array.isArray(r.cuves) && r.cuves.some(c => c.arome === lot.arome && normLotNumero(c.numLot) === numero));
+    return fiche ? fiche.id : '';
+};
+
+// N° que la fiche d'hygiène du serveur réserve pour ce lot (0 : aucun)
+const v11NumeroReserve = (snap, lot) => {
+    const fiche = snap?.exists() ? snap.data().record : null;
+    if (!lot || fiche?.type !== 'production' || fiche.date !== lot.dateProduction || !Array.isArray(fiche.cuves)) return 0;
+    const cuve = fiche.cuves.find(c => c.arome === lot.arome && /^\d+$/.test(String(c.numLot ?? '').trim()));
+    return cuve ? parseInt(String(cuve.numLot).trim(), 10) : 0;
+};
+
+// Réservations déjà prises sur le serveur : n° suivants, dans l'ordre
+const v11RenumeroterReservations = (reservations, previous) => {
+    let max = previous;
+    const renumerotes = [];
+    [...reservations].sort((a, b) => Number(a.numero) - Number(b.numero)).forEach(r => {
+        const numero = parseInt(r.numero, 10);
+        if (numero > max) { max = numero; return; }
+        max += 1;
+        renumerotes.push({ ...r, apres: String(max).padStart(6, '0') });
+    });
+    return { renumerotes, max };
+};
+
+const v11RenommerCuves = (fiche, renumerotes) => {
+    if (fiche?.type !== 'production' || !Array.isArray(fiche.cuves)) return fiche;
+    const noms = new Map(renumerotes.filter(r => r.hygieneId === fiche.id).map(r => [normLotNumero(r.numero), r.apres]));
+    if (!noms.size || !fiche.cuves.some(c => noms.has(normLotNumero(c.numLot)))) return fiche;
+    return { ...fiche, cuves: fiche.cuves.map(c => (noms.has(normLotNumero(c.numLot)) ? { ...c, numLot: noms.get(normLotNumero(c.numLot)) } : c)) };
+};
+
+// Après une renumérotation : fiche locale et mouvements d'hygiène en attente
+const v11ReporterReservations = (renumerotes, queue) => {
+    for (const pending of queue) {
+        if (pending.type !== 'hygiene' || pending.blockedReason) continue;
+        for (const change of pending.changes) {
+            if (change.table !== 'hygiene') continue;
+            change.record = v11RenommerCuves(change.record, renumerotes);
+            change.base = v11RenommerCuves(change.base, renumerotes);
+        }
+    }
+    if (!DB._applyRemoteSnapshot('hygiene', DB.get('hygiene').map(r => v11RenommerCuves(r, renumerotes)))) return false;
+    renumerotes.forEach(r => showToast(`Cuves ${r.arome} : n° de lot #${r.apres} (le #${formatLotNumero(r.numero)} était déjà pris).`, 'warning'));
+    return true;
+};
+
 const v11SaveGroup = (action, data, snapshot, queue) => {
     const tables = Object.keys(data);
     const changes = tables.flatMap(table => {
@@ -468,7 +537,13 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
         const existing = JSON.parse(snapshot.thecol_lots.raw || '[]');
         if (number && !existing.some(l => normLotNumero(getLotNumero(l)) === normLotNumero(number))) {
             op.provisional = number;
+            const reservation = action === 'production' && v11ReservationDuLot(main.record);
+            if (reservation) op.reservation = reservation;
         }
+    }
+    if (op.type === 'hygiene') {
+        const reservations = v11NouvellesReservations(changes, JSON.parse(snapshot.thecol_hygiene.raw || '[]'));
+        if (reservations.length) op.reservations = reservations;
     }
     const ops = op.type === 'pointage' ? v11GroupesPointage(op) : [op];
     if (deconnexionPartageeEnCours()) return false;
@@ -1275,7 +1350,8 @@ const v11InitialLotNumber = async counterRef => {
         if (!valid.valid) throw new Error(valid.reason);
         return valid.records;
     }));
-    return maxLotNumero(...values);
+    // Données du serveur seulement (ni réservations ni compteur locaux)
+    return maxLotNumero(...values, [], 0);
 };
 
 const v11LotLockRef = numero => window.firebaseApi.doc(
@@ -1399,7 +1475,9 @@ const v11CommitGroup = async (op, session) => {
     const proofRef = doc(db, V11.SYNC_META_COLLECTION, 'mouvement-' + op.id);
     const refs = op.changes.map(c => v11GetRecordRef(c.table, c.recordId));
     const counterRef = doc(db, V11.SYNC_META_COLLECTION, 'numbering-lots');
-    const initial = op.provisional ? await v11InitialLotNumber(counterRef) : 0;
+    const numerotation = !!op.provisional || !!op.reservations?.length;
+    const initial = numerotation ? await v11InitialLotNumber(counterRef) : 0;
+    const reservationRef = op.provisional && op.reservation ? v11GetRecordRef('hygiene', op.reservation) : null;
     const changementsJournal = op.type === 'reglement'
         ? op.changes.flatMap((change, i) => v11JournalChangeDeNumero(change) ? [i] : []) : [];
     const anneesJournal = [...new Set(changementsJournal.map(i => op.changes[i].record.annee))];
@@ -1415,7 +1493,7 @@ const v11CommitGroup = async (op, session) => {
         });
         if (proof.exists()) {
             const saved = proof.data();
-            return { records: current, conflict: saved.conflict, numero: saved.numero, numerosJournal: saved.numerosJournal };
+            return { records: current, conflict: saved.conflict, numero: saved.numero, numerosJournal: saved.numerosJournal, renumerotes: saved.renumerotes };
         }
         const exercices = op.type === 'reglement' ? await Promise.all(op.exercices.map(async attendu => {
             const snap = await transaction.get(v11GetRecordRef('compta_exercices', attendu.id));
@@ -1423,17 +1501,29 @@ const v11CommitGroup = async (op, session) => {
             return ex && v11Equal(attendu, v11ContexteComptable(ex, op.changes));
         })) : [];
         let numero = null;
-        if (op.provisional) {
+        let compteur = null;
+        let renumerotes = [];
+        if (numerotation) {
             const counter = await transaction.get(counterRef);
             const previous = counter.exists() ? counter.data().lastNumber : initial;
-            const next = Math.max(Number(op.provisional), previous + 1);
-            if (!Number.isSafeInteger(previous) || !Number.isSafeInteger(next) || next <= 0) throw new Error('Compteur de lots invalide');
-            numero = String(next).padStart(6, '0');
+            if (!Number.isSafeInteger(previous) || previous < 0) throw new Error('Compteur de lots invalide');
+            if (op.provisional) {
+                // Un n° réservé à « Confirmer » est déjà sous le compteur : il revient à ce lot
+                const source = op.changes.find(c => c.table === 'lots')?.record;
+                const reserve = reservationRef ? v11NumeroReserve(await transaction.get(reservationRef), source) : 0;
+                const next = reserve || Math.max(Number(op.provisional), previous + 1);
+                if (!Number.isSafeInteger(next) || next <= 0) throw new Error('Compteur de lots invalide');
+                numero = String(next).padStart(6, '0');
+                compteur = Math.max(previous, next);
+            } else {
+                ({ renumerotes, max: compteur } = v11RenumeroterReservations(op.reservations, previous));
+            }
         }
         const changes = numero ? op.changes.map(change => {
             if (!['lots', 'history'].includes(change.table) || !change.record) return change;
             return { ...change, record: { ...change.record, numLot: numero } };
-        }) : op.changes;
+        }) : renumerotes.length ? op.changes.map(change => (change.table === 'hygiene'
+            ? { ...change, record: v11RenommerCuves(change.record, renumerotes) } : change)) : op.changes;
         const lotChanges = changes.filter(c => c.table === 'lots');
         const locks = await v11ReadLotLocks(transaction, lotChanges.map(c => c.record || c.base));
         const lecturesJournal = await Promise.all(sourcesJournal.map(source => v11LireJournal(transaction, source)));
@@ -1459,14 +1549,14 @@ const v11CommitGroup = async (op, session) => {
             })).filter(trace => v11TraceAuditUtile(trace)
                 && v11ModificationStockTracee(trace.table, op.action, trace.before, trace.after));
             const ecritures = records.length + traces.length + lecturesJournal.length + 1
-                + (numero ? 1 : 0) + (op.action === 'blocage' || op.action === 'déblocage' ? 1 : 0);
+                + (compteur !== null ? 1 : 0) + (op.action === 'blocage' || op.action === 'déblocage' ? 1 : 0);
             if (ecritures > 500) v11StockRefusal('Ce mouvement dépasse la capacité d’une transaction avec son journal.');
         } catch (error) {
             if (!error.stockConflict) throw error;
             transaction.set(proofRef, { action: op.action, conflict: error.message, updatedAt });
             return { records: current, conflict: error.message };
         }
-        if (numero) transaction.set(counterRef, { lastNumber: Number(numero) });
+        if (compteur !== null) transaction.set(counterRef, { lastNumber: compteur });
         lecturesJournal.forEach(({ ref, index }) => transaction.set(ref, index));
         if (op.action === 'blocage' || op.action === 'déblocage') {
             const lot = lotChanges[0].record;
@@ -1479,8 +1569,11 @@ const v11CommitGroup = async (op, session) => {
             else transaction.set(refs[index], { record, _version: version, updatedAt });
         });
         v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
-        transaction.set(proofRef, { action: op.action, updatedAt, numero, ...(numerosJournal.length ? { numerosJournal } : {}) });
-        return { records, version, numero, numerosJournal };
+        transaction.set(proofRef, {
+            action: op.action, updatedAt, numero,
+            ...(numerosJournal.length ? { numerosJournal } : {}), ...(renumerotes.length ? { renumerotes } : {})
+        });
+        return { records, version, numero, numerosJournal, renumerotes, compteur };
     });
 };
 
@@ -1575,6 +1668,10 @@ const v11SettleGroup = (op, result) => {
     } else {
         queue.splice(queue.indexOf(pending), 1);
         if (result.numero && result.numero !== op.provisional && !v11ConfirmLotNumber(op, result.numero, queue)) return;
+        if (result.renumerotes?.length && !v11ReporterReservations(result.renumerotes, queue)) return;
+        if (Number.isSafeInteger(result.compteur) && result.compteur > compteurLotsConnu()) {
+            try { localStorage.setItem(LOTS_COMPTEUR_KEY, String(result.compteur)); } catch { /* plancher facultatif */ }
+        }
     }
     const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));
     const tables = new Map();

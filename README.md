@@ -4,7 +4,21 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.6**
+**v14.7**
+
+### Nouveautés v14.7
+
+- **📦 Types d'articles** — Chaque article de l'inventaire a un type : ingrédient, emballage, nettoyage et hygiène, fourniture ou équipement. Seuls les ingrédients ont des lots fournisseur.
+- **📏 Unités** — Rouleau, paquet, boîte, sachet, carton, bidon, flacon, bouteille, feuille, paire et ensemble s'ajoutent aux unités existantes.
+- **🗂️ Onglets** — La page Inventaire se filtre par type.
+- **📥 Inventaire comptable** — Import de l'ancien classeur Excel (consommables et immobilisés, prix, n° de pièce, année) et export au même format avec les totaux.
+- **🔢 Comptage** — « Compter le stock » permet de saisir toutes les quantités sur une page, lot par lot pour les ingrédients, avec l'écart de chaque ligne. Le comptage reste en cours jusqu'à son enregistrement, même en changeant de page. Un article créé pendant le comptage compte comme compté.
+- **🧾 Pièce comptable** — Un article peut être lié à une écriture du journal de la Comptabilité, cherchée par n°, libellé, montant ou date, dans le prix d'achat comme dans « + Article ». Le bouton « Pièce n° » de l'article ouvre l'écriture.
+- **🔗 Site d'achat** — Chaque article peut garder l'adresse du site où il a été acheté ; le lien s'ouvre depuis la liste.
+- **🔠 Noms** — Les noms d'articles commencent par une majuscule.
+- **🔎 Suggestions** — Les barres de recherche (Inventaire, Stock, Historique, Livraisons, Comptabilité) et le champ client d'une commande proposent les résultats pendant la frappe.
+- **📒 Comptabilité** — L'import s'arrête à la ligne « Total » du journal, ferme les factures absentes de la liste des créances du fichier et relie les paiements de factures des années précédentes (« facture 2025-557 »). L'export accepte toutes les factures ouvertes. L'écart avec le solde du compte des créances ou des dettes est détaillé, avec « Rattacher » pour chaque paiement sans facture. Sur ordinateur, la barre « + Écriture » reste visible en descendant ; chaque vue retrouve sa position, et un bouton rond va tout en bas puis revient en haut.
+- **🧪 Hygiène** — Chaque cuve a un ID du type 000123-1 : le n° de lot des bouteilles, fixé à « Confirmer », et l'ordre du récipient dans ce lot.
 
 ### Nouveautés v14.6
 
@@ -42,7 +56,7 @@ Le « jumeau numérique » s’appelle désormais **Atelier 3D**.
 
 - L’entrepôt ne montre que les bouteilles réellement en stock : plus d’emplacements hachurés ni de badges de manque (ce qui reste à produire se lit en Production).
 - La chambre froide a sept étagères, toujours en place.
-- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille se règle sur l’article (champ « Bouteille vide »), sinon elle est déduite du nom.
+- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille est déduite du nom de l’article (25, 50, 1L).
 - Les caisses sont des IFCO 60 × 40 : 50 bouteilles de 25 cl, 40 de 50 cl ou 16 de 1 L.
 - Vue éloignée : plus de scintillement des sols ni d’ombres d’arbres coupées.
 

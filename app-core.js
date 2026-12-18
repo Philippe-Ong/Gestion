@@ -239,19 +239,26 @@ const getCommandeStatutLabel = (statut) => ({
 }[statut] || statut || '');
 
 // Unit Normalization & Conversion
-const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton'];
+// Unités de comptage (v14.7) : chacune forme sa propre famille, sans conversion
+const UNITES_COMPTAGE = ['rouleau', 'paquet', 'boîte', 'sachet', 'carton', 'bidon', 'flacon', 'bouteille', 'feuille', 'paire', 'ensemble'];
+const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
 const UNIT_ALIASES = {
     'gr': 'g', 'gramme': 'g', 'grammes': 'g',
     'ml': 'mL', 'millilitre': 'mL', 'millilitres': 'mL',
     'l': 'L', 'litre': 'L', 'litres': 'L',
     'kilogramme': 'kg', 'kilogrammes': 'kg',
-    'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton'
+    'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton',
+    'rouleaux': 'rouleau', 'paquets': 'paquet', 'boite': 'boîte', 'boites': 'boîte', 'boîtes': 'boîte',
+    'sachets': 'sachet', 'cartons': 'carton', 'bidons': 'bidon', 'flacons': 'flacon',
+    'pack': 'paquet', 'packs': 'paquet', 'bouteilles': 'bouteille', 'feuilles': 'feuille', 'paires': 'paire',
+    'ensembles': 'ensemble', 'set': 'ensemble', 'sets': 'ensemble'
 };
 const UNIT_FAMILY = {
     'g': 'mass', 'kg': 'mass',
     'mL': 'volume', 'L': 'volume',
     'pcs': 'count', 'caisse(s)': 'count',
-    'm': 'length', 'bâton': 'stick'
+    'm': 'length', 'bâton': 'stick',
+    ...Object.fromEntries(UNITES_COMPTAGE.map(u => [u, u]))
 };
 const CONVERSION_FACTORS = {
     mass: { gToKg: 0.001, kgToG: 1000 },
@@ -514,8 +521,15 @@ const lotBloquePourProduction = (lots, arome, dateProduction) => lotsAvecBlocage
 // Plus grand numéro de lot séquentiel jamais attribué. On scanne aussi les
 // commandes livrées et les BL : un lot épuisé dont l'entrée PROD- a été
 // supprimée ne doit jamais voir son numéro réattribué.
-const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || []) => {
-    let max = 0;
+// Dernier n° du compteur de lots confirmé par le serveur sur cet appareil (v14.7) : un n°
+// réservé à « Confirmer » puis abandonné (confirmation retirée) n'est pas proposé à nouveau
+const LOTS_COMPTEUR_KEY = 'thecol_v11_lots_compteur';
+const compteurLotsConnu = () => {
+    const n = parseInt(localStorage.getItem(LOTS_COMPTEUR_KEY) || '', 10);
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+};
+const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || [], plancher = compteurLotsConnu()) => {
+    let max = plancher;
     const scan = (v) => {
         const s = String(v ?? '').trim();
         if (/^\d+$/.test(s)) { const n = parseInt(s, 10); if (n > max) max = n; }
@@ -524,6 +538,8 @@ const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livr
     (history || []).forEach(h => scan(h.numLot));
     (commandes || []).forEach(c => (c.lotsUtilises || []).forEach(lu => scan(lu.numLot)));
     (livraisons || []).forEach(l => (l.lotsTraces || []).forEach(t => scan(t.numLot)));
+    // Numéros réservés à la confirmation d'une production (cuves de l'Hygiène, v14.7)
+    (hygiene || []).forEach(r => (r.type === 'production' && Array.isArray(r.cuves) ? r.cuves : []).forEach(c => scan(c.numLot)));
     return max;
 };
 
