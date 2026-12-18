@@ -6520,6 +6520,12 @@ button.bottom-sheet-item {
 .cpt-solde { font-weight: 700; }
 .cpt-row-ouverture td { color: var(--text-light); font-style: italic; }
 .cpt-plus { margin-top: 12px; }
+.cpt-ecart p { margin: 0; }
+.cpt-ecart-liste { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.cpt-ecart-liste .btn { margin-left: 8px; }
+.cpt-ecart-paiements { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.cpt-ecart-paiements li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cpt-ecart-paiements .btn { margin-left: 0; }
 .cpt-avert {
     margin: 0 0 12px;
     padding: 10px 12px;

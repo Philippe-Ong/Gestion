@@ -790,6 +790,68 @@ const comptaStatsHtml = (ctx) => {
 };
 
 // --- Créances et dettes ----------------------------------------------------------------
+// Détail de l'écart entre les pièces ouvertes et le solde du compte : paiements du journal
+// rattachés à aucune pièce, ouverture différente des pièces antérieures encore ouvertes,
+// pièces marquées réglées sans paiement au journal, reste
+const comptaDetailEcart = (ex, type, toutes, exercices, calc) => {
+    const estC = type === 'creance';
+    const compte = comptaNum(estC ? ex.compteCreances : ex.compteDettes);
+    const lie = new Map();
+    toutes.forEach(p => comptaVersements(p, toutes).forEach(v => {
+        lie.set(v.ecritureId, (lie.get(v.ecritureId) || 0) + comptaCentimes(v.montant));
+    }));
+    const paiements = toutes
+        .filter(e => e.annee === ex.annee && comptaNum(estC ? e.credit : e.debit) === compte && comptaNum(e.debit) !== comptaNum(e.credit))
+        .map(e => ({ e, reste: (comptaCentimes(e.montant) - (lie.get(e.id) || 0)) / 100 }))
+        .filter(x => x.reste !== 0)
+        .sort((a, b) => String(a.e.date).localeCompare(String(b.e.date)) || (a.e.ligne || 0) - (b.e.ligne || 0));
+    const veille = (() => {
+        const d = new Date(`${ex.debut}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - 1);
+        return d.toISOString().slice(0, 10);
+    })();
+    const pieces = comptaPieces(ex, type, toutes, exercices);
+    const report = comptaRound(pieces.filter(p => p.annee < ex.annee)
+        .reduce((s, p) => s + comptaSoldePiece(p, toutes, veille).solde, 0));
+    const ouverture = comptaRound(calc.parNum.get(compte)?.ouverture ?? 0);
+    const manuelles = pieces.filter(p => {
+        const etat = comptaSoldePiece(p, toutes, ex.fin);
+        if (!etat.manuel) return false;
+        return p.regle.date ? p.regle.date >= ex.debut : p.annee === ex.annee;
+    });
+    const manuel = comptaRound(manuelles.reduce((s, p) => s + Number(p.montant || 0), 0));
+    const sansPiece = comptaRound(paiements.reduce((s, x) => s + x.reste, 0));
+    return { paiements, sansPiece, ouverture, report, ecartOuverture: comptaRound(ouverture - report), manuelles, manuel };
+};
+
+const comptaEcartHtml = (ctx, type, solde, total) => {
+    const estC = type === 'creance';
+    const compte = comptaNum(estC ? ctx.ex.compteCreances : ctx.ex.compteDettes);
+    const d = comptaDetailEcart(ctx.ex, type, ctx.toutes, ctx.exercices, ctx.calc);
+    const reste = comptaRound(solde - total - d.ecartOuverture + d.sansPiece - d.manuel);
+    const lignes = [];
+    if (d.paiements.length) {
+        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.paiements.length, estC ? 'encaissement' : 'paiement'))} sans ${estC ? 'facture' : 'dette'} · ${escapeHtml(comptaFmt(-d.sansPiece))} CHF</strong>
+            <ul class="cpt-ecart-paiements">${d.paiements.slice(0, 30).map(({ e, reste: r }) => `
+                <li><span>${escapeHtml(comptaDate(e.date))} · ${escapeHtml(e.libelle || '(sans libellé)')} · ${escapeHtml(comptaFmt(r))} CHF${r !== Number(e.montant) ? ` sur ${escapeHtml(comptaFmt(e.montant))}` : ''}</span>
+                <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">Rattacher</button></li>`).join('')}
+            </ul></li>`);
+    }
+    if (d.ecartOuverture) {
+        lignes.push(`<li><strong>Ouverture · ${escapeHtml(comptaFmt(d.ecartOuverture))} CHF</strong> : solde d'ouverture du compte ${escapeHtml(compte)} ${escapeHtml(comptaFmt(d.ouverture))} CHF, ${estC ? 'factures' : 'dettes'} des exercices précédents encore ouvertes ${escapeHtml(comptaFmt(d.report))} CHF
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture">Bilan d'ouverture</button></li>`);
+    }
+    if (d.manuelles.length) {
+        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.manuelles.length, estC ? 'facture marquée payée' : 'dette marquée réglée'))} sans paiement au journal · ${escapeHtml(comptaFmt(d.manuel))} CHF</strong></li>`);
+    }
+    if (reste) lignes.push(`<li><strong>Autre · ${escapeHtml(comptaFmt(reste))} CHF</strong></li>`);
+    return `
+        <div class="cpt-avert cpt-ecart">
+            <p>Écart de ${escapeHtml(comptaFmt(solde - total))} CHF avec le solde du compte ${escapeHtml(compte)}</p>
+            ${lignes.length ? `<ul class="cpt-ecart-liste">${lignes.join('')}</ul>` : ''}
+        </div>`;
+};
+
 const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
     const estC = type === 'creance';
     const compte = comptaNum(estC ? ex.compteCreances : ex.compteDettes);
@@ -853,7 +915,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 <h2 class="stock-section-title">${estC ? 'Factures ouvertes' : 'Dettes ouvertes'}</h2>
                 <span class="stock-section-meta">${escapeHtml(dashPlural(ouvertes.length, estC ? 'facture' : 'dette'))} · ${escapeHtml(comptaFmt(total))} CHF · compte ${escapeHtml(`${compte} ${nomCompte}`.trim())} ${escapeHtml(comptaFmt(solde))} CHF</span>
             </div>
-            ${total !== comptaRound(solde) ? `<p class="cpt-avert">Écart de ${escapeHtml(comptaFmt(solde - total))} CHF avec le solde du compte ${escapeHtml(compte)}</p>` : ''}
+            ${total !== comptaRound(solde) ? comptaEcartHtml({ ex, calc, toutes, exercices }, type, solde, total) : ''}
             ${ouvertes.length ? tableau(ouvertes, true) : `<div class="commande-empty">Aucune ${estC ? 'facture ouverte' : 'dette ouverte'}.</div>`}
         </section>
         ${reglees.length ? `
