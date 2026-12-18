@@ -6446,6 +6446,19 @@ button.bottom-sheet-item {
        dettes et plan comptable du classeur « Comptabilité SàRL » === */
 .cpt { container-type: inline-size; container-name: cpt; }
 .cpt .page-toolbar-lead { flex: 0 1 auto; }
+/* Barre des onglets et de « + Écriture » toujours visible en descendant (v14.7, choix de
+   l'utilisateur) ; sur téléphone elle prendrait trop de hauteur et reste en place */
+@media (min-width: 769px) {
+    .cpt > .page-toolbar {
+        position: sticky;
+        top: var(--entete-h, var(--header-height));
+        z-index: 40;
+        margin: 0 -28px 18px;
+        padding: 10px 28px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border-light);
+    }
+}
 .cpt-vues {
     max-width: 100%;
     overflow-x: auto;

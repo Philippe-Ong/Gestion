@@ -44,6 +44,7 @@ const initEventDelegation = () => {
     initRowMenus();
     initLiveSearch();
     initSearchSuggestions();
+    suivreHauteurEntete();
 };
 
 // ---------------------------------------------------------------------------
@@ -1375,4 +1376,15 @@ const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
         else if (e.key === 'Enter') { e.preventDefault(); valider(actif); }
         else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); }
     });
+};
+
+// Hauteur réelle de la barre du haut (--entete-h) : les barres d'outils collantes se
+// placent juste dessous (elle varie avec l'encoche et le contenu)
+const suivreHauteurEntete = () => {
+    const entete = document.querySelector('.header');
+    if (!entete) return;
+    const majHauteur = () => document.documentElement.style.setProperty('--entete-h', `${Math.round(entete.getBoundingClientRect().height)}px`);
+    majHauteur();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(majHauteur).observe(entete);
+    else window.addEventListener('resize', majHauteur);
 };
