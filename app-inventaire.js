@@ -134,7 +134,7 @@ const invChampPrixAchat = (id, unite, montant = null) => `
 // Prix d'achat et référence comptable (n° de pièce, année : v14.7, comme le
 // classeur « Inventaire comptable »)
 const lirePrixAchatInventaire = form => {
-    const valeur = form.querySelector('#invPrixAchat').value;
+    const valeur = form.querySelector('#invPrixAchat')?.value ?? '';
     const piece = (form.querySelector('#invRefPiece')?.value || '').trim();
     const annee = (form.querySelector('#invRefAnnee')?.value || '').trim();
     const ecritureId = form.querySelector('#invEcriture')?.value || '';
@@ -175,34 +175,25 @@ const invOptionsEcritures = (item, recherche = '', choisieId = null) => {
         `<option value="${escapeHtml(e.id)}" data-piece="${escapeHtml(String(e.ligne ?? ''))}" data-annee="${escapeHtml(String(e.annee ?? ''))}" ${e === choisie ? 'selected' : ''}>${escapeHtml(invTexteEcriture(e))}</option>`).join('')}</optgroup>`).join('')}`;
 };
 
-const showInventairePrixModal = (id) => {
-    const item = DB.get('inventaire').find(i => i.id === id);
-    if (!item) return;
-    const unite = displayUnit(item.unite);
-    modal.show(`Prix d’achat · ${invMajuscule(item.nom)}`, `
-        <form id="invPrixForm" data-unite="${escapeHtml(unite)}">
-            ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
-            ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group">
-                <label for="invEcriture">Pièce comptable</label>
-                <input type="search" id="invEcritureRecherche" class="inv-ecriture-recherche" placeholder="Rechercher : n°, libellé, montant, date…" aria-label="Rechercher une pièce comptable" autocomplete="off">
-                <select id="invEcriture">${invOptionsEcritures(item)}</select>
-            </div>` : ''}
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="invRefPiece">N° de pièce comptable</label>
-                    <input type="text" id="invRefPiece" maxlength="40" value="${escapeHtml(item.refPiece || '')}">
-                </div>
-                <div class="form-group">
-                    <label for="invRefAnnee">Année</label>
-                    <input type="text" id="invRefAnnee" maxlength="12" value="${escapeHtml(item.refAnnee || '')}">
-                </div>
-            </div>
-        </form>
-    `, `
-        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
-        <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
-    `);
-    const form = document.getElementById('invPrixForm');
+// Champs « Pièce comptable » (recherche, écriture du journal, n°, année),
+// communs à la fenêtre du prix d'achat et à la fiche d'un nouvel article
+const invChampsPieceHtml = (item = {}) => `
+    ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group">
+        <label for="invEcriture">Pièce comptable</label>
+        <input type="search" id="invEcritureRecherche" class="inv-ecriture-recherche" placeholder="Rechercher : n°, libellé, montant, date…" aria-label="Rechercher une pièce comptable" autocomplete="off">
+        <select id="invEcriture">${invOptionsEcritures(item)}</select>
+    </div>` : ''}
+    <div class="form-row">
+        <div class="form-group">
+            <label for="invRefPiece">N° de pièce comptable</label>
+            <input type="text" id="invRefPiece" maxlength="40" value="${escapeHtml(item.refPiece || '')}">
+        </div>
+        <div class="form-group">
+            <label for="invRefAnnee">Année</label>
+            <input type="text" id="invRefAnnee" maxlength="12" value="${escapeHtml(item.refAnnee || '')}">
+        </div>
+    </div>`;
+const invBrancherChampsPiece = (item = {}) => {
     // Recherche : la liste ne garde que les écritures trouvées ; une seule
     // trouvée est choisie d'office
     const recherche = document.getElementById('invEcritureRecherche');
@@ -222,6 +213,23 @@ const showInventairePrixModal = (id) => {
         document.getElementById('invRefPiece').value = opt.getAttribute('data-piece') || '';
         document.getElementById('invRefAnnee').value = opt.getAttribute('data-annee') || '';
     });
+};
+
+const showInventairePrixModal = (id) => {
+    const item = DB.get('inventaire').find(i => i.id === id);
+    if (!item) return;
+    const unite = displayUnit(item.unite);
+    modal.show(`Prix d’achat · ${invMajuscule(item.nom)}`, `
+        <form id="invPrixForm" data-unite="${escapeHtml(unite)}">
+            ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
+            ${invChampsPieceHtml(item)}
+        </form>
+    `, `
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
+    `);
+    const form = document.getElementById('invPrixForm');
+    invBrancherChampsPiece(item);
     const initial = lirePrixAchatInventaire(form);
     if (item.ecritureId) initial.ecritureId = item.ecritureId;
     else delete initial.ecritureId;
@@ -1677,13 +1685,15 @@ const showInventaireModal = (type, id = null) => {
                 : `<div class="form-group">
                 <label for="invPrixNouveau">Prix d’achat (CHF par unité)</label>
                 <input type="number" id="invPrixNouveau" name="prixAchat" min="0" step="any" inputmode="decimal">
-            </div>`}
+            </div>
+            ${invChampsPieceHtml()}`}
             ${item ? '<p id="invConversion" class="trace-alert" role="status" hidden></p>' : ''}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-inventaire-item" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+    if (!item) invBrancherChampsPiece();
     const choixType = document.getElementById('invType');
     choixType.addEventListener('change', () => {
         document.getElementById('invSeuilRow').hidden = choixType.value === 'equipement';
@@ -1771,6 +1781,10 @@ const saveInventaireItem = (event, id) => {
                 seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
                 ...((formData.get('prixAchat') ?? '') !== '' && Number(formData.get('prixAchat')) >= 0
                     ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
+                ...(() => {
+                    const { prixAchat, ...piece } = lirePrixAchatInventaire(form);
+                    return piece;
+                })(),
             });
         }
         const conversion = id && displayUnit(form.articleInitial.unite) !== displayUnit(items.find(i => i.id === id).unite);
