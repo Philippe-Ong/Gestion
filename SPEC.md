@@ -2,7 +2,7 @@
 
 ## 1. Aperçu du projet
 
-- Application web monopage ThéCol Gestion, version v14.6
+- Application web monopage ThéCol Gestion, version v14.7
 - Hébergement sur GitHub Pages
 - Stockage local dans `localStorage` et synchronisation via Firebase Firestore
 - Style minimaliste inspiré de thecol.ch
@@ -770,7 +770,7 @@ La transaction écrit ensemble les lignes livrées, les suppléments, le tarif e
 
 ### Traçabilité amont : lots d'ingrédients (v12.9)
 
-**Articles suivis.** Les ingrédients de l'inventaire (`isLotSuiviArticle` : consommables qui ne sont pas des contenants — bouteilles, bouchons, étiquettes… — ni de l'eau) portent `lots: [{ id, numLot, quantite, quantiteRecue, dateReception, fournisseur?, dateLimite?, dateRetrait? }]`. `quantite` de l'article reste le total ; la part non couverte par les lots est le stock « sans n° de lot » (`invSansLot`), antérieur au suivi.
+**Articles suivis.** Les ingrédients de l'inventaire (`isLotSuiviArticle` : articles de type ingrédient, sauf l'eau ; voir « Types d'articles et comptage ») portent `lots: [{ id, numLot, quantite, quantiteRecue, dateReception, fournisseur?, dateLimite?, dateRetrait? }]`. `quantite` de l'article reste le total ; la part non couverte par les lots est le stock « sans n° de lot » (`invSansLot`), antérieur au suivi.
 
 **Réception** (`showReceptionModal` / `saveReception`) : quantité, n° de lot du fournisseur (obligatoire pour un ingrédient), fournisseur et date limite facultatifs. Un même numéro chez deux fournisseurs donne deux lots distincts, identifiés par leur propre `id`. Un complément compatible conserve l’identifiant initial. Une date discordante ou un ancien retrait impose de vérifier les dates et de confirmer un nouveau lot. En cas de choix ambigu, la réception nécessite une date. Les réceptions simultanées sur des origines distinctes s’additionnent. Un conflit sur la même origine reste à examiner.
 
@@ -787,6 +787,16 @@ La quantité déduite de chaque article est la somme des allocations enregistré
 **Lecture.** Tracer et Rappel du lot affichent « Ingrédients utilisés » (dédoublonnés par `productionId`) ; l'export Excel ajoute la feuille Ingrédients. Côté inventaire, la fenêtre d'un ingrédient liste les lots en stock dans l'ordre d'utilisation, le stock sans n° de lot, les lots épuisés ou retirés, et pour chacun les lots de bouteilles produits avec (`getUsagesLotIngredient`) ; « Rappel fournisseur » ouvre la liste de ces lots de bouteilles avec l'accès à leur rappel. Chaque lot se corrige (recomptage) ou se retire (périmé, perdu : `dateRetrait`).
 
 **Limites.** Les lots de bouteilles créés avec « + Lot » ne déduisent pas l'inventaire et n'ont donc pas d'ingrédients rattachés ; les productions antérieures à v12.9 non plus.
+
+### Types d'articles et comptage (v14.7)
+
+**Types.** Chaque article porte un type choisi sur sa fiche (`invTypeArticle`, `INV_TYPES`) : Ingrédient, Emballage (bouteilles, bouchons, cartons), Nettoyage et hygiène, Fourniture ou Équipement. Les consommables gardent `categorie: 'consommable'` et enregistrent `type` ; l'équipement garde `categorie: 'equipement'` sans `type`. Un article sans `type` (données antérieures) est classé comme avant : emballage si son nom commence par bouteille, bouchon, étiquette, capsule, carton, caisse ou couvercle, sinon ingrédient. Seuls les ingrédients sont suivis par lot et proposés dans les recettes. Un ingrédient qui a des lots en stock ne peut pas changer de type. Le choix « Bouteille vide » (taille pour l'atelier 3D) n'apparaît que pour un emballage.
+
+**Unités.** En plus de g, kg, mL, L, pcs, m, caisse(s) et bâton : rouleau, paquet, boîte, sachet, carton, bidon et flacon (`UNITES_COMPTAGE`). Chacune forme sa propre famille : aucune conversion entre elles.
+
+**Page.** Des onglets soulignés (`inventaire_type`) filtrent par type (Tout, puis chaque type présent, avec le nombre d'articles) ; « + Article » propose le type de l'onglet. Dans « Tout », l'équipement reste replié.
+
+**Comptage.** « Compter le stock » ouvre une page de saisie de toutes les quantités, par type, avec la recherche et les onglets. Un ingrédient suivi se compte lot par lot (plus le stock sans n° de lot s'il y en a) ; les autres articles sur une ligne. « = stock » reprend la quantité enregistrée ; chaque ligne affiche l'écart. Le brouillon (`inventaire_comptage`, propre à l'appareil) survit aux changements de page et aux rechargements. « Enregistrer » applique les quantités saisies en une seule écriture (`DB.setMany`, trace « comptage d'inventaire ») après relecture de l'inventaire : un lot compté prend la quantité saisie, le total d'un ingrédient devient la somme de ses lots et du stock sans n° de lot, un article non saisi garde son stock. « Abandonner » efface le brouillon sans toucher au stock.
 
 ### Prix d’achat, coût matières et marge (v13.7)
 

@@ -68,7 +68,23 @@ const seedInventaireParDefaut = () => {
 // la part non couverte par les lots est le stock « sans n° de lot » (antérieur
 // au suivi), utilisé en premier.
 const isContenantNom = (nom) => /^(bouteille|bouchon|etiquette|capsule|carton|caisse|couvercle)/.test(normalizeName(nom));
-const isIngredientArticle = (item) => !!item && item.categorie !== 'equipement' && !isContenantNom(item.nom);
+// Type d'article (v14.7) : choisi sur la fiche (item.type) ; à défaut, déduit du
+// nom comme avant. Seuls les ingrédients entrent dans les recettes et les lots.
+const INV_TYPES = {
+    ingredient: { titre: 'Ingrédients', label: 'Ingrédient' },
+    emballage: { titre: 'Emballages', label: 'Emballage (bouteilles, bouchons, cartons)' },
+    entretien: { titre: 'Nettoyage et hygiène', label: 'Nettoyage et hygiène' },
+    fourniture: { titre: 'Fournitures', label: 'Fourniture' },
+    equipement: { titre: 'Équipement', label: 'Équipement' }
+};
+const INV_UNITES = ['pcs', 'kg', 'g', 'L', 'mL', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
+const invTypeArticle = (item) => {
+    if (!item) return null;
+    if (item.categorie === 'equipement') return 'equipement';
+    if (INV_TYPES[item.type] && item.type !== 'equipement') return item.type;
+    return isContenantNom(item.nom) ? 'emballage' : 'ingredient';
+};
+const isIngredientArticle = (item) => invTypeArticle(item) === 'ingredient';
 const isLotSuiviArticle = (item) => isIngredientArticle(item) && !isWaterIngredient(item.nom);
 
 const arrondiInv = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
@@ -332,29 +348,51 @@ const invRowHtml = (item, besoin = 0) => {
         </li>`;
 };
 
+// Onglets par type (v14.7) : Tout, puis chaque type qui a des articles
+const invOngletActif = (items) => {
+    const t = DB.getFilter('inventaire_type');
+    return INV_TYPES[t] && items.some(i => invTypeArticle(i) === t) ? t : '';
+};
+const invOngletsHtml = (items, actif) => {
+    const types = Object.keys(INV_TYPES).filter(k => items.some(i => invTypeArticle(i) === k));
+    if (types.length < 2) return '';
+    const seg = (value, label, n) => `<button type="button" class="segment${actif === value ? ' active' : ''}" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="${value}" aria-pressed="${actif === value}">${escapeHtml(label)}${n ? ` <span class="inv-type-n">${n}</span>` : ''}</button>`;
+    return `<div class="segmented-filter inv-types" role="group" aria-label="Type d'article">
+        ${seg('', 'Tout', 0)}${types.map(k => seg(k, INV_TYPES[k].titre, items.filter(i => invTypeArticle(i) === k).length)).join('')}
+    </div>`;
+};
+const invRechercheHtml = (query) => `<div class="stock-search inv-search">
+    <svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" id="filterInventaireSearch" placeholder="Article, n° de lot, fournisseur…" aria-label="Rechercher un article" value="${escapeHtml(query)}" data-live-search="inventaire_search">
+</div>`;
+
 // Inventaire
 const renderInventaire = () => {
     const items = ensureContainerConsommables(DB.get('inventaire') || []);
+    if (invCompteBrouillon() && items.length) {
+        renderComptageInventaire(items);
+        return;
+    }
     const query = (DB.getFilter('inventaire_search') || '').toString();
     const q = query.trim();
+    const onglet = invOngletActif(items);
     const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
     const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
-
+    const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(parNom);
     const consommables = items.filter(i => i.categorie !== 'equipement');
-    const ingredients = consommables.filter(isIngredientArticle).sort(parNom);
-    const contenants = consommables.filter(i => !isIngredientArticle(i)).sort(parNom);
-    const equipement = items.filter(i => i.categorie === 'equipement').sort(parNom);
 
     const aCommander = consommables
+        .filter(item => !onglet || invTypeArticle(item) === onglet)
         .map(item => {
             const b = besoin.get(item.id) || 0;
             return { item, b, qte: invACommander(item, b), apres: arrondiInv(invStockProduction(item) - b) };
         })
         .filter(x => x.qte > 0)
         .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || parNom(x.item, y.item));
+    const alertesVisibles = !onglet || onglet === 'ingredient' ? alertes : [];
 
-    const commanderHtml = (aCommander.length || alertes.length) ? `
+    const commanderHtml = (aCommander.length || alertesVisibles.length) ? `
         <section class="stock-section" aria-labelledby="invCommanderTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="invCommanderTitle">À commander</h2>
@@ -375,7 +413,7 @@ const renderInventaire = () => {
                             <strong class="inv-order-qty">${escapeHtml(invFmtQte(qte, item.unite))}</strong>
                         </li>`;
                     }).join('')}
-                    ${alertes.map(a => `<li class="inv-order-row is-warning">
+                    ${alertesVisibles.map(a => `<li class="inv-order-row is-warning">
                         <span class="inv-order-icon">${dashIcon('attention')}</span>
                         <span class="inv-order-main"><span class="inv-order-sub">${escapeHtml(a)}</span></span>
                         ${/recette/i.test(a) ? '<a href="#parametres" class="btn btn-sm btn-secondary">Paramètres</a>' : ''}
@@ -385,54 +423,285 @@ const renderInventaire = () => {
             </div>
         </section>` : '';
 
-    const section = (id, titre, meta, list, opts = {}) => {
+    const metaType = (k, n) => `${n} article${n > 1 ? 's' : ''}${k === 'ingredient' ? ' · suivis par lot' : ''}`;
+    const section = (k) => {
+        const list = parType(k);
         const rows = list.filter(visible);
-        if (rows.length === 0 && (q || list.length === 0)) return '';
+        if (rows.length === 0) return '';
+        const sansPrevu = k === 'equipement';
         return `
-            <section class="stock-section" aria-labelledby="${id}">
+            <section class="stock-section" aria-labelledby="invTitre-${k}">
                 <div class="stock-section-head">
-                    <h2 class="stock-section-title" id="${id}">${titre}</h2>
-                    <span class="stock-section-meta">${escapeHtml(meta)}</span>
+                    <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
+                    <span class="stock-section-meta">${escapeHtml(metaType(k, list.length))}</span>
                 </div>
-                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, opts.sansPrevu ? 0 : (besoin.get(item.id) || 0))).join('')}</ul></div>
+                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0))).join('')}</ul></div>
             </section>`;
     };
 
+    // Vue « Tout » : l'équipement reste replié, comme avant
+    const equipement = parType('equipement');
     const equipVisibles = equipement.filter(visible);
     const equipOpen = q ? equipVisibles.length > 0 : DB.getFilter('inventaire_equip') === 'open';
-    const equipementHtml = equipement.length ? `
+    const equipementReplieHtml = equipement.length && (!q || equipVisibles.length) ? `
         <details class="inv-equip"${equipOpen ? ' open' : ''} ontoggle="if (!${q ? 'true' : 'false'}) DB.setFilter('inventaire_equip', this.open ? 'open' : '')">
             <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${equipement.length} article${equipement.length > 1 ? 's' : ''}</span></summary>
-            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0)).join('') || '<li class="stock-lot-empty">Aucun équipement ne correspond à la recherche</li>'}</ul></div>
+            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0)).join('')}</ul></div>
         </details>` : '';
 
     const vide = items.length === 0;
-    const sections = [
-        section('invIngredientsTitle', 'Ingrédients', `${ingredients.length} article${ingredients.length > 1 ? 's' : ''} · suivis par lot`, ingredients),
-        section('invContenantsTitle', 'Contenants', 'bouteilles, bouchons', contenants)
-    ].join('');
+    const sections = onglet
+        ? section(onglet)
+        : Object.keys(INV_TYPES).filter(k => k !== 'equipement').map(section).join('') + equipementReplieHtml;
 
     const html = `
         ${pageToolbar(`
-            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="consommable">+ Article</button>
+            ${vide ? '' : '<button type="button" class="btn btn-secondary" data-click="inventaire-comptage">Compter le stock</button>'}
+            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
             <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
             ${boutonJournalModificationsStock}`,
-            vide ? '' : `<div class="stock-search inv-search">
-                <svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="search" id="filterInventaireSearch" placeholder="Article, n° de lot, fournisseur…" aria-label="Rechercher un article" value="${escapeHtml(query)}" data-live-search="inventaire_search">
-            </div>`)}
+            vide ? '' : invRechercheHtml(query))}
         ${vide ? `
             <div class="empty-state">
                 <p>L'inventaire est vide. Créez les articles de base (ingrédients, bouteilles, bouchons) ou ajoutez-les un par un.</p>
                 <button type="button" class="btn btn-primary" data-click="inventaire-seed">Créer les articles de base</button>
             </div>` : `
+            ${invOngletsHtml(items, onglet)}
             ${q ? '' : commanderHtml}
-            ${sections || (q ? `<div class="commande-empty">Aucun article ne correspond à « ${escapeHtml(q)} »</div>` : '')}
-            ${equipementHtml}
-            ${q ? '' : `<button type="button" class="btn btn-ghost inv-add-equip" data-click="show-inventaire-modal" data-type="equipement">+ Équipement</button>`}`}
+            ${sections || (q ? `<div class="commande-empty">Aucun article ne correspond à « ${escapeHtml(q)} »</div>` : '')}`}
     `;
 
     safeRender(html);
+};
+
+// --- Comptage d'inventaire (v14.7) ---
+// Toutes les quantités se saisissent sur une page, lot par lot pour les
+// ingrédients suivis. Le brouillon reste sur l'appareil (filtre
+// inventaire_comptage) jusqu'à l'enregistrement : on peut quitter la page,
+// recharger ou compter en plusieurs fois. Un article non saisi garde son stock.
+const invCompteBrouillon = () => {
+    try {
+        const b = JSON.parse(DB.getFilter('inventaire_comptage') || 'null');
+        return b && typeof b === 'object' && b.valeurs && typeof b.valeurs === 'object' ? b : null;
+    } catch {
+        return null;
+    }
+};
+const invCompteEcrire = (brouillon) => DB.setFilter('inventaire_comptage', brouillon ? JSON.stringify(brouillon) : '');
+const invCompteValeur = (v) => {
+    const s = String(v ?? '').trim().replace(',', '.');
+    if (s === '') return null;
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+};
+const invCleLot = (lot) => lot.id || `num:${lot.numLot}`;
+
+// Lignes à compter d'un article : une par lot en stock pour un ingrédient suivi
+// (plus le stock sans n° de lot s'il y en a), sinon une seule
+const invLignesComptage = (item) => {
+    if (!isLotSuiviArticle(item)) return [{ cle: item.id, attendu: invStockDepart(item) }];
+    const lots = invLotsOrdreUsage(item);
+    const sans = invSansLot(item);
+    const lignes = [];
+    if (sans > 0 || lots.length === 0) lignes.push({ cle: `${item.id}|sans`, attendu: sans, sansLot: lots.length > 0 });
+    lots.forEach(lot => lignes.push({
+        cle: `${item.id}|${invCleLot(lot)}`,
+        attendu: Number(lot.quantite) || 0,
+        lot
+    }));
+    return lignes;
+};
+
+const invEcartTexte = (compte, attendu, unite) => {
+    if (compte == null) return '';
+    const ecart = arrondiInv(compte - attendu);
+    return ecart === 0 ? 'conforme' : `écart ${ecart > 0 ? '+' : '−'}${invFmtQtePrecis(Math.abs(ecart), unite)}`;
+};
+
+const invCompteLigneHtml = (item, ligne, valeurs) => {
+    const unite = displayUnit(item.unite || '');
+    const brut = valeurs[ligne.cle] ?? '';
+    const compte = invCompteValeur(brut);
+    const ecart = compte == null ? null : arrondiInv(compte - ligne.attendu);
+    const cle = escapeHtml(ligne.cle);
+    const nomLigne = ligne.lot ? `lot ${ligne.lot.numLot}` : ligne.sansLot ? 'sans n° de lot' : '';
+    return `<li class="inv-count-ligne${ecart ? ' has-ecart' : ''}">
+        ${ligne.lot ? `<span class="inv-count-lot"><code class="inv-lot-num">${escapeHtml(ligne.lot.numLot)}</code>${ligne.lot.dateLimite && isValidDateOnly(ligne.lot.dateLimite) ? ` limite ${escapeHtml(formatDate(ligne.lot.dateLimite))}` : ''}${invLotEcarte(ligne.lot) ? ` <span class="inv-lots-alert is-danger">${escapeHtml(invMotifEcart(ligne.lot))}</span>` : ''}</span>`
+            : ligne.sansLot ? '<span class="inv-count-lot"><span class="inv-lot-num is-sans">sans n° de lot</span></span>' : '<span class="inv-count-lot"></span>'}
+        <span class="inv-count-attendu">stock ${escapeHtml(invFmtQtePrecis(ligne.attendu, unite))}</span>
+        <span class="inv-count-saisie">
+            <input type="text" inputmode="decimal" autocomplete="off" class="inv-count-input" value="${escapeHtml(brut)}"
+                data-inv-compte="${cle}" data-attendu="${safeNumAttr(ligne.attendu)}" data-unite="${escapeHtml(unite)}"
+                aria-label="${escapeHtml(`Quantité comptée, ${item.nom}${nomLigne ? `, ${nomLigne}` : ''}, en ${unite}`)}">
+            <span class="inv-count-unite">${escapeHtml(unite)}</span>
+        </span>
+        <button type="button" class="btn btn-sm btn-ghost inv-count-egal" data-click="inventaire-compte-egal" data-cle="${cle}" aria-label="${escapeHtml(`Reprendre le stock de ${item.nom}${nomLigne ? `, ${nomLigne}` : ''}`)}">= stock</button>
+        <span class="inv-count-ecart" data-inv-ecart="${cle}">${escapeHtml(invEcartTexte(compte, ligne.attendu, unite))}</span>
+    </li>`;
+};
+
+const invCompteResume = (items, valeurs) => {
+    let comptes = 0;
+    let ecarts = 0;
+    items.forEach(item => {
+        const lignes = invLignesComptage(item).filter(l => invCompteValeur(valeurs[l.cle]) != null);
+        if (!lignes.length) return;
+        comptes += 1;
+        if (lignes.some(l => arrondiInv(invCompteValeur(valeurs[l.cle]) - l.attendu) !== 0)) ecarts += 1;
+    });
+    return { comptes, ecarts };
+};
+const invCompteBoutonTexte = ({ comptes }) => comptes ? `Enregistrer (${comptes})` : 'Enregistrer';
+const invCompteResumeTexte = ({ comptes, ecarts }, total) =>
+    `${comptes} / ${total} article${total > 1 ? 's' : ''} compté${comptes > 1 ? 's' : ''}${ecarts ? ` · ${ecarts} écart${ecarts > 1 ? 's' : ''}` : ''}`;
+
+const renderComptageInventaire = (items) => {
+    const brouillon = invCompteBrouillon();
+    const valeurs = brouillon.valeurs;
+    const query = (DB.getFilter('inventaire_search') || '').toString();
+    const q = query.trim();
+    const onglet = invOngletActif(items);
+    const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
+    const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
+    const resume = invCompteResume(items, valeurs);
+
+    const section = (k) => {
+        const rows = items.filter(i => invTypeArticle(i) === k).sort(parNom).filter(visible);
+        if (!rows.length) return '';
+        return `
+            <section class="stock-section" aria-labelledby="invCompteTitre-${k}">
+                <div class="stock-section-head">
+                    <h2 class="stock-section-title" id="invCompteTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
+                </div>
+                <div class="stock-group"><ul class="inv-list inv-count-list">
+                    ${rows.map(item => `<li class="inv-count-row">
+                        <div class="inv-count-name">${escapeHtml(item.nom)}</div>
+                        <ul class="inv-count-lignes">${invLignesComptage(item).map(l => invCompteLigneHtml(item, l, valeurs)).join('')}</ul>
+                    </li>`).join('')}
+                </ul></div>
+            </section>`;
+    };
+    const sections = (onglet ? [onglet] : Object.keys(INV_TYPES)).map(section).join('');
+
+    safeRender(`
+        ${pageToolbar(`
+            <button type="button" class="btn btn-secondary" data-click="inventaire-comptage-annuler">Abandonner</button>
+            <button type="button" class="btn btn-primary" id="invCompteEnregistrer" data-click="inventaire-comptage-enregistrer">${escapeHtml(invCompteBoutonTexte(resume))}</button>`,
+            invRechercheHtml(query))}
+        ${invOngletsHtml(items, onglet)}
+        <div class="inv-count-head">
+            <strong>Comptage en cours</strong>
+            <span id="invCompteResume">${escapeHtml(invCompteResumeTexte(resume, items.length))}</span>
+            ${brouillon.debut ? `<span class="text-muted">commencé le ${escapeHtml(formatDate(brouillon.debut))}</span>` : ''}
+        </div>
+        ${sections || `<div class="commande-empty">Aucun article ne correspond à « ${escapeHtml(q)} »</div>`}
+    `);
+};
+
+const commencerComptageInventaire = () => {
+    if (!invCompteBrouillon()) invCompteEcrire({ debut: getLocalDateISOString(), valeurs: {} });
+    DB.setFilter('inventaire_search', '');
+    renderInventaire();
+};
+
+const majSaisieComptage = (input) => {
+    const brouillon = invCompteBrouillon();
+    if (!brouillon) return;
+    const cle = input.getAttribute('data-inv-compte');
+    const brut = input.value.trim();
+    if (brut === '') delete brouillon.valeurs[cle];
+    else brouillon.valeurs[cle] = brut;
+    invCompteEcrire(brouillon);
+    const compte = invCompteValeur(brut);
+    const attendu = Number(input.getAttribute('data-attendu')) || 0;
+    input.classList.toggle('is-invalid', brut !== '' && compte == null);
+    const ligne = input.closest('.inv-count-ligne');
+    ligne?.classList.toggle('has-ecart', compte != null && arrondiInv(compte - attendu) !== 0);
+    const ecart = ligne?.querySelector('[data-inv-ecart]');
+    if (ecart) ecart.textContent = invEcartTexte(compte, attendu, input.getAttribute('data-unite') || '');
+    const items = DB.get('inventaire') || [];
+    const resume = invCompteResume(items, brouillon.valeurs);
+    const bouton = document.getElementById('invCompteEnregistrer');
+    if (bouton) bouton.textContent = invCompteBoutonTexte(resume);
+    const texte = document.getElementById('invCompteResume');
+    if (texte) texte.textContent = invCompteResumeTexte(resume, items.length);
+};
+
+document.addEventListener('input', (e) => {
+    const input = e.target?.closest?.('[data-inv-compte]');
+    if (input) majSaisieComptage(input);
+});
+
+const reprendreStockComptage = (cle) => {
+    const input = [...document.querySelectorAll('[data-inv-compte]')].find(el => el.getAttribute('data-inv-compte') === cle);
+    if (!input) return;
+    input.value = String(arrondiInv(Number(input.getAttribute('data-attendu')) || 0));
+    majSaisieComptage(input);
+};
+
+const abandonnerComptageInventaire = async () => {
+    const brouillon = invCompteBrouillon();
+    if (brouillon && Object.keys(brouillon.valeurs).length) {
+        const ok = await confirmDialog('Abandonner le comptage ? Les quantités saisies seront perdues et le stock ne change pas.', { danger: true, confirmLabel: 'Abandonner' });
+        if (!ok) return;
+    }
+    invCompteEcrire(null);
+    renderInventaire();
+};
+
+// Enregistre les quantités comptées. Un lot compté prend la quantité saisie ; le
+// total de l'ingrédient devient la somme de ses lots et du stock sans n° de lot.
+const enregistrerComptageInventaire = async (btn) => {
+    const brouillon = invCompteBrouillon();
+    if (!brouillon) return;
+    const avantConfirmation = invCompteResume(DB.get('inventaire') || [], brouillon.valeurs);
+    if (!avantConfirmation.comptes) {
+        showToast('Aucune quantité saisie', 'warning');
+        return;
+    }
+    const invalides = Object.values(brouillon.valeurs).filter(v => invCompteValeur(v) == null).length;
+    if (invalides) {
+        showToast(`${invalides} quantité${invalides > 1 ? 's' : ''} invalide${invalides > 1 ? 's' : ''} à corriger`, 'error');
+        return;
+    }
+    const ok = await confirmDialog(`Enregistrer le comptage de ${avantConfirmation.comptes} article${avantConfirmation.comptes > 1 ? 's' : ''}${avantConfirmation.ecarts ? `, dont ${avantConfirmation.ecarts} avec un écart` : ''} ? Les articles non comptés gardent leur stock.`, { confirmLabel: 'Enregistrer' });
+    if (!ok) return;
+
+    // Relecture après l'attente : le stock a pu changer sur un autre appareil
+    const valeurs = invCompteBrouillon()?.valeurs || brouillon.valeurs;
+    const items = DB.get('inventaire') || [];
+    let modifies = 0;
+    items.forEach(item => {
+        const lignes = invLignesComptage(item);
+        const saisies = lignes.filter(l => invCompteValeur(valeurs[l.cle]) != null);
+        if (!saisies.length) return;
+        const avant = JSON.stringify([item.quantite, item.lots || []]);
+        if (!isLotSuiviArticle(item)) {
+            item.quantite = arrondiInv(invCompteValeur(valeurs[item.id]));
+        } else {
+            const sansAvant = invSansLot(item);
+            let sans = sansAvant;
+            saisies.forEach(l => {
+                const v = arrondiInv(invCompteValeur(valeurs[l.cle]));
+                if (l.lot) {
+                    const lot = (item.lots || []).find(x => invCleLot(x) === invCleLot(l.lot));
+                    if (lot) lot.quantite = v;
+                } else {
+                    sans = v;
+                }
+            });
+            item.quantite = arrondiInv(invLotsEnStock(item).reduce((s, lot) => s + Number(lot.quantite), 0) + sans);
+        }
+        if (JSON.stringify([item.quantite, item.lots || []]) !== avant) modifies += 1;
+    });
+
+    if (modifies && !DB.setMany({ inventaire: items }, 'comptage d’inventaire')) return;
+    invCompteEcrire(null);
+    DB.setFilter('inventaire_search', '');
+    showToast(modifies
+        ? `Comptage enregistré · ${modifies} article${modifies > 1 ? 's' : ''} corrigé${modifies > 1 ? 's' : ''}`
+        : 'Comptage enregistré · aucun écart');
+    renderInventaire();
 };
 
 // Liste « À commander » copiée pour un fournisseur (repli : fenêtre à copier)
@@ -1002,20 +1271,31 @@ const convertirArticleInventaire = (item, cible, seuil) => {
 
 const messageConversionInventaire = 'Conversion impossible sans perte. Vérifiez l’unité, le stock et le seuil d’alerte.';
 
-const showInventaireModal = (categorie, id = null) => {
+// `type` : clé de INV_TYPES proposée pour un nouvel article (l'ancien
+// 'consommable' prend l'onglet affiché, sinon Ingrédient)
+const showInventaireModal = (type, id = null) => {
     const items = DB.get('inventaire') || [];
     const item = id ? items.find(i => i.id === id) : null;
     if (id && !item) return;
-    const cat = item?.categorie || categorie || 'consommable';
-    const unites = ['pcs', 'kg', 'L', 'mL', 'g', 'm', 'caisse(s)', 'bâton'];
+    const onglet = DB.getFilter('inventaire_type');
+    const typeActuel = item ? invTypeArticle(item)
+        : INV_TYPES[type] ? type : INV_TYPES[onglet] ? onglet : 'ingredient';
+    const unites = INV_UNITES.includes(displayUnit(item?.unite)) || !item ? INV_UNITES : [...INV_UNITES, displayUnit(item.unite)];
     const uniteBloquee = !!item && invLotsEnStock(item).length > 0;
+    // Un ingrédient qui a des lots en stock reste un ingrédient (ses lots disparaîtraient)
+    const typeBloque = !!item && typeActuel === 'ingredient' && invLotsEnStock(item).length > 0;
 
-    modal.show(item ? 'Modifier l\'article' : (cat === 'equipement' ? 'Nouvel équipement' : 'Nouvel article'), `
+    modal.show(item ? 'Modifier l\'article' : 'Nouvel article', `
         <form id="inventaireForm">
-            <input type="hidden" name="categorie" value="${escapeHtml(cat)}">
             <div class="form-group">
                 <label for="invNom">Nom</label>
                 <input type="text" id="invNom" name="nom" value="${escapeHtml(item?.nom || '')}" maxlength="80" required>
+            </div>
+            <div class="form-group">
+                <label for="invType">Type</label>
+                <select id="invType" name="type" ${typeBloque ? 'disabled' : ''}>
+                    ${Object.entries(INV_TYPES).map(([k, t]) => `<option value="${k}" ${k === typeActuel ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+                </select>
             </div>
             <div class="form-row">
                 ${item ? '' : `<div class="form-group">
@@ -1029,24 +1309,29 @@ const showInventaireModal = (categorie, id = null) => {
                     </select>
                 </div>
             </div>
-            ${cat === 'equipement' ? '' : `<div class="form-row">
+            <div class="form-row" id="invSeuilRow" ${typeActuel === 'equipement' ? 'hidden' : ''}>
                 <div class="form-group">
                     <label for="invSeuil">Seuil d’alerte${item ? ` en ${escapeHtml(displayUnit(item.unite))}` : ''}</label>
                     <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="invBouteilleGroupe" ${typeActuel === 'emballage' ? '' : 'hidden'}>
                     <label for="invBouteille">Bouteille vide</label>
                     <select id="invBouteille" name="bouteilleCl">
                         ${[[0, 'Non'], [25, '25 cl'], [50, '50 cl'], [100, '1 L']].map(([cl, label]) => `<option value="${cl}" ${(Number(item?.bouteilleCl) || 0) === cl ? 'selected' : ''}>${label}</option>`).join('')}
                     </select>
                 </div>
-            </div>`}
+            </div>
             ${item ? '<p id="invConversion" class="trace-alert" role="status" hidden></p>' : ''}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-inventaire-item" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+    const choixType = document.getElementById('invType');
+    choixType.addEventListener('change', () => {
+        document.getElementById('invSeuilRow').hidden = choixType.value === 'equipement';
+        document.getElementById('invBouteilleGroupe').hidden = choixType.value !== 'emballage';
+    });
     if (item) {
         const form = document.getElementById('inventaireForm');
         form.articleInitial = item;
@@ -1080,8 +1365,10 @@ const saveInventaireItem = (event, id) => {
         }
 
         const items = DB.get('inventaire') || [];
+        const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
+        const equipement = type === 'equipement';
         // Taille de bouteille vide (25, 50 ou 100 cl) : place l'article sur la bonne palette de l'atelier 3D
-        const bouteilleCl = [25, 50, 100].find(cl => cl === Number(formData.get('bouteilleCl'))) || 0;
+        const bouteilleCl = type === 'emballage' ? [25, 50, 100].find(cl => cl === Number(formData.get('bouteilleCl'))) || 0 : 0;
         const doublon = items.find(i => i.id !== id && normalizeName(i.nom) === normalizeName(nom));
         if (doublon) {
             showToast(`« ${doublon.nom} » existe déjà dans l'inventaire`, 'error');
@@ -1108,12 +1395,19 @@ const saveInventaireItem = (event, id) => {
                 return;
             }
             Object.assign(item, article, { nom });
+            // Sélecteur désactivé (ingrédient avec lots) : type inchangé
+            if (type) {
+                item.categorie = equipement ? 'equipement' : 'consommable';
+                if (equipement) delete item.type;
+                else item.type = type;
+            }
             if (bouteilleCl) item.bouteilleCl = bouteilleCl;
-            else if (formData.has('bouteilleCl')) delete item.bouteilleCl;
+            else if (type) delete item.bouteilleCl;
         } else {
             items.push({
                 id: generateId(),
-                categorie: formData.get('categorie') || 'consommable',
+                categorie: equipement ? 'equipement' : 'consommable',
+                ...(equipement ? {} : { type: type || 'ingredient' }),
                 nom,
                 quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
                 unite: displayUnit(formData.get('unite')),

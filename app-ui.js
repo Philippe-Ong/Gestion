@@ -234,6 +234,10 @@ CLICK_HANDLERS['inventaire-lot-retirer'] = (el) => retirerLotIngredient(el.getAt
 CLICK_HANDLERS['inventaire-rappel-fournisseur'] = (el) => showRappelFournisseurModal(el.getAttribute('data-id'), el.getAttribute('data-lot'));
 CLICK_HANDLERS['inventaire-copier-commande'] = () => copierListeACommander();
 CLICK_HANDLERS['inventaire-seed'] = () => seedInventaireParDefaut();
+CLICK_HANDLERS['inventaire-comptage'] = () => commencerComptageInventaire();
+CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventaire();
+CLICK_HANDLERS['inventaire-comptage-enregistrer'] = (el) => enregistrerComptageInventaire(el);
+CLICK_HANDLERS['inventaire-compte-egal'] = (el) => reprendreStockComptage(el.getAttribute('data-cle'));
 CHANGE_HANDLERS['import-clients-excel'] = (el, e) => importClientsExcel(e);
 
 // ---------------------------------------------------------------------------

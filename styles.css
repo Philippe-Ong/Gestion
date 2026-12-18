@@ -7288,3 +7288,65 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .stock-bar-row { min-height: 44px; }
     .stock-bar-link { min-height: 40px; }
 }
+
+/* --- Inventaire v14.7 : onglets par type, comptage --- */
+#inventaireForm [hidden] { display: none; }
+.inv-types { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 16px; scrollbar-width: none; }
+.inv-types::-webkit-scrollbar { display: none; }
+.inv-types .segment { flex: 0 0 auto; white-space: nowrap; }
+.inv-type-n { margin-left: 4px; font-size: 12px; color: var(--text-light); font-variant-numeric: tabular-nums; }
+.inv-count-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 2px 14px; font-size: 14px; }
+.inv-count-head #invCompteResume { font-variant-numeric: tabular-nums; }
+.inv-count-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(0, 3.2fr);
+    align-items: start;
+    gap: 4px 16px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border-light);
+}
+.inv-count-name { padding-top: 11px; }
+.inv-count-row:first-child { border-top: none; }
+.inv-count-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.inv-count-lignes { list-style: none; margin: 0; padding: 0; }
+.inv-count-ligne {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 130px 150px auto 140px;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 4px 0;
+    font-size: 13px;
+}
+.inv-count-lot { min-width: 0; color: var(--text-light); }
+.inv-count-attendu { text-align: right; color: var(--text-light); font-variant-numeric: tabular-nums; }
+.inv-count-saisie { display: flex; align-items: center; gap: 6px; }
+.inv-count-input {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+    font: inherit;
+    font-size: 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.inv-count-input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+.inv-count-input.is-invalid { border-color: var(--danger); background: var(--bg-danger); }
+.inv-count-unite { min-width: 32px; color: var(--text-light); }
+.inv-count-ecart { color: var(--text-light); font-variant-numeric: tabular-nums; }
+.inv-count-ligne.has-ecart .inv-count-ecart { font-weight: 600; color: var(--warning-dark); }
+@media (max-width: 768px) {
+    .inv-count-row { display: block; padding: 10px 14px; }
+    .inv-count-name { padding-top: 0; }
+    .inv-count-ligne { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; }
+    .inv-count-lot { grid-column: 1; grid-row: 1; }
+    .inv-count-attendu { grid-column: 2; grid-row: 1; }
+    .inv-count-saisie { grid-column: 1; grid-row: 2; }
+    .inv-count-egal { grid-column: 2; grid-row: 2; }
+    .inv-count-ecart { grid-column: 1 / -1; grid-row: 3; }
+    .inv-count-ecart:empty { display: none; }
+    .inv-count-input { height: 42px; font-size: 16px; }
+}

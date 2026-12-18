@@ -4,7 +4,14 @@ Application de gestion pour votre entreprise de thé froid.
 
 ## Version
 
-**v14.6**
+**v14.7**
+
+### Nouveautés v14.7
+
+- **📦 Types d'articles** — Chaque article de l'inventaire a un type : ingrédient, emballage, nettoyage et hygiène, fourniture ou équipement. Seuls les ingrédients ont des lots fournisseur.
+- **📏 Unités** — Rouleau, paquet, boîte, sachet, carton, bidon et flacon s'ajoutent aux unités existantes.
+- **🗂️ Onglets** — La page Inventaire se filtre par type.
+- **🔢 Comptage** — « Compter le stock » permet de saisir toutes les quantités sur une page, lot par lot pour les ingrédients, avec l'écart de chaque ligne. Le comptage reste en cours jusqu'à son enregistrement, même en changeant de page.
 
 ### Nouveautés v14.6
 

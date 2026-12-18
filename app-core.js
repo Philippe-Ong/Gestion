@@ -239,19 +239,24 @@ const getCommandeStatutLabel = (statut) => ({
 }[statut] || statut || '');
 
 // Unit Normalization & Conversion
-const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton'];
+// Unités de comptage (v14.7) : chacune forme sa propre famille, sans conversion
+const UNITES_COMPTAGE = ['rouleau', 'paquet', 'boîte', 'sachet', 'carton', 'bidon', 'flacon'];
+const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
 const UNIT_ALIASES = {
     'gr': 'g', 'gramme': 'g', 'grammes': 'g',
     'ml': 'mL', 'millilitre': 'mL', 'millilitres': 'mL',
     'l': 'L', 'litre': 'L', 'litres': 'L',
     'kilogramme': 'kg', 'kilogrammes': 'kg',
-    'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton'
+    'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton',
+    'rouleaux': 'rouleau', 'paquets': 'paquet', 'boite': 'boîte', 'boites': 'boîte', 'boîtes': 'boîte',
+    'sachets': 'sachet', 'cartons': 'carton', 'bidons': 'bidon', 'flacons': 'flacon'
 };
 const UNIT_FAMILY = {
     'g': 'mass', 'kg': 'mass',
     'mL': 'volume', 'L': 'volume',
     'pcs': 'count', 'caisse(s)': 'count',
-    'm': 'length', 'bâton': 'stick'
+    'm': 'length', 'bâton': 'stick',
+    ...Object.fromEntries(UNITES_COMPTAGE.map(u => [u, u]))
 };
 const CONVERSION_FACTORS = {
     mass: { gToKg: 0.001, kgToG: 1000 },
