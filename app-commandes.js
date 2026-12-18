@@ -578,8 +578,19 @@ const showCommandeModal = (id = null, prefill = null) => {
     `);
 
     // Client : suggestions sous le champ de recherche (v14.7) ; le choix règle la liste
+    // Tous les mots tapés doivent se trouver dans la société, le nom, la personne de contact, l'adresse ou l'e-mail
+    const fichesClients = new Map(DB.get('clients').map(c => [c.id, c]));
+    const clientCorrespond = (c, texte) => {
+        const fiche = fichesClients.get(c.id) || {};
+        const champs = [c.label, fiche.nom, fiche.societe, fiche.contact, fiche.adresse, fiche.email].filter(Boolean).join(' ');
+        return texte.trim().split(/\s+/).every(mot => includesText(champs, mot));
+    };
     brancherSuggestionsChamp(document.getElementById('cmdClientRecherche'), (texte) => [
-        ..._commandeModalClientOptions.filter(c => includesText(c.label, texte)).map(c => ({ label: c.label, valeur: c.id })),
+        ..._commandeModalClientOptions.filter(c => clientCorrespond(c, texte)).map(c => {
+            const fiche = fichesClients.get(c.id) || {};
+            const autre = fiche.societe && fiche.nom && fiche.nom !== c.label ? fiche.nom : '';
+            return { label: c.label, sub: autre, valeur: c.id };
+        }),
         ...(includesText('Client ponctuel', texte) ? [{ label: 'Client ponctuel', sub: 'non récurrent', valeur: '__ponctuel__' }] : [])
     ], (s) => {
         const select = document.querySelector('#commandeForm select[name="clientId"]');

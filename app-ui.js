@@ -1328,8 +1328,19 @@ const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
         items = source(champ.value).slice(0, max);
         ul.__champ = champ;
         if (!items.length) {
-            ul.hidden = true;
-            champ.setAttribute('aria-expanded', 'false');
+            if (!champ.value.trim()) {
+                ul.hidden = true;
+                champ.setAttribute('aria-expanded', 'false');
+                return;
+            }
+            // Rien ne correspond : le dire plutôt que de ne rien afficher
+            ul.innerHTML = '<li class="search-suggestions-vide" aria-disabled="true">Aucun résultat</li>';
+            ul.onmousedown = (e) => e.preventDefault();
+            actif = -1;
+            ul.hidden = false;
+            champ.setAttribute('aria-expanded', 'true');
+            champ.removeAttribute('aria-activedescendant');
+            placer();
             return;
         }
         ul.innerHTML = items.map((s, i) => `<li role="option" id="champSugg${i}" data-index="${i}" aria-selected="false">
@@ -1358,6 +1369,7 @@ const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); ouvrir(); }
             return;
         }
+        if (!items.length) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); actif = (actif + 1) % items.length; marquer(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); actif = (actif - 1 + items.length) % items.length; marquer(); }
         else if (e.key === 'Enter') { e.preventDefault(); valider(actif); }
