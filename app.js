@@ -262,6 +262,11 @@ const renderComptabilite = () => {
     const ecritures = comptaEcrituresDe(ex.annee, toutes);
     const calc = comptaCalcul(ex, ecritures);
     const ctx = { ex, exercices, toutes, ecritures, calc };
+    // Position mémorisée de cette vue : le journal complet s'il était affiché en entier
+    const cle = comptaPositionCle(vue, ex.annee);
+    const entree = cle !== comptaPositionRendue || !document.querySelector('#content > .cpt');
+    const position = comptaPositions()[cle];
+    if (entree && vue === 'journal' && position?.tout) comptaJournalTout = true;
 
     const segment = ([v, label]) => `<button type="button" class="segment${vue === v ? ' active' : ''}" data-click="compta-vue" data-value="${v}" aria-pressed="${vue === v}">${escapeHtml(label)}</button>`;
     const choixExercice = exercices.length > 1
@@ -272,6 +277,8 @@ const renderComptabilite = () => {
         <button type="button" data-click="compta-exercice-donnees">Données de base</button>
         <button type="button" data-click="compta-ouverture">Bilan d'ouverture</button>
         <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>`);
+    const fleche = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    const bas = `<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">${fleche}</button>`;
     const actions = `${choixExercice}${menu}<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel</button><button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture</button>`;
 
     const contenu = {
@@ -289,13 +296,90 @@ const renderComptabilite = () => {
         <div class="cpt">
             ${pageToolbar(actions, `<div class="cpt-vues"><div class="segmented-filter" role="group" aria-label="Vue">${COMPTA_VUES.map(segment).join('')}</div></div>`)}
             ${contenu(ctx)}
+            ${bas}
         </div>`);
     if (vue === 'bilan' && comptaOuvertureEdition) initComptaOuvertureEdition();
     if (vue === 'stats') {
         bindBarChart(document.getElementById('cptStatsChart'));
         bindDetailsMemoire();
     }
+    comptaPositionRendue = cle;
+    comptaRestaurerPosition(position, entree);
+    comptaMajBoutonBas();
 };
+
+// --- Position dans la page (v14.7, choix de l'utilisateur) ---------------------------
+// Chaque vue (et compte du grand livre) garde, sur cet appareil, la ligne en haut de
+// l'écran et son décalage ; elle est rétablie au retour et après chaque rafraîchissement
+let comptaPositionRendue = '';
+let comptaPositionMinuteur = null;
+let comptaPositionEnCours = false;
+const comptaPositionCle = (vue, annee) => `${annee}:${vue}${vue === 'grand-livre' ? `:${DB.getFilter('compta_compte_gl') || ''}` : ''}`;
+const comptaPositions = () => {
+    try {
+        const v = JSON.parse(DB.getFilter('compta_position') || 'null');
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+};
+// Position dans le document d'après la mise en page (sans l'animation d'entrée de la page)
+const comptaHautDocument = (el) => {
+    let y = 0;
+    for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+    return y;
+};
+const comptaDefiler = (y) => window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: 'instant' });
+const comptaHautVisible = () => {
+    const barre = document.querySelector('.cpt > .page-toolbar');
+    const entete = document.querySelector('.header');
+    const collee = barre && getComputedStyle(barre).position === 'sticky';
+    return Math.max(collee ? barre.getBoundingClientRect().bottom : 0, entete ? entete.getBoundingClientRect().bottom : 0);
+};
+const comptaMemoriserPosition = () => {
+    if (comptaPositionEnCours || !comptaPositionRendue || !document.querySelector('#content > .cpt')) return;
+    const haut = comptaHautVisible();
+    const ancre = [...document.querySelectorAll('.cpt [data-pos-id]')].find(el => comptaHautDocument(el) + el.offsetHeight - window.scrollY > haut + 1);
+    const toutes = comptaPositions();
+    const cles = Object.keys(toutes).filter(k => k !== comptaPositionRendue).slice(-30);
+    const garder = Object.fromEntries(cles.map(k => [k, toutes[k]]));
+    garder[comptaPositionRendue] = {
+        y: Math.round(window.scrollY),
+        id: window.scrollY > 0 && ancre ? ancre.getAttribute('data-pos-id') : '',
+        decalage: ancre ? Math.round(comptaHautDocument(ancre) - window.scrollY) : 0,
+        tout: comptaJournalTout
+    };
+    DB.setFilter('compta_position', JSON.stringify(garder));
+};
+const comptaRestaurerPosition = (position, entree) => {
+    if (!position) return;
+    const cible = position.id ? [...document.querySelectorAll('.cpt [data-pos-id]')].find(el => el.getAttribute('data-pos-id') === position.id) : null;
+    let y = null;
+    if (cible) y = comptaHautDocument(cible) - position.decalage;
+    else if (entree) y = position.y || 0;
+    if (y === null) return;
+    comptaPositionEnCours = true;
+    comptaDefiler(y);
+    requestAnimationFrame(() => { comptaPositionEnCours = false; });
+};
+const comptaAuFond = () => window.innerHeight + window.scrollY >= document.scrollingElement.scrollHeight - 80;
+const comptaMajBoutonBas = () => {
+    const btn = document.getElementById('cptBas');
+    if (!btn) return;
+    // Rien à faire défiler (bilan court, liste vide) : pas de bouton
+    const inutile = document.scrollingElement.scrollHeight <= window.innerHeight + 80 && !document.querySelector('[data-click="compta-journal-tout"]');
+    if (btn.hidden !== inutile) btn.hidden = inutile;
+    const haut = comptaAuFond() && window.scrollY > 0;
+    if (btn.classList.contains('cpt-bas--haut') === haut) return;
+    btn.classList.toggle('cpt-bas--haut', haut);
+    const texte = haut ? 'Revenir tout en haut' : 'Aller tout en bas';
+    btn.setAttribute('aria-label', texte);
+    btn.title = texte;
+};
+window.addEventListener('scroll', () => {
+    if (!document.querySelector('#content > .cpt')) return;
+    comptaMajBoutonBas();
+    clearTimeout(comptaPositionMinuteur);
+    comptaPositionMinuteur = setTimeout(comptaMemoriserPosition, 150);
+}, { passive: true });
 
 const comptaCompteHtml = (calc, num) => {
     const c = calc.parNum.get(comptaNum(num));
@@ -345,7 +429,7 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
         const numero = comptaNumeroAffiche(e, ex.annee, attentes);
         const label = provisoires.has(e.id) ? 'Écriture en attente de numéro' : `Écriture n° ${numero}`;
         return `
-            <tr>
+            <tr data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(numero)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.debit)}</td>
@@ -419,7 +503,7 @@ const comptaGrandLivreHtml = ({ ex, ecritures, calc }) => {
     };
     const attentes = comptaNumerosEnAttente();
     const rang = (m) => `
-        <tr>
+        <tr data-pos-id="${escapeHtml(m.e.id)}">
             <td class="num cpt-col-n">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))}</td>
             <td class="cpt-col-date">${escapeHtml(comptaDate(m.e.date))}</td>
             <td class="cpt-col-lib"><button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="${escapeHtml(m.e.id)}">${escapeHtml(m.e.libelle || '(sans libellé)')}</button><span class="cpt-meta-mobile">${escapeHtml(comptaNumeroAffiche(m.e, ex.annee, attentes))} · ${escapeHtml(comptaDate(m.e.date))} · ${escapeHtml(comptaNum(m.contre))}</span></td>
@@ -896,7 +980,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 ? `<button type="button" data-click="compta-marquer-regle" data-id="${escapeHtml(e.id)}">Marquer comme ${estC ? 'payée' : 'réglée'}</button>`
                 : `<button type="button" data-click="compta-rouvrir" data-id="${escapeHtml(e.id)}">Rouvrir</button>`}`);
         return `
-            <tr>
+            <tr data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(num)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-lib">
@@ -2429,6 +2513,15 @@ CLICK_HANDLERS['compta-stats-mesure'] = (el) => {
     renderComptabilite();
 };
 CLICK_HANDLERS['compta-journal-tout'] = () => { comptaJournalTout = true; renderComptabilite(); };
+CLICK_HANDLERS['compta-bas'] = (el) => {
+    if (el.classList.contains('cpt-bas--haut')) { comptaDefiler(0); return; }
+    // Le bas du journal : toutes les écritures, pas seulement les 150 premières
+    if (!comptaJournalTout && document.querySelector('[data-click="compta-journal-tout"]')) {
+        comptaJournalTout = true;
+        renderComptabilite();
+    }
+    comptaDefiler(document.scrollingElement.scrollHeight);
+};
 CLICK_HANDLERS['compta-ecriture-nouvelle'] = () => showComptaEcritureModal();
 CLICK_HANDLERS['compta-ecriture-modifier'] = (el) => showComptaEcritureModal({ id: el.getAttribute('data-id') });
 CLICK_HANDLERS['compta-ecriture-dupliquer'] = (el) => showComptaEcritureModal({ id: el.getAttribute('data-id'), dupliquer: true });

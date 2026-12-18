@@ -6446,6 +6446,33 @@ button.bottom-sheet-item {
        dettes et plan comptable du classeur « Comptabilité SàRL » === */
 .cpt { container-type: inline-size; container-name: cpt; }
 .cpt .page-toolbar-lead { flex: 0 1 auto; }
+/* Bouton flottant « tout en bas » / « tout en haut » (v14.7, choix de l'utilisateur) */
+.cpt-bas {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 45;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+}
+.cpt-bas[hidden] { display: none; }
+.cpt-bas:hover { background: var(--bg-secondary); }
+.cpt-bas:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cpt-bas svg { display: block; transition: transform 0.15s ease; }
+.cpt-bas--haut svg { transform: rotate(180deg); }
+@media (max-width: 768px) {
+    .cpt-bas { right: 14px; bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 12px); }
+}
+@media print { .cpt-bas { display: none; } }
 /* Barre des onglets et de « + Écriture » toujours visible en descendant (v14.7, choix de
    l'utilisateur) ; sur téléphone elle prendrait trop de hauteur et reste en place */
 @media (min-width: 769px) {
