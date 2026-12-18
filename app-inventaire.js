@@ -137,20 +137,45 @@ const lirePrixAchatInventaire = form => {
     const valeur = form.querySelector('#invPrixAchat').value;
     const piece = (form.querySelector('#invRefPiece')?.value || '').trim();
     const annee = (form.querySelector('#invRefAnnee')?.value || '').trim();
+    const ecritureId = form.querySelector('#invEcriture')?.value || '';
     return {
         ...(valeur === '' ? {} : { prixAchat: { montant: Number(valeur), unite: form.dataset.unite } }),
+        ...(ecritureId ? { ecritureId } : {}),
         ...(piece ? { refPiece: piece } : {}),
         ...(annee ? { refAnnee: annee } : {})
     };
+};
+
+// Pièce comptable liée : écriture du journal de la Comptabilité (ecritureId),
+// dont le n° (ligne) et l'année priment sur la référence saisie à la main
+const invEcritureLiee = (item, ecritures = DB.get('compta_ecritures') || []) =>
+    item?.ecritureId ? ecritures.find(e => e.id === item.ecritureId) || null : null;
+const invRefComptable = (item, ecritures) => {
+    const e = invEcritureLiee(item, ecritures);
+    return e ? { piece: String(e.ligne ?? ''), annee: String(e.annee ?? ''), ecriture: e }
+        : { piece: item?.refPiece || '', annee: item?.refAnnee || '', ecriture: null };
+};
+const invOptionsEcritures = (item) => {
+    const ecritures = (DB.get('compta_ecritures') || []).slice()
+        .sort((a, b) => (Number(b.annee) || 0) - (Number(a.annee) || 0) || (Number(b.ligne) || 0) - (Number(a.ligne) || 0));
+    const choisie = invEcritureLiee(item, ecritures)
+        || ecritures.find(e => item.refPiece && String(e.ligne) === String(item.refPiece) && String(e.annee) === String(item.refAnnee));
+    const annees = [...new Set(ecritures.map(e => e.annee))];
+    return `<option value="">Aucune</option>${annees.map(a => `<optgroup label="${escapeHtml(String(a))}">${ecritures.filter(e => e.annee === a).map(e =>
+        `<option value="${escapeHtml(e.id)}" data-piece="${escapeHtml(String(e.ligne ?? ''))}" data-annee="${escapeHtml(String(e.annee ?? ''))}" ${e === choisie ? 'selected' : ''}>${escapeHtml(`n° ${e.ligne} · ${comptaDate(e.date)} · ${e.libelle || 'sans libellé'} · ${comptaFmt(e.montant)} CHF`)}</option>`).join('')}</optgroup>`).join('')}`;
 };
 
 const showInventairePrixModal = (id) => {
     const item = DB.get('inventaire').find(i => i.id === id);
     if (!item) return;
     const unite = displayUnit(item.unite);
-    modal.show(`Prix d’achat · ${item.nom}`, `
+    modal.show(`Prix d’achat · ${invMajuscule(item.nom)}`, `
         <form id="invPrixForm" data-unite="${escapeHtml(unite)}">
             ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
+            ${(DB.get('compta_ecritures') || []).length ? `<div class="form-group">
+                <label for="invEcriture">Pièce comptable</label>
+                <select id="invEcriture">${invOptionsEcritures(item)}</select>
+            </div>` : ''}
             <div class="form-row">
                 <div class="form-group">
                     <label for="invRefPiece">N° de pièce comptable</label>
@@ -167,7 +192,17 @@ const showInventairePrixModal = (id) => {
         <button class="btn btn-primary" data-click="inventaire-prix-save" data-id="${escapeHtml(id)}">Enregistrer</button>
     `);
     const form = document.getElementById('invPrixForm');
-    memoriserEditionFiche(form, item, lirePrixAchatInventaire(form));
+    // Une écriture choisie remplit le n° de pièce et l'année
+    document.getElementById('invEcriture')?.addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions[0];
+        if (!opt?.value) return;
+        document.getElementById('invRefPiece').value = opt.getAttribute('data-piece') || '';
+        document.getElementById('invRefAnnee').value = opt.getAttribute('data-annee') || '';
+    });
+    const initial = lirePrixAchatInventaire(form);
+    if (item.ecritureId) initial.ecritureId = item.ecritureId;
+    else delete initial.ecritureId;
+    memoriserEditionFiche(form, item, initial);
     document.getElementById('invPrixAchat')?.focus();
 };
 
@@ -324,7 +359,7 @@ const invLotsResumeHtml = (item) => {
     </div>`;
 };
 
-const invRowHtml = (item, besoin = 0) => {
+const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || []) => {
     const id = escapeHtml(item.id);
     const stockBrut = Number(item.quantite) || 0;
     // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
@@ -333,6 +368,7 @@ const invRowHtml = (item, besoin = 0) => {
     const seuil = Number(item.seuilAlerte) || 0;
     const equipement = item.categorie === 'equipement';
     const prix = prixAchatDansUnite(item, item.unite);
+    const ref = invRefComptable(item, ecritures);
     const aCommander = equipement ? 0 : invACommander(item, besoin);
     const etat = !equipement && apres < 0 ? 'manque' : aCommander > 0 ? 'commander' : 'ok';
     const chip = etat === 'manque' ? `<span class="badge badge-expire">manque ${escapeHtml(invFmtQte(-apres, item.unite))}</span>`
@@ -350,6 +386,8 @@ const invRowHtml = (item, besoin = 0) => {
                 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
                 </button>
+                ${ref.ecriture ? `<button type="button" class="btn btn-sm btn-ghost" data-click="compta-ecriture-modifier" data-id="${escapeHtml(ref.ecriture.id)}">${escapeHtml(`Pièce n° ${ref.piece} · ${ref.annee}`)}</button>`
+                    : ref.piece ? `<span class="inv-ref">${escapeHtml(`pièce ${ref.piece}${ref.annee ? ` · ${ref.annee}` : ''}`)}</span>` : ''}
                 ${equipement ? '' : `<div class="inv-bar" aria-hidden="true"><span style="width:${pct(stock)}%"></span>${seuil > 0 ? `<i style="left:${pct(seuil)}%"></i>` : ''}</div>`}
                 ${suivi ? invLotsResumeHtml(item) : ''}
             </div>
@@ -400,6 +438,7 @@ const renderInventaire = () => {
     const query = (DB.getFilter('inventaire_search') || '').toString();
     const q = query.trim();
     const onglet = invOngletActif(items);
+    const ecritures = DB.get('compta_ecritures') || [];
     const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
     const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
@@ -459,7 +498,7 @@ const renderInventaire = () => {
                     <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
                     <span class="stock-section-meta">${escapeHtml(metaType(k, list.length))}</span>
                 </div>
-                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0))).join('')}</ul></div>
+                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0), ecritures)).join('')}</ul></div>
             </section>`;
     };
 
@@ -470,7 +509,7 @@ const renderInventaire = () => {
     const equipementReplieHtml = equipement.length && (!q || equipVisibles.length) ? `
         <details class="inv-equip"${equipOpen ? ' open' : ''} ontoggle="if (!${q ? 'true' : 'false'}) DB.setFilter('inventaire_equip', this.open ? 'open' : '')">
             <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${equipement.length} article${equipement.length > 1 ? 's' : ''}</span></summary>
-            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0)).join('')}</ul></div>
+            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0, ecritures)).join('')}</ul></div>
         </details>` : '';
 
     const vide = items.length === 0;
@@ -942,6 +981,7 @@ const exporterInventaireComptable = async () => {
     const consommables = items.filter(i => i.categorie !== 'equipement').sort(tri);
     const immobilises = items.filter(i => i.categorie === 'equipement').sort(parNom);
     const date = new Date().toLocaleDateString('fr-CH');
+    const ecrituresCompta = DB.get('compta_ecritures') || [];
     const ws = {};
     const set = (r, c, v) => {
         const ref = XLSX.utils.encode_cell({ r, c });
@@ -950,7 +990,8 @@ const exporterInventaireComptable = async () => {
         else if (v != null && v !== '') ws[ref] = { t: 's', v: String(v) };
     };
     const lignesArticle = (article) => {
-        const item = { ...article, nom: invMajuscule(article.nom) };
+        const ref = invRefComptable(article, ecrituresCompta);
+        const item = { ...article, nom: invMajuscule(article.nom), refPiece: ref.piece, refAnnee: ref.annee };
         const unite = displayUnit(item.unite || '');
         const stock = Math.max(0, Number(item.quantite) || 0);
         const prixArticle = prixAchatDansUnite(item, unite);
@@ -1044,7 +1085,7 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
     if (!item) return;
     const unite = displayUnit(item.unite || '');
     const seuil = Number(item.seuilAlerte) || 0;
-    modal.show(item.nom, `
+    modal.show(invMajuscule(item.nom), `
         <form id="invAjusterForm" data-stock="${safeNumAttr(invStockDepart(item))}" data-unite="${escapeHtml(unite)}">
             <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
             <input type="hidden" name="mode" value="${mode}">
@@ -1161,7 +1202,7 @@ const showInventaireLotsModal = (id) => {
         </li>`;
     };
 
-    modal.show(item.nom, `
+    modal.show(invMajuscule(item.nom), `
         <div class="inv-lots-modal">
             <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
             ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
