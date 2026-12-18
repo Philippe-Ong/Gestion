@@ -521,7 +521,7 @@ const lotBloquePourProduction = (lots, arome, dateProduction) => lotsAvecBlocage
 // Plus grand numéro de lot séquentiel jamais attribué. On scanne aussi les
 // commandes livrées et les BL : un lot épuisé dont l'entrée PROD- a été
 // supprimée ne doit jamais voir son numéro réattribué.
-const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || []) => {
+const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || []) => {
     let max = 0;
     const scan = (v) => {
         const s = String(v ?? '').trim();
@@ -531,6 +531,8 @@ const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livr
     (history || []).forEach(h => scan(h.numLot));
     (commandes || []).forEach(c => (c.lotsUtilises || []).forEach(lu => scan(lu.numLot)));
     (livraisons || []).forEach(l => (l.lotsTraces || []).forEach(t => scan(t.numLot)));
+    // Numéros réservés à la confirmation d'une production (cuves de l'Hygiène, v14.7)
+    (hygiene || []).forEach(r => (r.type === 'production' && Array.isArray(r.cuves) ? r.cuves : []).forEach(c => scan(c.numLot)));
     return max;
 };
 

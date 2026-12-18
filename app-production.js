@@ -995,7 +995,8 @@ const productionLotPrevu = (aromeNom, lots = DB.get('lots') || [], history = DB.
     return {
         dateProduction,
         ...calculateDates(dateProduction),
-        numLot: existant ? (existant.numLot || existant.id) : nextLotNumero(lots, history),
+        numLot: existant ? (existant.numLot || existant.id)
+            : hygieneLotReserve(aromeNom, dateProduction, lots, history) || nextLotNumero(lots, history),
         existant: !!existant,
         bloque: !!bloque
     };

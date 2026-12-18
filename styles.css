@@ -7005,6 +7005,7 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 }
 .hyg-cuve-id { min-width: 0; }
 .hyg-cuve-nom { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+.hyg-cuve-lotid { margin-left: 6px; font-size: 14px; font-weight: 600; color: var(--text-light); font-variant-numeric: tabular-nums; }
 .hyg-cuve-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: var(--text-light); }
 .hyg-step { padding: 10px 14px; border-top: 1px solid var(--border-light); }
 .hyg-step-head,
