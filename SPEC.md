@@ -168,9 +168,11 @@ DB.set(key, data)
 v11BootFirebase() → waitForFirebase → check syncMeta/schema
   ├─ non migré → push dirty legacy → v11RunMigration()
   │               (lock → valider IDs → merge legacy+local → batch write → schema.ready)
-  └─ migré     → v11LoadTableRecords() → v11OverlayQueueOnCache() → v11FlushQueue()
-                 → v11StartAllListeners() (onSnapshot par table)
+  └─ migré     → v11StartAllListeners(true) (onSnapshot par table, attend le 1er instantané
+                   serveur de chacune, 30 s au plus) → v11FlushQueue()
 ```
+
+**Quota de lectures (v14.8) :** le forfait gratuit de Firestore accorde 50 000 lectures par jour (remise à zéro vers minuit, heure du Pacifique) ; une fois épuisé, le serveur répond 429 à tous les appareils. Le premier instantané de chaque abonnement sert donc de lecture initiale : chaque fiche est lue une fois par ouverture ou par Sync manuel (seul le Sync manuel relit en plus, par `v11LoadTableRecords`, les tables legacy « dirty »). Le retour du réseau ne relance pas le démarrage tant que les 15 abonnements sont actifs, et la numérotation des commandes et BL (`createNumberedRecord`) n'interroge le serveur que pour les tables qui ne sont pas suivies en direct. Une erreur `resource-exhausted` est signalée comme « quota Firebase atteint ».
 
 **Rendu différé (v11.6) :** les snapshots `onSnapshot` n'écrasent plus `#content` si un champ de saisie y est actif. Le re-rendu est différé et rejoué automatiquement au blur (`focusout`). Le flag `V11._pendingRender` et `_renderCurrentViewSafe()` coordonnent ce mécanisme.
 

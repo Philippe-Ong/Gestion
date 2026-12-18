@@ -976,9 +976,18 @@ const createNumberedRecord = async (table, candidate, commandeAttendue = null) =
         checkNumberingContext(table, candidate, candidate.id, session);
         const { doc, collection, getDocs, runTransaction } = window.firebaseApi;
         const sources = table === 'livraisons' ? ['livraisons', 'commandes', 'history'] : ['commandes'];
-        const snapshots = await Promise.all(sources.map(source => getDocs(collection(window.firebaseDb, V11.TABLES_COLLECTION, source, V11.RECORDS_SUBCOLLECTION))));
+        // Une table suivie en direct a déjà sa copie du serveur sur l'appareil : on ne relit
+        // que les autres (quota de lectures). Le compteur, lu dans la transaction, garantit
+        // l'unicité du numéro ; ces fiches ne servent qu'au plancher et au BL existant.
+        const aLire = sources.filter(source => !V11._liveTables.has(source) || V11._syncIssues.has(source));
+        const snapshots = await Promise.all(aLire.map(source => getDocs(collection(window.firebaseDb, V11.TABLES_COLLECTION, source, V11.RECORDS_SUBCOLLECTION))));
         const remote = {};
-        sources.forEach((source, index) => {
+        sources.forEach(source => {
+            const index = aLire.indexOf(source);
+            if (index === -1) {
+                remote[source] = DB.get(source);
+                return;
+            }
             const docs = [];
             snapshots[index].forEach(entry => docs.push(entry));
             const validation = v11ValidateSnapshotBuffer(docs, source);
@@ -2641,7 +2650,15 @@ const v11RunMigration = async () => {
 };
 
 // --- V11 Real-time listeners ---
-const v11StartListener = (table) => {
+// surPremier(ok) : appelé une fois, au premier instantané du serveur appliqué (true)
+// ou à son échec (false). Le démarrage s'en sert comme lecture initiale de la table.
+const v11StartListener = (table, surPremier = null) => {
+    let premierSignale = false;
+    const signalerPremier = ok => {
+        if (premierSignale) return;
+        premierSignale = true;
+        if (surPremier) surPremier(ok);
+    };
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return null;
     // If a listener already exists, unsubscribe first (idempotent relogin/restart)
     v11StopListener(table);
@@ -2664,7 +2681,10 @@ const v11StartListener = (table) => {
         V11._listeners[table] = stop;
         const current = () => sessionGen === _appSessionGen && window.firebaseReady && V11._listeners[table] === stop;
         unsubscribe = onSnapshot(collRef, { includeMetadataChanges: true }, (snapshot) => {
-            if (!current() || !window._appStarted || V11._memoryProtectedTables.has(table)) return;
+            if (!current() || !window._appStarted || V11._memoryProtectedTables.has(table)) {
+                signalerPremier(false);
+                return;
+            }
             if (!v11ServerSnapshot(snapshot)) {
                 V11._liveTables.delete(table);
                 v11UpdateSyncStatus();
@@ -2674,6 +2694,7 @@ const v11StartListener = (table) => {
                 if (!v11ApplyTableSnapshot(table, snapshot)) {
                     V11._liveTables.delete(table);
                     v11UpdateSyncStatus();
+                    signalerPremier(false);
                     return;
                 }
                 V11._liveTables.add(table);
@@ -2682,9 +2703,11 @@ const v11StartListener = (table) => {
                 V11._liveTables.delete(table);
                 V11._syncIssues.set(table, 'lecture impossible');
                 v11UpdateSyncStatus();
+                signalerPremier(false);
                 return;
             }
             v11UpdateSyncStatus();
+            signalerPremier(true);
 
             // Debounced re-render of current view — différé si un champ dans
             // #content est actif (saisie en cours) ; le snapshot est déjà
@@ -2702,12 +2725,17 @@ const v11StartListener = (table) => {
                 _renderCurrentViewSafe();
             }, 300);
         }, (error) => {
-            if (!current()) return;
+            if (!current()) {
+                signalerPremier(false);
+                return;
+            }
             console.error('[V11] Snapshot error for table', table, error);
             v11StopListener(table);
-            V11._syncIssues.set(table, 'abonnement interrompu');
+            V11._syncIssues.set(table, v11QuotaAtteint(error) ? V11_QUOTA : 'abonnement interrompu');
             v11UpdateSyncStatus();
-            showToast(`Suivi en direct interrompu pour « ${table} ». Relancez la synchronisation.`, 'warning');
+            // Au démarrage, le résumé de la synchronisation signale l'échec une seule fois
+            if (surPremier && !premierSignale) signalerPremier(false);
+            else showToast(`Suivi en direct interrompu pour « ${table} ». Relancez la synchronisation.`, 'warning');
         });
         if (typeof unsubscribe !== 'function' || !current()) {
             v11StopListener(table);
@@ -2721,9 +2749,33 @@ const v11StartListener = (table) => {
     }
 };
 
-const v11StartAllListeners = () => {
+// Quota de lectures du forfait gratuit épuisé (erreur 429) : rien n'est perdu, la file attend
+const V11_QUOTA = 'quota Firebase atteint';
+const V11_MESSAGE_QUOTA = 'Firebase a atteint son quota de lectures du jour. Les saisies restent sur cet appareil et partiront quand il répondra de nouveau.';
+const v11QuotaAtteint = (erreur) => erreur?.code === 'resource-exhausted';
+
+// Délai d'attente des premiers instantanés au démarrage (grosses tables, réseau lent)
+const V11_PREMIERE_LECTURE_MS = 30000;
+
+// Abonne les 15 tables. Avec attendre, résout quand chaque table a reçu son premier
+// instantané du serveur, ou après le délai : une table encore sans réponse est signalée
+// « lecture non confirmée » jusqu'à ce que son instantané arrive.
+const v11StartAllListeners = async (attendre = false) => {
+    const premiers = ALL_TABLES.map(table => new Promise(resolve => {
+        if (!v11StartListener(table, attendre ? resolve : null)) {
+            if (!V11._syncIssues.has(table)) V11._syncIssues.set(table, 'abonnement indisponible');
+            resolve(false);
+        } else if (!attendre) resolve(true);
+    }));
+    if (!attendre) return;
+    let delai;
+    await Promise.race([
+        Promise.all(premiers),
+        new Promise(resolve => { delai = setTimeout(resolve, V11_PREMIERE_LECTURE_MS); })
+    ]);
+    clearTimeout(delai);
     for (const table of ALL_TABLES) {
-        if (!v11StartListener(table) && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'abonnement indisponible');
+        if (!V11._liveTables.has(table) && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'lecture non confirmée');
     }
 };
 
@@ -3003,20 +3055,30 @@ const v11BootFirebase = async (manual = false) => {
 
             v11StopAllListeners();
             V11._syncIssues.clear();
-            for (const table of ALL_TABLES) {
-                const records = await v11LoadTableRecords(table, manual);
-                if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
-                if (!records && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'lecture non confirmée');
+            // Tables de l'ancien mode à reprendre : seul le Sync manuel les relit et les renvoie
+            if (manual) {
+                for (const table of getDirtyTables().filter(t => ALL_TABLES.includes(t))) {
+                    const records = await v11LoadTableRecords(table, true);
+                    if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
+                    if (!records && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'lecture non confirmée');
+                }
             }
+            // Le premier instantané de chaque abonnement sert de lecture initiale : chaque
+            // fiche n'est lue qu'une fois par ouverture (quota de lectures Firestore)
+            await v11StartAllListeners(true);
+            if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
 
             await v11FlushQueue();
             if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
-            v11StartAllListeners();
             const queue = v11GetQueue();
             const { issues } = v11SyncSummary();
             v11UpdateSyncStatus();
             _renderCurrentViewSafe();
             if (issues.size || queue.length) {
+                if ([...issues.values()].includes(V11_QUOTA)) {
+                    showToast(V11_MESSAGE_QUOTA, 'warning');
+                    return false;
+                }
                 const details = issues.size ? ` Tables à vérifier dans les paramètres (${issues.size}).` : '';
                 showToast(`Synchronisation incomplète.${details} ${queue.length} opération(s) en attente.`, 'warning');
                 return false;
@@ -3026,9 +3088,10 @@ const v11BootFirebase = async (manual = false) => {
         } catch (e) {
             if (sessionGen !== _appSessionGen) return false;
             console.error('[V11] Boot error:', e);
-            V11._syncIssues.set('Firebase', 'connexion non confirmée');
+            const quota = v11QuotaAtteint(e);
+            V11._syncIssues.set('Firebase', quota ? V11_QUOTA : 'connexion non confirmée');
             v11UpdateSyncStatus();
-            showToast('Synchronisation impossible. Vérifiez la connexion et relancez la synchronisation.', 'error');
+            showToast(quota ? V11_MESSAGE_QUOTA : 'Synchronisation impossible. Vérifiez la connexion et relancez la synchronisation.', quota ? 'warning' : 'error');
             return false;
         }
     })();

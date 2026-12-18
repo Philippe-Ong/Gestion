@@ -66,6 +66,8 @@ The `DB` object wraps localStorage with `get(key)` / `set(key, value)` methods. 
 
 `DB.set(key, data)` rewrites the whole table: it diffs `data` against the current localStorage, so records missing from `data` are deleted and changed ones overwritten in Firestore, with no conflict raised if a remote snapshot arrived meanwhile. Never hold a table array across an `await` (e.g. `confirmDialog`): re-read it after the wait before writing.
 
+Firestore read quota (v14.8): the project is on the free plan (50,000 reads/day, then 429 for every device). At startup and on manual Sync each table is read once, through its listener's first server snapshot (`v11StartAllListeners(true)`); never add a separate full read before subscribing. The `online` event only flushes the queue while the 15 listeners are attached, and `createNumberedRecord` reads from the server only the tables that are not live (`V11._liveTables`).
+
 UI filter persistence goes through `DB.getFilter(name)` / `DB.setFilter(name, value)` which prefix keys with `thecol_filter_`.
 
 ### View Pattern
