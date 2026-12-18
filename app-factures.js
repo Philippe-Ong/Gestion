@@ -72,10 +72,11 @@ const factureNumero = (ecriture) => (ecriture ? comptaNumeroAffiche(ecriture, ec
 const factureNumeroConfirme = (ecriture) => !!ecriture && factureNumero(ecriture) !== 'À confirmer';
 
 // Un BL facturé garde sa facture : on ne le supprime pas (suppression, annulation ou
-// restauration de la commande) tant que la facture existe
+// restauration de la commande) tant que la facture existe. Une écriture effacée depuis le
+// journal ne compte plus : le BL redevient « Facturer » et peut être supprimé.
 const refuserSiBLFacture = (livraisons) => {
     const ecritures = DB.get('compta_ecritures') || [];
-    const factures = livraisons.filter(l => l.facture || ecritures.some(e => e.livraisonId === l.id));
+    const factures = livraisons.filter(l => factureEcriture(l, ecritures) || ecritures.some(e => e.livraisonId === l.id));
     if (!factures.length) return false;
     showToast(`${factures.length > 1 ? 'Ces BL sont facturés' : 'Ce BL est facturé'}. Supprimez d’abord la facture.`, 'warning');
     return true;
