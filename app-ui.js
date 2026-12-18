@@ -1284,3 +1284,83 @@ const initMenusMobiles = () => {
 const closeBottomSheet = () => {
     if (menuMobileActif === 'bottomSheet') afficherMenuMobile();
 };
+
+// --- Suggestions sous un champ de fiche (v14.7) ---
+// `source(texte)` renvoie [{ label, sub?, valeur }] ; `choisir(s)` reçoit la
+// suggestion retenue. Liste flottante unique dans <body> (au-dessus des fenêtres).
+const brancherSuggestionsChamp = (champ, source, choisir, { max = 8 } = {}) => {
+    if (!champ) return;
+    let ul = document.getElementById('champSuggestions');
+    if (!ul) {
+        ul = document.createElement('ul');
+        ul.id = 'champSuggestions';
+        ul.className = 'search-suggestions';
+        ul.setAttribute('role', 'listbox');
+        ul.hidden = true;
+        document.body.appendChild(ul);
+    }
+    let items = [];
+    let actif = -1;
+    const fermer = () => {
+        if (ul.__champ !== champ) return;
+        ul.hidden = true;
+        champ.setAttribute('aria-expanded', 'false');
+        champ.removeAttribute('aria-activedescendant');
+        actif = -1;
+    };
+    const placer = () => {
+        const r = champ.getBoundingClientRect();
+        ul.style.left = `${Math.round(r.left)}px`;
+        ul.style.top = `${Math.round(r.bottom + 2)}px`;
+        ul.style.width = `${Math.round(Math.max(r.width, 240))}px`;
+    };
+    const marquer = () => {
+        [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === actif)));
+        if (ul.children[actif]) champ.setAttribute('aria-activedescendant', ul.children[actif].id);
+    };
+    const valider = (i) => {
+        const s = items[i];
+        if (!s) return;
+        fermer();
+        choisir(s);
+    };
+    const ouvrir = () => {
+        items = source(champ.value).slice(0, max);
+        ul.__champ = champ;
+        if (!items.length) {
+            ul.hidden = true;
+            champ.setAttribute('aria-expanded', 'false');
+            return;
+        }
+        ul.innerHTML = items.map((s, i) => `<li role="option" id="champSugg${i}" data-index="${i}" aria-selected="false">
+            <span class="search-suggestions-label">${escapeHtml(s.label)}</span>${s.sub ? `<span class="search-suggestions-sub">${escapeHtml(s.sub)}</span>` : ''}
+        </li>`).join('');
+        ul.onmousedown = (e) => {
+            const li = e.target.closest('li[data-index]');
+            e.preventDefault();
+            if (li) valider(Number(li.getAttribute('data-index')));
+        };
+        actif = 0;
+        ul.hidden = false;
+        champ.setAttribute('role', 'combobox');
+        champ.setAttribute('aria-autocomplete', 'list');
+        champ.setAttribute('aria-controls', 'champSuggestions');
+        champ.setAttribute('aria-expanded', 'true');
+        marquer();
+        placer();
+    };
+    champ.setAttribute('autocomplete', 'off');
+    champ.addEventListener('input', ouvrir);
+    champ.addEventListener('focus', () => { if (champ.value.trim()) ouvrir(); });
+    champ.addEventListener('blur', () => setTimeout(fermer, 0));
+    champ.addEventListener('keydown', (e) => {
+        if (ul.hidden || ul.__champ !== champ) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); ouvrir(); }
+            return;
+        }
+        if (e.key === 'ArrowDown') { e.preventDefault(); actif = (actif + 1) % items.length; marquer(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); actif = (actif - 1 + items.length) % items.length; marquer(); }
+        else if (e.key === 'Enter') { e.preventDefault(); valider(actif); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); }
+    });
+};

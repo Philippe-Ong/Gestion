@@ -506,7 +506,7 @@ const showCommandeModal = (id = null, prefill = null) => {
             <div class="form-row">
                 <div class="form-group">
                     <label>Client</label>
-                    <input type="search" placeholder="Filtrer les clients…" aria-label="Filtrer les clients" oninput="filterClientOptions(this.value)" style="margin-bottom: 8px;">
+                    <input type="search" id="cmdClientRecherche" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="margin-bottom: 8px;">
                     <select name="clientId" required onchange="onCommandeClientChange(this)">
                         ${clientOptions.map(c => `<option value="${escapeHtml(c.id)}" ${source?.clientId === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
                         <option value="__ponctuel__">➕ Client ponctuel (non récurrent)</option>
@@ -576,6 +576,19 @@ const showCommandeModal = (id = null, prefill = null) => {
         <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
         <button class="btn btn-primary" data-click="save-commande" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
+
+    // Client : suggestions sous le champ de recherche (v14.7) ; le choix règle la liste
+    brancherSuggestionsChamp(document.getElementById('cmdClientRecherche'), (texte) => [
+        ..._commandeModalClientOptions.filter(c => includesText(c.label, texte)).map(c => ({ label: c.label, valeur: c.id })),
+        ...(includesText('Client ponctuel', texte) ? [{ label: 'Client ponctuel', sub: 'non récurrent', valeur: '__ponctuel__' }] : [])
+    ], (s) => {
+        const select = document.querySelector('#commandeForm select[name="clientId"]');
+        if (!select) return;
+        select.value = s.valeur;
+        select.dispatchEvent(new Event('change'));
+        const champ = document.getElementById('cmdClientRecherche');
+        if (champ) champ.value = '';
+    });
 
     // Visibilité des champs ponctuels + recalcul initial du total
     const clientSelect = document.querySelector('#commandeForm select[name="clientId"]');
