@@ -526,9 +526,11 @@ const v11SaveGroup = (action, data, snapshot, queue) => {
     };
     if (changes.some(c => c.table === 'pointages')) op.type = 'pointage';
     if (tables.length === 1 && main.table === 'hygiene') op.type = 'hygiene';
-    if (tables.length === 1 && main.table === 'compta_ecritures') {
+    // Écritures du journal, seules ou avec la facture de leur BL : le serveur réserve leurs numéros
+    if (op.type === 'stock' && changes.some(c => c.table === 'compta_ecritures')) {
         op.type = 'reglement';
-        const annees = new Set(changes.flatMap(c => [c.base?.annee, c.record?.annee]).filter(Boolean));
+        const annees = new Set(changes.filter(c => c.table === 'compta_ecritures')
+            .flatMap(c => [c.base?.annee, c.record?.annee]).filter(Boolean));
         op.exercices = comptaExercices().filter(ex => annees.has(ex.annee)).map(ex => v11ContexteComptable(ex, changes));
         if (op.exercices.length !== annees.size) throw new Error('Exercice de l’écriture introuvable');
     }

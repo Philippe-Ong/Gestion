@@ -365,7 +365,7 @@ Le modèle `templates/bl_template.xlsx` est la référence. `prepareBLExport()` 
 - **Fonction de dispatch :** `exportPreparedBL(livraisonId, format)` — appelle `exportBLExcel` ou `exportBLPDF` selon le format.
 
 ### Factures (v14.8)
-`app-factures.js`. Un BL se facture depuis sa carte ou sa fiche (« Facturer », puis « Facture »). La facture est **une créance du journal comptable** : écriture au débit de `compteCreances`, au crédit du compte de produit choisi (par défaut celui des dernières factures, sinon un compte « vente »), `piece.texte` = client, `piece.echeance` = date + 30 jours, `livraisonId` = BL. Son **n° est la ligne de l'écriture** (comme dans le classeur « Comptabilité SàRL ») ; il est attribué à la synchronisation et les exports attendent sa confirmation. L'encaissement se fait dans la Comptabilité (« Factures ouvertes »).
+`app-factures.js`. Un BL se facture depuis sa carte ou sa fiche (« Facturer », puis « Facture »). La facture est **une créance du journal comptable** : écriture au débit de `compteCreances`, au crédit du compte de produit choisi (par défaut celui des dernières factures, sinon un compte « vente »), `piece.texte` = client, `piece.echeance` = date + 30 jours, `livraisonId` = BL. Son **n° est la ligne de l'écriture** (comme dans le classeur « Comptabilité SàRL ») ; le BL et l'écriture partent ensemble comme un mouvement du journal (`reglement`), le serveur réserve la ligne suivante de l'index `syncMeta/journal-<année>` et les exports attendent cette confirmation. L'encaissement se fait dans la Comptabilité (« Factures ouvertes »).
 
 Champ `livraisons[].facture` (copie figée pour l'export) :
 ```json
@@ -382,7 +382,7 @@ Champ `livraisons[].facture` (copie figée pour l'export) :
 - **Frais du modèle :** livraison offerte (0), tarif réduit (5), - 50 km (25), - 75 km (35), + 75 km (45) ; envoi par poste 1 CHF (coché si le BL est « par poste ») ; caisses IFCO livrées − rendues × 1.50 (vertes) / 3.20 (noires). Le choix de livraison est repris de la facture précédente du client.
 - **Client privé (`tarifs: prive`) :** pas de « Livré le », mention « Votre commande sera expédiée après réception de votre paiement » au lieu de « Paiement sous 30 jours ».
 - **Modèle :** `templates/facture_template.xlsx`, construit depuis le classeur « Facture » de Philippe (feuille « Listes » et données clients retirées) : 36 lignes d'articles (16-51), sous-total 52, 8 lignes de frais (53-60), total 61, coordonnées bancaires et montagne au pied. Zone d'impression A1:F77, marges de 2,54 cm, ajustée à une page : le QR TWINT de la feuille (colonnes G-H) reste dans l'Excel mais ne s'imprime pas et n'est pas sur le PDF (choix de Philippe). L'export Excel remplit le modèle et masque les lignes vides ; le PDF (jsPDF, Carlito) reprend l'impression Excel avec `icons/facture-template/`.
-- **Modification et suppression :** impossibles une fois un paiement lié ; la suppression retire aussi l'écriture.
+- **Modification et suppression :** impossibles une fois un paiement lié ; la suppression retire aussi l'écriture. Un BL facturé ne peut être ni supprimé, ni retiré par l'annulation ou la restauration de sa commande, tant que sa facture existe.
 
 ### Pointages
 ```json

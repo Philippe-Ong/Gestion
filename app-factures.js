@@ -71,6 +71,16 @@ const factureEcriture = (livraison, ecritures = DB.get('compta_ecritures') || []
 const factureNumero = (ecriture) => (ecriture ? comptaNumeroAffiche(ecriture, ecriture.annee) : '');
 const factureNumeroConfirme = (ecriture) => !!ecriture && factureNumero(ecriture) !== 'À confirmer';
 
+// Un BL facturé garde sa facture : on ne le supprime pas (suppression, annulation ou
+// restauration de la commande) tant que la facture existe
+const refuserSiBLFacture = (livraisons) => {
+    const ecritures = DB.get('compta_ecritures') || [];
+    const factures = livraisons.filter(l => l.facture || ecritures.some(e => e.livraisonId === l.id));
+    if (!factures.length) return false;
+    showToast(`${factures.length > 1 ? 'Ces BL sont facturés' : 'Ce BL est facturé'}. Supprimez d’abord la facture.`, 'warning');
+    return true;
+};
+
 // État d'une facture : ouverte (solde) ou réglée
 const factureEtat = (ecriture, ecritures = DB.get('compta_ecritures') || []) => {
     if (!ecriture) return null;

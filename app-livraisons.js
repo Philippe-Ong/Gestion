@@ -298,7 +298,7 @@ const showLivraisonDetails = (id) => {
 const deleteLivraison = (id) => {
     const session = _appSessionGen;
     const affiche = DB.get('livraisons').find(l => l.id === id);
-    if (!affiche) return;
+    if (!affiche || refuserSiBLFacture([affiche])) return;
     confirmDialog('Êtes-vous sûr de vouloir supprimer ce bulletin de livraison ?', { danger: true }).then(ok => {
         if (!ok || session !== _appSessionGen) return;
         const livraisons = DB.get('livraisons');

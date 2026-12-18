@@ -357,7 +357,7 @@ const renderParametres = () => {
                         });
                     }
                     if (op.type === 'reglement' || op.blockedReason === 'journal-number') {
-                        changements.forEach(c => {
+                        changements.filter(c => c.table === 'compta_ecritures').forEach(c => {
                             const e = c.record || c.base;
                             lots.push(`N° ${e.annee}-${e.ligne} · ${comptaFmt(e.montant)} CHF`);
                         });
