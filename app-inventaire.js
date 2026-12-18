@@ -125,18 +125,36 @@ const invChampPrixAchat = (id, unite, montant = null) => `
         <input type="number" id="${id}" min="0" step="any" inputmode="decimal" value="${estMontantConnu(montant) ? montant : ''}">
     </div>`;
 
+// Prix d'achat et référence comptable (n° de pièce, année : v14.7, comme le
+// classeur « Inventaire comptable »)
 const lirePrixAchatInventaire = form => {
     const valeur = form.querySelector('#invPrixAchat').value;
-    return valeur === '' ? {} : { prixAchat: { montant: Number(valeur), unite: form.dataset.unite } };
+    const piece = (form.querySelector('#invRefPiece')?.value || '').trim();
+    const annee = (form.querySelector('#invRefAnnee')?.value || '').trim();
+    return {
+        ...(valeur === '' ? {} : { prixAchat: { montant: Number(valeur), unite: form.dataset.unite } }),
+        ...(piece ? { refPiece: piece } : {}),
+        ...(annee ? { refAnnee: annee } : {})
+    };
 };
 
 const showInventairePrixModal = (id) => {
     const item = DB.get('inventaire').find(i => i.id === id);
-    if (!item || item.categorie === 'equipement') return;
+    if (!item) return;
     const unite = displayUnit(item.unite);
     modal.show(`Prix d’achat · ${item.nom}`, `
         <form id="invPrixForm" data-unite="${escapeHtml(unite)}">
             ${invChampPrixAchat('invPrixAchat', unite, prixAchatDansUnite(item, unite))}
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="invRefPiece">N° de pièce comptable</label>
+                    <input type="text" id="invRefPiece" maxlength="40" value="${escapeHtml(item.refPiece || '')}">
+                </div>
+                <div class="form-group">
+                    <label for="invRefAnnee">Année</label>
+                    <input type="text" id="invRefAnnee" maxlength="12" value="${escapeHtml(item.refAnnee || '')}">
+                </div>
+            </div>
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
@@ -323,9 +341,9 @@ const invRowHtml = (item, besoin = 0) => {
         <li class="inv-row inv-row--${etat}">
             <div class="inv-row-main">
                 <div class="inv-row-name">${escapeHtml(item.nom)} ${chip}</div>
-                ${equipement ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
+                <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
-                </button>`}
+                </button>
                 ${equipement ? '' : `<div class="inv-bar" aria-hidden="true"><span style="width:${pct(stock)}%"></span>${seuil > 0 ? `<i style="left:${pct(seuil)}%"></i>` : ''}</div>`}
                 ${suivi ? invLotsResumeHtml(item) : ''}
             </div>
@@ -459,7 +477,10 @@ const renderInventaire = () => {
             ${vide ? '' : '<button type="button" class="btn btn-secondary" data-click="inventaire-comptage">Compter le stock</button>'}
             <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
             <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
-            ${boutonJournalModificationsStock}`,
+            ${boutonJournalModificationsStock}
+            ${rowMenuHtml('Inventaire', `
+                <button type="button" data-click="inventaire-import">Importer un inventaire Excel</button>
+                ${vide ? '' : '<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable</button>'}`)}`,
             vide ? '' : invRechercheHtml(query))}
         ${vide ? `
             <div class="empty-state">
@@ -702,6 +723,279 @@ const enregistrerComptageInventaire = async (btn) => {
         ? `Comptage enregistré · ${modifies} article${modifies > 1 ? 's' : ''} corrigé${modifies > 1 ? 's' : ''}`
         : 'Comptage enregistré · aucun écart');
     renderInventaire();
+};
+
+// --- Inventaire comptable : import et export Excel (v14.7) ---
+// Même disposition que le classeur de l'utilisateur : à gauche les
+// consommables (Nom, Quantité, Prix, unité, n° de pièce, année, Total CHF), à
+// droite les immobilisés (même colonnes). L'import ajoute les articles absents ;
+// un nom déjà présent dans l'inventaire n'est jamais modifié.
+let inventaireImport = null;
+// Minuscules sans accents, espaces gardés (normalizeName les retire)
+const invNormTexte = (v) => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+
+const invImportNombre = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    const s = String(v ?? '').trim().replace(/\.-$/, '').replace(/[’'\s]/g, '').replace(',', '.');
+    if (s === '' || !/^-?\d*\.?\d+$/.test(s)) return null;
+    return Number(s);
+};
+// « 1549,37 / 2304 », « 21.- / 10 », 5.8 → prix unitaire ; « set », « - » → null
+const invImportPrix = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
+    const parts = String(v ?? '').split('/');
+    if (parts.length > 2) return null;
+    const montant = invImportNombre(parts[0]);
+    const diviseur = parts.length === 2 ? invImportNombre(parts[1]) : 1;
+    if (montant == null || montant < 0 || !diviseur || diviseur <= 0) return null;
+    return montant / diviseur;
+};
+const invImportUnite = (v) => {
+    const s = invNormTexte(v);
+    if (!s || /^(pce|pces|piece|pieces|pc|pcs)$/.test(s)) return 'pcs';
+    if (/^\d+\s*(pce|pces|pc|pcs)$/.test(s)) return 'paquet';
+    if (s === 'gr') return 'g';
+    const u = normalizeUnit(s);
+    const canon = CANONICAL_UNITS.find(c => normalizeName(c) === normalizeName(u));
+    return canon || 'pcs';
+};
+const invImportType = (nom, immobilise) => {
+    if (immobilise) return 'equipement';
+    const n = invNormTexte(nom);
+    if (/eponge|savon|detergent|anti ?-?calc|degraissant|desinfectant|vaisselle|brilsec|poubelle|sacco|rouleaux? papier|charlotte|gant|brosse|demineralis|panosse|lave/.test(n)) return 'entretien';
+    if (/^(bouteille|bouchon|etiquette|carton|caisse|sac papier|couvercle|capsule)|etiquette/.test(n)) return 'emballage';
+    if (/carnet|carte de visite|calibration|gobelet|papier|stylo|enveloppe/.test(n)) return 'fourniture';
+    return 'ingredient';
+};
+const invImportBouteilleCl = (nom) => {
+    const n = invNormTexte(nom);
+    if (!/^bouteilles? /.test(n) || /vendable|produit|brilsec/.test(n)) return 0;
+    const m = /(25|50|100)\s*cl/.exec(n);
+    return m ? Number(m[1]) : 0;
+};
+
+const analyserInventaireExcel = (wb) => {
+    const lignes = [];
+    wb.SheetNames.forEach(nomFeuille => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[nomFeuille], { header: 1, raw: true, defval: null });
+        rows.forEach((row, r) => {
+            row.forEach((cell, c) => {
+                if (invNormTexte(cell) !== 'nom') return;
+                if (!/^quanti/.test(invNormTexte(row[c + 1]))) return;
+                // Titre du bloc au-dessus de l'en-tête : « immobilisés » → équipement
+                const titre = rows.slice(Math.max(0, r - 3), r).map(x => String(x?.[c] ?? '')).join(' ');
+                const immobilise = /immobilis/.test(invNormTexte(titre));
+                for (let i = r + 1; i < rows.length; i++) {
+                    const x = rows[i] || [];
+                    const nom = String(x[c] ?? '').replace(/\s+/g, ' ').trim();
+                    if (!nom) continue;
+                    if (/^(total|- )/i.test(nom)) continue;
+                    const quantite = invImportNombre(x[c + 1]);
+                    const unite = invImportUnite(x[c + 3]);
+                    const type = invImportType(nom, immobilise);
+                    lignes.push({
+                        cle: `${nomFeuille}|${i}|${c}`,
+                        nom,
+                        quantite: quantite != null && quantite >= 0 ? quantite : 0,
+                        prix: invImportPrix(x[c + 2]),
+                        unite,
+                        uniteSource: String(x[c + 3] ?? '').trim(),
+                        refPiece: x[c + 4] == null || x[c + 4] === '-' ? '' : String(x[c + 4]).trim(),
+                        refAnnee: x[c + 5] == null || x[c + 5] === '-' ? '' : String(x[c + 5]).trim(),
+                        type
+                    });
+                }
+            });
+        });
+    });
+    return lignes;
+};
+
+const ouvrirImportInventaire = () => {
+    let input = document.getElementById('inventaireImportFile');
+    if (!input) {
+        input = document.createElement('input');
+        input.type = 'file';
+        input.id = 'inventaireImportFile';
+        input.accept = '.xlsx,.xlsm,.xls,.ods';
+        input.hidden = true;
+        input.setAttribute('data-change', 'inventaire-import-fichier');
+        document.body.appendChild(input);
+    }
+    input.click();
+};
+
+const lireInventaireExcel = async (input) => {
+    const fichier = input.files?.[0];
+    input.value = '';
+    if (!fichier) return;
+    if (typeof XLSX === 'undefined') {
+        showToast('Erreur: Bibliothèque Excel non chargée', 'error');
+        return;
+    }
+    let lignes;
+    try {
+        lignes = analyserInventaireExcel(XLSX.read(await fichier.arrayBuffer(), { type: 'array' }));
+    } catch (e) {
+        console.error('Import de l’inventaire :', e);
+        showToast('Fichier illisible', 'error');
+        return;
+    }
+    if (!lignes.length) {
+        showToast('Aucune colonne Nom et Quantité dans ce fichier', 'error');
+        return;
+    }
+    inventaireImport = { fichier: fichier.name, lignes };
+    showInventaireImportModal();
+};
+
+const showInventaireImportModal = () => {
+    const imp = inventaireImport;
+    if (!imp) return;
+    const items = DB.get('inventaire') || [];
+    const existe = (nom) => findInventaireItemByName(items, nom);
+    const vus = new Set();
+    const lignes = imp.lignes.map(l => {
+        const doublon = vus.has(normalizeName(l.nom));
+        vus.add(normalizeName(l.nom));
+        return { ...l, deja: existe(l.nom) || null, doublon };
+    });
+    const nouvelles = lignes.filter(l => !l.deja && !l.doublon).length;
+    const optionsType = (t) => Object.entries(INV_TYPES).map(([k, d]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${escapeHtml(d.titre)}</option>`).join('');
+    modal.show(`Importer · ${imp.fichier}`, `
+        <form id="invImportForm">
+            <label class="checkbox-label inv-import-option"><input type="checkbox" id="invImportQte" checked> Reprendre les quantités du fichier</label>
+            <div class="table-container inv-import-table">
+                <table class="table">
+                    <thead><tr><th scope="col" aria-label="Importer"></th><th scope="col">Article</th><th scope="col" class="text-right">Quantité</th><th scope="col" class="text-right">Prix</th><th scope="col">Type</th></tr></thead>
+                    <tbody>
+                        ${lignes.map(l => {
+                            const bloque = !!l.deja || l.doublon;
+                            const cle = escapeHtml(l.cle);
+                            return `<tr class="${bloque ? 'is-muted' : ''}">
+                                <td><input type="checkbox" name="importer" value="${cle}" ${bloque ? 'disabled' : 'checked'} aria-label="${escapeHtml(`Importer ${l.nom}`)}"></td>
+                                <td>${escapeHtml(l.nom)}${l.deja ? ' <span class="text-muted">déjà dans l’inventaire</span>' : l.doublon ? ' <span class="text-muted">en double dans le fichier</span>' : ''}</td>
+                                <td class="text-right">${escapeHtml(invFmtQtePrecis(l.quantite, l.unite))}${l.uniteSource && invImportUnite(l.uniteSource) === 'paquet' && !/^pa/i.test(l.uniteSource) ? ` <span class="text-muted">(${escapeHtml(l.uniteSource)})</span>` : ''}</td>
+                                <td class="text-right">${l.prix == null ? '—' : escapeHtml(formatChfUnitaire(arrondiInv(l.prix)))}</td>
+                                <td><select name="type-${cle}" aria-label="${escapeHtml(`Type de ${l.nom}`)}" ${bloque ? 'disabled' : ''}>${optionsType(l.type)}</select></td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    `, `
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button class="btn btn-primary" data-click="inventaire-import-save">Importer ${nouvelles} article${nouvelles > 1 ? 's' : ''}</button>
+    `, 'large');
+};
+
+const saveInventaireImport = () => {
+    const imp = inventaireImport;
+    const form = document.getElementById('invImportForm');
+    if (!imp || !form) return;
+    const choisies = new Set([...form.querySelectorAll('input[name="importer"]:checked')].map(el => el.value));
+    const avecQte = document.getElementById('invImportQte')?.checked;
+    const items = DB.get('inventaire') || [];
+    let ajoutes = 0;
+    imp.lignes.forEach(l => {
+        if (!choisies.has(l.cle) || findInventaireItemByName(items, l.nom)) return;
+        const select = [...form.querySelectorAll('select')].find(s => s.name === `type-${l.cle}`);
+        const type = INV_TYPES[select?.value] ? select.value : l.type;
+        const equipement = type === 'equipement';
+        const bouteilleCl = type === 'emballage' ? invImportBouteilleCl(l.nom) : 0;
+        items.push({
+            id: generateId(),
+            categorie: equipement ? 'equipement' : 'consommable',
+            ...(equipement ? {} : { type }),
+            nom: l.nom.slice(0, 80),
+            quantite: avecQte ? arrondiInv(l.quantite) : 0,
+            unite: l.unite,
+            seuilAlerte: 0,
+            ...(l.prix != null ? { prixAchat: { montant: Math.round(l.prix * 1e6) / 1e6, unite: l.unite } } : {}),
+            ...(l.refPiece ? { refPiece: l.refPiece.slice(0, 40) } : {}),
+            ...(l.refAnnee ? { refAnnee: l.refAnnee.slice(0, 12) } : {}),
+            ...(bouteilleCl ? { bouteilleCl } : {})
+        });
+        ajoutes += 1;
+    });
+    if (!ajoutes) {
+        showToast('Aucun article à importer', 'warning');
+        return;
+    }
+    if (!DB.setMany({ inventaire: items }, 'import d’inventaire')) return;
+    inventaireImport = null;
+    modal.hide();
+    showToast(`${ajoutes} article${ajoutes > 1 ? 's importés' : ' importé'}`);
+    renderCurrentView();
+};
+
+// Export « Inventaire comptable » : valeur = quantité × prix d'achat de référence
+// (prix du lot pour les lots d'ingrédients qui en ont un)
+const exporterInventaireComptable = async () => {
+    if (typeof XLSX === 'undefined') {
+        showToast('Erreur: Bibliothèque Excel non chargée', 'error');
+        return;
+    }
+    const items = DB.get('inventaire') || [];
+    const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
+    const ordre = Object.keys(INV_TYPES);
+    const tri = (a, b) => ordre.indexOf(invTypeArticle(a)) - ordre.indexOf(invTypeArticle(b)) || parNom(a, b);
+    const consommables = items.filter(i => i.categorie !== 'equipement').sort(tri);
+    const immobilises = items.filter(i => i.categorie === 'equipement').sort(parNom);
+    const date = new Date().toLocaleDateString('fr-CH');
+    const ws = {};
+    const set = (r, c, v) => {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (v && typeof v === 'object' && 'f' in v) ws[ref] = { t: 'n', f: v.f };
+        else if (typeof v === 'number') ws[ref] = { t: 'n', v };
+        else if (v != null && v !== '') ws[ref] = { t: 's', v: String(v) };
+    };
+    const lignesArticle = (item) => {
+        const unite = displayUnit(item.unite || '');
+        const stock = Math.max(0, Number(item.quantite) || 0);
+        const prixArticle = prixAchatDansUnite(item, unite);
+        // Lots d'ingrédients à prix propre : une ligne par prix
+        const lots = isLotSuiviArticle(item) ? invLotsEnStock(item).filter(l => estMontantConnu(prixAchatDansUnite(item, unite, l)) && l.prixAchat) : [];
+        if (!lots.length) return [{ nom: item.nom, quantite: stock, prix: prixArticle, unite, piece: item.refPiece, annee: item.refAnnee }];
+        const surLots = lots.reduce((s, l) => s + Number(l.quantite), 0);
+        const reste = arrondiInv(stock - surLots);
+        return [
+            ...lots.map(l => ({ nom: `${item.nom} (lot ${l.numLot})`, quantite: Number(l.quantite), prix: prixAchatDansUnite(item, unite, l), unite, piece: item.refPiece, annee: item.refAnnee })),
+            ...(reste > 0 ? [{ nom: item.nom, quantite: reste, prix: prixArticle, unite, piece: item.refPiece, annee: item.refAnnee }] : [])
+        ];
+    };
+    const bloc = (c0, titre, articles, libelleTotal) => {
+        set(0, c0, titre);
+        set(1, c0 + 4, 'Référence comptable');
+        ['Nom', 'Quantité', 'Prix', 'unité', 'numéro de pièce', 'année', 'Total CHF'].forEach((h, k) => set(2, c0 + k, h));
+        const col = (k) => XLSX.utils.encode_col(c0 + k);
+        let r = 3;
+        articles.flatMap(lignesArticle).forEach(l => {
+            set(r, c0, l.nom);
+            set(r, c0 + 1, arrondiInv(l.quantite));
+            if (estMontantConnu(l.prix)) set(r, c0 + 2, Math.round(l.prix * 1e6) / 1e6);
+            set(r, c0 + 3, l.unite);
+            const piece = invImportNombre(l.piece);
+            set(r, c0 + 4, piece != null && String(piece) === String(l.piece) ? piece : l.piece);
+            const annee = invImportNombre(l.annee);
+            set(r, c0 + 5, annee != null && String(annee) === String(l.annee) ? annee : l.annee);
+            set(r, c0 + 6, { f: `IF(${col(2)}${r + 1}="","",${col(1)}${r + 1}*${col(2)}${r + 1})` });
+            r += 1;
+        });
+        set(r, c0 + 5, libelleTotal);
+        set(r, c0 + 6, { f: `SUM(${col(6)}4:${col(6)}${Math.max(4, r)})` });
+        return r;
+    };
+    const fin = Math.max(
+        bloc(0, `Inventaire des consommables au ${date}`, consommables, 'Total stock'),
+        bloc(10, `Évaluation de valeur des immobilisés au ${date}`, immobilises, 'Total matériel')
+    );
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: fin, c: 16 } });
+    ws['!cols'] = [34, 10, 10, 10, 14, 8, 12, 3, 3, 3, 34, 10, 10, 10, 14, 8, 12].map(wch => ({ wch }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Inventaire');
+    if (await exporterClasseurExcel(wb, `inventaire_comptable_${getLocalDateISOString()}.xlsx`)) showToast('Inventaire comptable exporté');
 };
 
 // Liste « À commander » copiée pour un fournisseur (repli : fenêtre à copier)

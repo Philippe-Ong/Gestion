@@ -235,6 +235,10 @@ CLICK_HANDLERS['inventaire-rappel-fournisseur'] = (el) => showRappelFournisseurM
 CLICK_HANDLERS['inventaire-copier-commande'] = () => copierListeACommander();
 CLICK_HANDLERS['inventaire-seed'] = () => seedInventaireParDefaut();
 CLICK_HANDLERS['inventaire-comptage'] = () => commencerComptageInventaire();
+CLICK_HANDLERS['inventaire-import'] = () => ouvrirImportInventaire();
+CLICK_HANDLERS['inventaire-import-save'] = () => saveInventaireImport();
+CLICK_HANDLERS['inventaire-export-comptable'] = () => exporterInventaireComptable();
+CHANGE_HANDLERS['inventaire-import-fichier'] = (el) => lireInventaireExcel(el);
 CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventaire();
 CLICK_HANDLERS['inventaire-comptage-enregistrer'] = (el) => enregistrerComptageInventaire(el);
 CLICK_HANDLERS['inventaire-compte-egal'] = (el) => reprendreStockComptage(el.getAttribute('data-cle'));

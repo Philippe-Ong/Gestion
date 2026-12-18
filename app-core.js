@@ -240,7 +240,7 @@ const getCommandeStatutLabel = (statut) => ({
 
 // Unit Normalization & Conversion
 // Unités de comptage (v14.7) : chacune forme sa propre famille, sans conversion
-const UNITES_COMPTAGE = ['rouleau', 'paquet', 'boîte', 'sachet', 'carton', 'bidon', 'flacon'];
+const UNITES_COMPTAGE = ['rouleau', 'paquet', 'boîte', 'sachet', 'carton', 'bidon', 'flacon', 'bouteille', 'feuille', 'paire', 'ensemble'];
 const CANONICAL_UNITS = ['g', 'kg', 'mL', 'L', 'pcs', 'm', 'caisse(s)', 'bâton', ...UNITES_COMPTAGE];
 const UNIT_ALIASES = {
     'gr': 'g', 'gramme': 'g', 'grammes': 'g',
@@ -249,7 +249,9 @@ const UNIT_ALIASES = {
     'kilogramme': 'kg', 'kilogrammes': 'kg',
     'baton': 'bâton', 'batons': 'bâton', 'bâtons': 'bâton',
     'rouleaux': 'rouleau', 'paquets': 'paquet', 'boite': 'boîte', 'boites': 'boîte', 'boîtes': 'boîte',
-    'sachets': 'sachet', 'cartons': 'carton', 'bidons': 'bidon', 'flacons': 'flacon'
+    'sachets': 'sachet', 'cartons': 'carton', 'bidons': 'bidon', 'flacons': 'flacon',
+    'pack': 'paquet', 'packs': 'paquet', 'bouteilles': 'bouteille', 'feuilles': 'feuille', 'paires': 'paire',
+    'ensembles': 'ensemble', 'set': 'ensemble', 'sets': 'ensemble'
 };
 const UNIT_FAMILY = {
     'g': 'mass', 'kg': 'mass',

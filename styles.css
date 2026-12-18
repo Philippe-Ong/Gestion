@@ -7350,3 +7350,8 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .inv-count-ecart:empty { display: none; }
     .inv-count-input { height: 42px; font-size: 16px; }
 }
+.inv-import-option { margin-bottom: 12px; }
+.inv-import-table { max-height: 60vh; overflow: auto; }
+.inv-import-table td { vertical-align: middle; }
+.inv-import-table tr.is-muted td { color: var(--text-light); }
+.inv-import-table select { min-width: 150px; }
