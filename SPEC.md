@@ -168,9 +168,11 @@ DB.set(key, data)
 v11BootFirebase() → waitForFirebase → check syncMeta/schema
   ├─ non migré → push dirty legacy → v11RunMigration()
   │               (lock → valider IDs → merge legacy+local → batch write → schema.ready)
-  └─ migré     → v11LoadTableRecords() → v11OverlayQueueOnCache() → v11FlushQueue()
-                 → v11StartAllListeners() (onSnapshot par table)
+  └─ migré     → v11StartAllListeners(true) (onSnapshot par table, attend le 1er instantané
+                   serveur de chacune, 30 s au plus) → v11FlushQueue()
 ```
+
+**Quota de lectures (v14.8) :** le forfait gratuit de Firestore accorde 50 000 lectures par jour (remise à zéro vers minuit, heure du Pacifique) ; une fois épuisé, le serveur répond 429 à tous les appareils. Le premier instantané de chaque abonnement sert donc de lecture initiale : chaque fiche est lue une fois par ouverture ou par Sync manuel (seul le Sync manuel relit en plus, par `v11LoadTableRecords`, les tables legacy « dirty »). Le retour du réseau ne relance pas le démarrage tant que les 15 abonnements sont actifs, et la numérotation des commandes et BL (`createNumberedRecord`) n'interroge le serveur que pour les tables qui ne sont pas suivies en direct. Une erreur `resource-exhausted` est signalée comme « quota Firebase atteint ».
 
 **Rendu différé (v11.6) :** les snapshots `onSnapshot` n'écrasent plus `#content` si un champ de saisie y est actif. Le re-rendu est différé et rejoué automatiquement au blur (`focusout`). Le flag `V11._pendingRender` et `_renderCurrentViewSafe()` coordonnent ce mécanisme.
 
@@ -363,6 +365,26 @@ Le modèle `templates/bl_template.xlsx` est la référence. `prepareBLExport()` 
 - **Non imprimés :** numéro de commande, notes internes (`livraison.notes`), total des bouteilles.
 - **Horodatage d'export :** seul `recordBLExportDate()` est appelé (clé locale `thecol_bl_export_dates`). Aucune opération V11 ni écriture Firestore.
 - **Fonction de dispatch :** `exportPreparedBL(livraisonId, format)` — appelle `exportBLExcel` ou `exportBLPDF` selon le format.
+
+### Factures (v14.8)
+`app-factures.js`. Un BL se facture depuis sa carte ou sa fiche (« Facturer », puis « Facture »). La facture est **une créance du journal comptable** : écriture au débit de `compteCreances`, au crédit du compte de produit choisi (par défaut celui des dernières factures, sinon un compte « vente »), `piece.texte` = client, `piece.echeance` = date + 30 jours, `livraisonId` = BL. Son **n° est la ligne de l'écriture** (comme dans le classeur « Comptabilité SàRL ») ; le BL et l'écriture partent ensemble comme un mouvement du journal (`reglement`), le serveur réserve la ligne suivante de l'index `syncMeta/journal-<année>` et les exports attendent cette confirmation. L'encaissement se fait dans la Comptabilité (« Factures ouvertes »).
+
+Champ `livraisons[].facture` (copie figée pour l'export) :
+```json
+{
+  "ecritureId": "string", "date": "date", "livreLe": "date",
+  "articles": [{ "quantite": 15, "description": "ThéCol - Thé Froid Artisanal", "arome": "Menthe", "format": "50 cl", "prix": 3.8, "offert": "boolean (facultatif)" }],
+  "autres": [{ "description": "string", "quantite": 1, "prix": 20 }],
+  "choix": { "livraison": "offerte|reduit|km50|km75|plus75|aucune", "poste": true, "caissesVertesRendues": 0, "caissesNoiresRendues": 0 },
+  "lignes": ["articles et autres lignes facturés"], "frais": ["livraison, envoi par poste, différence de caisses IFCO"],
+  "total": 223.95, "destinataire": { "societe": "", "nom": "", "adresse": "", "localite": "" }, "prive": false
+}
+```
+- **Prix :** prix enregistré à la livraison (`items[].prixVenteUnitaire`), sinon tarif du client ; les bouteilles offertes sont à 0 CHF.
+- **Frais du modèle :** livraison offerte (0), tarif réduit (5), - 50 km (25), - 75 km (35), + 75 km (45) ; envoi par poste 1 CHF (coché si le BL est « par poste ») ; caisses IFCO livrées − rendues × 1.50 (vertes) / 3.20 (noires). Le choix de livraison est repris de la facture précédente du client.
+- **Client privé (`tarifs: prive`) :** pas de « Livré le », mention « Votre commande sera expédiée après réception de votre paiement » au lieu de « Paiement sous 30 jours ».
+- **Modèle :** `templates/facture_template.xlsx`, construit depuis le classeur « Facture » de Philippe (feuille « Listes » et données clients retirées) : 36 lignes d'articles (16-51), sous-total 52, 8 lignes de frais (53-60), total 61, coordonnées bancaires et montagne au pied. Zone d'impression A1:F77, marges de 2,54 cm, ajustée à une page : le QR TWINT de la feuille (colonnes G-H) reste dans l'Excel mais ne s'imprime pas et n'est pas sur le PDF (choix de Philippe). L'export Excel remplit le modèle et masque les lignes vides ; le PDF (jsPDF, Carlito) reprend l'impression Excel avec `icons/facture-template/`.
+- **Modification et suppression :** impossibles une fois un paiement lié ; la suppression retire aussi l'écriture. Un BL facturé ne peut être ni supprimé, ni retiré par l'annulation ou la restauration de sa commande, tant que sa facture existe.
 
 ### Pointages
 ```json
