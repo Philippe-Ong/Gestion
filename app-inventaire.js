@@ -645,7 +645,7 @@ const renderInventaire = () => {
     const equipVisibles = equipement.filter(visible);
     const equipOpen = q ? equipVisibles.length > 0 : DB.getFilter('inventaire_equip') === 'open';
     const equipementReplieHtml = equipement.length && (!q || equipVisibles.length) ? `
-        <details class="inv-equip"${equipOpen ? ' open' : ''} ontoggle="if (!${q ? 'true' : 'false'}) DB.setFilter('inventaire_equip', this.open ? 'open' : '')">
+        <details class="inv-equip"${equipOpen ? ' open' : ''} data-toggle="inventaire-equip"${q ? ' data-recherche' : ''}>
             <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${equipement.length} article${equipement.length > 1 ? 's' : ''}</span></summary>
             <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0, ecritures)).join('')}</ul></div>
         </details>` : '';
@@ -657,11 +657,12 @@ const renderInventaire = () => {
 
     const html = `
         ${pageToolbar(`
-            ${vide ? '' : '<button type="button" class="btn btn-secondary" data-click="inventaire-comptage">Compter le stock</button>'}
+            ${vide ? '' : '<button type="button" class="btn btn-secondary seulement-bureau" data-click="inventaire-comptage">Compter le stock</button>'}
             <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
             <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
-            ${boutonJournalModificationsStock}
             ${rowMenuHtml('Inventaire', `
+                ${vide ? '' : '<button type="button" class="seulement-mobile" data-click="inventaire-comptage">Compter le stock</button>'}
+                <button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>
                 <button type="button" data-click="inventaire-import">Importer un inventaire Excel</button>
                 ${vide ? '' : '<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable</button>'}`)}`,
             vide ? '' : invRechercheHtml(query))}
@@ -1232,7 +1233,7 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
             </div>
             <div class="form-group" style="margin-top: 14px;">
                 <label for="invAjQte" id="invAjLabel">${INV_MODES[mode].champ} (${escapeHtml(unite)})</label>
-                <input type="number" id="invAjQte" name="quantite" min="0" step="any" inputmode="decimal" required oninput="majApercuAjusterInventaire()">
+                <input type="number" id="invAjQte" name="quantite" min="0" step="any" inputmode="decimal" required data-input="inventaire-ajuster-apercu">
             </div>
             <p id="invAjApercu" class="inv-apercu" aria-live="polite"></p>
         </form>
@@ -1386,7 +1387,7 @@ const showReceptionModal = (itemId = '', retour = '', fournisseurPrecedent = '')
         <form id="receptionForm" data-retour="${escapeHtml(retour)}">
             <div class="form-group">
                 <label for="recArticle">Article</label>
-                <select id="recArticle" name="article" required onchange="majChampsReception()">
+                <select id="recArticle" name="article" required data-change="reception-champs">
                     <option value="">Choisir un article…</option>
                     ${Object.keys(INV_TYPES).map(k => {
                         const duType = items.filter(i => invTypeArticle(i) === k).sort(parNom);

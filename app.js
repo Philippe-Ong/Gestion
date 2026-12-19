@@ -3037,3 +3037,7 @@ if (!window._loginListenersInitialized) {
         window._loginListenersInitialized = true;
     }
 }
+
+// Chargement du SDK Firebase et vérification de la session (v14.9, auparavant un module
+// en ligne de index.html) : dernier script, une fois toutes les vues déclarées.
+window.initFirebase();

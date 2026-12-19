@@ -32,7 +32,7 @@ Because there are no automated tests:
 
 | File | Role |
 |------|------|
-| `index.html` | Page shell, modal/toast containers, Firebase SDK init (inline module script). |
+| `index.html` | Page shell, modal/toast containers, login screen. No inline script (CSP). |
 | `app.js` | Comptabilité, session lifecycle and startup. Loaded after the other classic scripts. |
 | `app-core.js` | Shared utilities, stock and allocation rules. |
 | `app-sync.js` | Local database, Firestore sync, migrations and transactional numbering. |
@@ -87,7 +87,7 @@ Tous les gestionnaires d'événements dans le HTML rendu utilisent un système d
 - Les gestionnaires sont enregistrés dans `CLICK_HANDLERS` et `CHANGE_HANDLERS` dans `app-ui.js`. Le jumeau complète ces tables dans `app-jumeau.js`.
 - `initEventDelegation()` est appelée dans `bootLocal()`.
 - Avantages : pas d'interpolation XSS dans les chaînes d'attributs JS, fonctionne sur le contenu re-rendu (modales), pas de fuites mémoire.
-- Les rares `onclick` restants (modal.hide, modal.show) sont sûrs car ils n'interpolent pas de données métier.
+- Depuis la v14.9, aucun gestionnaire en ligne (`onclick`, `oninput`, `ontoggle`…) ni bloc `<script>` dans la page : la CSP interdit le code en ligne. Utiliser `data-click`, `data-change`, `data-input` (`INPUT_HANDLERS`), `data-toggle` sur un `<details>` (`TOGGLE_HANDLERS`, écoute en capture) et `<form data-no-submit>` (Entrée ne recharge pas la page). Un `dispatchEvent` destiné à ces gestionnaires doit utiliser `{ bubbles: true }`.
 
 ### UI Components
 - **Modals:** `modal.show(title, bodyHtml, footerHtml)` / `modal.hide()`
@@ -97,7 +97,7 @@ Tous les gestionnaires d'événements dans le HTML rendu utilisent un système d
 ## 4. Code Style & Guidelines
 
 ### JavaScript Formatting and Types
-- **Classic scripts.** Keep the plain `<script src>` tags in the order specified in `index.html`, with `app.js` last. They share the same global lexical scope and finish executing before the inline Firebase module calls `configureFirebase()`. Keep the list in `scripts/copy-web.js` in sync with those tags for Capacitor.
+- **Classic scripts.** Keep the plain `<script src>` tags in the order specified in `index.html`, with `app.js` last. They share the same global lexical scope; the last line of `app.js` calls `window.initFirebase()`, which loads the vendored SDK and calls `configureFirebase()`. Keep the list in `scripts/copy-web.js` in sync with those tags for Capacitor.
 - **Functions**: Use arrow functions for all declarations (`const fn = () => { }`).
 - **Strings**: Use template literals (backticks) for all multi-line HTML strings. Maintain proper indentation.
 - **Dates**: Format with Swiss French locale: `fr-CH` via `toLocaleDateString('fr-CH')`.
@@ -127,7 +127,7 @@ The `DB` object wraps `localStorage`. All keys are prefixed `thecol_` (e.g., `th
 
 ### Firebase (Optional Cloud Sync) — v11.0 (Auth v11.2)
 
-The inline script in `index.html` holds the Firebase configuration. In V11, the app starts Firestore listeners and flushes queued writes after authentication. The Sync button triggers a manual refresh.
+The top of `app-sync.js` holds the Firebase configuration (`firebaseConfig`, `FIREBASE_AUTH_EMAIL`). In V11, the app starts Firestore listeners and flushes queued writes after authentication. The Sync button triggers a manual refresh.
 **Depuis v11.2, l'accès à Firebase exige une authentification Email/Password.** Voir `SPEC.md` §7 pour les détails.
 
 #### Legacy path (pre-migration)

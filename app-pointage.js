@@ -936,8 +936,12 @@ const renderPointage = () => {
     const saisir = actifs.length ? '<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures</button>' : '';
     const actions = vue === 'semaine'
         ? `${actifs.length ? '<button type="button" class="btn btn-secondary" data-click="pointage-maintenant-modal">Pointer maintenant</button>' : ''}${saisir}`
-        : `<button type="button" class="btn btn-secondary" data-click="pointage-import">Importer Excel</button><button type="button" class="btn btn-secondary" data-click="pointage-export">Exporter Excel</button>${saisir}`;
-    const journal = '<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections</button>';
+        : `<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-import">Importer Excel</button><button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-export">Exporter Excel</button>${saisir}`;
+    // Actions secondaires dans « ⋯ » : une seule ligne de boutons sur téléphone (v14.9)
+    const journal = rowMenuHtml('Pointage', `
+        ${vue !== 'semaine' && !vide ? `<button type="button" class="seulement-mobile" data-click="pointage-import">Importer Excel</button>
+        <button type="button" class="seulement-mobile" data-click="pointage-export">Exporter Excel</button>` : ''}
+        <button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections</button>`);
     const periodes = `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`;
     const contenu = {
         semaine: () => `${pointageEnCoursHtml(pointages, now)}${pointageSemaineHtml(now)}`,

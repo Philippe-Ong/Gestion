@@ -8,7 +8,7 @@ const stockSubTabs = (active) => `
 const boutonJournalModificationsStock = '<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>';
 const actionsStockHtml = `
     ${boutonJournalModificationsStock}
-    <button type="button" class="btn btn-primary" onclick="showNouveauLotModal()">+ Lot</button>`;
+    <button type="button" class="btn btn-primary" data-click="nouveau-lot">+ Lot</button>`;
 
 // Recherche « en direct » (Stock, Historique) : la saisie est gardée telle quelle
 // (espaces, majuscules) et la vue n'est re-rendue qu'après une courte pause, jamais
@@ -963,8 +963,8 @@ const showNouveauLotModal = () => {
             </div>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
-        <button class="btn btn-primary" onclick="saveLot(event)">Créer le lot</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button class="btn btn-primary" data-click="save-lot">Créer le lot</button>
     `);
 };
 
@@ -1150,7 +1150,7 @@ const renderHistorique = () => {
         ${pageToolbar(actionsStockHtml, stockSubTabs('historique'))}
 
         <div class="hist-summary">
-            <button type="button" class="hist-summary-stat hist-summary-stat-btn" onclick="showProductionStatsModal()" aria-label="Voir les statistiques de production">
+            <button type="button" class="hist-summary-stat hist-summary-stat-btn" data-click="production-stats" aria-label="Voir les statistiques de production">
                 <span class="hist-summary-val pos">${totalAllProductionLitres.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 0 })} L</span>
                 <span class="hist-summary-lbl">litres produits</span>
             </button>
@@ -1175,7 +1175,7 @@ const renderHistorique = () => {
 
         <div class="stock-pills-row">
             <span class="stock-pills-label">Type :</span>
-            <button type="button" class="status-pill ${!savedType ? 'active' : ''}" onclick="setHistFilter('Type', '')">Tout</button>
+            <button type="button" class="status-pill ${!savedType ? 'active' : ''}" data-click="set-hist-filter" data-key="Type" data-value="">Tout</button>
             ${typePill('prod', 'Production')}
             ${typePill('vente', 'Ventes')}
             ${typePill('sortie', 'Sorties')}
@@ -1185,20 +1185,20 @@ const renderHistorique = () => {
         ${aromesActifs.length > 0 ? `
         <div class="stock-pills-row">
             <span class="stock-pills-label">Arôme :</span>
-            <button type="button" class="status-pill ${!savedArome ? 'active' : ''}" onclick="setHistFilter('Arome', '')">Tous</button>
+            <button type="button" class="status-pill ${!savedArome ? 'active' : ''}" data-click="set-hist-filter" data-key="Arome" data-value="">Tous</button>
             ${aromesActifs.map(a => aromePill(a.nom)).join('')}
         </div>` : ''}
 
         ${formatsActifs.length > 0 ? `
         <div class="stock-pills-row">
             <span class="stock-pills-label">Format :</span>
-            <button type="button" class="status-pill ${!savedFormat ? 'active' : ''}" onclick="setHistFilter('Format', '')">Tous</button>
+            <button type="button" class="status-pill ${!savedFormat ? 'active' : ''}" data-click="set-hist-filter" data-key="Format" data-value="">Tous</button>
             ${formatsActifs.map(f => formatPill(f.nom)).join('')}
         </div>` : ''}
 
         <div class="stock-pills-row">
             <span class="stock-pills-label">Période :</span>
-            <button type="button" class="status-pill ${!savedPeriod ? 'active' : ''}" onclick="setHistFilter('Period', '')">Tout</button>
+            <button type="button" class="status-pill ${!savedPeriod ? 'active' : ''}" data-click="set-hist-filter" data-key="Period" data-value="">Tout</button>
             ${periodPill('7', '7 jours')}
             ${periodPill('30', '30 jours')}
             ${periodPill('90', '90 jours')}
@@ -1524,7 +1524,7 @@ const showVendreModal = (lotId, saisie = null) => {
             <div class="form-group">
                 <label for="sortieQuantite">Quantité</label>
                 <input type="number" id="sortieQuantite" name="quantite" min="1" max="${safeNumAttr(lot.quantite)}" step="1" value="${quantiteInit}" required
-                       ${resa ? `data-libre="${safeNumAttr(resa.libre)}" data-commandes="${escapeHtml(resa.commandes)}" oninput="updateSortieReserveWarning(this)"` : ''}>
+                       ${resa ? `data-libre="${safeNumAttr(resa.libre)}" data-commandes="${escapeHtml(resa.commandes)}" data-input="sortie-reserve"` : ''}>
                 <small class="text-muted">Stock disponible: ${escapeHtml(String(lot.quantite))}</small>
                 ${resa ? `<small class="text-muted" style="display: block;">${escapeHtml(`${lot.arome} ${lot.format} : ${twinFmtInt(Math.max(0, resa.libre))} libre(s), ${twinFmtInt(resa.reserve)} réservée(s) aux commandes ${resa.commandes}`)}</small>` : ''}
             </div>
@@ -1542,7 +1542,7 @@ const showVendreModal = (lotId, saisie = null) => {
             </div>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-success" data-click="vendre-lot" data-id="${escapeHtml(lotId)}">Enregistrer la sortie</button>
     `);
 };
@@ -1999,7 +1999,7 @@ const showLotTraceModal = (lotId) => {
             ${ingredientsHtml}
         </div>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Fermer</button>
+        <button class="btn btn-secondary" data-click="close-modal">Fermer</button>
         ${t.lot && t.enStock > 0 ? `<button class="btn btn-secondary" data-click="sell-lot" data-id="${escapeHtml(t.lotId)}">Sortie de stock</button>` : ''}
         <button class="btn btn-primary" data-click="show-lot-rappel" data-num="${escapeHtml(String(t.numLot || t.lotId))}">Rappel du lot (tous formats)</button>
     `);
@@ -2539,7 +2539,7 @@ const showEditLotModal = (lotId) => {
             </div>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="edit-lot-save" data-id="${escapeHtml(lotId)}">Enregistrer</button>
     `);
 };

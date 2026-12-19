@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <!-- Content Security Policy — défense en profondeur.
-         'unsafe-inline' sur script/style est conservé à titre transitoire tant
-         que les gestionnaires inline (onclick, onchange, blocs <script>) ne sont
-         pas tous migrés vers la délégation d'événements centralisée (app-ui.js).
+    <!-- Content Security Policy — défense en profondeur (v14.9).
+         Aucun code JavaScript en ligne : ni bloc <script>, ni onclick/onchange. Les boutons passent
+         par la délégation d'événements (data-click, data-change, data-input dans app-ui.js).
+         'unsafe-inline' reste autorisé pour les styles (attributs style des vues).
          'unsafe-eval' est volontairement INTERDIT pour bloquer eval/Function. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ThéCol Gestion</title>
@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="ThéCol">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
-    <link rel="stylesheet" href="styles.css?v=14.9&amp;rev=81cf1af3">
+    <link rel="stylesheet" href="styles.css?v=14.9&amp;rev=8306c6b0">
 </head>
 <body class="body--locked">
     <aside class="sidebar" id="sidebar" aria-label="Menu principal" inert>
@@ -99,7 +99,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
                 <span style="font-size: 11px; color: var(--text-lighter);">v14.9</span>
-                <button id="syncBtn" class="btn btn-sm btn-secondary" onclick="window.forceFirebaseSync()" style="display:none;">
+                <button id="syncBtn" class="btn btn-sm btn-secondary" data-click="force-sync" style="display:none;">
                     Sync
                 </button>
                 <button id="logoutBtnHeader" class="btn btn-sm btn-secondary" title="Déconnexion" style="display:none;">
@@ -250,47 +250,23 @@
     <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <!-- jsPDF : utilisé par exportBLPDF (export PDF des bulletins de livraison) -->
     <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous"></script>
-    <!-- Firebase SDK (v12.16.0) — App, Firestore, Auth, embarqué dans vendor/firebase/
-         (chargé par chargerFirebase dans app-sync.js) pour démarrer sans réseau
-         Les clés Firebase côté client sont publiques par conception.
-         N'ajoutez PAS de clés serveur ici.
-         L'authentification utilise un compte technique fixe gestion@thecol.ch
-         (Email/Password). Le mot de passe est saisi par l'utilisateur, jamais
-         stocké dans le code. La session est persistée via browserLocalPersistence
-         pour un démarrage hors ligne quand le SDK est déjà chargé. -->
-    <script>
-        window.firebaseReady = false;
-
-        const FIREBASE_AUTH_EMAIL = 'gestion@thecol.ch';
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDnENEDX6e9P3KLkuY85qTpSNuAUy3Cb7Y",
-            authDomain: "thecol-gestion.firebaseapp.com",
-            projectId: "thecol-gestion",
-            storageBucket: "thecol-gestion.firebasestorage.app",
-            messagingSenderId: "882272705805",
-            appId: "1:882272705805:web:542b45499ff27b12a4e444",
-            measurementId: "G-E67CGE3Y57"
-        };
-    </script>
-    <script type="module">
-        window.initFirebase();
-    </script>
+    <!-- Firebase SDK (v12.16.0) — App, Firestore, Auth : embarqué dans vendor/firebase/, configuré en
+         tête de app-sync.js et chargé à la fin de app.js. Aucun script en ligne : la CSP les interdit. -->
     <script src="app-core.js?v=14.9&amp;rev=47e7b95c"></script>
-    <script src="app-sync.js?v=14.9&amp;rev=759cb61f"></script>
-    <script src="app-ui.js?v=14.9&amp;rev=5ab63c9f"></script>
+    <script src="app-sync.js?v=14.9&amp;rev=f4449241"></script>
+    <script src="app-ui.js?v=14.9&amp;rev=cc0d9a01"></script>
     <script src="app-dashboard.js?v=14.9&amp;rev=96966c9b"></script>
     <script src="app-jumeau.js?v=14.9&amp;rev=e773796b"></script>
-    <script src="app-stock.js?v=14.9&amp;rev=f2214aea"></script>
-    <script src="app-pointage.js?v=14.9&amp;rev=31fea1a5"></script>
-    <script src="app-commandes.js?v=14.9&amp;rev=7b24d1a9"></script>
-    <script src="app-livraisons.js?v=14.9&amp;rev=453cbb4b"></script>
+    <script src="app-stock.js?v=14.9&amp;rev=907729ad"></script>
+    <script src="app-pointage.js?v=14.9&amp;rev=58ddbe29"></script>
+    <script src="app-commandes.js?v=14.9&amp;rev=2ef45241"></script>
+    <script src="app-livraisons.js?v=14.9&amp;rev=5a350fb8"></script>
     <script src="app-factures.js?v=14.9&amp;rev=172491b3"></script>
-    <script src="app-production.js?v=14.9&amp;rev=a0cf87c7"></script>
-    <script src="app-hygiene.js?v=14.9&amp;rev=ae9278eb"></script>
-    <script src="app-inventaire.js?v=14.9&amp;rev=49446f73"></script>
-    <script src="app-parametres.js?v=14.9&amp;rev=945a1df9"></script>
+    <script src="app-production.js?v=14.9&amp;rev=343521e6"></script>
+    <script src="app-hygiene.js?v=14.9&amp;rev=1194e2aa"></script>
+    <script src="app-inventaire.js?v=14.9&amp;rev=4ca83f93"></script>
+    <script src="app-parametres.js?v=14.9&amp;rev=3c70147c"></script>
     <script src="app-sauvegardes.js?v=14.9&amp;rev=bbeba4fd"></script>
-    <script src="app.js?v=14.9&amp;rev=34b86a4d"></script>
+    <script src="app.js?v=14.9&amp;rev=67948710"></script>
 </body>
 </html>

@@ -397,7 +397,7 @@ const supprimerProductionHygiene = async (id) => {
 const hygMetaHtml = (m) => (m.par ? `<span class="hyg-meta">${escapeHtml(m.par)}</span>` : '');
 
 const hygFormHtml = (k, cle, label) => `
-    <form class="hyg-form" onsubmit="return false">
+    <form class="hyg-form" data-no-submit>
         <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" class="hyg-input"
                data-hyg-input="${escapeHtml(cle)}" aria-label="${escapeHtml(label)}" placeholder="${escapeHtml(HYGIENE_REGLES[k].unite || 'pH')}">
         <button type="submit" class="btn btn-sm btn-primary" data-click="hyg-mesure" data-cle="${escapeHtml(cle)}">Enregistrer</button>
@@ -405,7 +405,7 @@ const hygFormHtml = (k, cle, label) => `
 
 // Nettoyage (cuve, sol) : remarque facultative puis bouton
 const hygFaitFormHtml = (cle, bouton, label) => `
-    <form class="hyg-form" onsubmit="return false">
+    <form class="hyg-form" data-no-submit>
         <input type="text" maxlength="200" autocomplete="off" enterkeyhint="done" class="hyg-input hyg-input--remarque"
                aria-label="${escapeHtml(label)}" placeholder="Remarque">
         <button type="submit" class="btn btn-sm btn-primary" data-click="hyg-fait" data-cle="${escapeHtml(cle)}">${escapeHtml(bouton)}</button>
@@ -796,7 +796,7 @@ const showHygieneDetails = (id) => {
             ${HYGIENE_LV_MOMENTS.map(([k, label]) => `<div><span>${escapeHtml(`Lave-vaisselle, ${label.toLowerCase()}`)}</span><strong>${valeurs('lv', etat.lv[k])}</strong></div>`).join('')}
             <div><span>Sol récuré</span><strong>${fait(etat.sol)}</strong></div>
         </div>
-    `, '<button type="button" class="btn btn-secondary" onclick="modal.hide()">Fermer</button>', 'large');
+    `, '<button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>', 'large');
 };
 
 // Les 7 fiches : mêmes titres que les modèles Word, colonnes reprises (+ cuve, arôme, par)

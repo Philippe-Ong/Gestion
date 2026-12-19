@@ -1,3 +1,22 @@
+// Configuration Firebase (v14.9, auparavant dans index.html). Les clés Firebase côté client
+// sont publiques par conception : n'ajoutez PAS de clés serveur ici. L'authentification
+// utilise un compte technique fixe (Email/Password) ; le mot de passe est saisi sur l'écran
+// de verrouillage, jamais stocké dans le code. La session est conservée par
+// browserLocalPersistence, ce qui permet un démarrage hors ligne.
+window.firebaseReady = false;
+
+const FIREBASE_AUTH_EMAIL = 'gestion@thecol.ch';
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDnENEDX6e9P3KLkuY85qTpSNuAUy3Cb7Y",
+    authDomain: "thecol-gestion.firebaseapp.com",
+    projectId: "thecol-gestion",
+    storageBucket: "thecol-gestion.firebasestorage.app",
+    messagingSenderId: "882272705805",
+    appId: "1:882272705805:web:542b45499ff27b12a4e444",
+    measurementId: "G-E67CGE3Y57"
+};
+
 // V11 — Firestore collaborative sync (one document per record)
 const V11 = {
     VERSION: 11,
