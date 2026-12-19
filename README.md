@@ -1,6 +1,6 @@
 # ThéCol Gestion
 
-Application de gestion pour votre entreprise de thé froid.
+Application de gestion pour une entreprise de thé froid : stock, commandes, livraisons, production, inventaire, pointage, hygiène et comptabilité. L’interface est entièrement en français.
 
 ## Version
 
@@ -10,6 +10,14 @@ Application de gestion pour votre entreprise de thé froid.
 
 - **🧾 Factures** — Un bulletin de livraison se facture en un clic (« Facturer ») : articles et prix du client repris, bouteilles offertes à 0 CHF, livraison, envoi par poste et caisses IFCO non rendues, autres lignes au besoin. La facture crée sa créance dans la Comptabilité, dont le n° d'écriture devient le n° de facture, et s'exporte en PDF et en Excel selon le modèle « Facture ». Son état (ouverte, échue, réglée) s'affiche sur le BL.
 - **📉 Moins de lectures Firebase** — À l'ouverture et au Sync, chaque fiche n'est plus lue qu'une fois (au lieu de deux), et créer une commande ou un BL ne relit plus toutes les commandes, les BL et l'historique. Le quota gratuit de 50 000 lectures par jour dure ainsi plus longtemps ; s'il est atteint, l'app le dit et garde les saisies sur l'appareil.
+
+## Adresse
+
+**https://philippe-ong.github.io/Gestion/**
+
+L’APK Android signé est publié dans les [releases GitHub](https://github.com/Philippe-Ong/Gestion/releases) à chaque tag `vX.Y[.Z]`.
+
+## Nouveautés v14.1 à v14.7
 
 ### Nouveautés v14.7
 
@@ -33,7 +41,7 @@ Application de gestion pour votre entreprise de thé froid.
 - **🧾 Commandes** — Le tableau des articles est d'une seule teinte.
 - **📋 Tableau de bord** — « À faire » à gauche sur toute la hauteur, « À régler » et « Livraisons » à droite.
 
-### Nouveautés v14.5
+### Interface (v14.4 et v14.5)
 
 Une version qui regroupe la refonte du style (v14.4) et les retouches de la version mobile.
 
@@ -44,50 +52,55 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 - **↕️ Navigation** — Chaque page s'ouvre en haut. Les fiches des Paramètres tiennent sur une ligne.
 - **🎨 Style « registre »** (v14.4) — Nouvelle présentation plus sobre, police du système, palette au clavier seulement.
 
+### Synchronisation et conflits
+
+- **Champs en conflit conservés** : quand deux appareils modifient le même champ d’une fiche, la valeur du serveur reste active et l’appareil qui a détecté le conflit garde les deux versions. Le choix se fait champ par champ dans **Paramètres → Sauvegarde & Restauration**. Les champs modifiés d’un seul côté sont fusionnés automatiquement.
+- **Formulaires** : les formulaires de client, d’employé, de commande et de prix d’achat ne comptent comme saisie que les champs réellement changés, même si une mise à jour arrive pendant l’édition.
+- **Confirmations périmées refusées** : une action confirmée après un changement venu d’un autre appareil est refusée au lieu d’écraser ce changement. Les commandes livrées sont protégées lors de la synchronisation.
+- **File d’attente robuste** : les opérations locales sont conservées en cas de saturation du stockage et regroupées à l’envoi. Le cache local n’est remplacé qu’après une réponse du serveur, et une synchronisation incomplète est signalée.
+- **Pointages et numérotation du journal** sécurisés entre appareils : les numéros sont attribués par transaction.
+
+### Traçabilité
+
+- **Journal des corrections** (v14.3) : les modifications et suppressions de plages de pointage, ainsi que les corrections et retraits du journal des mouvements de stock, sont enregistrées dans `auditJournals/pointages` et `auditJournals/stock`, avec la fiche avant et après. La trace et la modification sont écrites dans la même transaction.
+- **Stock et production** : chaque sortie est débitée une seule fois avec son historique ; les stocks, les brassins et les restitutions sont synchronisés ensemble ; les numéros de lots sont réservés ; une écriture locale partielle est annulée en cas de panne.
+- **Lots fournisseurs** : les lots à vérifier sont isolés, les quantités réellement attribuées sont déduites et les lots sont distingués à la réception, en production et lors des rappels.
+- **Blocages** étendus à tous les formats d’un même lot.
+
+### Ventes, livraisons et comptabilité
+
+- **Acomptes et soldes** (v14.1) : une créance ou une dette peut recevoir plusieurs versements ; elle est réglée quand le solde atteint zéro. Les règlements concurrents sont contrôlés.
+- **Transaction de livraison** : elle revalide aussi le client, les tarifs et la durée de vente minimale. Les durées de vente se comptent en jours civils et les dates impossibles sont refusées.
+- **Bulletins de livraison** : les articles et le destinataire sont figés au moment du BL ; l’export regroupe les quantités.
+- **Ventes et archives** : le chiffre d’affaires partiel et les tarifs inconnus sont distingués.
+
 ### Hygiène
 
-Les contrôles des fiches d’autocontrôle se saisissent dans l’app, cuve par cuve, pendant la production.
+- Les relevés et le planning d’hygiène sont contrôlés dans une même transaction.
+- Les anciens contrôles se relisent et s’exportent sans modifier leurs originaux.
+- La fiche d’hygiène conserve les dates de clôture et de réouverture.
 
-- **Confirmer** dans le Planning de l’atelier (page Production) fige les cuves et casseroles du plan. Les contrôles se saisissent ensuite dans la page **Hygiène** : une carte par récipient, avec les contrôles dans l’ordre du procédé : contenu de la cuve (≥ 95 °C), tête de bouteille (≥ 75 °C), pH (≤ 4,4) et nettoyage de la cuve. Viennent ensuite le lave-vaisselle (≥ 50 °C avant, au milieu et à la fin), le sol et la température de la pièce (< 25 °C, une fois par semaine).
-- Chaque mesure est enregistrée avec la date et la personne choisie. Une valeur hors limite est signalée et se reprend avec « Nouvelle mesure », qui s’ajoute sans effacer l’ancienne.
-- **Reconfirmer** met les cuves à jour si le plan change et garde celles déjà contrôlées. **Terminer** clôt la production.
-- La page **Production** a trois onglets : **Commandes**, **Manuel** et **Journal** (le journal des productions). Elle ne montre plus les tuiles de chiffres ni le bloc « À traiter » : le plan commence directement par les commandes à couvrir.
-- **Moins de texte** : plus de tuile Équipe au tableau de bord, ni de phrases de conseil ou d’explication dans les états vides et les fenêtres (« Ajoute-en une ci-dessus », « Pas de pointage aujourd’hui », « Glissez un récipient… », notes sous les prix d’achat, etc.).
-- La page **Hygiène** a trois onglets : **Productions** (les contrôles en cours), **Historique** (les productions contrôlées, avec le détail et le lot produit) et **Fiches de contrôle** (les 7 fiches de contrôle avec les mêmes titres que les modèles Word, pour un mois ou une année, exportables en Excel).
+### Sécurité, démarrage et mobile
 
-### Atelier 3D
-
-Le « jumeau numérique » s’appelle désormais **Atelier 3D**.
-
-- L’entrepôt ne montre que les bouteilles réellement en stock : plus d’emplacements hachurés ni de badges de manque (ce qui reste à produire se lit en Production).
-- La chambre froide a sept étagères, toujours en place.
-- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille est déduite du nom de l’article (25, 50, 1L).
-- Les caisses sont des IFCO 60 × 40 : 50 bouteilles de 25 cl, 40 de 50 cl ou 16 de 1 L.
-- Vue éloignée : plus de scintillement des sols ni d’ombres d’arbres coupées.
-
-### Prix d’achat et marge
-
-L’inventaire enregistre les prix d’achat des consommables, avec un prix facultatif par lot fournisseur. Production affiche le coût matières par bouteille et les détails d’une commande affichent la marge sur matières. Dans le formulaire de commande, les formats sont triés par contenance croissante.
-
-### Refactorisation interne
-
-Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et gère le démarrage et la session. Le pointage, le stock et le jumeau 3D ont chacun leur fichier.
-
-- Le tableau de bord et le pointage annuel partagent le rendu des histogrammes et des indicateurs.
-- La saisie manuelle et l’import Excel partagent le contrôle des chevauchements, y compris pour les plages de nuit. L’import continue de sauter les doublons et les plages en conflit.
-- Le rappel de lot réutilise les tables déjà lues pour les différents formats. Dans le scénario testé avec deux formats, il passe de 15 à 5 lectures locales.
-- Les deux modales BL partagent le calcul de traçabilité. Le PDF, l’Excel du BL et la sauvegarde JSON partagent la fonction de téléchargement.
-
-## Adresse
-
-**https://philippe-ong.github.io/Gestion/**
+- **Règles Firestore** : le fichier [`firestore.rules`](firestore.rules) limite l’accès au compte technique et au schéma de gestion (voir [Configuration Firebase](#configuration-firebase)).
+- **SheetJS 0.20.3** chargé avec contrôle d’intégrité (SRI) ; la lecture des fichiers clients est sécurisée.
+- **Démarrage borné** : si Firebase ne répond pas dans les délais, l’application reste verrouillée et propose de réessayer.
+- **Déconnexion** : le cache local est effacé après confirmation que les saisies ont été envoyées.
+- **Android et iOS** : les exports (Excel, PDF, JSON, CSV) passent par le partage natif. Les données ThéCol sont exclues des sauvegardes système Android (`allowBackup="false"`).
+- **Build mobile reproductible** : `package-lock.json` est suivi et la CI utilise `npm ci` ; une copie mobile incomplète bloque le build.
+- **Accessibilité** : les menus mobiles fermés sont retirés de la navigation au clavier et le focus est restitué.
 
 ## Fonctionnalités
 
+### Atelier 3D
+- Page d’accueil sur ordinateur (`#jumeau`), dans le volet « Plus » sur téléphone : maquette 3D de l’atelier (laboratoire, stock, expédition, magasin, chambre froide, vestiaire) construite à partir des données
+- Cuves et casseroles du plan de production, bouteilles réellement en stock, consommables et équipe présente
+- Trois niveaux de qualité (Auto, selon l’appareil) ; palette de commandes au clavier `Ctrl/⌘+K`
+
 ### Dashboard
-- Vue d'ensemble du stock (total bouteilles, expirations)
-- Commandes en attente
-- Heures travaillées aujourd'hui
+- « À faire », « À régler » (priorités, dont les départs oubliés) et « Livraisons »
+- Ventes
+- Page d’accueil sur téléphone
 
 ### Stock
 - Gestion des lots de production (arôme, format, quantité)
@@ -120,6 +133,7 @@ Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et 
 - Export PDF des BL — vrai fichier `.pdf` téléchargé directement (jsPDF), avec la même mise en page, les mêmes retours à la ligne et les mêmes pages que l’export Excel
 - Remplissage automatique des lignes par arôme/format, triés alphabétiquement
 - Saisie des caisses IFCO vertes/noires livrées
+- Livraison partielle (reliquat) et bouteilles en plus ou offertes, validées dans une transaction Firestore
 
 ### Production
 - Planificateur de production avec sélection optionnelle des commandes à produire
@@ -148,6 +162,17 @@ Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et 
   - Bouton "Synchroniser inventaire" dans Paramètres > Recettes
   - Ajout automatique des ingrédients manquants depuis les recettes
 
+### Hygiène
+- Contrôles saisis par récipient pendant la production (cuve ≥ 95 °C, tête de bouteille ≥ 75 °C, pH ≤ 4,4, lave-vaisselle ≥ 50 °C, pièce < 25 °C, nettoyages)
+- Mesures en ajout seul : une valeur hors limite se reprend par une nouvelle mesure
+- Onglets Productions, Historique et Fiches de contrôle (7 fiches, export Excel)
+
+### Comptabilité
+- Reprise du classeur Excel « Comptabilité SàRL » : plan comptable, journal en partie double, grand livre, bilan et compte de résultat
+- Créances et dettes, avec acomptes et soldes
+- Statistiques (ventes, charges, résultat, trésorerie, délais de paiement)
+- Import et export du classeur Excel ; nouvel exercice à partir du bilan final
+
 ### Archives
 - Historique des commandes livrées
 - Filtres par année et client
@@ -168,28 +193,131 @@ Le JavaScript est réparti en 14 scripts. `app.js` contient la comptabilité et 
   - Import/Export Excel
 - **Sauvegarde & Restauration**:
   - Export JSON complet de toutes les données
-  - Import depuis un fichier JSON
+  - Import depuis un fichier JSON, avec bilan à confirmer
+  - Résolution des conflits de synchronisation, champ par champ
 
-### Nouveautés v11.5
+## Installation et configuration
 
-- **🔒 Démarrage sécurisé** — `startApp()` refuse de démarrer si `window.firebaseReady !== true`. Toute tentative d'accès aux données locales sans session Firebase active est bloquée (appel console, script tiers, boot précoce).
-- **⬆️ Firebase SDK 12.16.0** — Mise à jour du SDK Firebase de la version 10.8.0 vers 12.16.0, appliquée dans le module inline principal ainsi que dans le chargement dynamique de secours (`app-sync.js`).
-- **🔐 Intégrité des dépendances** — Les scripts JSZip et XLSX sont chargés depuis cdnjs avec attributs `integrity` (SRI) et `crossorigin=anonymous` pour prévenir les altérations.
-- **🛡️ Content Security Policy** — CSP appliquée via une balise `<meta http-equiv="Content-Security-Policy">` dans `index.html`, avec `unsafe-inline` conservé à titre transitoire pour les gestionnaires inline non encore migrés vers la délégation centralisée. `unsafe-eval` est explicitement interdit.
+### Lancer en local
 
-### Nouveautés v11.6
+Depuis la racine du dépôt, démarrez un serveur HTTP local.
 
-- **⏳ Rendu différé V11** — Les snapshots temps réel de Firestore diffèrent le re-rendu de `#content` lorsqu'un champ de saisie est actif (input, textarea, select). Le rendu est rejoué automatiquement au blur, sans effacer le formulaire en cours de saisie.
-- **📋 Livraison : messages d'erreur distincts** — `deliverCommandeTransaction()` vérifie explicitement la session Auth active avant la transaction. Les échecs distinguent désormais session expirée / conflit de transaction (concurrence) / erreur réseau, avec des messages utilisateur en français distincts pour chaque cas.
-- **🏭 Production : validation des unités** — La confirmation de production est bloquée si la conversion entre une unité de recette et l'unité d'inventaire correspondante est impossible ou incompatible. Les alertes de stock insuffisant restent confirmables (warning seulement).
-- **📥 Import JSON : pré-validation + rollback** — Le fichier est intégralement validé avant toute écriture (y compris les champs `_version` V11). Si une écriture échoue pendant l'import, un rollback synchrone restaure automatiquement les tables locales et les métadonnées V11 (cache, versions, file d'attente, tables protégées) à leur état antérieur.
-- **📡 Chargement legacy ignoré** — `DB.loadFromFirebase()` ne lit plus les documents `data/*` (legacy) lorsque V11 est déjà actif (`V11._isReady === true`), évitant tout écrasement involontaire des données synchronisées.
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-### Nouveautés v11.7
+Ouvrez l’[application locale](http://127.0.0.1:8000/) et connectez-vous avec le mot de passe habituel de ThéCol Gestion. Le navigateur doit pouvoir joindre `www.gstatic.com` (Firebase), `cdn.sheetjs.com` et `cdnjs.cloudflare.com` (exports). Sans Firebase, l’application reste sur l’écran de verrouillage.
 
-- **🕐 Horodatage d'export BL local (navigateur)** — Les dates d'export d'un Bulletin de Livraison sont stockées dans `localStorage` sous la clé `thecol_bl_export_dates`, sans modifier le document Firestore `livraisons`. La lecture est locale d'abord, avec fallback sur l'ancien champ `dateDernierExport` pour rétrocompatibilité. L'horodatage est spécifique au navigateur et n'est pas partagé entre appareils.
-- **↩️ Export BL sans opération V11** — Un export BL ne crée plus d'opération dans la file d'attente V11 (`thecol_v11_queue`), évitant toute écriture Firestore superflue et tout conflit de synchronisation.
-- **🔇 Suppression de l'écho local dans le listener V11** — Le snapshot temps réel (`onSnapshot`) ne déclenche plus d'alerte de conflit si le document distant reçu est strictement identique au payload de l'opération locale en attente (self-echo). Les vrais conflits concurrents (divergence entre appareils) continuent d'être signalés normalement.
+### Configuration Firebase
+
+L’application utilise **Firebase Auth Email/Password** avec un compte technique fixe `gestion@thecol.ch`. L’utilisateur saisit le mot de passe sur l’écran de verrouillage. Ce mot de passe doit rester hors du dépôt. La session est conservée dans le navigateur via `browserLocalPersistence`.
+
+Configuration à faire une fois dans la console Firebase (procédure complète dans `SPEC.md` §7) :
+
+1. Activer **Email/Password** dans Authentication > Sign-in method et désactiver l’inscription libre.
+2. Créer l’utilisateur `gestion@thecol.ch` avec un mot de passe fort et relever son UID.
+3. Copier [`firestore.rules`](firestore.rules), remplacer `UID_DU_COMPTE_TECHNIQUE` par cet UID, puis publier les règles dans la console. Le dépôt ne les déploie pas automatiquement.
+4. **(Recommandé)** Activer **App Check**.
+
+Les règles limitent l’accès aux quinze tables V11 (`tables/{table}/records`), aux journaux de corrections (`auditJournals`, en ajout seul) et aux métadonnées de synchronisation (`syncMeta`). L’ancien format `data/{table}` n’est plus lisible.
+
+### Build mobile (Android / iOS)
+
+L’application web est emballée via **Capacitor 8**. Le code source reste à la racine ; `www/` est généré par `npm run sync`.
+
+- **APK debug** : `npm ci && npm run sync && cd android && .\gradlew.bat assembleDebug`
+- **APK signé** : pousser un tag `vX.Y[.Z]` ; le workflow `.github/workflows/android-release.yml` compile l’APK et l’attache à la release.
+- **App ID** : `ch.thecol.gestion`
+- Voir `MOBILE.md` pour les instructions complètes (prérequis, release, iOS).
+
+## Structure du projet
+
+| Fichier | Rôle |
+|---------|------|
+| `index.html` | Structure HTML, conteneurs modals/toasts, écran de connexion, initialisation de Firebase (App + Auth + Firestore) |
+| `app.js` | Comptabilité, démarrage et cycle de vie de la session |
+| `app-core.js`, `app-sync.js`, `app-ui.js` | Règles et utilitaires communs, stockage et synchronisation V11, navigation et composants partagés |
+| `app-dashboard.js`, `app-jumeau.js` | Tableau de bord et Atelier 3D |
+| `app-stock.js`, `app-commandes.js`, `app-livraisons.js`, `app-production.js`, `app-inventaire.js` | Stock, commandes, livraisons et BL, production, inventaire |
+| `app-pointage.js`, `app-hygiene.js`, `app-parametres.js`, `app-sauvegardes.js` | Pointage, hygiène, paramètres, sauvegarde et restauration |
+| `styles.css` | Styles, variables de thème, responsive, écran de connexion |
+| `firestore.rules` | Modèle des règles Firestore à publier dans la console |
+| `templates/` | Modèles Excel du BL (`bl_template.xlsx`) et de la comptabilité (`compta_template.xlsx`) |
+| `icons/` | Icônes de l’application et images du BL (`icons/bl-template/`) |
+| `vendor/three/` | Three.js 0.185.1 (MIT) pour l’Atelier 3D |
+| `vendor/fonts/` | Police Carlito du BL PDF et police Roboto de l’application mobile |
+| `scripts/copy-web.js` | Copie les fichiers racine vers `www/` pour Capacitor |
+| `capacitor.config.json` | Configuration Capacitor (appId, webDir) |
+| `android/` `ios/` | Projets natifs Capacitor 8 |
+| `www/` | Généré par `npm run sync` (ignoré par Git) |
+| `SPEC.md` | Schémas de données et spécifications |
+| `MOBILE.md` | Instructions de build mobile |
+| `CLAUDE.md`, `AGENTS.md` | Consignes pour les assistants de code |
+
+Les scripts `app-*.js` sont chargés dans l’ordre indiqué dans `index.html`, et `app.js` en dernier.
+
+## Technologies
+
+- HTML5, CSS3, JavaScript sans framework ni build
+- Stockage local (localStorage) et synchronisation Firebase Firestore, authentification Firebase Auth
+- Three.js (Atelier 3D), SheetJS (Excel), jsPDF (PDF), JSZip
+- Capacitor 8 (Android, iOS)
+- Hébergement : GitHub Pages
+
+## Sauvegarde
+
+Pour sauvegarder vos données:
+1. Allez dans **Paramètres** → **Sauvegarde & Restauration**
+2. Cliquez sur **"Sauvegarder tout (JSON)"**
+
+Pour restaurer:
+1. Cliquez sur **"Restaurer depuis JSON"**
+2. Sélectionnez votre fichier de sauvegarde
+3. Vérifiez le bilan affiché (ajouts, modifications, suppressions par table) puis confirmez. La restauration remplace les données sur **tous les appareils** ; une sauvegarde de l'état actuel est téléchargée juste avant.
+
+Si un conflit de synchronisation est signalé, ouvrez-le dans **Paramètres** → **Sauvegarde & Restauration** et choisissez, champ par champ, la saisie locale ou la valeur du serveur.
+
+## Validation
+
+Le dépôt dispose d’un workflow GitHub Actions pour les versions Android et la validation Web se fait manuellement. Après une modification du chargement des scripts, vérifiez dans le navigateur la connexion, la navigation, l’ouverture des modales et le retour au jumeau 3D. Pour contrôler les fichiers destinés à Capacitor, exécutez `npm run copy:web` et vérifiez la présence dans `www/` des scripts listés dans `index.html`.
+
+## Historique des versions
+
+### Nouveautés v14.0
+
+#### Hygiène
+
+Les contrôles des fiches d’autocontrôle se saisissent dans l’app, cuve par cuve, pendant la production.
+
+- **Confirmer** dans le Planning de l’atelier (page Production) fige les cuves et casseroles du plan. Les contrôles se saisissent ensuite dans la page **Hygiène** : une carte par récipient, avec les contrôles dans l’ordre du procédé : contenu de la cuve (≥ 95 °C), tête de bouteille (≥ 75 °C), pH (≤ 4,4) et nettoyage de la cuve. Viennent ensuite le lave-vaisselle (≥ 50 °C avant, au milieu et à la fin), le sol et la température de la pièce (< 25 °C, une fois par semaine).
+- Chaque mesure est enregistrée avec la date et la personne choisie. Une valeur hors limite est signalée et se reprend avec « Nouvelle mesure », qui s’ajoute sans effacer l’ancienne.
+- **Reconfirmer** met les cuves à jour si le plan change et garde celles déjà contrôlées. **Terminer** clôt la production.
+- La page **Production** a trois onglets : **Commandes**, **Manuel** et **Journal** (le journal des productions). Elle ne montre plus les tuiles de chiffres ni le bloc « À traiter » : le plan commence directement par les commandes à couvrir.
+- **Moins de texte** : plus de tuile Équipe au tableau de bord, ni de phrases de conseil ou d’explication dans les états vides et les fenêtres (« Ajoute-en une ci-dessus », « Pas de pointage aujourd’hui », « Glissez un récipient… », notes sous les prix d’achat, etc.).
+- La page **Hygiène** a trois onglets : **Productions** (les contrôles en cours), **Historique** (les productions contrôlées, avec le détail et le lot produit) et **Fiches de contrôle** (les 7 fiches de contrôle avec les mêmes titres que les modèles Word, pour un mois ou une année, exportables en Excel).
+
+#### Atelier 3D
+
+Le « jumeau numérique » s’appelle désormais **Atelier 3D**.
+
+- L’entrepôt ne montre que les bouteilles réellement en stock : plus d’emplacements hachurés ni de badges de manque (ce qui reste à produire se lit en Production).
+- La chambre froide a sept étagères, toujours en place.
+- Les bouteilles vides sont sur trois palettes dans la préparation, une par taille (25 cl, 50 cl, 1 L). Un article compté en pièces montre autant de bouteilles que le stock ; la taille est déduite du nom de l’article (25, 50, 1L).
+- Les caisses sont des IFCO 60 × 40 : 50 bouteilles de 25 cl, 40 de 50 cl ou 16 de 1 L.
+- Vue éloignée : plus de scintillement des sols ni d’ombres d’arbres coupées.
+
+#### Prix d’achat et marge
+
+L’inventaire enregistre les prix d’achat des consommables, avec un prix facultatif par lot fournisseur. Production affiche le coût matières par bouteille et les détails d’une commande affichent la marge sur matières. Dans le formulaire de commande, les formats sont triés par contenance croissante.
+
+#### Refactorisation interne
+
+Le JavaScript est réparti en 15 scripts (`app.js` et 14 `app-*.js`). `app.js` contient la comptabilité et gère le démarrage et la session. Le pointage, le stock et le jumeau 3D ont chacun leur fichier.
+
+- Le tableau de bord et le pointage annuel partagent le rendu des histogrammes et des indicateurs.
+- La saisie manuelle et l’import Excel partagent le contrôle des chevauchements, y compris pour les plages de nuit. L’import continue de sauter les doublons et les plages en conflit.
+- Le rappel de lot réutilise les tables déjà lues pour les différents formats. Dans le scénario testé avec deux formats, il passe de 15 à 5 lectures locales.
+- Les deux modales BL partagent le calcul de traçabilité. Le PDF, l’Excel du BL et la sauvegarde JSON partagent la fonction de téléchargement.
 
 ### Nouveautés v13.6
 
@@ -295,7 +423,7 @@ Jumeau 3D fluide sur téléphone :
 
 ### Nouveautés v12.4
 
-Correctifs de l'audit du 23.10.2026 (`AUDIT-2026-10-23.md`) :
+Correctifs de l'audit du 23.10.2026 :
 
 - **🛡️ Plus d'effacement des changements des autres appareils** — Confirmer une production malgré un avertissement d'inventaire, ou restaurer une commande, relit désormais les données après la boîte de confirmation. Auparavant, une vente ou une livraison faite sur un autre appareil pendant que la boîte était ouverte pouvait être effacée (lot livré ressuscité, vente supprimée de l'historique, commande supprimée). Une restauration de commande est annulée si la commande a changé entre-temps.
 - **✓ Stock** — Les bouteilles des commandes déjà « produites » leur sont réservées : le bouton ne passe plus en « produite » une commande que seul ce stock réservé couvrirait.
@@ -336,19 +464,6 @@ Correctifs de l'audit du 23.10.2026 (`AUDIT-2026-10-23.md`) :
 - **⌨️ Raccourcis clavier** — `?` aide, `/` recherche, `G` puis une lettre pour changer de page, `0–5` / `←` `→` / `R` / `F` / `Échap` dans le jumeau.
 - **Transitions de page** discrètes (désactivées si « réduire les animations » est actif).
 - **Three.js 0.185.1** embarqué dans `vendor/three/` (chargé à la demande, fonctionne hors ligne dans l'APK) ; repli automatique sur la liste des objets si WebGL est indisponible.
-
-### Nouveautés v11.8
-
-- **🔢 Numéro de lot partagé par arôme et date** — À l'ajout manuel, les lots ayant le même arôme et la même date de production partagent un `numLot` commun, même si le format diffère. Les formats restent des enregistrements de stock distincts. En cas d'arôme+format+date strictement identiques, la quantité est fusionnée avec le lot existant. La DLV et la DLC du lot de référence sont toujours reprises ; si les dates saisies divergent, un avertissement en français est affiché.
-
-### Nouveautés v11.9
-
-- **📄 Export PDF des Bulletins de Livraison** — Depuis la modale Préparer BL, deux boutons permettent désormais d'exporter au choix : **Exporter Excel** (inchangé) ou **Exporter PDF**. Le PDF n'est pas un fichier généré silencieusement : c'est un aperçu HTML au format A4 qui ouvre la boîte de dialogue d'impression du navigateur, permettant à l'utilisateur d'enregistrer au format PDF ou d'imprimer sur papier.
-  - **Mise en page ThéCol** : logo, coordonnées client, numéro BL/date/commande, articles fusionnés et triés par arôme/format, total, caisses IFCO, mode de facturation et zones de signature.
-  - **Pagination automatique** : 18 lignes maximum par page ; la dernière page limite à 11 lignes pour laisser la place aux blocs de total, IFCO, facturation et signatures. Les en-têtes (logo, numéro BL, page X/N) sont répétés sur chaque page.
-  - **Notes internes** : non imprimées dans le PDF.
-  - **Sans dépendance** : pas de bibliothèque externe — le PDF est généré via `window.print()` depuis une fenêtre ouverte. L'export enregistre uniquement la date locale d'export (`thecol_bl_export_dates`) et ne crée pas d'opération V11.
-  - **L'export Excel reste inchangé** et disponible en parallèle.
 
 ### Nouveautés v11.13
 
@@ -391,6 +506,40 @@ Correctifs de l'audit du 23.10.2026 (`AUDIT-2026-10-23.md`) :
   - **Pagination multi-page** conservée avec en-têtes répétés et pied de page « BL-XXX · Page X / N ».
   - **L'export Excel reste inchangé** et disponible en parallèle.
 
+### Nouveautés v11.9
+
+- **📄 Export PDF des Bulletins de Livraison** — Depuis la modale Préparer BL, deux boutons permettent désormais d'exporter au choix : **Exporter Excel** (inchangé) ou **Exporter PDF**. Le PDF n'est pas un fichier généré silencieusement : c'est un aperçu HTML au format A4 qui ouvre la boîte de dialogue d'impression du navigateur, permettant à l'utilisateur d'enregistrer au format PDF ou d'imprimer sur papier.
+  - **Mise en page ThéCol** : logo, coordonnées client, numéro BL/date/commande, articles fusionnés et triés par arôme/format, total, caisses IFCO, mode de facturation et zones de signature.
+  - **Pagination automatique** : 18 lignes maximum par page ; la dernière page limite à 11 lignes pour laisser la place aux blocs de total, IFCO, facturation et signatures. Les en-têtes (logo, numéro BL, page X/N) sont répétés sur chaque page.
+  - **Notes internes** : non imprimées dans le PDF.
+  - **Sans dépendance** : pas de bibliothèque externe — le PDF est généré via `window.print()` depuis une fenêtre ouverte. L'export enregistre uniquement la date locale d'export (`thecol_bl_export_dates`) et ne crée pas d'opération V11.
+  - **L'export Excel reste inchangé** et disponible en parallèle.
+
+### Nouveautés v11.8
+
+- **🔢 Numéro de lot partagé par arôme et date** — À l'ajout manuel, les lots ayant le même arôme et la même date de production partagent un `numLot` commun, même si le format diffère. Les formats restent des enregistrements de stock distincts. En cas d'arôme+format+date strictement identiques, la quantité est fusionnée avec le lot existant. La DLV et la DLC du lot de référence sont toujours reprises ; si les dates saisies divergent, un avertissement en français est affiché.
+
+### Nouveautés v11.7
+
+- **🕐 Horodatage d'export BL local (navigateur)** — Les dates d'export d'un Bulletin de Livraison sont stockées dans `localStorage` sous la clé `thecol_bl_export_dates`, sans modifier le document Firestore `livraisons`. La lecture est locale d'abord, avec fallback sur l'ancien champ `dateDernierExport` pour rétrocompatibilité. L'horodatage est spécifique au navigateur et n'est pas partagé entre appareils.
+- **↩️ Export BL sans opération V11** — Un export BL ne crée plus d'opération dans la file d'attente V11 (`thecol_v11_queue`), évitant toute écriture Firestore superflue et tout conflit de synchronisation.
+- **🔇 Suppression de l'écho local dans le listener V11** — Le snapshot temps réel (`onSnapshot`) ne déclenche plus d'alerte de conflit si le document distant reçu est strictement identique au payload de l'opération locale en attente (self-echo). Les vrais conflits concurrents (divergence entre appareils) continuent d'être signalés normalement.
+
+### Nouveautés v11.6
+
+- **⏳ Rendu différé V11** — Les snapshots temps réel de Firestore diffèrent le re-rendu de `#content` lorsqu'un champ de saisie est actif (input, textarea, select). Le rendu est rejoué automatiquement au blur, sans effacer le formulaire en cours de saisie.
+- **📋 Livraison : messages d'erreur distincts** — `deliverCommandeTransaction()` vérifie explicitement la session Auth active avant la transaction. Les échecs distinguent désormais session expirée / conflit de transaction (concurrence) / erreur réseau, avec des messages utilisateur en français distincts pour chaque cas.
+- **🏭 Production : validation des unités** — La confirmation de production est bloquée si la conversion entre une unité de recette et l'unité d'inventaire correspondante est impossible ou incompatible. Les alertes de stock insuffisant restent confirmables (warning seulement).
+- **📥 Import JSON : pré-validation + rollback** — Le fichier est intégralement validé avant toute écriture (y compris les champs `_version` V11). Si une écriture échoue pendant l'import, un rollback synchrone restaure automatiquement les tables locales et les métadonnées V11 (cache, versions, file d'attente, tables protégées) à leur état antérieur.
+- **📡 Chargement legacy ignoré** — `DB.loadFromFirebase()` ne lit plus les documents `data/*` (legacy) lorsque V11 est déjà actif (`V11._isReady === true`), évitant tout écrasement involontaire des données synchronisées.
+
+### Nouveautés v11.5
+
+- **🔒 Démarrage sécurisé** — `startApp()` refuse de démarrer si `window.firebaseReady !== true`. Toute tentative d'accès aux données locales sans session Firebase active est bloquée (appel console, script tiers, boot précoce).
+- **⬆️ Firebase SDK 12.16.0** — Mise à jour du SDK Firebase de la version 10.8.0 vers 12.16.0, appliquée dans le module inline principal ainsi que dans le chargement dynamique de secours (`app-sync.js`).
+- **🔐 Intégrité des dépendances** — Les scripts JSZip et XLSX sont chargés depuis cdnjs avec attributs `integrity` (SRI) et `crossorigin=anonymous` pour prévenir les altérations.
+- **🛡️ Content Security Policy** — CSP appliquée via une balise `<meta http-equiv="Content-Security-Policy">` dans `index.html`, avec `unsafe-inline` conservé à titre transitoire pour les gestionnaires inline non encore migrés vers la délégation centralisée. `unsafe-eval` est explicitement interdit.
+
 ### Nouveautés v11.4
 
 - **BL Excel dynamique** — L'export des Bulletins de Livraison accepte désormais tous les arômes configurés (actifs ou inactifs) au lieu d'une liste statique de 8 arômes. Les lignes article sont remplies dynamiquement avec insertion de lignes supplémentaires si nécessaire, sans perte du pied de page (facturation, IFCO, société, signature).
@@ -409,7 +558,7 @@ Correctifs de l'audit du 23.10.2026 (`AUDIT-2026-10-23.md`) :
 - **🆔 Validation des IDs V11** — Les IDs contenant des caractères non autorisés (hors lettres, chiffres, `_`, `:`, `-`, `.`) sont bloqués à la synchronisation. Les données restent en localStorage.
 - **🎨 `safeColor()`** — Nouvelle fonction de validation des couleurs hexadécimales avant interpolation dans `style` (prévient l'injection CSS).
 
-### Synchronisation Cloud (v11.0 — collaborative)
+#### Synchronisation Cloud (v11.0 — collaborative)
 
 La synchronisation Firestore a été migrée en **v11.0** d'un modèle « document unique par table » (`data/<table>`) vers un modèle **« un document Firestore par enregistrement métier »** (`tables/<table>/records/<recordId>`).
 
@@ -423,7 +572,7 @@ La synchronisation Firestore a été migrée en **v11.0** d'un modèle « docume
 - **Débogage :** `window.v11Debug` expose `getQueue()`, `flushQueue()`, `mergeOp()`, `runMigration()`, et `status()`.
 - **Authentification :** Depuis v11.2, Firebase Auth (Email/Password) est requis. `window.firebaseReady` ne devient `true` qu'après une session active. Voir `SPEC.md` §7 pour les détails de configuration.
 
-### Procédure : première migration v11.0
+#### Procédure : première migration v11.0
 
 La migration est automatique au démarrage, mais **ne doit être exécutée que sur un seul appareil à la fois** :
 
@@ -438,99 +587,3 @@ La migration est automatique au démarrage, mais **ne doit être exécutée que 
 4. **Attendre la fin** (toast « Migration v11 terminée avec succès »). Ne pas fermer l'app pendant la migration.
 5. Une fois terminée, les autres appareils peuvent se connecter : ils détecteront `syncMeta/schema.ready = true` et chargeront directement les données depuis la nouvelle structure, sans ré-exécuter la migration.
 6. En cas d'échec (ID invalide, erreur batch), un toast d'erreur s'affiche. Les données locales et legacy cloud restent intactes. Corriger les données puis recharger la page (ou exécuter `window.v11Debug.runMigration()` dans la console).
-
-### ⚠️ Authentification et règles Firestore (v11.2)
-
-Depuis v11.2, l’application utilise **Firebase Auth Email/Password** avec un compte technique fixe `gestion@thecol.ch`. L’utilisateur saisit le mot de passe sur l’écran de verrouillage. Ce mot de passe doit rester hors du dépôt. La session est conservée dans le navigateur via `browserLocalPersistence`.
-
-**Configuration manuelle obligatoire** dans la console Firebase (avant tout déploiement) — voir la procédure complète dans `SPEC.md` §7 :
-
-1. Activer **Email/Password** dans Authentication > Sign-in method.
-2. Créer l'utilisateur `gestion@thecol.ch` avec un mot de passe fort.
-3. Récupérer l'UID depuis la liste des utilisateurs.
-4. Publier des règles Firestore limitées à cet UID.
-5. **(Recommandé)** Activer **App Check** pour une défense complémentaire.
-
-**Règles Firestore minimales** (déployées manuellement dans la console Firebase — ce dépôt ne les déploie pas) :
-
-```firestore
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /tables/{table}/records/{record} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-    }
-    match /syncMeta/{document} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-    }
-    // À SUPPRIMER après migration legacy terminée
-    match /data/{table} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == 'UID_DU_COMPTE_TECHNIQUE';
-    }
-  }
-}
-```
-
-⚠️ **Configuration manuelle indispensable** : sans ces étapes, la connexion échouera ou les règles resteront ouvertes.
-
-### Build mobile (Android / iOS)
-
-L'appli web est emballée via **Capacitor 8**. Le code source reste à la racine — `www/` est généré par `npm run sync`.
-
-- **APK debug** : `npm run sync && cd android && .\gradlew.bat assembleDebug`
-- **App ID** : `ch.thecol.gestion`
-- Voir `MOBILE.md` pour les instructions complètes (prérequis, release, iOS).
-
-## Structure du projet
-
-| Fichier | Rôle |
-|---------|------|
-| `index.html` | Structure HTML, conteneurs modals/toasts, écran de connexion, init Firebase SDK (App + Auth + Firestore) |
-| `app.js` | Démarrage et cycle de vie de la session |
-| `app-core.js`, `app-sync.js`, `app-ui.js` | Utilitaires et règles communes, données et synchronisation, navigation et composants partagés |
-| Autres `app-*.js` | Vues et logique métier par domaine, chargées dans l’ordre indiqué dans `index.html` |
-| `styles.css` | Styles CSS, variables de thème, responsive, écran de connexion |
-| `SPEC.md` | Schémas de données et spécifications |
-| `templates/bl_template.xlsx` | Template Excel pour export Bulletin de Livraison (BL) |
-| `capacitor.config.json` | Configuration Capacitor (appId, webDir) |
-| `scripts/copy-web.js` | Copie les fichiers racine vers `www/` |
-| `android/` `ios/` | Scaffolds natifs Capacitor 8 |
-| `www/` | Généré par `npm run sync` (gitignoré) |
-| `MOBILE.md` | Instructions de build mobile |
-
-## Lancer en local
-
-Depuis la racine du dépôt, démarrez un serveur HTTP local.
-
-```sh
-python -m http.server 8000 --bind 127.0.0.1
-```
-
-Ouvrez l’application dans le navigateur et connectez-vous avec le mot de passe habituel de ThéCol Gestion. [Application locale](http://127.0.0.1:8000/)
-
-L’aperçu temporaire préparé dans Codex utilise des données fictives. Il sert à tester la navigation et les fonctions locales. Les opérations Firebase et les exports Excel/PDF sont indisponibles dans cet aperçu.
-
-## Technologies
-
-- HTML5, CSS3, Vanilla JavaScript
-- Stockage local (localStorage)
-- Firebase Firestore (sync cloud)
-- Hébergement: GitHub Pages
-
-## Sauvegarde
-
-Pour sauvegarder vos données:
-1. Allez dans **Paramètres** → **Sauvegarde & Restauration**
-2. Cliquez sur **"Sauvegarder tout (JSON)"**
-
-Pour restaurer:
-1. Cliquez sur **"Restaurer depuis JSON"**
-2. Sélectionnez votre fichier de sauvegarde
-3. Vérifiez le bilan affiché (ajouts, modifications, suppressions par table) puis confirmez. La restauration remplace les données sur **tous les appareils** ; une sauvegarde de l'état actuel est téléchargée juste avant.
-
-## Validation
-
-Le dépôt dispose d’un workflow GitHub Actions pour les versions Android et la validation Web se fait manuellement. Après une modification du chargement des scripts, vérifiez dans le navigateur la connexion, la navigation, l’ouverture des modales et le retour au jumeau 3D. Pour contrôler les fichiers destinés à Capacitor, exécutez `npm run copy:web` et vérifiez la présence dans `www/` des scripts listés dans `index.html`.

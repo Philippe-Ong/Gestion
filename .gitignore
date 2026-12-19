@@ -3,6 +3,7 @@
 # Local dependencies and generated artifacts
 node_modules/
 .opencode/
+.idea/
 fix_*.py
 generate_test.js
 test_*.js
