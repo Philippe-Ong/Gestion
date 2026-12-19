@@ -423,7 +423,7 @@ Jumeau 3D fluide sur téléphone :
 
 ### Nouveautés v12.4
 
-Correctifs de l'audit du 23.10.2026 (`AUDIT-2026-10-23.md`) :
+Correctifs de l'audit du 23.10.2026 :
 
 - **🛡️ Plus d'effacement des changements des autres appareils** — Confirmer une production malgré un avertissement d'inventaire, ou restaurer une commande, relit désormais les données après la boîte de confirmation. Auparavant, une vente ou une livraison faite sur un autre appareil pendant que la boîte était ouverte pouvait être effacée (lot livré ressuscité, vente supprimée de l'historique, commande supprimée). Une restauration de commande est annulée si la commande a changé entre-temps.
 - **✓ Stock** — Les bouteilles des commandes déjà « produites » leur sont réservées : le bouton ne passe plus en « produite » une commande que seul ce stock réservé couvrirait.
