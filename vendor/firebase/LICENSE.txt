@@ -1,0 +1,6 @@
+Firebase JavaScript SDK 12.16.0 (firebase-app.js, firebase-auth.js, firebase-firestore.js),
+copied from the npm package « firebase » (the same builds as https://www.gstatic.com/firebasejs/12.16.0/),
+with the import of firebase-app.js rewritten to a relative path.
+
+Copyright Google LLC. Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0

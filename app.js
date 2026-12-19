@@ -2945,6 +2945,15 @@ window.resetAppSession = resetAppSession;
 // Police embarquée dans l'application (voir .app-native dans styles.css)
 if (window.Capacitor?.isNativePlatform?.()) document.documentElement.classList.add('app-native');
 
+// Site web : service worker pour ouvrir l'application sans réseau (v14.9). L'application
+// Android/iOS embarque déjà ses fichiers et n'en a pas besoin.
+if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()
+    && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(e => console.warn('[hors ligne] service worker', e));
+    });
+}
+
 const fixerZoomTexteNatif = () => {
     const capacitor = window.Capacitor;
     const textZoom = capacitor?.isNativePlatform?.() ? capacitor.Plugins?.TextZoom : null;

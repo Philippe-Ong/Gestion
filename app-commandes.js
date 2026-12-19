@@ -998,6 +998,12 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         }
     }
 
+    // Les lots épuisés par la livraison seront supprimés : les horodater d'abord pour
+    // que les autres appareils connectés voient la suppression (lecture différentielle)
+    const quantitesLocales = new Map(DB.get('lots').map(l => [l.id, Number(l.quantite) || 0]));
+    await v11SignalerSuppressions([...lotsAgg].filter(([lotId, la]) => (quantitesLocales.get(lotId) ?? 0) <= la.totalQty)
+        .map(([lotId]) => v11GetRecordRef('lots', lotId)));
+
     // Transaction Firestore multi-documents
     const result = await runTransaction(window.firebaseDb, async (transaction) => {
         // --- 1. Lecture et validation de la commande distante ---
@@ -1256,13 +1262,13 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             updatedCommande.reliquatId = reliquatId;
             transaction.set(v11GetRecordRef('commandes', reliquatId), {
                 record: reliquat,
-                updatedAt: now,
+                updatedAt: v11Maj(),
                 _version: txVersion
             });
         }
         transaction.set(cmdRef, {
             record: updatedCommande,
-            updatedAt: now,
+            updatedAt: v11Maj(),
             _version: txVersion
         });
 
@@ -1273,7 +1279,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             } else {
                 transaction.set(ref, {
                     record: { ...lot, quantite: newQty },
-                    updatedAt: now,
+                    updatedAt: v11Maj(),
                     _version: txVersion + 1
                 });
             }

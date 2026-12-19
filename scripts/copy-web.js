@@ -32,6 +32,7 @@ const assets = [
   ...['logo.jpeg', 'contact.png', 'titre.jpeg'].map(name => `icons/facture-template/${name}`),
   'vendor/fonts/roboto-latin-wght-normal.woff2', 'vendor/fonts/roboto-latin-ext-wght-normal.woff2',
   'vendor/fonts/Carlito-Regular.ttf', 'vendor/fonts/LICENSE-Carlito.txt',
+  ...['firebase-app', 'firebase-auth', 'firebase-firestore'].map(name => `vendor/firebase/${name}.js`),
   ...['three.core.min', 'three.module.min', 'CopyShader', 'EffectComposer', 'GTAOPass',
     'GTAOShader', 'MaskPass', 'OrbitControls', 'OutputPass', 'OutputShader', 'Pass',
     'PoissonDenoiseShader', 'RenderPass', 'ShaderPass', 'SimplexNoise'].map(name => `vendor/three/${name}.js`)

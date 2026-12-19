@@ -119,6 +119,8 @@ const v11CommitPointageGroup = async (op, session) => {
     const dependance = op.employeCree ? v11GetRecordRef('employees', op.employeCree) : null;
     const active = () => session === _appSessionGen && window.firebaseReady && !v11OpProtected(op);
     if (!active()) return null;
+    await v11SignalerSuppressions(refs.filter((_, i) => !op.changes[i].record));
+    if (!active()) return null;
 
     return runTransaction(db, async transaction => {
         const [confirmation, ...docs] = await Promise.all([preuve, ...refs].map(ref => transaction.get(ref)));
@@ -155,7 +157,7 @@ const v11CommitPointageGroup = async (op, session) => {
         const records = op.changes.map(c => c.record);
         v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
         records.forEach((record, i) => {
-            if (record) transaction.set(refs[i], { record, _version: version, updatedAt });
+            if (record) transaction.set(refs[i], { record, _version: version, updatedAt: v11Maj() });
             else transaction.delete(refs[i]);
         });
         verrous.forEach(ref => transaction.set(ref, { mouvementId: op.id, updatedAt }));
