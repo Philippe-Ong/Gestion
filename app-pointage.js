@@ -119,6 +119,8 @@ const v11CommitPointageGroup = async (op, session) => {
     const dependance = op.employeCree ? v11GetRecordRef('employees', op.employeCree) : null;
     const active = () => session === _appSessionGen && window.firebaseReady && !v11OpProtected(op);
     if (!active()) return null;
+    await v11SignalerSuppressions(refs.filter((_, i) => !op.changes[i].record));
+    if (!active()) return null;
 
     return runTransaction(db, async transaction => {
         const [confirmation, ...docs] = await Promise.all([preuve, ...refs].map(ref => transaction.get(ref)));
@@ -155,7 +157,7 @@ const v11CommitPointageGroup = async (op, session) => {
         const records = op.changes.map(c => c.record);
         v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
         records.forEach((record, i) => {
-            if (record) transaction.set(refs[i], { record, _version: version, updatedAt });
+            if (record) transaction.set(refs[i], { record, _version: version, updatedAt: v11Maj() });
             else transaction.delete(refs[i]);
         });
         verrous.forEach(ref => transaction.set(ref, { mouvementId: op.id, updatedAt }));
@@ -934,8 +936,12 @@ const renderPointage = () => {
     const saisir = actifs.length ? '<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures</button>' : '';
     const actions = vue === 'semaine'
         ? `${actifs.length ? '<button type="button" class="btn btn-secondary" data-click="pointage-maintenant-modal">Pointer maintenant</button>' : ''}${saisir}`
-        : `<button type="button" class="btn btn-secondary" data-click="pointage-import">Importer Excel</button><button type="button" class="btn btn-secondary" data-click="pointage-export">Exporter Excel</button>${saisir}`;
-    const journal = '<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections</button>';
+        : `<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-import">Importer Excel</button><button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-export">Exporter Excel</button>${saisir}`;
+    // Actions secondaires dans « ⋯ » : une seule ligne de boutons sur téléphone (v14.9)
+    const journal = rowMenuHtml('Pointage', `
+        ${vue !== 'semaine' && !vide ? `<button type="button" class="seulement-mobile" data-click="pointage-import">Importer Excel</button>
+        <button type="button" class="seulement-mobile" data-click="pointage-export">Exporter Excel</button>` : ''}
+        <button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections</button>`);
     const periodes = `<div class="segmented-filter" role="group" aria-label="Période affichée">${segment('semaine', 'Semaine')}${segment('mois', 'Mois')}${segment('annee', 'Année')}</div>`;
     const contenu = {
         semaine: () => `${pointageEnCoursHtml(pointages, now)}${pointageSemaineHtml(now)}`,

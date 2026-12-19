@@ -321,9 +321,9 @@ const renderParametres = () => {
                 </div>
                 <p id="syncDetails" role="status" class="text-muted" style="padding: 12px 12px 0;">${escapeHtml(v11SyncSummary().message)}</p>
                 <div style="display: flex; gap: 12px; flex-wrap: wrap; padding: 12px;">
-                    <button class="btn btn-primary" onclick="exportAllData()">💾 Sauvegarder tout (JSON)</button>
-                    <button class="btn btn-secondary" onclick="document.getElementById('importDataFile').click()">📂 Restaurer depuis JSON</button>
-                    <input type="file" id="importDataFile" accept=".json" style="display:none" onchange="importAllData(event)">
+                    <button class="btn btn-primary" data-click="export-all-data">💾 Sauvegarder tout (JSON)</button>
+                    <button class="btn btn-secondary" data-click="import-data-choisir">📂 Restaurer depuis JSON</button>
+                    <input type="file" id="importDataFile" accept=".json" style="display:none" data-change="import-data">
                 </div>
                 ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
                 ${syncConflicts.filter(conflitChampsExaminable).map(op => `
@@ -429,7 +429,7 @@ const showEmployeModal = (id = null) => {
             </div>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-employe" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
     if (emp) {
@@ -507,7 +507,7 @@ const showAromeModal = (id = null) => {
             ${id ? '' : ingredientsFormHtml(recetteModele())}
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-arome" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `, id ? '' : 'large');
     const form = document.getElementById('aromeForm');
@@ -609,7 +609,7 @@ const showFormatModal = (id = null) => {
             </div>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-format" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
 };
@@ -1059,7 +1059,7 @@ const showClientModal = (id = null) => {
             : definis.map(([l, v]) => `${l} CHF ${prixPreset(v)}`).join(' · ');
         return `
             <label class="choice-card">
-                <input type="radio" name="tarifs" value="${k}" ${cat === k ? 'checked' : ''} onchange="applyTarifPreset(this)">
+                <input type="radio" name="tarifs" value="${k}" ${cat === k ? 'checked' : ''} data-change="tarif-preset">
                 <span class="choice-card-title">${escapeHtml(TARIF_CATEGORIE_LABELS[k])}</span>
                 <span class="choice-card-text">${escapeHtml(detail)}</span>
             </label>`;
@@ -1068,7 +1068,7 @@ const showClientModal = (id = null) => {
         <div class="form-group">
             <label for="client_${name}">${escapeHtml(label)}</label>
             <div class="input-affix"><span class="input-affix-text" aria-hidden="true">CHF</span>
-                <input type="text" id="client_${name}" name="${name}" inputmode="decimal" value="${escapeHtml(client?.[name] || '')}" placeholder="—" oninput="onPrixInputChange()">
+                <input type="text" id="client_${name}" name="${name}" inputmode="decimal" value="${escapeHtml(client?.[name] || '')}" placeholder="—" data-input="prix-client">
             </div>
         </div>`;
 
@@ -1142,7 +1142,7 @@ const showClientModal = (id = null) => {
             </label>
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-client" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `, 'large');
     if (client) {

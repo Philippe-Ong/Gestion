@@ -91,15 +91,15 @@ const renderLivraisons = () => {
         <div class="livraisons-page">
             <div class="filters">
                 <input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="${escapeHtml(savedSearch)}" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
-                <select id="filterLivraisonYear" onchange="DB.setFilter('livraison_year', this.value); renderLivraisons()">
+                <select id="filterLivraisonYear" data-change="filtre-page" data-filtre="livraison_year" data-rendu="livraisons">
                     <option value="">Toutes les années</option>
                     ${years.map(y => `<option value="${y}" ${savedFilterYear === y ? 'selected' : ''}>${y}</option>`).join('')}
                 </select>
-                <select id="filterLivraisonClient" onchange="DB.setFilter('livraison_client', this.value); renderLivraisons()">
+                <select id="filterLivraisonClient" data-change="filtre-page" data-filtre="livraison_client" data-rendu="livraisons">
                     <option value="">Tous les clients</option>
                     ${clients.filter(c => c.actif).map(c => `<option value="${escapeHtml(c.id)}" ${savedFilterClient === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
                 </select>
-                ${(savedFilterYear || savedFilterClient || savedSearch) ? `<button class="btn btn-sm btn-secondary" onclick="resetLivraisonFilters()">Réinitialiser</button>` : ''}
+                ${(savedFilterYear || savedFilterClient || savedSearch) ? `<button class="btn btn-sm btn-secondary" data-click="reset-livraison-filters">Réinitialiser</button>` : ''}
             </div>
 
             <div class="livraisons-list">
@@ -289,7 +289,7 @@ const showLivraisonDetails = (id) => {
         </div>
     `, `
         <button class="btn btn-ghost btn-ghost-danger modal-footer-start" data-click="delete-livraison" data-id="${escapeHtml(id)}">Supprimer</button>
-        <button class="btn btn-secondary" onclick="modal.hide()">Fermer</button>
+        <button class="btn btn-secondary" data-click="close-modal">Fermer</button>
         <button class="btn btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(id)}">${factureEcriture(livraison) ? 'Facture' : 'Facturer'}</button>
         <button class="btn btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(id)}">Préparer / Exporter</button>
     `);

@@ -7464,3 +7464,16 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .facture-col-action { width: 36px; }
     .facture-form .facture-col-montant { display: none; }
 }
+
+/* Barre d'actions sur une ligne (v14.9) : sur téléphone, les actions secondaires
+   passent dans le menu « ⋯ » de la barre */
+@media (max-width: 768px) {
+    .seulement-bureau { display: none !important; }
+}
+@media (min-width: 769px) {
+    .seulement-mobile { display: none !important; }
+}
+@media (max-width: 400px) {
+    .page-toolbar-actions { gap: 6px; }
+    .page-toolbar-actions > .btn { padding-left: 10px; padding-right: 10px; }
+}

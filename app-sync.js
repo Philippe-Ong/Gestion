@@ -1,3 +1,22 @@
+// Configuration Firebase (v14.9, auparavant dans index.html). Les clés Firebase côté client
+// sont publiques par conception : n'ajoutez PAS de clés serveur ici. L'authentification
+// utilise un compte technique fixe (Email/Password) ; le mot de passe est saisi sur l'écran
+// de verrouillage, jamais stocké dans le code. La session est conservée par
+// browserLocalPersistence, ce qui permet un démarrage hors ligne.
+window.firebaseReady = false;
+
+const FIREBASE_AUTH_EMAIL = 'gestion@thecol.ch';
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDnENEDX6e9P3KLkuY85qTpSNuAUy3Cb7Y",
+    authDomain: "thecol-gestion.firebaseapp.com",
+    projectId: "thecol-gestion",
+    storageBucket: "thecol-gestion.firebasestorage.app",
+    messagingSenderId: "882272705805",
+    appId: "1:882272705805:web:542b45499ff27b12a4e444",
+    measurementId: "G-E67CGE3Y57"
+};
+
 // V11 — Firestore collaborative sync (one document per record)
 const V11 = {
     VERSION: 11,
@@ -30,6 +49,7 @@ const V11 = {
     _migrating: false,         // true during migration (lock acquired → finally)
     _memoryProtectedTables: new Set(), // tables whose queue could not be persisted; no pull/snapshot
     _base: {},                 // { table: { recordId: record } } — dernier état serveur connu (fusion 3 voies)
+    _majMaxSession: null,      // plus grande heure serveur (ms) lue pendant cette session
     _conflicts: []             // journal des conflits de champs détectés pendant la session
 };
 
@@ -294,6 +314,7 @@ const v11StopListener = (table) => {
 
 const v11ProtectTable = (table) => {
     V11._memoryProtectedTables.add(table);
+    v11EcrireCurseur(table, null);
     v11StopListener(table);
     v11UpdateSyncStatus();
 };
@@ -646,6 +667,7 @@ const v11GetInvalidTables = () => {
 const v11MarkTableInvalid = (table) => {
     const list = v11GetInvalidTables();
     if (!list.includes(table)) { list.push(table); localStorage.setItem(V11_INVALID_TABLES_KEY, JSON.stringify(list)); }
+    v11EcrireCurseur(table, null);
 };
 const v11ClearTableInvalid = (table) => {
     const list = v11GetInvalidTables().filter(t => t !== table);
@@ -683,6 +705,53 @@ const restoreLocalStorageSnapshot = (snap) => {
 };
 
 // Data Storage with Firebase sync
+// Tableau rendu par DB.get → contenu brut de la table au moment de la lecture (v14.9).
+// Si la table a changé avant DB.set (instantané du serveur, autre onglet, autre écriture),
+// seules les fiches que l'appelant a modifiées, ajoutées ou retirées sont appliquées à la
+// table actuelle : un tableau gardé pendant une attente n'écrase plus les autres fiches.
+const DB_LECTURES = new WeakMap();
+
+const dbRebaser = (key, data) => {
+    const lecture = DB_LECTURES.get(data);
+    if (!lecture || lecture.key !== key) return data;
+    const lu = lecture.raw;
+    const actuel = localStorage.getItem('thecol_' + key);
+    if (actuel === lu || actuel === null) return data;
+    let avant;
+    let frais;
+    try {
+        avant = JSON.parse(lu || '[]');
+        frais = JSON.parse(actuel);
+    } catch {
+        return data;
+    }
+    if (!Array.isArray(avant) || !Array.isArray(frais)) return data;
+    const aId = r => r && typeof r === 'object' && typeof r.id === 'string' && r.id;
+    const lus = new Map(avant.filter(aId).map(r => [r.id, r]));
+    const resultat = frais.slice();
+    const positions = new Map(resultat.map((r, i) => [aId(r) ? r.id : null, i]));
+    const gardes = new Set();
+    for (const record of data) {
+        if (!aId(record)) {
+            resultat.push(record);
+            continue;
+        }
+        gardes.add(record.id);
+        const ancien = lus.get(record.id);
+        if (ancien && v11Equal(ancien, record)) continue;
+        const i = positions.get(record.id);
+        if (i === undefined) {
+            positions.set(record.id, resultat.length);
+            resultat.push(record);
+        } else {
+            resultat[i] = ancien ? v11MergeRecord(ancien, record, resultat[i]).record : record;
+        }
+    }
+    const retires = new Set([...lus.keys()].filter(id => !gardes.has(id)));
+    console.info('[DB] Table « ' + key + ' » modifiée depuis sa lecture : seules les fiches changées sont appliquées');
+    return retires.size ? resultat.filter(r => !(aId(r) && retires.has(r.id))) : resultat;
+};
+
 const DB = {
     // Prevents re-entrant sync when a snapshot writes to localStorage
     _skipSync: false,
@@ -692,7 +761,9 @@ const DB = {
         if (!data) return [];
         try {
             const parsed = JSON.parse(data);
-            return Array.isArray(parsed) ? parsed : [];
+            if (!Array.isArray(parsed)) return [];
+            DB_LECTURES.set(parsed, { key, raw: data });
+            return parsed;
         } catch (e) {
             console.error('Error parsing data for key ' + key, e);
             showToast('Données corrompues pour « ' + key + ' ». Restaurez depuis Firebase.', 'error');
@@ -701,6 +772,14 @@ const DB = {
     },
 
     set: (key, data, edition = null) => {
+        const ecrit = Array.isArray(data) ? dbRebaser(key, data) : data;
+        const ok = DB._ecrire(key, ecrit, edition);
+        if (ok === true && ecrit === data) DB_LECTURES.set(data, { key, raw: localStorage.getItem('thecol_' + key) });
+        else if (Array.isArray(data)) DB_LECTURES.delete(data);
+        return ok;
+    },
+
+    _ecrire: (key, data, edition = null) => {
         // Contrat : renvoie true si l'écriture locale a réussi ET que la préparation
         // de la synchronisation n'a rencontré aucun échec (tableau valide, validation
         // V11 OK, queue persistée pour cette table, pas d'exception dans le calcul
@@ -783,9 +862,16 @@ const DB = {
         return true;
     },
 
-    setMany: (changes, action = '') => {
-        const tables = Object.keys(changes);
+    setMany: (changesLus, action = '') => {
+        const tables = Object.keys(changesLus);
         if (!tables.length) return true;
+        const changes = Object.fromEntries(tables.map(table => {
+            const data = changesLus[table];
+            if (!Array.isArray(data)) return [table, data];
+            const ecrit = dbRebaser(table, data);
+            DB_LECTURES.delete(data);
+            return [table, ecrit];
+        }));
         if (DB._skipSync || !(V11._isReady || V11._bootstrapping || V11._migrating)) {
             showToast('Enregistrement suspendu pendant l’initialisation de la synchronisation.', 'warning');
             return false;
@@ -1029,7 +1115,7 @@ const createNumberedRecord = async (table, candidate, commandeAttendue = null) =
                 let linked = null;
                 if (commande && commande.numeroBL !== data.record.numeroBL) {
                     linked = { record: { ...commande, numeroBL: data.record.numeroBL }, version: Date.now() };
-                    transaction.set(commandeRef, { record: linked.record, updatedAt: new Date().toISOString(), _version: linked.version });
+                    transaction.set(commandeRef, { record: linked.record, updatedAt: v11Maj(), _version: linked.version });
                 }
                 return { record: data.record, version: data._version, linked };
             }
@@ -1048,9 +1134,9 @@ const createNumberedRecord = async (table, candidate, commandeAttendue = null) =
             const version = Date.now();
             transaction.set(counterRef, { lastNumber: Math.max(lastNumber, maximum, Number(numero)) });
             transaction.set(reservationRef, { recordId, numero: String(numero) });
-            transaction.set(recordRef, { record, updatedAt: new Date().toISOString(), _version: version });
+            transaction.set(recordRef, { record, updatedAt: v11Maj(), _version: version });
             const linked = commande ? { record: { ...commande, numeroBL: record.numeroBL }, version } : null;
-            if (linked) transaction.set(commandeRef, { record: linked.record, updatedAt: new Date().toISOString(), _version: version });
+            if (linked) transaction.set(commandeRef, { record: linked.record, updatedAt: v11Maj(), _version: version });
             return { record, version, linked };
         });
         if (session !== _appSessionGen || !window.firebaseReady) return null;
@@ -1493,6 +1579,7 @@ const v11CommitGroup = async (op, session) => {
         ? op.changes.flatMap((change, i) => v11JournalChangeDeNumero(change) ? [i] : []) : [];
     const anneesJournal = [...new Set(changementsJournal.map(i => op.changes[i].record.annee))];
     const sourcesJournal = await Promise.all(anneesJournal.map(v11PreparerJournal));
+    await v11SignalerSuppressions(refs.filter((_, i) => !op.changes[i].record));
     if (session !== _appSessionGen || !window.firebaseReady) return null;
     return runTransaction(db, async transaction => {
         const [proof, ...docs] = await Promise.all([proofRef, ...refs].map(ref => transaction.get(ref)));
@@ -1577,7 +1664,7 @@ const v11CommitGroup = async (op, session) => {
         }
         records.forEach((record, index) => {
             if (record === null) transaction.delete(refs[index]);
-            else transaction.set(refs[index], { record, _version: version, updatedAt });
+            else transaction.set(refs[index], { record, _version: version, updatedAt: v11Maj() });
         });
         v11EcrireTracesAudit(transaction, op.id, traces, updatedAt);
         transaction.set(proofRef, {
@@ -1722,6 +1809,8 @@ const v11SettleGroup = (op, result) => {
 
 const v11FlushQueue = async () => {
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return;
+    // Hors ligne : la file attend l'événement « online »
+    if (navigator.onLine === false) return;
     if (!V11._isReady) return;
     // Serialize: if a flush is already in progress, return its promise
     if (V11._flushPromise) return V11._flushPromise;
@@ -1771,6 +1860,10 @@ const v11FlushQueue = async () => {
                     ? v11RefTraceAudit(op.table, op.id + ':0') : null;
                 const sourceJournal = v11JournalChangeDeNumero(op) ? await v11PreparerJournal(op.record.annee) : null;
                 if (session !== _appSessionGen || !window.firebaseReady) return;
+                if (op.type === 'delete') {
+                    await v11SignalerSuppressions([ref]);
+                    if (session !== _appSessionGen || !window.firebaseReady) return;
+                }
                 const newVersion = Date.now();
                 const updatedAt = new Date(newVersion).toISOString();
                 const result = await runTransaction(window.firebaseDb, async (transaction) => {
@@ -1834,7 +1927,7 @@ const v11FlushQueue = async () => {
                         if (erreur) return { action: 'blocked-upsert', reason: 'journal-number', message: erreur, merged: remoteRecord };
                         transaction.set(journal.ref, journal.index);
                     }
-                    transaction.set(ref, { record: merge.record, updatedAt, _version: newVersion });
+                    transaction.set(ref, { record: merge.record, updatedAt: v11Maj(), _version: newVersion });
                     if (traceRef && v11ModificationStockTracee(op.table, '', remoteRecord, merge.record)) {
                         v11EcrireTracesAudit(transaction, op.id, [{
                             table: op.table, recordId: op.recordId, before: remoteRecord, after: merge.record
@@ -2076,11 +2169,25 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
         unmarkDirty(table);
     }
     const working = new Map(result.records.map(record => [record.id, record]));
+    v11RejouerFile(table, working);
+    if (!DB._applyRemoteSnapshot(table, Array.from(working.values()))) return null;
+    V11._versions[table] = result.versions;
+    v11SaveVersions();
+    v11SetBaseFromRemote(table, result.records);
+    V11._lastConfirmedAt = new Date();
+    V11._syncIssues.delete(table);
+    return result.records;
+};
+
+// Rejoue sur l'état distant les opérations locales encore en file (ou seulement
+// celles des fiches de « fiches ») : l'écran montre les saisies pas encore envoyées.
+const v11RejouerFile = (table, working, fiches = null) => {
+    const concernee = id => !fiches || fiches.has(id);
     for (const op of v11GetQueue()) {
         if (op.blockedReason) continue;
         if (v11Groupe(op)) {
             for (const change of op.changes) {
-                if (change.table !== table) continue;
+                if (change.table !== table || !concernee(change.recordId)) continue;
                 if (!change.record) working.delete(change.recordId);
                 else {
                     const remote = working.get(change.recordId);
@@ -2091,7 +2198,7 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
             }
             continue;
         }
-        if (op.table !== table) continue;
+        if (op.table !== table || !concernee(op.recordId)) continue;
         if (op.type === 'delete') {
             working.delete(op.recordId);
         } else if (op.record) {
@@ -2100,13 +2207,174 @@ const v11ApplyTableSnapshot = (table, snap, manual = false) => {
             working.set(op.recordId, remote ? v11MergeRecord(op.base || null, op.record, remote).record : op.record);
         }
     }
-    if (!DB._applyRemoteSnapshot(table, Array.from(working.values()))) return null;
-    V11._versions[table] = result.versions;
+};
+
+// --- Lecture différentielle (v14.9) ---
+// Chaque fiche écrite porte updatedAt = heure du serveur. À l'ouverture, une table déjà
+// lue en entier sur cet appareil ne relit que les fiches modifiées depuis la dernière
+// lecture (curseur), puis compare le nombre de fiches du serveur à celui qu'elle connaît :
+// une différence (suppression manquée, écriture d'une ancienne version) relit la table
+// entière. Avant une suppression, la fiche est horodatée pour que les appareils
+// connectés la voient passer, puis disparaître. Le Sync manuel et une lecture complète
+// de plus de 7 jours relisent tout.
+const V11_CURSEURS_KEY = 'thecol_v11_curseurs';
+const V11_CHEVAUCHEMENT_MS = 5 * 60 * 1000;
+const V11_LECTURE_COMPLETE_MAX_MS = 7 * 24 * 3600 * 1000;
+
+const v11Maj = () => window.firebaseApi.serverTimestamp();
+const v11MajMs = data => (typeof data?.updatedAt?.toMillis === 'function' ? data.updatedAt.toMillis() : null);
+
+const v11LireCurseurs = () => {
+    try {
+        const curseurs = JSON.parse(localStorage.getItem(V11_CURSEURS_KEY) || '{}');
+        return curseurs && typeof curseurs === 'object' && !Array.isArray(curseurs) ? curseurs : {};
+    } catch {
+        return {};
+    }
+};
+
+const v11EcrireCurseur = (table, curseur) => {
+    try {
+        const curseurs = v11LireCurseurs();
+        if (curseur) curseurs[table] = curseur;
+        else delete curseurs[table];
+        localStorage.setItem(V11_CURSEURS_KEY, JSON.stringify(curseurs));
+    } catch (e) {
+        console.warn('[V11] Curseur de lecture non enregistré', table, e);
+    }
+};
+
+// Plus grande heure serveur lue dans une table, mémorisée avec l'heure de la lecture complète
+const v11AvancerCurseur = (table, docs, complet = false) => {
+    let maj = null;
+    for (const docSnap of docs) {
+        const ms = v11MajMs(docSnap.data());
+        if (ms !== null && (maj === null || ms > maj)) maj = ms;
+    }
+    const actuel = v11LireCurseurs()[table] || {};
+    const suivant = { ...actuel };
+    if (maj !== null && !(actuel.maj >= maj)) suivant.maj = maj;
+    if (complet) suivant.complet = Date.now();
+    v11EcrireCurseur(table, suivant);
+    if (maj !== null && (V11._majMaxSession === null || maj > V11._majMaxSession)) {
+        V11._majMaxSession = maj;
+        v11CompleterCurseurs();
+    }
+};
+
+// Table suivie en entier sans aucune fiche horodatée par le serveur (jamais modifiée depuis
+// la v14.9) : la plus grande heure serveur vue pendant la session lui sert de curseur. Son
+// abonnement complet reçoit toute écriture : le chevauchement couvre celles en chemin.
+const v11CompleterCurseurs = () => {
+    if (V11._majMaxSession === null) return;
+    const curseurs = v11LireCurseurs();
+    let change = false;
+    for (const table of V11._liveTables) {
+        const curseur = curseurs[table];
+        if (curseur && Number.isFinite(curseur.complet) && !Number.isFinite(curseur.maj)) {
+            curseurs[table] = { ...curseur, maj: V11._majMaxSession };
+            change = true;
+        }
+    }
+    if (!change) return;
+    try { localStorage.setItem(V11_CURSEURS_KEY, JSON.stringify(curseurs)); }
+    catch (e) { console.warn('[V11] Curseurs de lecture non enregistrés', e); }
+};
+
+// La lecture différentielle n'est sûre que si la table locale vient d'une lecture complète
+// de ce compte, sur cet appareil, et n'a été modifiée depuis que par la file V11.
+const v11CurseurUtilisable = (table) => {
+    const curseur = v11LireCurseurs()[table];
+    if (!curseur || !Number.isFinite(curseur.maj) || !Number.isFinite(curseur.complet)) return null;
+    if (Date.now() - curseur.complet > V11_LECTURE_COMPLETE_MAX_MS || curseur.complet > Date.now() + 60000) return null;
+    if (localStorage.getItem('thecol_' + table) === null || !V11._versions[table]) return null;
+    if (getDirtyTables().includes(table) || v11GetInvalidTables().includes(table)) return null;
+    return curseur;
+};
+
+// Horodate les fiches avant leur suppression : les appareils connectés les voient
+// changer, puis quitter le résultat de leur lecture différentielle (suppression).
+const v11SignalerSuppressions = async (refs) => {
+    const { updateDoc } = window.firebaseApi || {};
+    if (!refs.length || typeof updateDoc !== 'function') return;
+    let delai;
+    await Promise.race([
+        Promise.all(refs.map(ref => updateDoc(ref, { updatedAt: v11Maj() }).catch(() => {}))),
+        new Promise(resolve => { delai = setTimeout(resolve, 5000); })
+    ]);
+    clearTimeout(delai);
+};
+
+// Applique des fiches distantes modifiées (et des suppressions confirmées) à la table
+// locale, sans toucher aux autres fiches, puis rejoue la file pour les fiches concernées.
+const v11FusionnerDistant = (table, records, versions, supprimes = []) => {
+    if (V11._memoryProtectedTables.has(table) || v11GetInvalidTables().includes(table)) return false;
+    const touchees = new Set([...records.map(r => r.id), ...supprimes]);
+    if (!touchees.size) return true;
+    const working = new Map(DB.get(table).filter(r => r && typeof r.id === 'string').map(r => [r.id, r]));
+    for (const id of supprimes) working.delete(id);
+    for (const record of records) working.set(record.id, record);
+    v11RejouerFile(table, working, touchees);
+    if (!DB._applyRemoteSnapshot(table, Array.from(working.values()))) return false;
+    if (!V11._versions[table]) V11._versions[table] = {};
+    for (const record of records) {
+        V11._versions[table][record.id] = versions[record.id];
+        v11SetBase(table, record.id, record);
+    }
+    for (const id of supprimes) {
+        delete V11._versions[table][id];
+        v11SetBase(table, id, null);
+    }
     v11SaveVersions();
-    v11SetBaseFromRemote(table, result.records);
+    return true;
+};
+
+const v11ApplyDeltaSnapshot = (table, snap) => {
+    if (!v11ServerSnapshot(snap) || V11._memoryProtectedTables.has(table) || v11GetInvalidTables().includes(table)) return null;
+    const docs = [];
+    snap.forEach(doc => docs.push(doc));
+    const result = v11ValidateSnapshotBuffer(docs, table);
+    if (!result.valid) {
+        console.error('[V11] Données distantes invalides', table, result.reason);
+        V11._syncIssues.set(table, 'données distantes invalides');
+        return null;
+    }
+    if (!v11FusionnerDistant(table, result.records, result.versions)) return null;
+    v11AvancerCurseur(table, docs);
     V11._lastConfirmedAt = new Date();
     V11._syncIssues.delete(table);
     return result.records;
+};
+
+// Une fiche sortie du résultat différentiel a été supprimée (ou réécrite par une ancienne
+// version de l'application) : une lecture de la fiche tranche.
+const v11VerifierDisparues = async (table, ids, actif) => {
+    const { getDocFromServer } = window.firebaseApi;
+    for (const id of ids) {
+        try {
+            const snap = await getDocFromServer(v11GetRecordRef(table, id));
+            if (!actif()) return;
+            if (!snap.exists()) {
+                if (V11._versions[table]?.[id] !== undefined || DB.get(table).some(r => r?.id === id)) {
+                    v11FusionnerDistant(table, [], {}, [id]);
+                }
+                continue;
+            }
+            const result = v11ValidateSnapshotBuffer([snap], table);
+            if (result.valid) v11FusionnerDistant(table, result.records, result.versions);
+        } catch (e) {
+            console.warn('[V11] Vérification de suppression impossible', table, id, e);
+        }
+    }
+    if (actif()) _renderCurrentViewSafe();
+};
+
+// Nombre de fiches du serveur = nombre de fiches connues ? (1 lecture par tranche de 1000)
+const v11CompteConforme = async (table) => {
+    const { getCountFromServer } = window.firebaseApi;
+    if (typeof getCountFromServer !== 'function') return false;
+    const snap = await getCountFromServer(v11GetRecordsCollRef(table));
+    return snap.data().count === Object.keys(V11._versions[table] || {}).length;
 };
 
 const v11LoadTableRecords = async (table, manual = false) => {
@@ -2542,7 +2810,7 @@ const v11RunMigration = async () => {
                             const now = Date.now();
                             transaction.set(ref, {
                                 record,
-                                updatedAt: new Date().toISOString(),
+                                updatedAt: v11Maj(),
                                 _version: now
                             });
                             if (!V11._versions[table]) V11._versions[table] = {};
@@ -2652,7 +2920,7 @@ const v11RunMigration = async () => {
 // --- V11 Real-time listeners ---
 // surPremier(ok) : appelé une fois, au premier instantané du serveur appliqué (true)
 // ou à son échec (false). Le démarrage s'en sert comme lecture initiale de la table.
-const v11StartListener = (table, surPremier = null) => {
+const v11StartListener = (table, surPremier = null, { complet = false } = {}) => {
     let premierSignale = false;
     const signalerPremier = ok => {
         if (premierSignale) return;
@@ -2673,14 +2941,21 @@ const v11StartListener = (table, surPremier = null) => {
         return null;
     }
     try {
-        const { onSnapshot } = window.firebaseApi;
+        const { onSnapshot, query, where, Timestamp } = window.firebaseApi;
         const collRef = v11GetRecordsCollRef(table);
+        const curseur = !complet && typeof Timestamp?.fromMillis === 'function' ? v11CurseurUtilisable(table) : null;
+        const differentiel = !!curseur;
+        const source = differentiel
+            ? query(collRef, where('updatedAt', '>', Timestamp.fromMillis(Math.max(0, curseur.maj - V11_CHEVAUCHEMENT_MS))))
+            : collRef;
         const sessionGen = _appSessionGen;
         let unsubscribe;
+        let presents = null;     // fiches du dernier résultat différentiel du serveur
+        let verifie = !differentiel;
         const stop = () => unsubscribe?.();
         V11._listeners[table] = stop;
         const current = () => sessionGen === _appSessionGen && window.firebaseReady && V11._listeners[table] === stop;
-        unsubscribe = onSnapshot(collRef, { includeMetadataChanges: true }, (snapshot) => {
+        unsubscribe = onSnapshot(source, { includeMetadataChanges: true }, (snapshot) => {
             if (!current() || !window._appStarted || V11._memoryProtectedTables.has(table)) {
                 signalerPremier(false);
                 return;
@@ -2690,14 +2965,31 @@ const v11StartListener = (table, surPremier = null) => {
                 v11UpdateSyncStatus();
                 return;
             }
+            let disparues = [];
             try {
-                if (!v11ApplyTableSnapshot(table, snapshot)) {
-                    V11._liveTables.delete(table);
-                    v11UpdateSyncStatus();
-                    signalerPremier(false);
-                    return;
+                if (differentiel) {
+                    const records = v11ApplyDeltaSnapshot(table, snapshot);
+                    if (!records) {
+                        V11._liveTables.delete(table);
+                        v11UpdateSyncStatus();
+                        signalerPremier(false);
+                        return;
+                    }
+                    const ids = new Set(records.map(r => r.id));
+                    if (presents) disparues = [...presents].filter(id => !ids.has(id));
+                    presents = ids;
+                } else {
+                    if (!v11ApplyTableSnapshot(table, snapshot)) {
+                        V11._liveTables.delete(table);
+                        v11UpdateSyncStatus();
+                        signalerPremier(false);
+                        return;
+                    }
+                    const docs = [];
+                    snapshot.forEach(d => docs.push(d));
+                    v11AvancerCurseur(table, docs, true);
                 }
-                V11._liveTables.add(table);
+                if (verifie) V11._liveTables.add(table);
             } catch (e) {
                 console.error('[V11] Notification non appliquée', table, e);
                 V11._liveTables.delete(table);
@@ -2706,8 +2998,28 @@ const v11StartListener = (table, surPremier = null) => {
                 signalerPremier(false);
                 return;
             }
-            v11UpdateSyncStatus();
-            signalerPremier(true);
+            if (disparues.length) v11VerifierDisparues(table, disparues, current);
+            if (!verifie) {
+                // Premier résultat différentiel : le serveur a-t-il autant de fiches que cet appareil ?
+                verifie = true;
+                v11CompteConforme(table).then(conforme => {
+                    if (!current()) return signalerPremier(false);
+                    if (conforme) {
+                        V11._liveTables.add(table);
+                        v11UpdateSyncStatus();
+                        return signalerPremier(true);
+                    }
+                    console.warn('[V11] Nombre de fiches différent du serveur, relecture complète de', table);
+                    if (!v11StartListener(table, signalerPremier, { complet: true })) signalerPremier(false);
+                }, e => {
+                    if (!current()) return signalerPremier(false);
+                    console.warn('[V11] Comptage impossible, relecture complète de', table, e);
+                    if (!v11StartListener(table, signalerPremier, { complet: true })) signalerPremier(false);
+                });
+            } else {
+                v11UpdateSyncStatus();
+                signalerPremier(true);
+            }
 
             // Debounced re-render of current view — différé si un champ dans
             // #content est actif (saisie en cours) ; le snapshot est déjà
@@ -2760,9 +3072,9 @@ const V11_PREMIERE_LECTURE_MS = 30000;
 // Abonne les 15 tables. Avec attendre, résout quand chaque table a reçu son premier
 // instantané du serveur, ou après le délai : une table encore sans réponse est signalée
 // « lecture non confirmée » jusqu'à ce que son instantané arrive.
-const v11StartAllListeners = async (attendre = false) => {
+const v11StartAllListeners = async (attendre = false, complet = false) => {
     const premiers = ALL_TABLES.map(table => new Promise(resolve => {
-        if (!v11StartListener(table, attendre ? resolve : null)) {
+        if (!v11StartListener(table, attendre ? resolve : null, { complet })) {
             if (!V11._syncIssues.has(table)) V11._syncIssues.set(table, 'abonnement indisponible');
             resolve(false);
         } else if (!attendre) resolve(true);
@@ -2777,6 +3089,7 @@ const v11StartAllListeners = async (attendre = false) => {
     for (const table of ALL_TABLES) {
         if (!V11._liveTables.has(table) && !V11._syncIssues.has(table)) V11._syncIssues.set(table, 'lecture non confirmée');
     }
+    v11CompleterCurseurs();
 };
 
 // --- Re-render protection : ne pas remplacer #content pendant qu'une saisie
@@ -2871,7 +3184,8 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     const { initializeApp, getApps, getApp } = appSdk;
     const {
         getFirestore, doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where, orderBy, startAfter, limit,
-        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp
+        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp,
+        getDocFromServer, getCountFromServer, updateDoc, Timestamp
     } = firestoreSdk;
     const {
         getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -2922,7 +3236,8 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
 
     window.firebaseApi = {
         doc, setDoc, getDoc, getDocs, getDocsFromServer, collection, query, where, orderBy, startAfter, limit,
-        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp
+        onSnapshot, deleteDoc, writeBatch, runTransaction, serverTimestamp,
+        getDocFromServer, getCountFromServer, updateDoc, Timestamp
     };
     window.firebaseDb = db;
     window.firebaseAuth = {
@@ -2938,9 +3253,9 @@ const chargerFirebase = async () => {
     try {
         const modules = await Promise.race([
             Promise.all([
-                import('https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js'),
-                import('https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js'),
-                import('https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js')
+                import('./vendor/firebase/firebase-app.js'),
+                import('./vendor/firebase/firebase-firestore.js'),
+                import('./vendor/firebase/firebase-auth.js')
             ]),
             new Promise((_, reject) => {
                 attente = setTimeout(() => reject(new Error('Délai de chargement dépassé')), 12000);
@@ -3002,6 +3317,12 @@ const v11BootFirebase = async (manual = false) => {
 
         const firebaseAvailable = await waitForFirebase();
         if (sessionGen !== _appSessionGen) return false;
+        if (firebaseAvailable && navigator.onLine === false && V11._isReady) {
+            // Hors ligne : les saisies restent dans la file, le retour du réseau relance le démarrage
+            V11._bootstrapping = false;
+            v11UpdateSyncStatus();
+            return false;
+        }
         if (!firebaseAvailable) {
             console.warn('[V11] Firebase indisponible — fonctionnement hors ligne');
             if (V11._isReady) {
@@ -3064,8 +3385,8 @@ const v11BootFirebase = async (manual = false) => {
                 }
             }
             // Le premier instantané de chaque abonnement sert de lecture initiale : chaque
-            // fiche n'est lue qu'une fois par ouverture (quota de lectures Firestore)
-            await v11StartAllListeners(true);
+            // fiche modifiée depuis la dernière lecture n'est lue qu'une fois ; le Sync manuel relit tout
+            await v11StartAllListeners(true, manual);
             if (sessionGen !== _appSessionGen || !window.firebaseReady) return false;
 
             await v11FlushQueue();

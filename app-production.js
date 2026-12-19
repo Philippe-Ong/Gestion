@@ -1066,7 +1066,7 @@ const showProductionModal = (brassinKey, recipientIndex = null) => {
     }
 
     modal.show(`Production · ${b.aromeNom}`, `
-        <form id="productionForm" data-arome="${escapeHtml(b.aromeNom)}" data-brassin="${escapeHtml(b.key)}" data-capacite="${safeNumAttr(capacite)}" onsubmit="return false">
+        <form id="productionForm" data-arome="${escapeHtml(b.aromeNom)}" data-brassin="${escapeHtml(b.key)}" data-capacite="${safeNumAttr(capacite)}" data-no-submit>
             <div class="workflow-summary">
                 <div><span>Postes</span><strong>${escapeHtml([...new Set(recipients.map(r => r.fournee))]
                     .map(f => `F${f} · ${recipients.filter(r => r.fournee === f).map(r => r.poste).join(', ')}`).join(' ; '))}</strong></div>
@@ -1099,7 +1099,7 @@ const showProductionModal = (brassinKey, recipientIndex = null) => {
             <div id="prodModalCommandes"></div>
         </form>
     `, `
-        <button type="button" class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button type="button" class="btn btn-primary" data-click="production-valider" id="prodModalConfirm">Confirmer la production</button>
     `, 'large');
 

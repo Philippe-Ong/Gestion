@@ -4,7 +4,15 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v14.8**
+**v14.9**
+
+### Nouveautés v14.9
+
+- **📉 Ouverture presque sans lecture Firebase** — À l'ouverture, l'app ne relit plus que les fiches modifiées depuis la dernière fois (environ 30 lectures au lieu de toutes les fiches), puis vérifie que le serveur a le même nombre de fiches ; en cas d'écart, la table est relue en entier. Le bouton Sync relit toujours tout, comme une ouverture tous les 7 jours.
+- **📴 Démarrage sans réseau** — Firebase est embarqué dans l'app, et le site garde une copie de ses fichiers : l'app s'ouvre sans connexion avec les données de l'appareil, et les saisies partent au retour du réseau.
+- **🔒 Code en ligne interdit** — La page n'a plus aucun code JavaScript en ligne (boutons, champs, configuration Firebase) : la protection du navigateur (CSP) bloque désormais tout script injecté.
+- **📱 Barres d'actions sur une ligne** — Sur téléphone, les journaux et les actions secondaires de Pointage et d'Inventaire passent dans le menu « ⋯ » ; les boutons tiennent sur une ligne dès 360 px.
+- **🛡️ Enregistrements protégés** — Si une table a changé (autre appareil, autre onglet) entre l'ouverture d'un formulaire et son enregistrement, seules les fiches modifiées dans le formulaire sont écrites : les autres changements ne sont plus écrasés.
 
 ### Nouveautés v14.8
 
@@ -206,7 +214,7 @@ Depuis la racine du dépôt, démarrez un serveur HTTP local.
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Ouvrez l’[application locale](http://127.0.0.1:8000/) et connectez-vous avec le mot de passe habituel de ThéCol Gestion. Le navigateur doit pouvoir joindre `www.gstatic.com` (Firebase), `cdn.sheetjs.com` et `cdnjs.cloudflare.com` (exports). Sans Firebase, l’application reste sur l’écran de verrouillage.
+Ouvrez l’[application locale](http://127.0.0.1:8000/) et connectez-vous avec le mot de passe habituel de ThéCol Gestion. Firebase est embarqué dans `vendor/firebase/` ; le navigateur doit pouvoir joindre les serveurs Firebase (`*.googleapis.com`) pour se connecter, et `cdn.sheetjs.com` et `cdnjs.cloudflare.com` pour les exports.
 
 ### Configuration Firebase
 

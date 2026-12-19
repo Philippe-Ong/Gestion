@@ -177,9 +177,9 @@ const renderWeekCalendar = (commandesByDate) => {
     const monthLabel = monday.toLocaleDateString('fr-CH', { month: 'long', year: 'numeric' });
     return `<div class="week-calendar-wrap">
         <div class="week-calendar-header">
-            <button type="button" class="btn-bare" onclick="changeWeekCalendar(-1)" aria-label="Semaine précédente">‹</button>
+            <button type="button" class="btn-bare" data-click="week-calendar" data-delta="-1" aria-label="Semaine précédente">‹</button>
             <span class="week-month">${escapeHtml(monthLabel)}</span>
-            <button type="button" class="btn-bare" onclick="changeWeekCalendar(1)" aria-label="Semaine suivante">›</button>
+            <button type="button" class="btn-bare" data-click="week-calendar" data-delta="1" aria-label="Semaine suivante">›</button>
         </div>
         <div class="week-calendar">
             ${days.map(d => {
@@ -289,20 +289,20 @@ const renderCommandes = () => {
 
     const html = `
         ${pageToolbar(`
-            <button type="button" class="btn btn-secondary" onclick="toggleArchives()" title="${showArchives ? 'Voir commandes actives' : 'Voir archives'}">
+            <button type="button" class="btn btn-secondary" data-click="toggle-archives" title="${showArchives ? 'Voir commandes actives' : 'Voir archives'}">
                 ${showArchives ? '← Actives' : 'Archives'}
             </button>
             ${showArchives
-                ? `<button type="button" class="btn btn-secondary" onclick="exportArchivesExcel(false)" title="Exporter Excel">📤 Excel</button>`
-                : `<button type="button" class="btn btn-secondary" onclick="checkStockAndUpdateCommandes()" title="Marquer produites les commandes en attente réalisables avec le stock libre (hors bouteilles réservées aux commandes déjà produites)">Attribuer le stock</button>
-                   <button type="button" class="btn btn-primary" onclick="showCommandeModal()">+ Créer</button>`}
+                ? `<button type="button" class="btn btn-secondary" data-click="export-archives" data-filtres="false" title="Exporter Excel">📤 Excel</button>`
+                : `<button type="button" class="btn btn-secondary" data-click="attribuer-stock" title="Marquer produites les commandes en attente réalisables avec le stock libre (hors bouteilles réservées aux commandes déjà produites)">Attribuer le stock</button>
+                   <button type="button" class="btn btn-primary" data-click="nouvelle-commande">+ Créer</button>`}
         `)}
 
         ${!showArchives ? renderWeekCalendar(commandesByDate) : ''}
 
         ${!showArchives ? `
             <div class="status-pills">
-                <button type="button" class="status-pill ${!savedFilterStatut ? 'active' : ''}" onclick="togglePillStatut('')">
+                <button type="button" class="status-pill ${!savedFilterStatut ? 'active' : ''}" data-click="toggle-pill-statut" data-value="">
                     Toutes
                     <span class="pill-count">${commandesScope.length}</span>
                 </button>
@@ -317,7 +317,7 @@ const renderCommandes = () => {
         </div>` : ''}
         ${!showArchives && savedFilterClient && clientFiltre ? `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background: var(--bg-secondary); border-radius: var(--radius-md); margin-bottom: 12px; font-size: 12px;">
             <span>👤 Filtre : ${escapeHtml(clientFiltre.societe || clientFiltre.nom || 'Client')}</span>
-            <button type="button" class="btn-bare" style="color: var(--primary); font-size: 12px; padding: 0;" onclick="DB.setFilter('commandeClient', ''); renderCommandes()">Effacer ✕</button>
+            <button type="button" class="btn-bare" style="color: var(--primary); font-size: 12px; padding: 0;" data-click="effacer-filtre-client-commandes">Effacer ✕</button>
         </div>` : ''}
 
         <div class="commandes-list">
@@ -407,7 +407,7 @@ const showCommandeModal = (id = null, prefill = null) => {
                 <div class="form-group">
                     <label>Client</label>
                     <input type="search" id="cmdClientRecherche" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="margin-bottom: 8px;">
-                    <select name="clientId" required onchange="onCommandeClientChange(this)">
+                    <select name="clientId" required data-change="commande-client">
                         ${clientOptions.map(c => `<option value="${escapeHtml(c.id)}" ${source?.clientId === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
                         <option value="__ponctuel__">➕ Client ponctuel (non récurrent)</option>
                     </select>
@@ -425,7 +425,7 @@ const showCommandeModal = (id = null, prefill = null) => {
                     </div>
                     <div class="form-group">
                         <label>Catégorie tarif</label>
-                        <select name="ponctuelTarif" onchange="updateCommandeTotalModal()">
+                        <select name="ponctuelTarif" data-change="commande-total">
                             <option value="prive">Privé (3.– / 5.– / 8.50)</option>
                             <option value="distributeur">Distributeur (2.25 / 3.80 / 6.–)</option>
                             <option value="restaurant">Restaurant (litre 4.–)</option>
@@ -454,7 +454,7 @@ const showCommandeModal = (id = null, prefill = null) => {
                                     ${matrixFormats.map(f => {
                                         const item = source?.items?.find(i => i.aromeId === a.id && i.formatId === f.id);
                                         const qty = item ? item.quantite : '';
-                                        const safeName = `items[${escapeHtml(a.id)}][${escapeHtml(f.id)}]`; return `<td><input type="number" name="${safeName}" value="${escapeHtml(String(qty ?? ''))}" min="0" placeholder="0" class="item-qty-input" oninput="onMatrixCellInput(this)"></td>`;
+                                        const safeName = `items[${escapeHtml(a.id)}][${escapeHtml(f.id)}]`; return `<td><input type="number" name="${safeName}" value="${escapeHtml(String(qty ?? ''))}" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice"></td>`;
                                     }).join('')}
                                 </tr>
                             `).join('')}
@@ -473,7 +473,7 @@ const showCommandeModal = (id = null, prefill = null) => {
 
         </form>
     `, `
-        <button class="btn btn-secondary" onclick="modal.hide()">Annuler</button>
+        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-commande" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
 
@@ -496,7 +496,7 @@ const showCommandeModal = (id = null, prefill = null) => {
         const select = document.querySelector('#commandeForm select[name="clientId"]');
         if (!select) return;
         select.value = s.valeur;
-        select.dispatchEvent(new Event('change'));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
         const champ = document.getElementById('cmdClientRecherche');
         if (champ) champ.value = '';
     });
@@ -998,6 +998,12 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         }
     }
 
+    // Les lots épuisés par la livraison seront supprimés : les horodater d'abord pour
+    // que les autres appareils connectés voient la suppression (lecture différentielle)
+    const quantitesLocales = new Map(DB.get('lots').map(l => [l.id, Number(l.quantite) || 0]));
+    await v11SignalerSuppressions([...lotsAgg].filter(([lotId, la]) => (quantitesLocales.get(lotId) ?? 0) <= la.totalQty)
+        .map(([lotId]) => v11GetRecordRef('lots', lotId)));
+
     // Transaction Firestore multi-documents
     const result = await runTransaction(window.firebaseDb, async (transaction) => {
         // --- 1. Lecture et validation de la commande distante ---
@@ -1256,13 +1262,13 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             updatedCommande.reliquatId = reliquatId;
             transaction.set(v11GetRecordRef('commandes', reliquatId), {
                 record: reliquat,
-                updatedAt: now,
+                updatedAt: v11Maj(),
                 _version: txVersion
             });
         }
         transaction.set(cmdRef, {
             record: updatedCommande,
-            updatedAt: now,
+            updatedAt: v11Maj(),
             _version: txVersion
         });
 
@@ -1273,7 +1279,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             } else {
                 transaction.set(ref, {
                     record: { ...lot, quantite: newQty },
-                    updatedAt: now,
+                    updatedAt: v11Maj(),
                     _version: txVersion + 1
                 });
             }
@@ -1386,15 +1392,15 @@ const livraisonLigneHtml = (ligne) => {
             <span class="liv-lot-info">${escapeHtml(info)}${autres}</span>
             <input type="number" class="liv-lot-qte" min="0" max="${safeNumAttr(l.max)}" step="1" inputmode="numeric"
                    value="${safeNumAttr(ligne.qte[l.lot.id] || 0)}" data-ligne="${escapeHtml(ligne.id)}" data-lot="${escapeHtml(l.lot.id)}"
-                   aria-label="${escapeHtml(`Bouteilles du lot ${formatLotNumero(getLotNumero(l.lot))}`)}" oninput="majLivraisonQte(this)">
+                   aria-label="${escapeHtml(`Bouteilles du lot ${formatLotNumero(getLotNumero(l.lot))}`)}" data-input="livraison-qte">
         </li>`;
     }).join('');
     const enPlusHtml = (ligne.enPlusOuvert || ligne.horsCommande) ? `
         <div class="liv-en-plus">
             <label for="livPlus-${escapeHtml(ligne.id)}">${ligne.horsCommande ? 'Bouteilles livrées' : 'Bouteilles en plus'}</label>
             <input type="number" id="livPlus-${escapeHtml(ligne.id)}" min="0" step="1" inputmode="numeric" value="${e.enPlus || ''}"
-                   data-ligne="${escapeHtml(ligne.id)}" oninput="majLivraisonEnPlus(this)">
-            <label class="liv-offert"><input type="checkbox" ${ligne.offert ? 'checked' : ''} data-ligne="${escapeHtml(ligne.id)}" onchange="majLivraisonOffert(this)"> offertes</label>
+                   data-ligne="${escapeHtml(ligne.id)}" data-input="livraison-en-plus">
+            <label class="liv-offert"><input type="checkbox" ${ligne.offert ? 'checked' : ''} data-ligne="${escapeHtml(ligne.id)}" data-change="livraison-offert"> offertes</label>
         </div>` : '';
     const menu = ligne.horsCommande
         ? rowMenuHtml(`${ligne.aromeNom} ${ligne.formatNom}`, `<button type="button" class="is-danger" data-click="livraison-retirer-ligne" data-ligne="${escapeHtml(ligne.id)}">Retirer cet article</button>`)
@@ -2030,7 +2036,7 @@ const showCommandeDetails = (id) => {
 
     const btn = (cls, action, label) => `<button class="btn ${cls}" data-click="${action}" data-id="${escapeHtml(id)}">${label}</button>`;
     const annuler = `<button class="btn btn-ghost btn-ghost-danger modal-footer-start" data-click="confirm-annuler-commande" data-id="${escapeHtml(id)}">Annuler la commande</button>`;
-    const fermer = '<button class="btn btn-secondary" onclick="modal.hide()">Fermer</button>';
+    const fermer = '<button class="btn btn-secondary" data-click="close-modal">Fermer</button>';
     let actionsHtml = fermer;
     if (commande.statut === 'en_attente') {
         actionsHtml = annuler + btn('btn-secondary', 'duplicate-commande', 'Dupliquer') + btn('btn-secondary', 'edit-commande', 'Modifier')
@@ -2117,22 +2123,22 @@ const renderArchives = () => {
 
     let html = `
         ${pageToolbar(`
-            <button type="button" class="btn btn-secondary" onclick="exportArchivesExcel()">
+            <button type="button" class="btn btn-secondary" data-click="export-archives">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Exporter Excel
             </button>`)}
         <div class="card">
 
             <div class="filters">
-                <select id="filterArchiveYear" onchange="DB.setFilter('archive_year', this.value); renderArchives()">
+                <select id="filterArchiveYear" data-change="filtre-page" data-filtre="archive_year" data-rendu="archives">
                     <option value="">Toutes les années</option>
                     ${years.map(y => `<option value="${y}" ${savedFilterYear === y ? 'selected' : ''}>${y}</option>`).join('')}
                 </select>
-                <select id="filterArchiveClient" onchange="DB.setFilter('archive_client', this.value); renderArchives()">
+                <select id="filterArchiveClient" data-change="filtre-page" data-filtre="archive_client" data-rendu="archives">
                     <option value="">Tous les clients</option>
                     ${clients.filter(c => c.actif).map(c => `<option value="${escapeHtml(c.id)}" ${savedFilterClient === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
                 </select>
-                <select id="filterArchiveStatut" onchange="DB.setFilter('archive_statut', this.value); renderArchives()">
+                <select id="filterArchiveStatut" data-change="filtre-page" data-filtre="archive_statut" data-rendu="archives">
                     <option value="">Tous les statuts</option>
                     <option value="livrée" ${savedFilterStatut === 'livrée' ? 'selected' : ''}>Livrées</option>
                     <option value="annulee" ${savedFilterStatut === 'annulee' ? 'selected' : ''}>Annulées</option>

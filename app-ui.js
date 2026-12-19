@@ -36,11 +36,39 @@ const _onChange = (e) => {
     if (fn) fn(el, e);
 };
 
+// Saisie en direct (v14.9) : data-input, comme data-click / data-change. La page n'a
+// plus aucun gestionnaire en ligne (onclick, oninput…) : la CSP interdit le code en ligne.
+const INPUT_HANDLERS = {};
+
+const _onInput = (e) => {
+    const el = e.target.closest?.('[data-input]');
+    if (!el) return;
+    const fn = INPUT_HANDLERS[el.getAttribute('data-input')];
+    if (fn) fn(el, e);
+};
+
+// Ouverture d'un bloc <details> (l'événement toggle ne remonte pas : écoute en capture)
+const TOGGLE_HANDLERS = {};
+
+const _onToggle = (e) => {
+    const el = e.target;
+    const fn = el?.getAttribute && TOGGLE_HANDLERS[el.getAttribute('data-toggle')];
+    if (fn) fn(el, e);
+};
+
+// Formulaire validé par ses boutons : Entrée ne doit pas recharger la page
+const _onSubmit = (e) => {
+    if (e.target.closest?.('form[data-no-submit]')) e.preventDefault();
+};
+
 const initEventDelegation = () => {
     if (window.__delegationReady) return;
     window.__delegationReady = true;
     document.addEventListener('click', _onClick);
     document.addEventListener('change', _onChange);
+    document.addEventListener('input', _onInput);
+    document.addEventListener('submit', _onSubmit);
+    document.addEventListener('toggle', _onToggle, true);
     initRowMenus();
     initLiveSearch();
     initSearchSuggestions();
@@ -192,6 +220,47 @@ CLICK_HANDLERS['show-livraison-details'] = (el) => showLivraisonDetails(el.getAt
 CLICK_HANDLERS['prepare-bl-export'] = (el) => showPrepareBLExportModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-livraison'] = (el) => deleteLivraison(el.getAttribute('data-id'));
 CLICK_HANDLERS['close-modal'] = () => modal.hide();
+
+// ---------------------------------------------------------------------------
+// Anciens gestionnaires en ligne (v14.9)
+// ---------------------------------------------------------------------------
+CLICK_HANDLERS['force-sync'] = () => window.forceFirebaseSync();
+CLICK_HANDLERS['toggle-archives'] = () => toggleArchives();
+CLICK_HANDLERS['nouveau-lot'] = () => showNouveauLotModal();
+CLICK_HANDLERS['nouvelle-commande'] = () => showCommandeModal();
+CLICK_HANDLERS['save-lot'] = (el, e) => saveLot(e);
+CLICK_HANDLERS['reset-livraison-filters'] = () => resetLivraisonFilters();
+CLICK_HANDLERS['export-archives'] = (el) => exportArchivesExcel(el.getAttribute('data-filtres') !== 'false');
+CLICK_HANDLERS['export-all-data'] = () => exportAllData();
+CLICK_HANDLERS['import-data-choisir'] = () => document.getElementById('importDataFile')?.click();
+CLICK_HANDLERS['attribuer-stock'] = () => checkStockAndUpdateCommandes();
+CLICK_HANDLERS['week-calendar'] = (el) => changeWeekCalendar(Number(el.getAttribute('data-delta')) || 0);
+CLICK_HANDLERS['effacer-filtre-client-commandes'] = () => {
+    DB.setFilter('commandeClient', '');
+    renderCommandes();
+};
+CHANGE_HANDLERS['commande-total'] = () => updateCommandeTotalModal();
+CHANGE_HANDLERS['commande-client'] = (el) => onCommandeClientChange(el);
+CHANGE_HANDLERS['livraison-offert'] = (el) => majLivraisonOffert(el);
+CHANGE_HANDLERS['reception-champs'] = () => majChampsReception();
+CHANGE_HANDLERS['import-data'] = (el, e) => importAllData(e);
+CHANGE_HANDLERS['tarif-preset'] = (el) => applyTarifPreset(el);
+const FILTRES_PAGES = { livraisons: () => renderLivraisons(), archives: () => renderArchives() };
+CHANGE_HANDLERS['filtre-page'] = (el) => {
+    const rendu = FILTRES_PAGES[el.getAttribute('data-rendu')];
+    if (!rendu) return;
+    DB.setFilter(el.getAttribute('data-filtre'), el.value);
+    rendu();
+};
+INPUT_HANDLERS['sortie-reserve'] = (el) => updateSortieReserveWarning(el);
+INPUT_HANDLERS['prix-client'] = () => onPrixInputChange();
+INPUT_HANDLERS['commande-matrice'] = (el) => onMatrixCellInput(el);
+INPUT_HANDLERS['livraison-qte'] = (el) => majLivraisonQte(el);
+INPUT_HANDLERS['livraison-en-plus'] = (el) => majLivraisonEnPlus(el);
+INPUT_HANDLERS['inventaire-ajuster-apercu'] = () => majApercuAjusterInventaire();
+TOGGLE_HANDLERS['inventaire-equip'] = (el) => {
+    if (!el.hasAttribute('data-recherche')) DB.setFilter('inventaire_equip', el.open ? 'open' : '');
+};
 CLICK_HANDLERS['bl-caisse-step'] = (el) => {
     const input = document.getElementById(el.getAttribute('data-target'));
     if (!input) return;
