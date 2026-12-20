@@ -2182,6 +2182,48 @@ input[type="checkbox"] {
     -moz-appearance: textfield;
 }
 
+/* Téléphone (v15.0, choix de l'utilisateur) : la grille tient dans la largeur et ne glisse
+   plus de côté ; sans défilement propre (clip), la ligne des formats (th sticky) reste
+   en haut de la fenêtre pendant qu'on descend dans les arômes */
+@media (max-width: 768px) {
+    .items-matrix-container {
+        overflow: visible;
+        overflow: clip;
+    }
+
+    .items-matrix {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    /* collée au bord de la fenêtre, au-dessus du padding haut de .modal-body (14 px) */
+    .items-matrix th {
+        top: -14px;
+        white-space: normal;
+    }
+
+    .items-matrix th:first-child,
+    .items-matrix td:first-child {
+        width: 34%;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .items-matrix td:not(:first-child) {
+        min-width: 0;
+        padding: 5px 3px;
+    }
+
+    /* un champ amené à l'écran (champ précédent du clavier) ne finit pas sous la ligne des formats */
+    .items-matrix .item-qty-input {
+        width: 100%;
+        max-width: 72px;
+        min-width: 0;
+        scroll-margin-top: 48px;
+    }
+}
+
 /* --- Récap total commande (modal) --- */
 .commande-total {
     display: flex;

@@ -8,8 +8,9 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ### Nouveautés v15.0
 
-Version de qualité du code : l’app est la même qu’en v14.9, écran par écran.
+Version de qualité du code : l’app est la même qu’en v14.9, écran par écran, sauf la grille des bouteilles sur téléphone.
 
+- **📱 Grille des bouteilles fixe** — Sur téléphone, dans la fenêtre « Nouvelle commande » ou « Modifier commande », la grille arômes × formats tient dans la largeur de l’écran et ne glisse plus de côté, et la ligne des formats reste en haut pendant qu’on descend dans les arômes.
 - **✅ Tests automatiques** — 200 tests vérifient les règles métier (stock, lots, production, pointage, inventaire, comptabilité), le rendu de chaque page, onglet, filtre et fenêtre principale, 53 parcours complets (commande, livraison, facture, production, réception, création de lot, confirmation d’hygiène, conflits de synchronisation) sur un Firebase simulé, les 15 exports Excel et PDF, et la cohérence du dépôt. GitHub les lance à chaque modification, avec ESLint.
 - **✂️ Fonctions simplifiées** — Les fonctions les plus longues et les plus complexes (livraison, envoi de la file, numérotation, exports des BL et des factures, commandes, inventaire, production, traçabilité, fiches client et BL…) sont découpées en étapes nommées : 19 fonctions dépassent encore 100 lignes, contre 45 au départ, surtout des modèles HTML et le démarrage de la synchronisation.
 - **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 32 scripts, le plus long fait 1 750 lignes (contre 4 028 avant).
