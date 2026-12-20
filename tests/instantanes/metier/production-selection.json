@@ -494,6 +494,7 @@
      "unite": "kg",
      "quantite": 0.4,
      "seuilAlerte": 0.1,
+     "categorie": "consommable",
      "type": "ingredient",
      "prixAchat": 14
     },
@@ -509,6 +510,7 @@
      "unite": "L",
      "quantite": 0.05,
      "seuilAlerte": 0.1,
+     "categorie": "consommable",
      "type": "ingredient",
      "prixAchat": 90
     },
@@ -524,6 +526,7 @@
      "unite": "pcs",
      "quantite": 90,
      "seuilAlerte": 100,
+     "categorie": "consommable",
      "type": "emballage",
      "prixAchat": 0.05
     },
@@ -539,6 +542,7 @@
      "unite": "pcs",
      "quantite": 25,
      "seuilAlerte": 20,
+     "categorie": "consommable",
      "type": "emballage",
      "prixAchat": 0.7
     },
@@ -554,6 +558,7 @@
      "unite": "kg",
      "quantite": 12.5,
      "seuilAlerte": 10,
+     "categorie": "consommable",
      "type": "ingredient",
      "prixAchat": 1.2,
      "lots": [
@@ -589,6 +594,7 @@
      "unite": "g",
      "quantite": 900,
      "seuilAlerte": 200,
+     "categorie": "consommable",
      "type": "ingredient",
      "prixAchat": 0.05
     },
