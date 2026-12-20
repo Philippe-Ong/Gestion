@@ -1,0 +1,493 @@
+{
+ "fichiers": [
+  {
+   "nom": "hygiene_fiches_2026-06.xlsx",
+   "classeur": {
+    "SheetNames": [
+     "Contenu des cuves",
+     "Têtes de bouteilles",
+     "pH",
+     "Lave-vaisselle",
+     "Nettoyages cuves",
+     "Nettoyages sol",
+     "Pièce"
+    ],
+    "Sheets": {
+     "Contenu des cuves": {
+      "A1": {
+       "t": "s",
+       "v": "Températures du contenu des cuves – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Point n° 7 de l'analyse de danger · ≥ 95 °C"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Fournée"
+      },
+      "D5": {
+       "t": "s",
+       "v": "ID cuve"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Cuve"
+      },
+      "F5": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "G5": {
+       "t": "s",
+       "v": "Température mesurée"
+      },
+      "H5": {
+       "t": "s",
+       "v": "Par"
+      },
+      "I5": {
+       "t": "s",
+       "v": "Conforme"
+      },
+      "!ref": "A1:I5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 23
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "Têtes de bouteilles": {
+      "A1": {
+       "t": "s",
+       "v": "Températures des têtes de bouteilles – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Point n° 9 de l'analyse de danger · ≥ 75 °C"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Fournée"
+      },
+      "D5": {
+       "t": "s",
+       "v": "ID cuve"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Cuve"
+      },
+      "F5": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "G5": {
+       "t": "s",
+       "v": "Température mesurée"
+      },
+      "H5": {
+       "t": "s",
+       "v": "Par"
+      },
+      "I5": {
+       "t": "s",
+       "v": "Conforme"
+      },
+      "!ref": "A1:I5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 23
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "pH": {
+      "A1": {
+       "t": "s",
+       "v": "pH – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Point n° 12 de l'analyse de danger · ≤ 4,4"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Fournée"
+      },
+      "D5": {
+       "t": "s",
+       "v": "ID cuve"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Cuve"
+      },
+      "F5": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "G5": {
+       "t": "s",
+       "v": "pH mesuré"
+      },
+      "H5": {
+       "t": "s",
+       "v": "Par"
+      },
+      "I5": {
+       "t": "s",
+       "v": "Conforme"
+      },
+      "!ref": "A1:I5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 13
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "Lave-vaisselle": {
+      "A1": {
+       "t": "s",
+       "v": "Températures du lave-vaisselle – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Point n° 8 de l'analyse de danger · ≥ 50 °C"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Mesure"
+      },
+      "D5": {
+       "t": "s",
+       "v": "Température mesurée"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Par"
+      },
+      "F5": {
+       "t": "s",
+       "v": "Conforme"
+      },
+      "!ref": "A1:F5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 23
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "Nettoyages cuves": {
+      "A1": {
+       "t": "s",
+       "v": "Nettoyages cuves – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Après chaque utilisation"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Fournée"
+      },
+      "D5": {
+       "t": "s",
+       "v": "ID cuve"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Cuve"
+      },
+      "F5": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "G5": {
+       "t": "s",
+       "v": "Nettoyé par"
+      },
+      "H5": {
+       "t": "s",
+       "v": "Remarque"
+      },
+      "!ref": "A1:H5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 11
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 15
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "Nettoyages sol": {
+      "A1": {
+       "t": "s",
+       "v": "Nettoyages sol – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Après chaque production"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Nettoyé par"
+      },
+      "D5": {
+       "t": "s",
+       "v": "Remarque"
+      },
+      "!ref": "A1:D5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 15
+       },
+       {
+        "wch": 12
+       }
+      ]
+     },
+     "Pièce": {
+      "A1": {
+       "t": "s",
+       "v": "Températures de la pièce – ThéCol"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Point n° 13 de l'analyse de danger · < 25 °C · hebdomadaire"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Période : juin 2026"
+      },
+      "A5": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B5": {
+       "t": "s",
+       "v": "Heure"
+      },
+      "C5": {
+       "t": "s",
+       "v": "Température"
+      },
+      "D5": {
+       "t": "s",
+       "v": "Par"
+      },
+      "E5": {
+       "t": "s",
+       "v": "Conforme"
+      },
+      "!ref": "A1:E5",
+      "!cols": [
+       {
+        "wch": 10
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 15
+       },
+       {
+        "wch": 10
+       },
+       {
+        "wch": 12
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "messages": [
+  "success : Export Excel des fiches réussi"
+ ],
+ "erreurs": []
+}

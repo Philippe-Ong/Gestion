@@ -53,7 +53,15 @@ const FENETRES = [
     ['pointage-jour', "showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })"],
     ['compta-ecriture', "showComptaEcritureModal({ id: 'ecr-2' })"],
     ['compta-piece', "showComptaPieceModal('ecr-2')"],
-    ['production-brassin', "(navigateTo('production'), showProductionModal(productionPlannerState.brassins[0].key))"]
+    ['production-brassin', "(navigateTo('production'), showProductionModal(productionPlannerState.brassins[0].key))"],
+    ['commande-details-produite', "showCommandeDetails('k4')"],
+    ['commande-details-livree', "showCommandeDetails('k5')"],
+    ['commande-details-annulee', "showCommandeDetails('k6')"],
+    ['lot-vente-reserve', "showVendreModal('l1')"],
+    ['client-edition', "showClientModal('c1')"],
+    ['client-nouveau', 'showClientModal()'],
+    ['production-statistiques', 'showProductionStatsModal()'],
+    ['bl-preparation', "showPrepareBLExportModal('bl2')"]
 ];
 
 const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);
@@ -78,3 +86,14 @@ for (const [nom, ouvrir] of FENETRES) {
         instantaneHtml(`fenetres/${nom}`, `<title>${titre}</title>${html(app, 'modalBody')}<footer>${html(app, 'modalFooter')}</footer>`);
     });
 }
+
+// Panneau d'information du jumeau 3D, pour chaque objet de l'atelier
+test('jumeau : panneau de chaque objet', () => {
+    const app = chargerApp({ tables: jeuDeDonnees(), dom: true });
+    const rendu = app.evaluer(`(() => {
+        Twin.model = buildTwinModel();
+        return Twin.model.items.map(item => '<section data-objet="' + escapeHtml(item.id) + '">' + twinInspectorBody(item) + '</section>').join('');
+    })()`);
+    assert.deepEqual(app.journal.erreurs, []);
+    instantaneHtml('fenetres/jumeau-objets', rendu);
+});

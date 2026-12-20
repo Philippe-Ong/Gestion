@@ -1,0 +1,128 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/clients/records/c2",
+   "donnees": {
+    "record": {
+     "id": "c2",
+     "nom": "Épicerie Bio SA",
+     "adresse": "Rue 2, 1630 Bulle",
+     "email": "bio@exemple.ch",
+     "telephone": "",
+     "actif": true
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/lots/records/l6",
+   "donnees": {
+    "record": {
+     "id": "l6",
+     "numLot": "000104",
+     "arome": "Pêche",
+     "format": "1L",
+     "quantite": 18,
+     "dateProduction": "2026-06-08",
+     "dlv": "2026-09-08",
+     "dlc": "2026-10-08"
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/lots/records/l6"
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/stock/records/_000000030000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000030000:0",
+     "operationId": "_000000030000",
+     "table": "lots",
+     "recordId": "l6",
+     "action": "suppression",
+     "before": {
+      "id": "l6",
+      "numLot": "000104",
+      "arome": "Pêche",
+      "format": "1L",
+      "quantite": 18,
+      "dateProduction": "2026-06-08",
+      "dlv": "2026-09-08",
+      "dlc": "2026-10-08"
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/todos/records/t9",
+   "donnees": {
+    "record": {
+     "id": "t9",
+     "texte": "Commander des bouchons",
+     "fait": false
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "clients": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "c2",
+     "nom": "Épicerie Bio SA",
+     "adresse": "Rue 2, 1630 Bulle",
+     "email": "bio@exemple.ch",
+     "telephone": "",
+     "actif": true
+    }
+   ],
+   "retirees": []
+  },
+  "lots": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "l6"
+   ]
+  },
+  "todos": {
+   "ajoutees": [
+    {
+     "id": "t9",
+     "texte": "Commander des bouchons",
+     "fait": false
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [],
+ "erreurs": []
+}

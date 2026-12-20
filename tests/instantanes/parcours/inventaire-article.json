@@ -1,0 +1,87 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Bouchons 28 mm",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 12,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Bouchons 28 mm",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 12,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Article enregistré"
+ ],
+ "erreurs": []
+}

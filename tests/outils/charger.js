@@ -48,6 +48,41 @@ const completerFormulaires = (dom) => {
             });
         }
     });
+    // Comme un navigateur : sans option « selected », une liste vaut sa première option
+    const valeurListe = Object.getOwnPropertyDescriptor(dom.HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(dom.HTMLSelectElement.prototype, 'value', {
+        configurable: true,
+        get() {
+            const v = valeurListe.get.call(this);
+            return v !== undefined ? v : (this.querySelector('option')?.value ?? '');
+        },
+        set: valeurListe.set
+    });
+    const choisies = (liste) => {
+        const options = [...liste.querySelectorAll('option')];
+        const marquees = options.filter(o => o.hasAttribute('selected'));
+        return marquees.length ? marquees : options.slice(0, 1);
+    };
+    Object.defineProperty(dom.HTMLSelectElement.prototype, 'selectedOptions', {
+        configurable: true,
+        get() { return choisies(this); }
+    });
+    Object.defineProperty(dom.HTMLSelectElement.prototype, 'selectedIndex', {
+        configurable: true,
+        get() { return [...this.querySelectorAll('option')].indexOf(choisies(this)[0]); }
+    });
+    // Validation minimale : champs « required » non vides
+    for (const nom of ['checkValidity', 'reportValidity']) {
+        if (!dom.HTMLElement.prototype[nom]) {
+            Object.defineProperty(dom.HTMLElement.prototype, nom, {
+                configurable: true,
+                value() {
+                    const liste = this.tagName === 'FORM' ? champs(this) : [this];
+                    return liste.every(el => !el.hasAttribute('required') || el.disabled || String(el.value ?? '').trim() !== '');
+                }
+            });
+        }
+    }
     dom.FormData = class FormData {
         constructor(form) {
             this.paires = [];
@@ -183,7 +218,8 @@ const chargerApp = ({ maintenant = MAINTENANT_DEFAUT, tables = {}, filtres = {},
     // Identifiants et tirages reproductibles d'une exécution à l'autre
     let compteur = 0;
     ctx.crypto = { getRandomValues: (t) => webcrypto.getRandomValues(t), subtle: webcrypto.subtle,
-        randomUUID: () => `00000000-0000-4000-8000-${String(++compteur).padStart(12, '0')}` };
+        // generateId garde les 12 premiers chiffres : le compteur vient en tête
+        randomUUID: () => `${(++compteur).toString(16).padStart(8, '0')}-0000-4000-8000-000000000000` };
     let graine = 42;
     vm.runInContext('Math', ctx).random = () => {
         graine = (graine * 1103515245 + 12345) % 2147483648;

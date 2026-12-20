@@ -1,0 +1,337 @@
+{
+ "fichiers": [
+  {
+   "nom": "rappel_lot_000101_2026-06-15.xlsx",
+   "classeur": {
+    "SheetNames": [
+     "Synthèse",
+     "Par format",
+     "Clients livrés",
+     "Sorties"
+    ],
+    "Sheets": {
+     "Synthèse": {
+      "A1": {
+       "t": "s",
+       "v": "Rubrique"
+      },
+      "B1": {
+       "t": "s",
+       "v": "Valeur"
+      },
+      "A2": {
+       "t": "s",
+       "v": "N° de lot"
+      },
+      "B2": {
+       "t": "s",
+       "v": "000101"
+      },
+      "A3": {
+       "t": "s",
+       "v": "Arôme(s)"
+      },
+      "B3": {
+       "t": "s",
+       "v": "Hibiscus"
+      },
+      "A4": {
+       "t": "s",
+       "v": "Date(s) de production"
+      },
+      "B4": {
+       "t": "s",
+       "v": "2026-06-01"
+      },
+      "A5": {
+       "t": "s",
+       "v": "DLV"
+      },
+      "B5": {
+       "t": "s",
+       "v": "2026-09-01"
+      },
+      "A6": {
+       "t": "s",
+       "v": "DLC"
+      },
+      "B6": {
+       "t": "s",
+       "v": "2026-10-01"
+      },
+      "A7": {
+       "t": "s",
+       "v": "Produit (bt)"
+      },
+      "B7": {
+       "t": "n",
+       "v": 60
+      },
+      "A8": {
+       "t": "s",
+       "v": "Livré aux clients (bt)"
+      },
+      "B8": {
+       "t": "n",
+       "v": 20
+      },
+      "A9": {
+       "t": "s",
+       "v": "Ventes directes (bt)"
+      },
+      "B9": {
+       "t": "n",
+       "v": 0
+      },
+      "A10": {
+       "t": "s",
+       "v": "Autres sorties (bt)"
+      },
+      "B10": {
+       "t": "n",
+       "v": 0
+      },
+      "A11": {
+       "t": "s",
+       "v": "Ajustements (bt)"
+      },
+      "B11": {
+       "t": "n",
+       "v": 0
+      },
+      "A12": {
+       "t": "s",
+       "v": "En stock (bt)"
+      },
+      "B12": {
+       "t": "n",
+       "v": 40
+      },
+      "A13": {
+       "t": "s",
+       "v": "Stock bloqué (bt)"
+      },
+      "B13": {
+       "t": "n",
+       "v": 0
+      },
+      "A14": {
+       "t": "s",
+       "v": "Destinataires connus"
+      },
+      "B14": {
+       "t": "n",
+       "v": 1
+      },
+      "A15": {
+       "t": "s",
+       "v": "Export du"
+      },
+      "B15": {
+       "t": "s",
+       "v": "2026-06-15"
+      },
+      "!ref": "A1:B15"
+     },
+     "Par format": {
+      "A1": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "B1": {
+       "t": "s",
+       "v": "Format"
+      },
+      "C1": {
+       "t": "s",
+       "v": "Production"
+      },
+      "D1": {
+       "t": "s",
+       "v": "DLV"
+      },
+      "E1": {
+       "t": "s",
+       "v": "DLC"
+      },
+      "F1": {
+       "t": "s",
+       "v": "Produit"
+      },
+      "G1": {
+       "t": "s",
+       "v": "Livré"
+      },
+      "H1": {
+       "t": "s",
+       "v": "Ventes directes"
+      },
+      "I1": {
+       "t": "s",
+       "v": "Autres sorties"
+      },
+      "J1": {
+       "t": "s",
+       "v": "Ajustements"
+      },
+      "K1": {
+       "t": "s",
+       "v": "En stock"
+      },
+      "L1": {
+       "t": "s",
+       "v": "Bloqué"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Hibiscus"
+      },
+      "B2": {
+       "t": "s",
+       "v": "50cl"
+      },
+      "C2": {
+       "t": "s",
+       "v": "2026-06-01"
+      },
+      "D2": {
+       "t": "s",
+       "v": "2026-09-01"
+      },
+      "E2": {
+       "t": "s",
+       "v": "2026-10-01"
+      },
+      "F2": {
+       "t": "n",
+       "v": 60
+      },
+      "G2": {
+       "t": "n",
+       "v": 20
+      },
+      "H2": {
+       "t": "n",
+       "v": 0
+      },
+      "I2": {
+       "t": "n",
+       "v": 0
+      },
+      "J2": {
+       "t": "n",
+       "v": 0
+      },
+      "K2": {
+       "t": "n",
+       "v": 40
+      },
+      "L2": {
+       "t": "s",
+       "v": "Non"
+      },
+      "!ref": "A1:L2"
+     },
+     "Clients livrés": {
+      "A1": {
+       "t": "s",
+       "v": "Date"
+      },
+      "B1": {
+       "t": "s",
+       "v": "Date effective"
+      },
+      "C1": {
+       "t": "s",
+       "v": "Client"
+      },
+      "D1": {
+       "t": "s",
+       "v": "Adresse"
+      },
+      "E1": {
+       "t": "s",
+       "v": "Contact"
+      },
+      "F1": {
+       "t": "s",
+       "v": "Commande"
+      },
+      "G1": {
+       "t": "s",
+       "v": "BL"
+      },
+      "H1": {
+       "t": "s",
+       "v": "Arôme"
+      },
+      "I1": {
+       "t": "s",
+       "v": "Format"
+      },
+      "J1": {
+       "t": "s",
+       "v": "Quantité"
+      },
+      "A2": {
+       "t": "s",
+       "v": "2026-05-20"
+      },
+      "B2": {
+       "t": "s",
+       "v": "Oui"
+      },
+      "C2": {
+       "t": "s",
+       "v": "Café du Lac"
+      },
+      "D2": {
+       "t": "s",
+       "v": "Quai 1, 1700 Fribourg"
+      },
+      "E2": {
+       "t": "s",
+       "v": ""
+      },
+      "F2": {
+       "t": "s",
+       "v": "240"
+      },
+      "G2": {
+       "t": "s",
+       "v": "120"
+      },
+      "H2": {
+       "t": "s",
+       "v": "Hibiscus"
+      },
+      "I2": {
+       "t": "s",
+       "v": "50cl"
+      },
+      "J2": {
+       "t": "n",
+       "v": 20
+      },
+      "!ref": "A1:J2"
+     },
+     "Sorties": {
+      "A1": {
+       "t": "s",
+       "v": "Information"
+      },
+      "A2": {
+       "t": "s",
+       "v": "Aucune donnée"
+      },
+      "!ref": "A1:A2"
+     }
+    }
+   }
+  }
+ ],
+ "messages": [
+  "success : Export Excel du rappel réussi"
+ ],
+ "erreurs": []
+}

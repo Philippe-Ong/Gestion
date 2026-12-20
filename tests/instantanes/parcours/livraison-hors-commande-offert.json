@@ -1,0 +1,219 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k4",
+   "donnees": {
+    "record": {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 3,
+       "enPlus": true,
+       "offert": true,
+       "articleLivraison": {
+        "aromeNom": "Menthe",
+        "formatNom": "25 cl"
+       },
+       "prixVenteUnitaire": 0
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10
+      },
+      {
+       "lotId": "l8",
+       "numLot": "000080",
+       "arome": "Menthe",
+       "format": "25cl",
+       "dateProduction": "2026-05-01",
+       "dlv": "",
+       "dlc": "2026-07-05",
+       "quantite": 3
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l1",
+   "donnees": {
+    "record": {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 30,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200001
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l8",
+   "donnees": {
+    "record": {
+     "id": "l8",
+     "numLot": "000080",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantite": 7,
+     "dateProduction": "2026-05-01",
+     "dlc": "2026-07-05"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200001
+   }
+  }
+ ],
+ "local": {
+  "lots": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 30,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    },
+    {
+     "id": "l8",
+     "numLot": "000080",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantite": 7,
+     "dateProduction": "2026-05-01",
+     "dlc": "2026-07-05"
+    }
+   ],
+   "retirees": []
+  },
+  "commandes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 3,
+       "enPlus": true,
+       "offert": true,
+       "articleLivraison": {
+        "aromeNom": "Menthe",
+        "formatNom": "25 cl"
+       },
+       "prixVenteUnitaire": 0
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10
+      },
+      {
+       "lotId": "l8",
+       "numLot": "000080",
+       "arome": "Menthe",
+       "format": "25cl",
+       "dateProduction": "2026-05-01",
+       "dlv": "",
+       "dlc": "2026-07-05",
+       "quantite": 3
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z"
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Commande livrée : 13 bt, stock déduit"
+ ],
+ "erreurs": []
+}

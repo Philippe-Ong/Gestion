@@ -1,0 +1,198 @@
+// Parcours complets sur un Firestore en mémoire : livraison (transaction), création
+// et modification de commande (numérotation), envoi de la file, conflit de champ,
+// facture (écriture du journal). L'instantané de chaque parcours garde les
+// écritures Firestore dans l'ordre, les fiches locales changées, la file restante
+// et les messages affichés : un refactoring les laisse identiques.
+'use strict';
+const test = require('node:test');
+const { ouvrirSession } = require('./outils/session');
+const { instantaneJson } = require('./outils/instantane');
+
+const bilan = (s) => ({
+    firestore: s.firestore.traceJson(),
+    local: s.changementsLocaux(),
+    file: s.file(),
+    messages: s.toasts()
+});
+
+const envoyer = async (s) => {
+    await s.evaluer('v11FlushQueue()');
+    await s.attendre(20);
+};
+
+// Facture d'un BL livré : prix saisis pour les articles sans tarif client
+const facturer = async (s, livraisonId) => {
+    s.evaluer(`showFactureModal('${livraisonId}')`);
+    for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+        if (!champ.value) await s.saisir(champ, '4.50');
+    }
+    await s.cliquer('[data-click="facture-enregistrer"]');
+    await envoyer(s);
+};
+
+// Production du premier brassin du planificateur
+const produire = async (s) => {
+    s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+    await s.cliquer('[data-click="production-valider"]');
+    await s.attendre(20);
+    for (let i = 0; i < 3 && s.ctx.document.getElementById('__confirmOkBtn'); i++) {
+        await s.confirmer();
+        await s.attendre(20);
+    }
+    await envoyer(s);
+};
+
+const PARCOURS = {
+    'livraison-complete': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+    },
+    'livraison-partielle': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.saisir('[data-input="livraison-qte"]', 6);
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer(false);
+    },
+    'livraison-hors-commande-offert': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('[data-click="livraison-hors-commande"]');
+        await s.cliquer('[data-click="livraison-hors-commande-ajouter"]');
+        const ligne = [...s.ctx.document.querySelectorAll('.liv-ligne')].pop();
+        await s.saisir(ligne.querySelector('[data-input="livraison-en-plus"]'), 3);
+        await s.cocher(ligne.querySelector('[data-change="livraison-offert"]'));
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer(false);
+    },
+    'livraison-hors-ligne': async (s) => {
+        s.ctx.navigator.onLine = false;
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'commande-creation': async (s) => {
+        s.evaluer('showCommandeModal()');
+        await s.saisir('#commandeForm select[name="clientId"]', 'c1');
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-30');
+        const champs = s.ctx.document.querySelectorAll('[data-input="commande-matrice"]');
+        await s.saisir(champs[0], 12);
+        await s.saisir(champs[3], 6);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-modification': async (s) => {
+        s.evaluer("showCommandeModal('k2')");
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-19');
+        const champs = s.ctx.document.querySelectorAll('[data-input="commande-matrice"]');
+        await s.saisir(champs[1], 4);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'file-envoi': async (s) => {
+        s.evaluer(`
+            DB.set('clients', DB.get('clients').map(c => (c.id === 'c2' ? { ...c, nom: 'Épicerie Bio SA' } : c)));
+            DB.set('lots', DB.get('lots').filter(l => l.id !== 'l6'));
+            DB.set('todos', [...DB.get('todos'), { id: 't9', texte: 'Commander des bouchons', fait: false }]);
+        `);
+        await envoyer(s);
+    },
+    'conflit-champ': async (s) => {
+        const chemin = 'tables/clients/records/c1';
+        const distant = s.firestore.lire(chemin);
+        s.firestore.ecrire(chemin, { ...distant, record: { ...distant.record, nom: 'Café du Centre (siège)' }, _version: 2 });
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c1' ? { ...c, nom: 'Café Central' } : c)))");
+        await envoyer(s);
+    },
+    'production-validation': async (s) => {
+        await produire(s);
+    },
+    'production-annulation': async (s) => {
+        await produire(s);
+        const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");
+        s.evaluer(`annulerProduction(${JSON.stringify(id)})`);
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-restauration': async (s) => {
+        s.evaluer("restaurerCommande('k6')");
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'vente-lot': async (s) => {
+        s.evaluer("showVendreModal('l1')");
+        await s.saisir('#sortieQuantite', 5);
+        await s.saisir('#sortieClient', 'c1');
+        await s.cliquer('[data-click="vendre-lot"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'client-modification': async (s) => {
+        s.evaluer("showClientModal('c1')");
+        await s.saisir('#modalBody [name="nom"]', 'Café Central');
+        await s.saisir('#modalBody [name="adresse"]', 'Place 3, 1700 Fribourg');
+        await s.cliquer('[data-click="save-client"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i2')");
+        await s.saisir('#modalBody [name="seuilAlerte"]', 12);
+        await s.saisir('#modalBody [name="nom"]', 'Bouchons 28 mm');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'pointage-jour': async (s) => {
+        s.evaluer("showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })");
+        await s.saisir('#modalBody [name="fin"]', '17:15');
+        await s.saisir('#modalBody [name="pause"]', 30);
+        await s.cliquer('[data-click="save-pointage-jour"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'compta-ecriture': async (s) => {
+        s.evaluer("showComptaEcritureModal({ id: 'ecr-5' })");
+        await s.saisir('#modalBody [name="libelle"]', 'Salaires avril (corrigé)');
+        await s.saisir('#modalBody [name="montant"]', '4123.40');
+        await s.cliquer('[data-click="compta-ecriture-enregistrer"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'compta-ecriture-reglee': async (s) => {
+        s.evaluer("showComptaEcritureModal({ id: 'ecr-2' })");
+        await s.saisir('#modalBody [name="montant"]', '900');
+        await s.cliquer('[data-click="compta-ecriture-enregistrer"]');
+        await s.attendre(20);
+    },
+    'facture-creation': async (s) => {
+        await facturer(s, 'bl2');
+    },
+    'facture-suppression': async (s) => {
+        await facturer(s, 'bl2');
+        s.evaluer("supprimerFacture('bl2')");
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    }
+};
+
+for (const [nom, parcours] of Object.entries(PARCOURS)) {
+    test(`parcours : ${nom}`, async () => {
+        const s = ouvrirSession();
+        await parcours(s);
+        instantaneJson(`parcours/${nom}`, { ...bilan(s), erreurs: s.journal.erreurs });
+    });
+}

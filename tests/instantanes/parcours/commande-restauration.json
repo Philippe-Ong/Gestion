@@ -1,0 +1,57 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k6",
+   "donnees": {
+    "record": {
+     "id": "k6",
+     "numero": "245",
+     "clientId": "c2",
+     "dateCommande": "2026-05-15",
+     "dateLivraison": "2026-05-30",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a2",
+       "formatId": "f3",
+       "quantite": 6
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "commandes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "k6",
+     "numero": "245",
+     "clientId": "c2",
+     "dateCommande": "2026-05-15",
+     "dateLivraison": "2026-05-30",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a2",
+       "formatId": "f3",
+       "quantite": 6
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Restauration enregistrée sur cet appareil. Synchronisation en attente."
+ ],
+ "erreurs": []
+}

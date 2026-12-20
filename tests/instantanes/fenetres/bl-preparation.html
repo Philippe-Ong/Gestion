@@ -1,0 +1,123 @@
+<title>Préparer BL-121
+</title>
+<div class="trace-sheet">
+<div class="trace-hero">
+<span class="trace-hero-swatch cmd-hero-avatar" aria-hidden="true">ÉB
+</span>
+<div class="trace-hero-text">
+<div class="trace-hero-name">Épicerie Bio
+</div>
+<div class="trace-hero-sub">BL-121 ·
+<button type="button" class="trace-journey-link" data-click="show-commande-details" data-id="k4">commande #249
+</button>
+</div>
+</div>
+<span class="trace-status trace-status--warning">Jamais exporté
+</span>
+</div>
+<section class="trace-section">
+<h4 class="trace-section-title">Caisses IFCO livrées
+</h4>
+<div class="bl-counters">
+<div class="bl-counter">
+<label for="blCaissesVertes" class="bl-counter-label">
+<span class="bl-crate bl-crate--verte" aria-hidden="true">
+</span>Caisses vertes
+</label>
+<div class="bl-counter-ctrl">
+<button type="button" class="btn btn-secondary bl-counter-btn" data-click="bl-caisse-step" data-target="blCaissesVertes" data-delta="-1" aria-label="Caisses vertes : une de moins">−
+</button>
+<input type="number" id="blCaissesVertes" min="0" step="1" inputmode="numeric" value="0">
+<button type="button" class="btn btn-secondary bl-counter-btn" data-click="bl-caisse-step" data-target="blCaissesVertes" data-delta="1" aria-label="Caisses vertes : une de plus">+
+</button>
+</div>
+</div>
+<div class="bl-counter">
+<label for="blCaissesNoires" class="bl-counter-label">
+<span class="bl-crate bl-crate--noire" aria-hidden="true">
+</span>Caisses noires
+</label>
+<div class="bl-counter-ctrl">
+<button type="button" class="btn btn-secondary bl-counter-btn" data-click="bl-caisse-step" data-target="blCaissesNoires" data-delta="-1" aria-label="Caisses noires : une de moins">−
+</button>
+<input type="number" id="blCaissesNoires" min="0" step="1" inputmode="numeric" value="0">
+<button type="button" class="btn btn-secondary bl-counter-btn" data-click="bl-caisse-step" data-target="blCaissesNoires" data-delta="1" aria-label="Caisses noires : une de plus">+
+</button>
+</div>
+</div>
+</div>
+</section>
+<section class="trace-section">
+<h4 class="trace-section-title">Facturation
+</h4>
+<input type="hidden" id="blFactMode" value="">
+<div class="segmented-filter" role="group" aria-label="Mode de facturation">
+<button type="button" class="segment" data-click="bl-facturation-mode" data-mode="email" aria-pressed="false">E-mail
+</button>
+<button type="button" class="segment" data-click="bl-facturation-mode" data-mode="poste" aria-pressed="false">Poste (+ 1 CHF)
+</button>
+<button type="button" class="segment" data-click="bl-facturation-mode" data-mode="autre" aria-pressed="false">Autre
+</button>
+</div>
+<div class="form-group bl-fact-dest" id="blFactDestGroup" data-email="bio@exemple.ch" hidden>
+<label for="blFactDest" id="blFactDestLabel">À
+</label>
+<input type="text" id="blFactDest" value="" data-defaut="" autocomplete="off" spellcheck="false">
+</div>
+</section>
+<details class="trace-section" id="blDestinataire" open>
+<summary>Vérifier ou corriger le destinataire du BL
+</summary>
+<p class="text-muted">Adresse historique absente. Vérifiez la fiche actuelle. Les modifications concernent uniquement ce bulletin et sont enregistrées à l’export.
+</p>
+<div class="form-group">
+<label for="blDest-societe">Société
+</label>
+<input id="blDest-societe" value="">
+</div>
+<div class="form-group">
+<label for="blDest-nom">Contact
+</label>
+<input id="blDest-nom" value="Épicerie Bio">
+</div>
+<div class="form-group">
+<label for="blDest-adresse">Adresse
+</label>
+<input id="blDest-adresse" value="Rue 2, 1630 Bulle">
+</div>
+<div class="form-group">
+<label for="blDest-npa">NPA
+</label>
+<input id="blDest-npa" value="">
+</div>
+<div class="form-group">
+<label for="blDest-localite">Localité
+</label>
+<input id="blDest-localite" value="">
+</div>
+</details>
+<div class="form-group" style="margin: 0;">
+<label for="blNotesInternes">Notes internes
+</label>
+<textarea id="blNotesInternes" rows="3" placeholder="Non imprimées sur le BL client">
+</textarea>
+</div>
+<section class="trace-section">
+<h4 class="trace-section-title">Traçabilité interne
+<span class="trace-section-hint">0 / 12 bt tracées
+</span>
+</h4>
+<p class="trace-alert">0 bt tracées pour 12 bt sur le BL : vérifiez les lots de la livraison.
+</p>
+<p class="text-muted">Aucun lot tracé pour cette livraison.
+</p>
+</section>
+</div>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-secondary" data-click="export-bl-excel" data-id="bl2">Exporter Excel
+</button>
+<button class="btn btn-primary" data-click="export-bl-pdf" data-id="bl2">Exporter PDF
+</button>
+</footer>
