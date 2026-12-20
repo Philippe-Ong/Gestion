@@ -49,6 +49,15 @@ const produire = async (s) => {
     await envoyer(s);
 };
 
+// Lot créé à la main (« + Lot » du Stock)
+const creerLot = async (s, champs) => {
+    s.evaluer('showNouveauLotModal()');
+    for (const [nom, valeur] of Object.entries(champs)) await s.saisir(`#lotForm [name="${nom}"]`, valeur);
+    await s.cliquer('[data-click="save-lot"]');
+    await s.attendre(20);
+    await envoyer(s);
+};
+
 const PARCOURS = {
     'livraison-complete': async (s) => {
         s.evaluer("showLivraisonBouteillesModal('k4')");
@@ -194,6 +203,18 @@ const PARCOURS = {
         await s.attendre(20);
         if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
         await s.attendre(20);
+    },
+    'lot-nouveau': async (s) => {
+        await creerLot(s, { arome: 'Menthe', format: '50cl', quantite: 24, dateProduction: '2026-06-14' });
+    },
+    'lot-meme-production': async (s) => {
+        await creerLot(s, { arome: 'Hibiscus', format: '50cl', quantite: 6, dateProduction: '2026-06-01' });
+    },
+    'lot-autre-format-memes-dates': async (s) => {
+        await creerLot(s, { arome: 'Hibiscus', format: '1L', quantite: 12, dateProduction: '2026-06-01', dlv: '2026-08-01', dlc: '2026-09-01' });
+    },
+    'lot-production-bloquee': async (s) => {
+        await creerLot(s, { arome: 'Pêche', format: '25cl', quantite: 12, dateProduction: '2026-06-05' });
     },
     'vente-lot': async (s) => {
         s.evaluer("showVendreModal('l1')");

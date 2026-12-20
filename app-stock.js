@@ -470,20 +470,64 @@ const stockMatrixHtml = (ov, selected) => {
 
 // Lots vendables groupés par arôme × format (ordre du tableau, FEFO dans chaque
 // groupe), puis lots hors vente, puis lots épuisés retrouvés par la recherche.
-const stockLotsHtml = (ov) => {
-    const query = (DB.getFilter('stockQuery') || '').toString().trim();
-    const selected = DB.getFilter('stockCell') || '';
-    const focus = DB.getFilter('stockStatut') === 'warning' ? 'warning' : '';
-    const now = new Date();
-    const aromes = DB.get('aromes') || [];
-    const lots = DB.get('lots') || [];
-    const matchLot = (lot) => includesText(
-        `${formatLotNumero(getLotNumero(lot))} ${lot.numLot || ''} ${lot.id || ''} ${lot.arome || ''} ${lot.format || ''} ${lot.quantite ?? ''}`,
-        query
-    );
-    const inCell = (key) => !selected || key === selected;
-    const filtre = !!(query || selected || focus);
+// Lots épuisés (disparus du stock) retrouvés par la recherche, pour la traçabilité :
+// reconstitués depuis les commandes livrées, les BL et l'historique
+const stockLotsEpuises = (lots, query) => {
+    const knownIds = new Set(lots.map(l => String(l.id)));
+    const archived = {};
+    const addArchived = (src) => {
+        const idS = String(src.lotId || '');
+        if (!idS || knownIds.has(idS)) return;
+        const a = archived[idS] || (archived[idS] = { id: idS, numLot: '', arome: '', format: '', dlc: '', dateProduction: '' });
+        if (!a.numLot && src.numLot) a.numLot = src.numLot;
+        if (!a.arome && src.arome) a.arome = src.arome;
+        if (!a.format && src.format) a.format = src.format;
+        if (!a.dlc && src.dlc) a.dlc = src.dlc;
+        const prod = src.dateProduction || src.productionDate;
+        if (!a.dateProduction && prod) a.dateProduction = prod;
+    };
+    (DB.get('commandes') || []).forEach(cmd => (cmd.lotsUtilises || []).forEach(addArchived));
+    (DB.get('livraisons') || []).forEach(liv => (liv.lotsTraces || []).forEach(addArchived));
+    (DB.get('history') || []).forEach(addArchived);
+    return Object.values(archived)
+        .filter(l => includesText(`${formatLotNumero(l.numLot || l.id)} ${l.numLot} ${l.id} ${l.arome} ${l.format}`, query))
+        .slice(0, 12);
+};
 
+const stockEpuisesHtml = (matches) => {
+    if (matches.length === 0) return '';
+    const aromes = DB.get('aromes') || [];
+    return `
+                <section class="stock-section" aria-labelledby="stockEpuisesTitle">
+                    <div class="stock-section-head"><h2 class="stock-section-title" id="stockEpuisesTitle">Lots épuisés (traçabilité)</h2></div>
+                    <div class="stock-group"><ul class="stock-lot-list">${matches.map(l => {
+        const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(l.arome));
+        return `
+                            <li class="stock-lot is-hors-vente">
+                                <div class="stock-lot-id"><span class="stock-lot-num">#${escapeHtml(formatLotNumero(l.numLot || l.id))}</span><span class="stock-lot-qty">Épuisé</span></div>
+                                <div class="stock-lot-life">
+                                    <div class="stock-lot-name"><span class="aroma-tile-dot" style="background:${safeColor(arome?.couleur)}"></span>${escapeHtml(l.arome || '?')} <span class="stock-group-format">· ${escapeHtml(l.format || '?')}</span></div>
+                                    <div class="stock-lot-dates">${escapeHtml(stockLotDates({ dateProduction: l.dateProduction, dlc: l.dlc }))}</div>
+                                </div>
+                                <div class="stock-lot-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button></div>
+                            </li>`;
+    }).join('')}</ul></div>
+                </section>`;
+};
+
+// Filtres actifs (arôme × format choisi, DLV proche), chacun avec sa croix pour le retirer
+const stockFiltresHtml = (ov, selected, focus) => [
+    selected ? (() => {
+        const { nom, formatNom } = stockCellInfo(ov, selected);
+        return `<button type="button" class="stock-chip" data-click="stock-select-cell" data-key="${escapeHtml(selected)}" aria-label="${escapeHtml(`Retirer le filtre ${nom} ${formatNom}`)}">${escapeHtml(`${nom} · ${formatNom}`)}${dashIcon('croix')}</button>`;
+    })() : '',
+    focus ? `<button type="button" class="stock-chip" data-click="stock-focus" data-value="warning" aria-label="Retirer le filtre DLV proche">DLV proche${dashIcon('croix')}</button>` : ''
+].join('');
+
+// Groupes de lots vendables par arôme × format, dans l'ordre du tableau (puis les
+// cellules hors tableau), avec le nombre de lots et de bouteilles affichés
+const stockGroupesVendables = (ov, { query, selected, focus, matchLot }, now) => {
+    const filtre = !!(query || selected || focus);
     const ordre = [];
     ov.rows.forEach(r => ov.cols.forEach(c => ordre.push(`${r.key}|${c.key}`)));
     const dansTableau = new Set(ordre);
@@ -491,7 +535,7 @@ const stockLotsHtml = (ov) => {
 
     let nbLots = 0;
     let nbBt = 0;
-    const groupsHtml = ordre.map(key => ov.cells.get(key)).filter(c => c && inCell(c.key)).map(cell => {
+    const html = ordre.map(key => ov.cells.get(key)).filter(c => c && (!selected || c.key === selected)).map(cell => {
         const visibles = cell.lots.filter(lot => matchLot(lot) && (!focus || getLotStatus(lot, now) === 'warning'));
         const afficher = filtre
             ? visibles.length > 0 || (cell.key === selected && !query && !focus)
@@ -501,78 +545,14 @@ const stockLotsHtml = (ov) => {
         nbBt += visibles.reduce((s, l) => s + (Number(l.quantite) || 0), 0);
         return stockGroupHtml(ov, cell, visibles, now);
     }).join('');
+    return { html, nbLots, nbBt };
+};
 
-    const rang = (lot) => (!(Number(lot.quantite) > 0) ? 0 : lot.bloque ? 3 : getLotStatus(lot, now) === 'expired' ? 1 : 2);
-    const horsVente = focus ? [] : ov.horsVente
-        .filter(lot => inCell(stockCellKey(lot.arome, lot.format)) && matchLot(lot))
-        .sort((a, b) => rang(a) - rang(b) || stockFefo(a, b));
+const stockHorsVenteHtml = (ov, horsVente, now) => {
+    if (!horsVente.length) return '';
     // Sortie groupée (péremption) : lots périmés affichés, hors lots bloqués (rappel) et quantités invalides
     const perimes = horsVente.filter(isLotPerimeSortable);
-
-    const chips = [
-        selected ? (() => {
-            const { nom, formatNom } = stockCellInfo(ov, selected);
-            return `<button type="button" class="stock-chip" data-click="stock-select-cell" data-key="${escapeHtml(selected)}" aria-label="${escapeHtml(`Retirer le filtre ${nom} ${formatNom}`)}">${escapeHtml(`${nom} · ${formatNom}`)}${dashIcon('croix')}</button>`;
-        })() : '',
-        focus ? `<button type="button" class="stock-chip" data-click="stock-focus" data-value="warning" aria-label="Retirer le filtre DLV proche">DLV proche${dashIcon('croix')}</button>` : ''
-    ].join('');
-
-    const vide = lots.length === 0
-        ? 'Aucun lot en stock. Créez un lot avec « + Lot » ou terminez une production.'
-        : filtre ? 'Aucun lot vendable ne correspond aux filtres.' : 'Aucun lot vendable en stock.';
-
-    // Traçabilité : retrouver les lots épuisés (disparus du stock) via la recherche
-    let epuisesHtml = '';
-    if (query) {
-        const knownIds = new Set(lots.map(l => String(l.id)));
-        const archived = {};
-        const addArchived = (src) => {
-            const idS = String(src.lotId || '');
-            if (!idS || knownIds.has(idS)) return;
-            const a = archived[idS] || (archived[idS] = { id: idS, numLot: '', arome: '', format: '', dlc: '', dateProduction: '' });
-            if (!a.numLot && src.numLot) a.numLot = src.numLot;
-            if (!a.arome && src.arome) a.arome = src.arome;
-            if (!a.format && src.format) a.format = src.format;
-            if (!a.dlc && src.dlc) a.dlc = src.dlc;
-            const prod = src.dateProduction || src.productionDate;
-            if (!a.dateProduction && prod) a.dateProduction = prod;
-        };
-        (DB.get('commandes') || []).forEach(cmd => (cmd.lotsUtilises || []).forEach(addArchived));
-        (DB.get('livraisons') || []).forEach(liv => (liv.lotsTraces || []).forEach(addArchived));
-        (DB.get('history') || []).forEach(addArchived);
-        const matches = Object.values(archived)
-            .filter(l => includesText(`${formatLotNumero(l.numLot || l.id)} ${l.numLot} ${l.id} ${l.arome} ${l.format}`, query))
-            .slice(0, 12);
-        if (matches.length > 0) {
-            epuisesHtml = `
-                <section class="stock-section" aria-labelledby="stockEpuisesTitle">
-                    <div class="stock-section-head"><h2 class="stock-section-title" id="stockEpuisesTitle">Lots épuisés (traçabilité)</h2></div>
-                    <div class="stock-group"><ul class="stock-lot-list">${matches.map(l => {
-                        const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(l.arome));
-                        return `
-                            <li class="stock-lot is-hors-vente">
-                                <div class="stock-lot-id"><span class="stock-lot-num">#${escapeHtml(formatLotNumero(l.numLot || l.id))}</span><span class="stock-lot-qty">Épuisé</span></div>
-                                <div class="stock-lot-life">
-                                    <div class="stock-lot-name"><span class="aroma-tile-dot" style="background:${safeColor(arome?.couleur)}"></span>${escapeHtml(l.arome || '?')} <span class="stock-group-format">· ${escapeHtml(l.format || '?')}</span></div>
-                                    <div class="stock-lot-dates">${escapeHtml(stockLotDates({ dateProduction: l.dateProduction, dlc: l.dlc }))}</div>
-                                </div>
-                                <div class="stock-lot-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button></div>
-                            </li>`;
-                    }).join('')}</ul></div>
-                </section>`;
-        }
-    }
-
     return `
-        <section class="stock-section" aria-labelledby="stockLotsTitle">
-            <div class="stock-section-head">
-                <h2 class="stock-section-title" id="stockLotsTitle">Lots vendables</h2>
-                <span class="stock-section-meta">${escapeHtml(`${dashPlural(nbLots, 'lot')} · ${twinFmtInt(nbBt)} bt`)}</span>
-                ${chips ? `<div class="stock-chips">${chips}</div>` : ''}
-            </div>
-            ${groupsHtml || `<div class="commande-empty">${escapeHtml(vide)}</div>`}
-        </section>
-        ${horsVente.length ? `
         <section class="stock-section" aria-labelledby="stockHorsVenteTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="stockHorsVenteTitle">Hors vente</h2>
@@ -580,8 +560,43 @@ const stockLotsHtml = (ov) => {
                 ${perimes.length ? `<button type="button" class="btn btn-sm btn-secondary stock-section-action" data-click="sortir-lots-perimes" data-ids="${escapeHtml(perimes.map(l => l.id).join(','))}">Tout sortir (péremption)</button>` : ''}
             </div>
             <div class="stock-group"><ul class="stock-lot-list">${horsVente.map(lot => stockHorsVenteRowHtml(ov, lot, now)).join('')}</ul></div>
-        </section>` : ''}
-        ${epuisesHtml}`;
+        </section>`;
+};
+
+const stockLotsHtml = (ov) => {
+    const query = (DB.getFilter('stockQuery') || '').toString().trim();
+    const selected = DB.getFilter('stockCell') || '';
+    const focus = DB.getFilter('stockStatut') === 'warning' ? 'warning' : '';
+    const now = new Date();
+    const lots = DB.get('lots') || [];
+    const matchLot = (lot) => includesText(
+        `${formatLotNumero(getLotNumero(lot))} ${lot.numLot || ''} ${lot.id || ''} ${lot.arome || ''} ${lot.format || ''} ${lot.quantite ?? ''}`,
+        query
+    );
+    const groupes = stockGroupesVendables(ov, { query, selected, focus, matchLot }, now);
+
+    // Hors vente : vides, puis périmés, puis invendables, puis bloqués ; FEFO dans chaque rang
+    const rang = (lot) => (!(Number(lot.quantite) > 0) ? 0 : lot.bloque ? 3 : getLotStatus(lot, now) === 'expired' ? 1 : 2);
+    const horsVente = focus ? [] : ov.horsVente
+        .filter(lot => (!selected || stockCellKey(lot.arome, lot.format) === selected) && matchLot(lot))
+        .sort((a, b) => rang(a) - rang(b) || stockFefo(a, b));
+
+    const chips = stockFiltresHtml(ov, selected, focus);
+    const vide = lots.length === 0
+        ? 'Aucun lot en stock. Créez un lot avec « + Lot » ou terminez une production.'
+        : (query || selected || focus) ? 'Aucun lot vendable ne correspond aux filtres.' : 'Aucun lot vendable en stock.';
+
+    return `
+        <section class="stock-section" aria-labelledby="stockLotsTitle">
+            <div class="stock-section-head">
+                <h2 class="stock-section-title" id="stockLotsTitle">Lots vendables</h2>
+                <span class="stock-section-meta">${escapeHtml(`${dashPlural(groupes.nbLots, 'lot')} · ${twinFmtInt(groupes.nbBt)} bt`)}</span>
+                ${chips ? `<div class="stock-chips">${chips}</div>` : ''}
+            </div>
+            ${groupes.html || `<div class="commande-empty">${escapeHtml(vide)}</div>`}
+        </section>
+        ${stockHorsVenteHtml(ov, horsVente, now)}
+        ${query ? stockEpuisesHtml(stockLotsEpuises(lots, query)) : ''}`;
 };
 
 // Stock Management
@@ -746,6 +761,32 @@ const showNouveauLotModal = () => {
     `);
 };
 
+// Bouteilles d'un lot créé à la main, ajoutées à « lots » : au lot de même arôme,
+// format et date de production s'il existe, sinon à un nouveau lot qui reprend le
+// numéro (et les dates DLV/DLC) d'un autre format de la même production, ou le
+// prochain numéro libre.
+const ajouterLotProduction = (lots, history, { arome, format, quantite, dateProduction, dlv, dlc }) => {
+    const existingLot = lots.find(l => l.arome === arome && l.format === format && l.dateProduction === dateProduction);
+    if (existingLot) {
+        ajouterBouteillesAuLot(existingLot, quantite);
+        return { targetLot: existingLot, dateOverridden: false };
+    }
+    const referenceLot = lots.find(l => l.arome === arome && l.dateProduction === dateProduction);
+    const dateOverridden = !!referenceLot && (referenceLot.dlv !== dlv || referenceLot.dlc !== dlc);
+    const targetLot = {
+        id: generateId(),
+        numLot: referenceLot ? referenceLot.numLot || referenceLot.id : nextLotNumero(lots, history),
+        arome,
+        format,
+        quantite,
+        dateProduction,
+        dlv: dateOverridden ? referenceLot.dlv || dlv : dlv,
+        dlc: dateOverridden ? referenceLot.dlc || dlc : dlc
+    };
+    lots.push(targetLot);
+    return { targetLot, dateOverridden };
+};
+
 const saveLot = (event) => {
     const reenable = disableSaveBtn(event);
     try {
@@ -757,9 +798,8 @@ const saveLot = (event) => {
         const format = formData.get('format');
         const quantite = Number(formData.get('quantite'));
         const dateProduction = formData.get('dateProduction');
-        // let : remplacées par les dates du lot de référence si le numéro est partagé
-        let dlv = formData.get('dlv');
-        let dlc = formData.get('dlc');
+        const dlv = formData.get('dlv');
+        const dlc = formData.get('dlc');
 
         if (!arome || !format || !Number.isInteger(quantite) || quantite <= 0) {
             showToast('Veuillez remplir tous les champs obligatoires', 'error');
@@ -778,46 +818,7 @@ const saveLot = (event) => {
             showToast(`Ajout impossible. Le lot #${formatLotNumero(getLotNumero(bloque))} est bloqué.`, 'error');
             return;
         }
-        const existingLot = lots.find(l =>
-            l.arome === arome &&
-            l.format === format &&
-            l.dateProduction === dateProduction
-        );
-
-        let targetLot, numLot;
-        let dateOverridden = false;
-        if (existingLot) {
-            ajouterBouteillesAuLot(existingLot, quantite);
-            targetLot = existingLot;
-        } else {
-            const referenceLot = lots.find(l =>
-                l.arome === arome &&
-                l.dateProduction === dateProduction
-            );
-
-            if (referenceLot) {
-                numLot = referenceLot.numLot || referenceLot.id;
-                if (referenceLot.dlv !== dlv || referenceLot.dlc !== dlc) {
-                    dlv = referenceLot.dlv || dlv;
-                    dlc = referenceLot.dlc || dlc;
-                    dateOverridden = true;
-                }
-            } else {
-                numLot = nextLotNumero(lots, history);
-            }
-
-            targetLot = {
-                id: generateId(),
-                numLot,
-                arome,
-                format,
-                quantite,
-                dateProduction,
-                dlv,
-                dlc
-            };
-            lots.push(targetLot);
-        }
+        const { targetLot, dateOverridden } = ajouterLotProduction(lots, history, { arome, format, quantite, dateProduction, dlv, dlc });
 
         history.unshift(buildLotHistoryEntry('PROD', targetLot, quantite));
 
