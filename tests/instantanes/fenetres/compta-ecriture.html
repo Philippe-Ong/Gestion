@@ -1,0 +1,160 @@
+<title>Écriture · 13
+</title>
+<form id="comptaEcrForm" class="cpt-form cpt-ecr" data-id="ecr-2" novalidate>
+<div class="form-group cpt-ecr-date">
+<label for="cptEcrDate">Date
+</label>
+<input type="date" id="cptEcrDate" name="date" value="2026-02-10" required>
+</div>
+<div class="cpt-ecr-paire">
+<div class="form-group">
+<label for="cptEcrDebit">Débit
+</label>
+<select id="cptEcrDebit" name="debit" data-change="compta-ecr-comptes">
+<option value="">Choisir un compte
+</option>
+<optgroup label="Actifs">
+<option value="1000">1000 Caisse
+</option>
+<option value="1001">1001 Banque
+</option>
+<option value="1010" selected>1010 Créances clients
+</option>
+<option value="1200">1200 Stock de marchandises
+</option>
+</optgroup>
+<optgroup label="Passifs">
+<option value="2010">2010 Dettes fournisseurs
+</option>
+<option value="2800">2800 Capital
+</option>
+</optgroup>
+<optgroup label="Charges">
+<option value="4000">4000 Achats de matières
+</option>
+<option value="6000">6000 Loyer
+</option>
+<option value="5000">5000 Salaires
+</option>
+</optgroup>
+<optgroup label="Produits">
+<option value="3000">3000 Ventes de boissons
+</option>
+<option value="3400">3400 Autres produits
+</option>
+</optgroup>
+</select>
+</div>
+<span class="cpt-ecr-fleche" aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<line x1="5" y1="12" x2="19" y2="12" />
+<polyline points="12 5 19 12 12 19" />
+</svg>
+</span>
+<div class="form-group">
+<label for="cptEcrCredit">Crédit
+</label>
+<select id="cptEcrCredit" name="credit" data-change="compta-ecr-comptes">
+<option value="">Choisir un compte
+</option>
+<optgroup label="Actifs">
+<option value="1000">1000 Caisse
+</option>
+<option value="1001">1001 Banque
+</option>
+<option value="1010">1010 Créances clients
+</option>
+<option value="1200">1200 Stock de marchandises
+</option>
+</optgroup>
+<optgroup label="Passifs">
+<option value="2010">2010 Dettes fournisseurs
+</option>
+<option value="2800">2800 Capital
+</option>
+</optgroup>
+<optgroup label="Charges">
+<option value="4000">4000 Achats de matières
+</option>
+<option value="6000">6000 Loyer
+</option>
+<option value="5000">5000 Salaires
+</option>
+</optgroup>
+<optgroup label="Produits">
+<option value="3000" selected>3000 Ventes de boissons
+</option>
+<option value="3400">3400 Autres produits
+</option>
+</optgroup>
+</select>
+</div>
+</div>
+<div class="form-group">
+<label for="cptEcrLibelle">Libellé
+</label>
+<input type="text" id="cptEcrLibelle" name="libelle" value="Facture Café du Lac" list="cptEcrLibelles" autocomplete="off">
+<datalist id="cptEcrLibelles">
+<option value="Compte inconnu">
+</option>
+<option value="Facture BL 120">
+</option>
+<option value="Salaires avril">
+</option>
+<option value="Acompte Café du Lac">
+</option>
+<option value="Sucre et hibiscus">
+</option>
+<option value="Facture Café du Lac">
+</option>
+<option value="Loyer janvier">
+</option>
+</datalist>
+</div>
+<div class="cpt-ecr-montants">
+<div class="form-group">
+<label for="cptEcrMontant">Montant
+</label>
+<div class="cpt-montant">
+<input type="text" id="cptEcrMontant" name="montant" inputmode="decimal" autocomplete="off" value="845,50" placeholder="0,00" required>
+<span class="cpt-montant-unite" aria-hidden="true">CHF
+</span>
+</div>
+</div>
+<div class="form-group" id="cptEcrEurGroupe" hidden>
+<label for="cptEcrEur">Montant en euros
+</label>
+<div class="cpt-montant">
+<input type="text" id="cptEcrEur" name="montantEur" inputmode="decimal" autocomplete="off" value="" placeholder="0,00">
+<span class="cpt-montant-unite" aria-hidden="true">EUR
+</span>
+</div>
+</div>
+<button type="button" class="btn btn-ghost btn-sm cpt-ecr-eur" data-click="compta-ecr-eur">+ EUR
+</button>
+</div>
+<div id="cptEcrPiece">
+<fieldset class="cpt-ecr-piece">
+<legend>Facture client
+</legend>
+<div class="form-row">
+<div class="form-group">
+<label for="cptPieceTexte">Client
+</label>
+<input type="text" id="cptPieceTexte" name="pieceTexte" value="Boissons février">
+</div>
+<div class="form-group">
+<label for="cptPieceEcheance">Payable jusqu'à
+</label>
+<input type="date" id="cptPieceEcheance" name="pieceEcheance" value="2026-03-12">
+</div>
+</div>
+</fieldset>
+</div>
+</form>
+<footer>
+<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button type="button" class="btn btn-primary" data-click="compta-ecriture-enregistrer">Enregistrer
+</button>
+</footer>

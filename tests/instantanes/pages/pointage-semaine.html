@@ -1,0 +1,257 @@
+<title>Pointage
+</title>
+<div class="ptg">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Période affichée">
+<button type="button" class="segment active" data-click="pointage-vue" data-value="semaine" aria-pressed="true">Semaine
+</button>
+<button type="button" class="segment" data-click="pointage-vue" data-value="mois" aria-pressed="false">Mois
+</button>
+<button type="button" class="segment" data-click="pointage-vue" data-value="annee" aria-pressed="false">Année
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="pointage-maintenant-modal">Pointer maintenant
+</button>
+<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pointage">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections
+</button>
+</div>
+</details>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="ptgEnCoursTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgEnCoursTitle">En cours
+</h2>
+</div>
+<div class="stock-group">
+<ul class="ptg-list">
+<li class="ptg-row">
+<span class="dash-avatar ptg-avatar is-present" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Alice Martin
+</span>
+<span class="ptg-row-sub">Depuis 08:00 ·
+<span data-ptg-depuis="1781503200000">2h30
+</span>
+</span>
+</span>
+<span class="ptg-row-actions">
+<button type="button" class="btn btn-sm btn-primary" data-click="twin-clock-out" data-id="e1" aria-label="Pointer le départ de Alice Martin">Départ
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Alice Martin">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="cloturer-pointage" data-id="p1">Corriger les heures
+</button>
+</div>
+</details>
+</span>
+</li>
+</ul>
+</div>
+</section>
+<section class="stock-section" aria-labelledby="ptgPeriodeTitle">
+<div class="stock-section-head ptg-nav">
+<h2 class="stock-section-title" id="ptgPeriodeTitle">Semaine du 15 au 21 juin 2026
+</h2>
+<span class="stock-section-meta">2h30 · 1 personne
+</span>
+<span class="ptg-nav-btns">
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn ptg-nav-prev" data-click="pointage-nav" data-dir="-1" aria-label="Semaine précédente">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn" data-click="pointage-nav" data-dir="1" aria-label="Semaine suivante" disabled>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+</span>
+</div>
+<div class="stock-group ptg-week-wrap">
+<div class="ptg-week-row ptg-week-head" aria-hidden="true">
+<span class="ptg-week-who">
+</span>
+<span class="ptg-week-day is-today">lun.
+<strong>15
+</strong>
+</span>
+<span class="ptg-week-day">mar.
+<strong>16
+</strong>
+</span>
+<span class="ptg-week-day">mer.
+<strong>17
+</strong>
+</span>
+<span class="ptg-week-day">jeu.
+<strong>18
+</strong>
+</span>
+<span class="ptg-week-day">ven.
+<strong>19
+</strong>
+</span>
+<span class="ptg-week-day">sam.
+<strong>20
+</strong>
+</span>
+<span class="ptg-week-day">dim.
+<strong>21
+</strong>
+</span>
+<span class="ptg-week-total">Total
+</span>
+</div>
+<ul class="ptg-week">
+<li class="ptg-week-row">
+<span class="ptg-week-who">
+<span class="dash-avatar ptg-avatar" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span class="ptg-week-name">Alice Martin
+</span>
+</span>
+<button type="button" class="ptg-cell is-today has-hours is-live" data-click="pointage-jour" data-emp="e1" data-date="2026-06-15" aria-label="Alice Martin, lundi 15 juin : 2h30, en cours. Saisir ou corriger">
+<span class="ptg-cell-value">2h30
+</span>
+<span class="ptg-cell-mark" aria-hidden="true">
+</span>
+</button>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-week-total">
+<span class="dash-sr">Total de Alice Martin :
+</span>2h30
+</span>
+</li>
+<li class="ptg-week-row">
+<span class="ptg-week-who">
+<span class="dash-avatar ptg-avatar" style="--avatar:#2E72B8" aria-hidden="true">BR
+</span>
+<span class="ptg-week-name">Bruno Rossier
+</span>
+</span>
+<button type="button" class="ptg-cell is-today" data-click="pointage-jour" data-emp="e2" data-date="2026-06-15" aria-label="Bruno Rossier, lundi 15 juin : aucune heure. Saisir ou corriger">
+<span class="ptg-cell-value">+
+</span>
+</button>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-cell is-future" aria-hidden="true">
+</span>
+<span class="ptg-week-total">
+<span class="dash-sr">Total de Bruno Rossier :
+</span>—
+</span>
+</li>
+<li class="ptg-week-row ptg-week-foot">
+<span class="ptg-week-who">
+<span class="ptg-week-name">Équipe
+</span>
+</span>
+<span class="ptg-week-sum">
+<span class="dash-sr">lundi 15 juin :
+</span>2h30
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-sum">
+</span>
+<span class="ptg-week-total">2h30
+</span>
+</li>
+</ul>
+</div>
+</section>
+<details class="ptg-plages">
+<summary class="ptg-plages-summary">Plages de la semaine
+<span class="stock-section-meta">1 plage
+</span>
+</summary>
+<div class="stock-group">
+<div class="stock-group-head ptg-day-head">
+<h3 class="stock-group-title">Lundi 15 juin
+</h3>
+<span class="stock-group-meta">2h30
+</span>
+</div>
+<ul class="ptg-list">
+<li class="ptg-row">
+<span class="dash-avatar ptg-avatar is-present" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Alice Martin
+</span>
+<span class="ptg-row-sub">08:00 → en cours
+</span>
+</span>
+<strong class="ptg-row-total">en cours
+</strong>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : plage 08:00 – en cours de Alice Martin">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="pointage-jour" data-emp="e1" data-date="2026-06-15" data-focus="p1">Modifier
+</button>
+<button type="button" class="is-danger" data-click="delete-pointage" data-id="p1">Supprimer
+</button>
+</div>
+</details>
+</li>
+</ul>
+</div>
+</details>
+</div>

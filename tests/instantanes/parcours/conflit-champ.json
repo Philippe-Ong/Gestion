@@ -1,0 +1,89 @@
+{
+ "firestore": [],
+ "local": {
+  "clients": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "c1",
+     "nom": "Café du Centre (siège)",
+     "adresse": "Quai 1, 1700 Fribourg",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [
+  {
+   "table": "clients",
+   "recordId": "c1",
+   "type": "upsert",
+   "record": {
+    "id": "c1",
+    "nom": "Café Central",
+    "adresse": "Quai 1, 1700 Fribourg",
+    "email": "cafe@exemple.ch",
+    "telephone": "026 000 00 01",
+    "actif": true,
+    "dureeVieMinJours": 30,
+    "prix": {
+     "25cl": "2.50",
+     "50cl": "3.80",
+     "1L": "6.50"
+    }
+   },
+   "base": {
+    "id": "c1",
+    "nom": "Café du Lac",
+    "adresse": "Quai 1, 1700 Fribourg",
+    "email": "cafe@exemple.ch",
+    "telephone": "026 000 00 01",
+    "actif": true,
+    "dureeVieMinJours": 30,
+    "prix": {
+     "25cl": "2.50",
+     "50cl": "3.80",
+     "1L": "6.50"
+    }
+   },
+   "id": "_000000020000",
+   "timestamp": 1781512200000,
+   "knownVersion": 1,
+   "baseCaptured": true,
+   "blockedReason": "field-conflict",
+   "blockedAt": "2026-06-15T08:30:00.000Z",
+   "fieldConflict": {
+    "fields": [
+     "nom"
+    ],
+    "remote": {
+     "id": "c1",
+     "nom": "Café du Centre (siège)",
+     "adresse": "Quai 1, 1700 Fribourg",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    }
+   }
+  }
+ ],
+ "messages": [
+  "warning : Conflit sur « clients ». Les deux versions sont disponibles dans Paramètres."
+ ],
+ "erreurs": []
+}

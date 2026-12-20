@@ -744,6 +744,111 @@ const pointageTableAnneeHtml = (cle, entete, colonnes) => `
     </details>`;
 
 // Vue Année : chiffres clés, personnes, mois, jours de la semaine, heures de la journée, activités, repères
+// Part d'une quantité dans un total, en pour cent (« < 1 % » plutôt que 0 %)
+const pointagePart = (minutes, sur) => {
+    const pct = Math.round(minutes / sur * 100);
+    return pct === 0 && minutes > 0 ? '< 1 %' : `${pct} %`;
+};
+
+const pointageTitreSection = (id, titre) => `<div class="stock-section-head"><h2 class="stock-section-title" id="${id}">${escapeHtml(titre)}</h2></div>`;
+
+// Chiffres clés de l'année, avec l'écart à l'année précédente (à la même date si en cours)
+const pointageAnneeStatsHtml = (a, annee) => {
+    const ecart = a.precedente > 0 ? Math.round((a.minutes - a.precedente) / a.precedente * 100) : null;
+    const ecartTexte = ecart === null ? ''
+        : `${ecart > 0 ? '+' : ecart < 0 ? '−' : '±'}${Math.abs(ecart)} % vs ${annee - 1}${a.enCours ? ' à la même date' : ''}`;
+    return [
+        dashStatHtml('Heures', twinFmtDuration(a.minutes), ecartTexte),
+        dashStatHtml('Journées travaillées', twinFmtInt(a.journees), dashPlural(a.joursActivite, "jour d'activité", "jours d'activité")),
+        dashStatHtml('Moyenne par journée', twinFmtDuration(a.minutes / a.journees)),
+        dashStatHtml('Moyenne par semaine', twinFmtDuration(a.minutes / a.semaines), dashPlural(Math.round(a.semaines), 'semaine')),
+        dashStatHtml('Plages', twinFmtInt(a.plages), `moyenne ${twinFmtDuration(a.minutes / a.plages)}`)
+    ].join('');
+};
+
+// Par personne : total, journées, moyenne, part, bande des douze mois
+const pointageAnneePersonneHtml = (x, a, annee, maxMois) => {
+    const sub = x.minutes > 0
+        ? [dashPlural(x.journees, 'journée'), `moyenne ${twinFmtDuration(x.minutes / x.journees)}`, pointagePart(x.minutes, a.minutes)].join(' · ')
+        : 'Aucune heure cette année';
+    const barre = (v, i) => `<span class="ptg-strip-day${i === a.moisCourant ? ' is-today' : ''}" title="${escapeHtml(`${dashCapitalize(pointageMoisNom(annee, i))} : ${v > 0 ? twinFmtDuration(v) : '—'}`)}"><span class="ptg-strip-bar" style="--h:${v > 0 ? Math.max(0.06, v / maxMois).toFixed(3) : 0}"></span></span>`;
+    return `
+            <li class="ptg-month-row">
+                <div class="ptg-row">
+                    ${pointageAvatarHtml(x.membre)}
+                    <span class="ptg-row-main">
+                        <span class="ptg-row-name">${escapeHtml(x.membre.nom)}${x.membre.actif ? '' : '<span class="stock-tag">inactif</span>'}</span>
+                        <span class="ptg-row-sub">${escapeHtml(sub)}</span>
+                    </span>
+                    <strong class="ptg-month-total">${x.minutes > 0 ? escapeHtml(twinFmtDuration(x.minutes)) : '—'}</strong>
+                </div>
+                ${x.minutes > 0 ? `
+                    <div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">${x.parMois.map(barre).join('')}</div>
+                    <div class="ptg-year-strip-x" aria-hidden="true">${a.moisCles.map((_, i) => `<span>${escapeHtml(pointageMoisNom(annee, i, 'narrow'))}</span>`).join('')}</div>` : ''}
+            </li>`;
+};
+
+// Par mois : histogramme de l'équipe (détail par personne dans l'infobulle) et tableau
+// des heures par personne, chaque mois passé ouvrant la vue Mois
+const pointageAnneeMoisHtml = (a, annee, avecHeures, today) => {
+    const qui = (i) => avecHeures.filter(x => x.parMois[i] > 0).sort((p, q) => q.parMois[i] - p.parMois[i])
+        .map(x => `${x.membre.nom.split(' ')[0]} ${twinFmtDuration(x.parMois[i])}`).join(' · ');
+    const colonnesMois = a.moisCles.map((m, i) => ({
+        label: pointageMoisNom(annee, i, 'short').replace('.', ''),
+        titre: dashCapitalize(`${pointageMoisNom(annee, i)} ${annee}`),
+        minutes: a.parMois[i],
+        sub: [qui(i), i === a.moisCourant ? 'mois en cours' : ''].filter(Boolean).join(' · '),
+        current: i === a.moisCourant
+    }));
+    const moisLien = (m, i) => {
+        const nom = escapeHtml(dashCapitalize(pointageMoisNom(annee, i)));
+        return m <= today.slice(0, 7) ? `<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="${m}">${nom}</button>` : nom;
+    };
+    const duree = (minutes) => (minutes > 0 ? escapeHtml(twinFmtDuration(minutes)) : '—');
+    return `
+                ${pointageChartHtml('ptgChartMois', `Heures par mois en ${annee}`, colonnesMois, 'ptg-chart--mois')}
+        <details class="dash-table" data-dash-key="ptg-annee-mois"${dashOpenAttr('ptg-annee-mois')}>
+            <summary>Voir les données</summary>
+            <div class="dash-table-wrap">
+                <table>
+                    <thead><tr><th scope="col">Mois</th>${avecHeures.map(x => `<th scope="col">${escapeHtml(x.membre.nom)}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+                    <tbody>${a.moisCles.map((m, i) => `<tr><th scope="row">${moisLien(m, i)}</th>${avecHeures.map(x => `<td>${duree(x.parMois[i])}</td>`).join('')}<td><strong>${duree(a.parMois[i])}</strong></td></tr>`).join('')}</tbody>
+                    <tfoot><tr><th scope="row">Total</th>${avecHeures.map(x => `<td>${duree(x.minutes)}</td>`).join('')}<td>${duree(a.minutes)}</td></tr></tfoot>
+                </table>
+            </div>
+        </details>`;
+};
+
+// Activités citées dans les notes (les dix plus fréquentes)
+const pointageAnneeActivitesHtml = (a) => {
+    const top = a.activites.slice(0, 10);
+    const autres = a.activites.length - top.length;
+    return top.length ? `
+        <section class="stock-section" aria-labelledby="ptgAnneeActTitle">
+            ${pointageTitreSection('ptgAnneeActTitle', 'Activités')}
+            <div class="stock-group ptg-year-card">
+                <ol class="dash-rank-list">${top.map(x => `
+                    <li class="dash-rank-row">
+                        <span class="dash-rank-label"><span class="dash-rank-name">${escapeHtml(x.libelle)}</span></span>
+                        <span class="dash-rank-value">${escapeHtml(dashPlural(x.plages, 'plage'))}<small> · ${escapeHtml(pointagePart(x.plages, a.plages))}</small></span>
+                        <span class="dash-rank-track" aria-hidden="true"><span class="dash-rank-bar" style="width:${(x.plages / top[0].plages * 100).toFixed(1)}%"></span></span>
+                    </li>`).join('')}
+                </ol>
+                ${autres > 0 ? `<p class="dash-muted dash-rank-more">${escapeHtml(`+ ${dashPlural(autres, 'autre activité', 'autres activités')}`)}</p>` : ''}
+            </div>
+        </section>` : '';
+};
+
+// Repères : mois et semaine les plus chargés, plus longue journée
+const pointageAnneeReperes = (a, annee) => {
+    const jourCourt = (date) => dashDayShort(new Date(`${date}T12:00:00`));
+    return [
+        a.moisMax ? ['Mois le plus chargé', `${dashCapitalize(pointageMoisNom(annee, a.moisMax.i))} · ${twinFmtDuration(a.moisMax.minutes)}`] : null,
+        a.semaineMax ? ['Semaine la plus chargée', `${jourCourt(a.semaineMax.lundi)} – ${jourCourt(pointageJourDecale(a.semaineMax.lundi, 6))} · ${twinFmtDuration(a.semaineMax.minutes)}`] : null,
+        a.journeeMax ? ['Plus longue journée', `${a.journeeMax.membre.nom} · ${pointageJourCourt(a.journeeMax.date)} · ${twinFmtDuration(a.journeeMax.minutes)}`] : null
+    ].filter(Boolean);
+};
+
 const pointageAnneeHtml = (now) => {
     const today = toLocalDayKey(now.getTime());
     const anneeCourante = Number(today.slice(0, 4));
@@ -759,74 +864,8 @@ const pointageAnneeHtml = (now) => {
                 <div class="commande-empty">Aucune heure saisie en ${annee}.</div>
             </section>`;
     }
-    const part = (minutes, sur = a.minutes) => {
-        const pct = Math.round(minutes / sur * 100);
-        return pct === 0 && minutes > 0 ? '< 1 %' : `${pct} %`;
-    };
-    const titreSection =(id, titre) => `<div class="stock-section-head"><h2 class="stock-section-title" id="${id}">${escapeHtml(titre)}</h2></div>`;
-
-    // Chiffres clés
-    const ecart = a.precedente > 0 ? Math.round((a.minutes - a.precedente) / a.precedente * 100) : null;
-    const ecartTexte = ecart === null ? ''
-        : `${ecart > 0 ? '+' : ecart < 0 ? '−' : '±'}${Math.abs(ecart)} % vs ${annee - 1}${a.enCours ? ' à la même date' : ''}`;
-    const stats = [
-        dashStatHtml('Heures', twinFmtDuration(a.minutes), ecartTexte),
-        dashStatHtml('Journées travaillées', twinFmtInt(a.journees), dashPlural(a.joursActivite, "jour d'activité", "jours d'activité")),
-        dashStatHtml('Moyenne par journée', twinFmtDuration(a.minutes / a.journees)),
-        dashStatHtml('Moyenne par semaine', twinFmtDuration(a.minutes / a.semaines), dashPlural(Math.round(a.semaines), 'semaine')),
-        dashStatHtml('Plages', twinFmtInt(a.plages), `moyenne ${twinFmtDuration(a.minutes / a.plages)}`)
-    ].join('');
-
-    // Par personne : total, journées, moyenne, part, bande des douze mois
+    const part = (minutes) => pointagePart(minutes, a.minutes);
     const maxMois = Math.max(1, ...a.membres.flatMap(x => x.parMois));
-    const personne = (x) => {
-        const sub = x.minutes > 0
-            ? [dashPlural(x.journees, 'journée'), `moyenne ${twinFmtDuration(x.minutes / x.journees)}`, part(x.minutes)].join(' · ')
-            : 'Aucune heure cette année';
-        const barre = (v, i) => `<span class="ptg-strip-day${i === a.moisCourant ? ' is-today' : ''}" title="${escapeHtml(`${dashCapitalize(pointageMoisNom(annee, i))} : ${v > 0 ? twinFmtDuration(v) : '—'}`)}"><span class="ptg-strip-bar" style="--h:${v > 0 ? Math.max(0.06, v / maxMois).toFixed(3) : 0}"></span></span>`;
-        return `
-            <li class="ptg-month-row">
-                <div class="ptg-row">
-                    ${pointageAvatarHtml(x.membre)}
-                    <span class="ptg-row-main">
-                        <span class="ptg-row-name">${escapeHtml(x.membre.nom)}${x.membre.actif ? '' : '<span class="stock-tag">inactif</span>'}</span>
-                        <span class="ptg-row-sub">${escapeHtml(sub)}</span>
-                    </span>
-                    <strong class="ptg-month-total">${x.minutes > 0 ? escapeHtml(twinFmtDuration(x.minutes)) : '—'}</strong>
-                </div>
-                ${x.minutes > 0 ? `
-                    <div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">${x.parMois.map(barre).join('')}</div>
-                    <div class="ptg-year-strip-x" aria-hidden="true">${a.moisCles.map((_, i) => `<span>${escapeHtml(pointageMoisNom(annee, i, 'narrow'))}</span>`).join('')}</div>` : ''}
-            </li>`;
-    };
-
-    // Par mois : histogramme de l'équipe, détail par personne dans l'infobulle et le tableau
-    const qui = (i) => avecHeures.filter(x => x.parMois[i] > 0).sort((p, q) => q.parMois[i] - p.parMois[i])
-        .map(x => `${x.membre.nom.split(' ')[0]} ${twinFmtDuration(x.parMois[i])}`).join(' · ');
-    const colonnesMois = a.moisCles.map((m, i) => ({
-        label: pointageMoisNom(annee, i, 'short').replace('.', ''),
-        titre: dashCapitalize(`${pointageMoisNom(annee, i)} ${annee}`),
-        minutes: a.parMois[i],
-        sub: [qui(i), i === a.moisCourant ? 'mois en cours' : ''].filter(Boolean).join(' · '),
-        current: i === a.moisCourant
-    }));
-    const moisLien = (m, i) => {
-        const nom = escapeHtml(dashCapitalize(pointageMoisNom(annee, i)));
-        return m <= today.slice(0, 7) ? `<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="${m}">${nom}</button>` : nom;
-    };
-    const duree = (minutes) => (minutes > 0 ? escapeHtml(twinFmtDuration(minutes)) : '—');
-    const tableMois = `
-        <details class="dash-table" data-dash-key="ptg-annee-mois"${dashOpenAttr('ptg-annee-mois')}>
-            <summary>Voir les données</summary>
-            <div class="dash-table-wrap">
-                <table>
-                    <thead><tr><th scope="col">Mois</th>${avecHeures.map(x => `<th scope="col">${escapeHtml(x.membre.nom)}</th>`).join('')}<th scope="col">Total</th></tr></thead>
-                    <tbody>${a.moisCles.map((m, i) => `<tr><th scope="row">${moisLien(m, i)}</th>${avecHeures.map(x => `<td>${duree(x.parMois[i])}</td>`).join('')}<td><strong>${duree(a.parMois[i])}</strong></td></tr>`).join('')}</tbody>
-                    <tfoot><tr><th scope="row">Total</th>${avecHeures.map(x => `<td>${duree(x.minutes)}</td>`).join('')}<td>${duree(a.minutes)}</td></tr></tfoot>
-                </table>
-            </div>
-        </details>`;
-
     const colonnesJours = a.parJourSemaine.map((x, i) => ({
         label: POINTAGE_JOURS_SEMAINE[i].slice(0, 3).toLowerCase(),
         titre: POINTAGE_JOURS_SEMAINE[i],
@@ -843,56 +882,30 @@ const pointageAnneeHtml = (now) => {
         sub: minutes > 0 ? part(minutes) : ''
     }));
 
-    // Activités citées dans les notes, puis repères de l'année
-    const top = a.activites.slice(0, 10);
-    const autres = a.activites.length - top.length;
-    const activitesHtml = top.length ? `
-        <section class="stock-section" aria-labelledby="ptgAnneeActTitle">
-            ${titreSection('ptgAnneeActTitle', 'Activités')}
-            <div class="stock-group ptg-year-card">
-                <ol class="dash-rank-list">${top.map(x => `
-                    <li class="dash-rank-row">
-                        <span class="dash-rank-label"><span class="dash-rank-name">${escapeHtml(x.libelle)}</span></span>
-                        <span class="dash-rank-value">${escapeHtml(dashPlural(x.plages, 'plage'))}<small> · ${escapeHtml(part(x.plages, a.plages))}</small></span>
-                        <span class="dash-rank-track" aria-hidden="true"><span class="dash-rank-bar" style="width:${(x.plages / top[0].plages * 100).toFixed(1)}%"></span></span>
-                    </li>`).join('')}
-                </ol>
-                ${autres > 0 ? `<p class="dash-muted dash-rank-more">${escapeHtml(`+ ${dashPlural(autres, 'autre activité', 'autres activités')}`)}</p>` : ''}
-            </div>
-        </section>` : '';
-    const jourCourt = (date) => dashDayShort(new Date(`${date}T12:00:00`));
-    const reperes = [
-        a.moisMax ? ['Mois le plus chargé', `${dashCapitalize(pointageMoisNom(annee, a.moisMax.i))} · ${twinFmtDuration(a.moisMax.minutes)}`] : null,
-        a.semaineMax ? ['Semaine la plus chargée', `${jourCourt(a.semaineMax.lundi)} – ${jourCourt(pointageJourDecale(a.semaineMax.lundi, 6))} · ${twinFmtDuration(a.semaineMax.minutes)}`] : null,
-        a.journeeMax ? ['Plus longue journée', `${a.journeeMax.membre.nom} · ${pointageJourCourt(a.journeeMax.date)} · ${twinFmtDuration(a.journeeMax.minutes)}`] : null
-    ].filter(Boolean);
-
     return `
         <section class="stock-section" aria-labelledby="ptgPeriodeTitle">
             ${nav}
-            <div class="stock-group ptg-year-card"><div class="dash-stats ptg-year-stats">${stats}</div></div>
+            <div class="stock-group ptg-year-card"><div class="dash-stats ptg-year-stats">${pointageAnneeStatsHtml(a, annee)}</div></div>
         </section>
         <section class="stock-section" aria-labelledby="ptgAnneePersTitle">
-            ${titreSection('ptgAnneePersTitle', 'Par personne')}
-            <div class="stock-group"><ul class="ptg-month-list">${a.membres.map(personne).join('')}</ul></div>
+            ${pointageTitreSection('ptgAnneePersTitle', 'Par personne')}
+            <div class="stock-group"><ul class="ptg-month-list">${a.membres.map(x => pointageAnneePersonneHtml(x, a, annee, maxMois)).join('')}</ul></div>
         </section>
         <section class="stock-section" aria-labelledby="ptgAnneeMoisTitle">
-            ${titreSection('ptgAnneeMoisTitle', 'Par mois')}
-            <div class="stock-group ptg-year-card">
-                ${pointageChartHtml('ptgChartMois', `Heures par mois en ${annee}`, colonnesMois, 'ptg-chart--mois')}
-                ${tableMois}
+            ${pointageTitreSection('ptgAnneeMoisTitle', 'Par mois')}
+            <div class="stock-group ptg-year-card">${pointageAnneeMoisHtml(a, annee, avecHeures, today)}
             </div>
         </section>
         <div class="ptg-year-grid">
             <section class="stock-section" aria-labelledby="ptgAnneeJoursTitle">
-                ${titreSection('ptgAnneeJoursTitle', 'Jours de la semaine')}
+                ${pointageTitreSection('ptgAnneeJoursTitle', 'Jours de la semaine')}
                 <div class="stock-group ptg-year-card">
                     ${pointageChartHtml('ptgChartJours', `Heures par jour de la semaine en ${annee}`, colonnesJours)}
                     ${pointageTableAnneeHtml('ptg-annee-jours', 'Jour', colonnesJours)}
                 </div>
             </section>
             <section class="stock-section" aria-labelledby="ptgAnneeHeuresTitle">
-                ${titreSection('ptgAnneeHeuresTitle', 'Heures de la journée')}
+                ${pointageTitreSection('ptgAnneeHeuresTitle', 'Heures de la journée')}
                 <div class="stock-group ptg-year-card">
                     ${pointageChartHtml('ptgChartHeures', `Heures travaillées selon l'heure de la journée en ${annee}`, colonnesHeures)}
                     ${pointageTableAnneeHtml('ptg-annee-heures', 'Heure', colonnesHeures)}
@@ -900,11 +913,11 @@ const pointageAnneeHtml = (now) => {
             </section>
         </div>
         <div class="ptg-year-grid">
-            ${activitesHtml}
+            ${pointageAnneeActivitesHtml(a)}
             <section class="stock-section" aria-labelledby="ptgAnneeRepTitle">
-                ${titreSection('ptgAnneeRepTitle', 'Repères')}
+                ${pointageTitreSection('ptgAnneeRepTitle', 'Repères')}
                 <div class="stock-group ptg-year-card">
-                    <dl class="ptg-year-records">${reperes.map(([dt, dd]) => `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>`).join('')}</dl>
+                    <dl class="ptg-year-records">${pointageAnneeReperes(a, annee).map(([dt, dd]) => `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>`).join('')}</dl>
                 </div>
             </section>
         </div>`;
@@ -1380,426 +1393,6 @@ const exportPointagesMois = async () => {
     XLSX.utils.book_append_sheet(wb, feuille(synthese), 'Synthèse');
     XLSX.utils.book_append_sheet(wb, feuille(pointageDetailRows(m.plages, nom, now)), 'Détail');
     if (await exporterClasseurExcel(wb, `pointages_${mois}.xlsx`)) showToast('Export Excel des heures réussi');
-};
-
-// --- Import Excel des heures (v13.4) ---
-// Classeur tenu à la main : une ligne par plage avec la date, la personne,
-// l'heure de début et l'heure de fin, plus au besoin une pause et une
-// description (reprise en note). Les colonnes sont reconnues par leur en-tête,
-// sur la première feuille qui a une date, un début et une fin ; le relevé
-// exporté par l'application se relit de la même façon. Chaque personne du
-// fichier est rattachée à un employé (par défaut celui qui porte ce nom).
-// L'import ne fait qu'ajouter des plages : une plage déjà enregistrée (même
-// employé, jour, début et fin) est sautée, une plage qui en chevauche une
-// autre (enregistrée, ou plus haut dans le fichier) aussi ; rien n'est modifié
-// ni supprimé. Un fichier complété depuis peut donc être réimporté.
-
-const POINTAGE_IMPORT_NOUVEAU = '__nouveau__';
-let pointageImport = null; // fichier analysé : { fichier, feuille, lignes, selection }
-
-// Texte comparable : minuscules, sans accents ni ponctuation
-const ptgImportNorm = (v) => String(v ?? '').toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const ptgImportVide = (cell) => !cell || cell.t === 'e' || cell.v === null || cell.v === undefined || String(cell.v).trim() === '';
-const ptgImportTexte = (cell) => (ptgImportVide(cell) ? '' : String(typeof cell.v === 'string' ? cell.v : (cell.w ?? cell.v)).trim());
-
-// Jour AAAA-MM-JJ : date Excel (numéro de série) ou texte « 18.05.2026 »,
-// « 18/05/26 », « 2026-05-18 ». '' si la cellule est vide, null si illisible.
-const ptgImportJour = (cell, date1904 = false) => {
-    if (ptgImportVide(cell)) return '';
-    let y; let m; let d;
-    if (typeof cell.v === 'number') {
-        const jour = new Date((date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30)) + Math.floor(cell.v) * 86400000);
-        [y, m, d] = [jour.getUTCFullYear(), jour.getUTCMonth() + 1, jour.getUTCDate()];
-    } else if (cell.v instanceof Date) {
-        [y, m, d] = [cell.v.getFullYear(), cell.v.getMonth() + 1, cell.v.getDate()];
-    } else {
-        const s = String(cell.v).trim();
-        const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(s);
-        const ch = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})$/.exec(s);
-        if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-        else if (ch) [y, m, d] = [Number(ch[3]) + (ch[3].length === 2 ? 2000 : 0), Number(ch[2]), Number(ch[1])];
-        else return null;
-    }
-    const jour = new Date(y, m - 1, d, 12);
-    return y >= 2000 && y <= 2100 && jour.getMonth() === m - 1 && jour.getDate() === d ? toLocalDayKey(jour.getTime()) : null;
-};
-
-// Heure HH:MM : fraction de jour Excel (1 = 24:00, gardé comme une fin à minuit,
-// 00:00) ou texte « 9:10 », « 09.10 h », « 9h10 », « 9h ». '' si vide, null si illisible.
-const ptgImportHeure = (cell) => {
-    if (ptgImportVide(cell)) return '';
-    let minutes;
-    if (typeof cell.v === 'number') {
-        // Au-delà d'un jour, seule une date avec heure (numéro de série) porte une heure
-        if (!(cell.v >= 0) || (cell.v > 1 && cell.v < 1000)) return null;
-        minutes = Math.round((cell.v - Math.floor(cell.v)) * 1440) % 1440;
-    } else if (cell.v instanceof Date) {
-        minutes = cell.v.getHours() * 60 + cell.v.getMinutes();
-    } else {
-        const m = /^(\d{1,2})\s*(?:[:.h]\s*(\d{2}))?(?:[:.]\d{2})?\s*h?$/i.exec(String(cell.v).trim());
-        const total = m ? Number(m[1]) * 60 + Number(m[2] || 0) : NaN;
-        if (!m || Number(m[2] || 0) > 59 || !(total <= 1440)) return null;
-        minutes = total % 1440;
-    }
-    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-};
-
-// Pause en minutes : nombre de minutes, fraction de jour (< 1) ou texte
-// « 30 », « 30 min », « 0:30 ». 0 si vide, null si illisible.
-const ptgImportPause = (cell) => {
-    if (ptgImportVide(cell)) return 0;
-    if (typeof cell.v === 'number') return cell.v >= 0 ? Math.round(cell.v < 1 ? cell.v * 1440 : cell.v) : null;
-    const min = /^(\d+)\s*(?:min|mn|m)?$/i.exec(String(cell.v).trim());
-    if (min) return Number(min[1]);
-    const h = ptgImportHeure(cell);
-    return h ? parseHHMM(h) : null;
-};
-
-// Colonnes d'une ligne d'en-tête ; null s'il y manque la date, le début ou la fin
-const ptgImportColonnes = (ws, r, range) => {
-    const entetes = [];
-    for (let c = range.s.c; c <= range.e.c; c++) {
-        entetes.push({ c, h: ptgImportNorm(ptgImportTexte(ws[XLSX.utils.encode_cell({ r, c })])) });
-    }
-    const col = (re) => entetes.find(x => x.h && re.test(x.h))?.c ?? -1;
-    const cols = {
-        date: col(/^(date|jour)\b/),
-        debut: col(/\b(debut|arrivee|entree)\b/),
-        fin: col(/\b(fin|depart|sortie)\b/),
-        employe: col(/\b(employe|employee|personne|collaborat\w*)\b/),
-        prenom: col(/\bprenom\b/),
-        nom: col(/^nom\b/),
-        id: col(/^id$/),
-        pause: col(/\bpause\b/),
-        note: col(/\b(description|notes?|remarques?|commentaires?|taches?|activites?)\b/)
-    };
-    return cols.date >= 0 && cols.debut >= 0 && cols.fin >= 0 ? cols : null;
-};
-
-// Lignes sous l'en-tête ; celles sans date ni heures (vides, formules sans
-// valeur, totaux) sont ignorées, les autres gardent leur numéro de ligne Excel
-const ptgImportLignes = (ws, r0, range, cols, date1904) => {
-    const lignes = [];
-    for (let r = r0 + 1; r <= range.e.r; r++) {
-        const cell = (c) => (c >= 0 ? ws[XLSX.utils.encode_cell({ r, c })] : undefined);
-        const texte = (c) => ptgImportTexte(cell(c));
-        if ([cols.date, cols.debut, cols.fin].every(c => ptgImportVide(cell(c)))) continue;
-        const personne = texte(cols.employe) || [texte(cols.prenom), texte(cols.nom)].filter(Boolean).join(' ')
-            || (texte(cols.id) ? `ID ${texte(cols.id)}` : '');
-        const date = ptgImportJour(cell(cols.date), date1904);
-        const heureDebut = ptgImportHeure(cell(cols.debut));
-        const heureFin = ptgImportHeure(cell(cols.fin));
-        const pause = ptgImportPause(cell(cols.pause));
-        let erreur = '';
-        if (date === '') erreur = 'date manquante';
-        else if (date === null) erreur = 'date illisible';
-        else if (!personne) erreur = 'personne manquante';
-        else if (heureDebut === '') erreur = 'heure de début manquante';
-        else if (heureDebut === null) erreur = 'heure de début illisible';
-        else if (heureFin === '') erreur = 'heure de fin manquante';
-        else if (heureFin === null) erreur = 'heure de fin illisible';
-        else if (heureDebut === heureFin) erreur = 'plage vide';
-        else if (pause === null) erreur = 'pause illisible';
-        else if (computePointageMinutes(parseHHMM(heureDebut), parseHHMM(heureFin), pause) === null) erreur = 'pause plus longue que la plage';
-        lignes.push({
-            ligne: r + 1, personne, cle: ptgImportNorm(personne),
-            date: date || '', heureDebut: heureDebut || '', heureFin: heureFin || '', pause: pause || 0,
-            notes: texte(cols.note), erreur
-        });
-    }
-    return lignes;
-};
-
-// Feuille d'heures d'un classeur : la première dont une des 20 premières lignes
-// est un en-tête reconnu ; null si aucune
-const analyserPointagesExcel = (wb) => {
-    const date1904 = !!wb.Workbook?.WBProps?.date1904;
-    for (const feuille of wb.SheetNames) {
-        const ws = wb.Sheets[feuille];
-        if (!ws?.['!ref']) continue;
-        const range = XLSX.utils.decode_range(ws['!ref']);
-        for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 19); r++) {
-            const cols = ptgImportColonnes(ws, r, range);
-            if (cols) return { feuille, lignes: ptgImportLignes(ws, r, range, cols, date1904) };
-        }
-    }
-    return null;
-};
-
-// Employé d'une personne du fichier : même nom complet, sinon même prénom,
-// sinon même nom de famille (actifs d'abord) ; '' si aucun
-const ptgImportCorrespondance = (personne, employees) => {
-    const cle = ptgImportNorm(personne);
-    if (!cle) return '';
-    const n = ptgImportNorm;
-    const tries = [...employees.filter(e => e.actif), ...employees.filter(e => !e.actif)];
-    return (tries.find(e => n(`${e.prenom || ''} ${e.nom || ''}`) === cle || n(`${e.nom || ''} ${e.prenom || ''}`) === cle)
-        || tries.find(e => n(e.prenom) === cle)
-        || tries.find(e => n(e.nom) === cle))?.id || '';
-};
-
-// Sort de chaque ligne, pour un choix d'employés (clé de la personne → id, ''
-// pour ne pas importer) et les plages enregistrées `toutes` : nouvelles,
-// déjà enregistrées, chevauchements, à corriger, ignorées
-const planPointageImport = (lignes, choix, toutes, now = new Date()) => {
-    const today = toLocalDayKey(now.getTime());
-    const parJour = new Map();
-    const ranger = (p) => {
-        const k = `${p.employeId}|${p.date}`;
-        if (!parJour.has(k)) parJour.set(k, []);
-        parJour.get(k).push(p);
-    };
-    toutes.forEach(ranger);
-    const plan = { nouvelles: [], presentes: [], conflits: [], incompletes: [], ecartees: [] };
-    lignes.forEach(l => {
-        // Personne non importée : ses lignes sont ignorées, même incomplètes
-        const employeId = choix.get(l.cle) || '';
-        if (l.cle && !employeId) {
-            plan.ecartees.push(l);
-            return;
-        }
-        if (l.erreur || l.date > today) {
-            plan.incompletes.push({ ...l, motif: l.erreur || 'jour à venir' });
-            return;
-        }
-        const plage = { employeId, date: l.date, heureDebut: l.heureDebut, heureFin: l.heureFin, pause: l.pause };
-        if (l.notes) plage.notes = l.notes;
-        const voisines = pointageJoursVoisins(l.date)
-            .flatMap(d => parJour.get(`${employeId}|${d}`) || []);
-        if (voisines.some(p => p.date === l.date && p.heureDebut === l.heureDebut && p.heureFin === l.heureFin)) {
-            plan.presentes.push(l);
-            return;
-        }
-        const iv = pointageIntervalle(plage, l.date, now);
-        const autre = voisines.find(p => {
-            const j = pointageIntervalle(p, l.date, now);
-            return j && pointageIntervallesChevauchent(j, iv);
-        });
-        if (autre) {
-            plan.conflits.push({ ...l, avec: autre });
-            return;
-        }
-        plan.nouvelles.push({ ligne: l, plage });
-        ranger({ ...plage, ligneFichier: l.ligne });
-    });
-    return plan;
-};
-
-// Menu de chaque personne : clé → valeur choisie ; puis employé visé (un
-// nouvel employé est propre à chaque personne)
-const lireSelectionImport = (form) => new Map([...form.querySelectorAll('select[data-cle]')]
-    .map(s => [s.getAttribute('data-cle'), s.value]));
-const choixImport = (selection) => new Map([...selection]
-    .map(([cle, v]) => [cle, v === POINTAGE_IMPORT_NOUVEAU ? `${POINTAGE_IMPORT_NOUVEAU}${cle}` : v]));
-
-// Champ de fichier commun au bouton de la page et à la palette
-const ouvrirImportPointages = () => {
-    let input = document.getElementById('pointageImportFile');
-    if (!input) {
-        input = document.createElement('input');
-        input.type = 'file';
-        input.id = 'pointageImportFile';
-        input.accept = '.xlsx,.xlsm,.xls,.ods,.csv';
-        input.hidden = true;
-        input.setAttribute('data-change', 'pointage-import-fichier');
-        document.body.appendChild(input);
-    }
-    input.click();
-};
-
-const lirePointagesExcel = async (input) => {
-    const fichier = input.files?.[0];
-    input.value = ''; // le même fichier, complété, pourra être choisi à nouveau
-    if (!fichier) return;
-    if (typeof XLSX === 'undefined') {
-        showToast('Erreur: Bibliothèque Excel non chargée', 'error');
-        return;
-    }
-    let analyse;
-    try {
-        analyse = analyserPointagesExcel(XLSX.read(await fichier.arrayBuffer(), { type: 'array' }));
-    } catch (e) {
-        console.error('Import des heures :', e);
-        showToast('Fichier illisible', 'error');
-        return;
-    }
-    if (!analyse) {
-        showToast('Aucune feuille avec les colonnes Date, Heure début et Heure fin', 'error');
-        return;
-    }
-    if (analyse.lignes.length === 0) {
-        showToast('Aucune heure dans ce fichier', 'warning');
-        return;
-    }
-    pointageImport = { fichier: fichier.name, ...analyse, selection: null };
-    showPointageImportModal();
-};
-
-// Fenêtre « Importer des heures » : personnes du fichier et employé de chacune,
-// puis le bilan de l'import
-const showPointageImportModal = () => {
-    const imp = pointageImport;
-    if (!imp) return;
-    const employees = DB.get('employees') || [];
-    const tries = [...employees.filter(e => e.actif), ...employees.filter(e => !e.actif)];
-    const nomDe = (e) => `${e.prenom || ''} ${e.nom || ''}`.trim() || 'Employé';
-    const personnes = [];
-    imp.lignes.forEach(l => {
-        if (!l.cle) return;
-        const p = personnes.find(x => x.cle === l.cle);
-        if (p) p.lignes++;
-        else personnes.push({ cle: l.cle, nom: l.personne, lignes: 1 });
-    });
-    personnes.sort((a, b) => b.lignes - a.lignes);
-    const dates = imp.lignes.map(l => l.date).filter(Boolean).sort();
-    const periode = dates.length ? `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}` : '';
-    const personneHtml = (p) => {
-        const defaut = ptgImportCorrespondance(p.nom, employees);
-        const valeurs = new Set(['', ...employees.map(e => e.id), ...(defaut ? [] : [POINTAGE_IMPORT_NOUVEAU])]);
-        const memo = imp.selection?.get(p.cle);
-        const choisi = memo !== undefined && valeurs.has(memo) ? memo : defaut;
-        const option = (value, label) => `<option value="${escapeHtml(value)}"${value === choisi ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-        return `
-            <li class="ptg-row ptg-import-person">
-                <span class="ptg-row-main">
-                    <span class="ptg-row-name">${escapeHtml(p.nom)}</span>
-                    <span class="ptg-row-sub" data-role="sub"></span>
-                </span>
-                <select data-cle="${escapeHtml(p.cle)}" data-change="pointage-import-personne" aria-label="${escapeHtml(`Employé pour ${p.nom}`)}">
-                    ${option('', 'Ne pas importer')}
-                    ${tries.map(e => option(e.id, `${nomDe(e)}${e.actif ? '' : ' (inactif)'}`)).join('')}
-                    ${defaut ? '' : option(POINTAGE_IMPORT_NOUVEAU, `Nouvel employé « ${p.nom} »`)}
-                </select>
-            </li>`;
-    };
-    modal.show('Importer des heures', `
-        <form id="pointageImportForm" class="ptg-import" novalidate>
-            <p class="ptg-import-file">
-                <strong>${escapeHtml(imp.fichier)}</strong>
-                <span>${escapeHtml([imp.feuille, dashPlural(imp.lignes.length, 'ligne'), periode].filter(Boolean).join(' · '))}</span>
-            </p>
-            ${personnes.length ? `<ul class="ptg-list ptg-import-people">${personnes.map(personneHtml).join('')}</ul>` : ''}
-            <dl class="ptg-import-bilan" id="ptgImpBilan"></dl>
-            <div id="ptgImpVerifier"></div>
-        </form>
-    `, `
-        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
-        <button type="button" class="btn btn-primary ptg-import-ok" id="ptgImpOk" data-click="pointage-import-confirmer">Importer</button>
-    `);
-    majPointageImport();
-};
-
-// Bilan recalculé à chaque choix, sur les plages enregistrées à cet instant
-const majPointageImport = () => {
-    const imp = pointageImport;
-    const form = document.getElementById('pointageImportForm');
-    if (!imp || !form) return;
-    const now = new Date();
-    imp.selection = lireSelectionImport(form);
-    const plan = planPointageImport(imp.lignes, choixImport(imp.selection), DB.get('pointages') || [], now);
-    const duree = (liste) => twinFmtDuration(liste.reduce((s, x) => s + pointageDuree(x.plage, now), 0));
-    form.querySelectorAll('select[data-cle]').forEach(sel => {
-        const cle = sel.getAttribute('data-cle');
-        const sub = sel.closest('.ptg-import-person')?.querySelector('[data-role="sub"]');
-        if (!sub) return;
-        const siennes = plan.nouvelles.filter(x => x.ligne.cle === cle);
-        sub.textContent = !sel.value
-            ? dashPlural(imp.lignes.filter(l => l.cle === cle).length, 'ligne')
-            : siennes.length ? `${dashPlural(siennes.length, 'plage')} · ${duree(siennes)}` : 'Rien de nouveau';
-    });
-
-    const rang = (label, valeur) => `<div class="ptg-import-bilan-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(valeur)}</dd></div>`;
-    const bilan = document.getElementById('ptgImpBilan');
-    if (bilan) {
-        bilan.innerHTML = [
-            rang('À importer', plan.nouvelles.length ? `${dashPlural(plan.nouvelles.length, 'plage')} · ${duree(plan.nouvelles)}` : 'aucune plage'),
-            plan.presentes.length ? rang('Déjà enregistrées', twinFmtInt(plan.presentes.length)) : '',
-            plan.conflits.length ? rang('Chevauchements', twinFmtInt(plan.conflits.length)) : '',
-            plan.incompletes.length ? rang('À corriger', twinFmtInt(plan.incompletes.length)) : '',
-            plan.ecartees.length ? rang('Ignorées', dashPlural(plan.ecartees.length, 'ligne')) : ''
-        ].join('');
-    }
-
-    // Chevauchements et lignes à corriger, dans l'ordre du fichier
-    const chevauche = (l) => {
-        const p = l.avec;
-        const quand = p.date !== l.date ? ` du ${formatDate(p.date)}` : '';
-        return p.ligneFichier
-            ? `chevauche la ligne ${p.ligneFichier} (${pointagePlageLabel(p)}${quand})`
-            : `chevauche la plage ${pointagePlageLabel(p)}${quand} déjà enregistrée`;
-    };
-    const items = [
-        ...plan.conflits.map(l => ({ l, motif: chevauche(l) })),
-        ...plan.incompletes.map(l => ({ l, motif: l.motif }))
-    ].sort((a, b) => a.l.ligne - b.l.ligne);
-    const zone = document.getElementById('ptgImpVerifier');
-    if (zone) {
-        const ouvert = !!zone.querySelector('details')?.open;
-        zone.innerHTML = items.length ? `
-            <details class="ptg-import-details"${ouvert ? ' open' : ''}>
-                <summary>Lignes à vérifier <span class="stock-section-meta">${twinFmtInt(items.length)}</span></summary>
-                <ul class="ptg-import-issues">${items.map(({ l, motif }) => `
-                    <li>
-                        <span>${escapeHtml([`Ligne ${l.ligne}`, l.personne, l.date ? formatDate(l.date) : '', l.heureDebut && l.heureFin ? `${l.heureDebut} – ${l.heureFin}` : ''].filter(Boolean).join(' · '))}</span>
-                        <span class="ptg-import-issue-why">${escapeHtml(motif)}</span>
-                    </li>`).join('')}
-                </ul>
-            </details>` : '';
-    }
-
-    const ok = document.getElementById('ptgImpOk');
-    if (ok) {
-        ok.disabled = plan.nouvelles.length === 0;
-        ok.textContent = plan.nouvelles.length ? `Importer ${dashPlural(plan.nouvelles.length, 'plage')}` : 'Importer';
-    }
-};
-
-const importerPointagesExcel = () => {
-    const imp = pointageImport;
-    const form = document.getElementById('pointageImportForm');
-    if (!imp || !form) return;
-    const now = new Date();
-    const selection = lireSelectionImport(form);
-    // Relecture au moment d'importer : les employés et les plages ajoutés ou
-    // retirés entre-temps (ici ou sur un autre appareil) sont pris en compte
-    const employees = DB.get('employees') || [];
-    if ([...selection.values()].some(v => v && v !== POINTAGE_IMPORT_NOUVEAU && !employees.some(e => e.id === v))) {
-        showToast('Un employé choisi a été supprimé sur un autre appareil : vérifiez les correspondances', 'error');
-        imp.selection = selection;
-        showPointageImportModal();
-        return;
-    }
-    const toutes = DB.get('pointages') || [];
-    const plan = planPointageImport(imp.lignes, choixImport(selection), toutes, now);
-    if (plan.nouvelles.length === 0) {
-        showToast('Aucune nouvelle plage à importer', 'warning');
-        majPointageImport();
-        return;
-    }
-    // Nouveaux employés : seulement ceux qui ont des plages à importer
-    const crees = new Map();
-    plan.nouvelles.forEach(({ ligne, plage }) => {
-        if (!plage.employeId.startsWith(POINTAGE_IMPORT_NOUVEAU) || crees.has(plage.employeId)) return;
-        const [prenom, ...nom] = ligne.personne.split(/\s+/);
-        crees.set(plage.employeId, { id: generateId(), nom: nom.join(' '), prenom, actif: true });
-    });
-    const nouvelles = plan.nouvelles.map(({ plage }) => ({
-        id: generateId(), ...plage, employeId: crees.get(plage.employeId)?.id || plage.employeId
-    }));
-    const changements = { pointages: [...toutes, ...nouvelles] };
-    if (crees.size) changements.employees = [...employees, ...crees.values()];
-    if (!DB.setMany(changements, 'import des heures')) return;
-
-    pointageImport = null;
-    modal.hide();
-    showToast([
-        dashPlural(nouvelles.length, 'plage importée', 'plages importées'),
-        crees.size ? dashPlural(crees.size, 'employé créé', 'employés créés') : '',
-        'synchronisation en attente'
-    ].filter(Boolean).join(' · '));
-    pointageAfficherJour(nouvelles.reduce((max, p) => (p.date > max ? p.date : max), ''));
-    renderCurrentView();
 };
 
 const deletePointage = (id) => {

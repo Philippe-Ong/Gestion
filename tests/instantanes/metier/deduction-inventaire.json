@@ -1,0 +1,569 @@
+{
+ "simulation": {
+  "warnings": [
+   "Stock insuffisant: Bouteilles vides 1L"
+  ],
+  "conversionErrors": [],
+  "ingredients": [
+   {
+    "itemId": "i2",
+    "article": "Sucre",
+    "unite": "kg",
+    "lotFournisseurId": "il1",
+    "numLot": "S-24",
+    "fournisseur": "Sucrerie Aarberg",
+    "quantite": 1.9539
+   },
+   {
+    "itemId": "i7",
+    "article": "Thé noir",
+    "unite": "g",
+    "numLot": "",
+    "fournisseur": "",
+    "quantite": 213.15
+   },
+   {
+    "itemId": "i8",
+    "article": "Arôme pêche",
+    "unite": "L",
+    "numLot": "",
+    "fournisseur": "",
+    "quantite": 0.0355
+   },
+   {
+    "itemId": "i6",
+    "article": "Acide citrique terroir",
+    "unite": "kg",
+    "numLot": "",
+    "fournisseur": "",
+    "quantite": 0.0711
+   }
+  ],
+  "contenants": [
+   {
+    "itemId": "i11",
+    "article": "Bouteilles vides 1L",
+    "unite": "pcs",
+    "quantite": 30
+   },
+   {
+    "itemId": "i9",
+    "article": "Bouteilles vides 25cl",
+    "unite": "pcs",
+    "quantite": 20
+   },
+   {
+    "itemId": "i12",
+    "article": "Bouchons 25cl",
+    "unite": "pcs",
+    "quantite": 21
+   },
+   {
+    "itemId": "i13",
+    "article": "Bouchons 50cl/100cl",
+    "unite": "pcs",
+    "quantite": 32
+   }
+  ],
+  "couts": {
+   "__map": [
+    [
+     "f3",
+     {
+      "unitaire": null,
+      "manquants": {
+       "__set": [
+        "Eau",
+        "Sucre",
+        "Thé noir",
+        "Arôme pêche",
+        "Acide citrique terroir",
+        "Bouteilles vides 1L",
+        "Bouchons 50cl/100cl"
+       ]
+      }
+     }
+    ],
+    [
+     "f1",
+     {
+      "unitaire": null,
+      "manquants": {
+       "__set": [
+        "Eau",
+        "Sucre",
+        "Thé noir",
+        "Arôme pêche",
+        "Acide citrique terroir",
+        "Bouteilles vides 25cl",
+        "Bouchons 25cl"
+       ]
+      }
+     }
+    ]
+   ]
+  },
+  "alertesLots": {
+   "__set": []
+  }
+ },
+ "inventaireSimule": [
+  {
+   "id": "i1",
+   "nom": "Eau",
+   "unite": "L",
+   "quantite": 0,
+   "seuilAlerte": 0,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 0.002
+  },
+  {
+   "id": "i2",
+   "nom": "Sucre",
+   "unite": "kg",
+   "quantite": 10.5461,
+   "seuilAlerte": 10,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 1.2,
+   "lots": [
+    {
+     "id": "il1",
+     "numLot": "S-24",
+     "fournisseur": "Sucrerie Aarberg",
+     "quantite": 2.5461,
+     "dlc": "2026-12-31",
+     "dateReception": "2026-03-01",
+     "prixUnitaire": 1.1
+    },
+    {
+     "id": "il2",
+     "numLot": "S-25",
+     "fournisseur": "Sucrerie Aarberg",
+     "quantite": 8,
+     "dlc": "2027-03-31",
+     "dateReception": "2026-05-01",
+     "prixUnitaire": 1.25
+    }
+   ]
+  },
+  {
+   "id": "i3",
+   "nom": "Hibiscus",
+   "unite": "kg",
+   "quantite": 0.3,
+   "seuilAlerte": 0.5,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 18,
+   "lots": [
+    {
+     "id": "il3",
+     "numLot": "H-7",
+     "fournisseur": "Herboristerie",
+     "quantite": 0.3,
+     "dlc": "2027-01-15",
+     "dateReception": "2026-02-10",
+     "prixUnitaire": 18
+    }
+   ]
+  },
+  {
+   "id": "i4",
+   "nom": "Menthe",
+   "unite": "kg",
+   "quantite": -0.2,
+   "seuilAlerte": 0.2,
+   "categorie": "consommable",
+   "type": "ingredient"
+  },
+  {
+   "id": "i5",
+   "nom": "Acide citrique",
+   "unite": "kg",
+   "quantite": 2,
+   "seuilAlerte": 0.5,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 6
+  },
+  {
+   "id": "i6",
+   "nom": "Acide citrique terroir",
+   "unite": "kg",
+   "quantite": 0.3289,
+   "seuilAlerte": 0.1,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 14
+  },
+  {
+   "id": "i7",
+   "nom": "Thé noir",
+   "unite": "g",
+   "quantite": 686.85,
+   "seuilAlerte": 200,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 0.05
+  },
+  {
+   "id": "i8",
+   "nom": "Arôme pêche",
+   "unite": "L",
+   "quantite": 0.0145,
+   "seuilAlerte": 0.1,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 90
+  },
+  {
+   "id": "i9",
+   "nom": "Bouteilles vides 25cl",
+   "unite": "pcs",
+   "quantite": 280,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.35
+  },
+  {
+   "id": "i10",
+   "nom": "Bouteilles vides 50cl",
+   "unite": "pcs",
+   "quantite": 80,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.45
+  },
+  {
+   "id": "i11",
+   "nom": "Bouteilles vides 1L",
+   "unite": "pcs",
+   "quantite": -5,
+   "seuilAlerte": 20,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.7
+  },
+  {
+   "id": "i12",
+   "nom": "Bouchons 25cl",
+   "unite": "pcs",
+   "quantite": 479,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.04
+  },
+  {
+   "id": "i13",
+   "nom": "Bouchons 50cl/100cl",
+   "unite": "pcs",
+   "quantite": 58,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.05
+  },
+  {
+   "id": "i14",
+   "nom": "Détergent alcalin",
+   "unite": "L",
+   "quantite": 3,
+   "seuilAlerte": 1,
+   "categorie": "consommable",
+   "type": "entretien"
+  },
+  {
+   "id": "i15",
+   "nom": "Cuve inox 25 L",
+   "unite": "pcs",
+   "quantite": 4,
+   "seuilAlerte": 0,
+   "categorie": "equipement",
+   "prixAchat": 240
+  }
+ ],
+ "reelle": {
+  "warnings": [
+   "Stock insuffisant: Bouteilles vides 1L"
+  ],
+  "conversionErrors": [],
+  "ingredients": [
+   {
+    "itemId": "i2",
+    "article": "Sucre",
+    "unite": "kg",
+    "lotFournisseurId": "il1",
+    "numLot": "S-24",
+    "fournisseur": "Sucrerie Aarberg",
+    "quantite": 2.1315
+   },
+   {
+    "itemId": "i3",
+    "article": "Hibiscus",
+    "unite": "kg",
+    "lotFournisseurId": "il3",
+    "numLot": "H-7",
+    "fournisseur": "Herboristerie",
+    "quantite": 0.2842
+   },
+   {
+    "itemId": "i5",
+    "article": "Acide citrique",
+    "unite": "kg",
+    "numLot": "",
+    "fournisseur": "",
+    "quantite": 0.0711
+   }
+  ],
+  "contenants": [
+   {
+    "itemId": "i11",
+    "article": "Bouteilles vides 1L",
+    "unite": "pcs",
+    "quantite": 30
+   },
+   {
+    "itemId": "i9",
+    "article": "Bouteilles vides 25cl",
+    "unite": "pcs",
+    "quantite": 20
+   },
+   {
+    "itemId": "i12",
+    "article": "Bouchons 25cl",
+    "unite": "pcs",
+    "quantite": 21
+   },
+   {
+    "itemId": "i13",
+    "article": "Bouchons 50cl/100cl",
+    "unite": "pcs",
+    "quantite": 32
+   }
+  ],
+  "couts": {
+   "__map": [
+    [
+     "f3",
+     {
+      "unitaire": null,
+      "manquants": {
+       "__set": [
+        "Eau",
+        "Sucre",
+        "Hibiscus",
+        "Acide citrique",
+        "Bouteilles vides 1L",
+        "Bouchons 50cl/100cl"
+       ]
+      }
+     }
+    ],
+    [
+     "f1",
+     {
+      "unitaire": null,
+      "manquants": {
+       "__set": [
+        "Eau",
+        "Sucre",
+        "Hibiscus",
+        "Acide citrique",
+        "Bouteilles vides 25cl",
+        "Bouchons 25cl"
+       ]
+      }
+     }
+    ]
+   ]
+  },
+  "alertesLots": {
+   "__set": []
+  }
+ },
+ "inventaireReel": [
+  {
+   "id": "i1",
+   "nom": "Eau",
+   "unite": "L",
+   "quantite": 0,
+   "seuilAlerte": 0,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 0.002
+  },
+  {
+   "id": "i2",
+   "nom": "Sucre",
+   "unite": "kg",
+   "quantite": 10.3685,
+   "seuilAlerte": 10,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 1.2,
+   "lots": [
+    {
+     "id": "il1",
+     "numLot": "S-24",
+     "fournisseur": "Sucrerie Aarberg",
+     "quantite": 2.3685,
+     "dlc": "2026-12-31",
+     "dateReception": "2026-03-01",
+     "prixUnitaire": 1.1
+    },
+    {
+     "id": "il2",
+     "numLot": "S-25",
+     "fournisseur": "Sucrerie Aarberg",
+     "quantite": 8,
+     "dlc": "2027-03-31",
+     "dateReception": "2026-05-01",
+     "prixUnitaire": 1.25
+    }
+   ]
+  },
+  {
+   "id": "i3",
+   "nom": "Hibiscus",
+   "unite": "kg",
+   "quantite": 0.0158,
+   "seuilAlerte": 0.5,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 18,
+   "lots": [
+    {
+     "id": "il3",
+     "numLot": "H-7",
+     "fournisseur": "Herboristerie",
+     "quantite": 0.0158,
+     "dlc": "2027-01-15",
+     "dateReception": "2026-02-10",
+     "prixUnitaire": 18
+    }
+   ]
+  },
+  {
+   "id": "i4",
+   "nom": "Menthe",
+   "unite": "kg",
+   "quantite": -0.2,
+   "seuilAlerte": 0.2,
+   "categorie": "consommable",
+   "type": "ingredient"
+  },
+  {
+   "id": "i5",
+   "nom": "Acide citrique",
+   "unite": "kg",
+   "quantite": 1.9289,
+   "seuilAlerte": 0.5,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 6
+  },
+  {
+   "id": "i6",
+   "nom": "Acide citrique terroir",
+   "unite": "kg",
+   "quantite": 0.4,
+   "seuilAlerte": 0.1,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 14
+  },
+  {
+   "id": "i7",
+   "nom": "Thé noir",
+   "unite": "g",
+   "quantite": 900,
+   "seuilAlerte": 200,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 0.05
+  },
+  {
+   "id": "i8",
+   "nom": "Arôme pêche",
+   "unite": "L",
+   "quantite": 0.05,
+   "seuilAlerte": 0.1,
+   "categorie": "consommable",
+   "type": "ingredient",
+   "prixAchat": 90
+  },
+  {
+   "id": "i9",
+   "nom": "Bouteilles vides 25cl",
+   "unite": "pcs",
+   "quantite": 280,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.35
+  },
+  {
+   "id": "i10",
+   "nom": "Bouteilles vides 50cl",
+   "unite": "pcs",
+   "quantite": 80,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.45
+  },
+  {
+   "id": "i11",
+   "nom": "Bouteilles vides 1L",
+   "unite": "pcs",
+   "quantite": -5,
+   "seuilAlerte": 20,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.7
+  },
+  {
+   "id": "i12",
+   "nom": "Bouchons 25cl",
+   "unite": "pcs",
+   "quantite": 479,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.04
+  },
+  {
+   "id": "i13",
+   "nom": "Bouchons 50cl/100cl",
+   "unite": "pcs",
+   "quantite": 58,
+   "seuilAlerte": 100,
+   "categorie": "consommable",
+   "type": "emballage",
+   "prixAchat": 0.05
+  },
+  {
+   "id": "i14",
+   "nom": "Détergent alcalin",
+   "unite": "L",
+   "quantite": 3,
+   "seuilAlerte": 1,
+   "categorie": "consommable",
+   "type": "entretien"
+  },
+  {
+   "id": "i15",
+   "nom": "Cuve inox 25 L",
+   "unite": "pcs",
+   "quantite": 4,
+   "seuilAlerte": 0,
+   "categorie": "equipement",
+   "prixAchat": 240
+  }
+ ]
+}

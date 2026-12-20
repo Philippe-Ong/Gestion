@@ -1,0 +1,201 @@
+<title>Production · Menthe
+</title>
+<form id="productionForm" data-arome="Menthe" data-brassin="menthe" data-capacite="29" data-no-submit="">
+<div class="workflow-summary">
+<div>
+<span>Postes
+</span>
+<strong>F1 · Cuve 1, Casserole 4 L
+</strong>
+</div>
+<div>
+<span>Volume prévu
+</span>
+<strong>26,0 L / 29 L
+</strong>
+</div>
+<div>
+<span>Lot
+</span>
+<strong>#000105
+</strong>
+</div>
+<div>
+<span>DLV · DLC
+</span>
+<strong>15.07.2026 · 15.12.2026
+</strong>
+</div>
+</div>
+<div class="prod-modal-grid">
+<div>
+<h4 class="prod-modal-h">Bouteilles remplies
+</h4>
+<div class="prod-modal-formats">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" data-format-id="f1" value="48">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" data-format-id="f2" value="20">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" data-format-id="f3" value="4">
+</label>
+</div>
+<p class="prod-modal-total" id="prodModalTotal" aria-live="polite">72 bt = 26,0 L
+</p>
+</div>
+<div>
+<h4 class="prod-modal-h">À peser pour 26,0 L
+</h4>
+<ul class="ingredient-list">
+<li>
+<span>Eau
+</span>
+<strong>26 L
+</strong>
+</li>
+<li>
+<span>Sucre
+</span>
+<strong>1'300 g
+</strong>
+</li>
+<li>
+<span>Menthe
+</span>
+<strong>130 g
+</strong>
+</li>
+</ul>
+</div>
+</div>
+<h4 class="prod-modal-h">Déduit de l'inventaire
+</h4>
+<div id="prodModalMatieres">
+<ul class="prod-mat-list prod-mat-list--compact">
+<li class="prod-mat">
+<span class="prod-mat-name">Sucre
+<small> · lot S-24 · Sucrerie Aarberg
+</small>
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>1,3195 kg
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>11,2 kg
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Menthe
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>0,1319 kg
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>0 kg
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Bouteilles vides 25cl
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>48 pcs
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>252 pcs
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Bouteilles vides 50cl
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>20 pcs
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>60 pcs
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Bouteilles vides 1L
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>4 pcs
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>21 pcs
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Bouchons 25cl
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>51 pcs
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>449 pcs
+</span>
+</li>
+<li class="prod-mat">
+<span class="prod-mat-name">Bouchons 50cl/100cl
+</span>
+<span class="prod-mat-num">
+<span class="prod-mat-lbl">Déduit
+</span>26 pcs
+</span>
+<span class="prod-mat-num prod-mat-after">
+<span class="prod-mat-lbl">Reste
+</span>64 pcs
+</span>
+</li>
+</ul>
+</div>
+<h4 class="prod-modal-h">Commandes prêtes après cette production
+</h4>
+<div id="prodModalCommandes">
+<ul class="prod-modal-cmds">
+<li>
+<label class="prod-modal-cmd">
+<input type="checkbox" data-commande-id="k1" checked>
+<span>#250 · Café du Lac
+</span>
+<span class="prod-when is-late">en retard (ven. 12.06)
+</span>
+</label>
+</li>
+<li>
+<label class="prod-modal-cmd">
+<input type="checkbox" data-commande-id="k7" checked>
+<span>#253 · Épicerie Bio
+</span>
+<span class="prod-when">sans date
+</span>
+</label>
+</li>
+</ul>
+</div>
+</form>
+<footer>
+<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button type="button" class="btn btn-primary" data-click="production-valider" id="prodModalConfirm">Confirmer la production
+</button>
+</footer>

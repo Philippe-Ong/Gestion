@@ -1,0 +1,127 @@
+<title>Inventaire
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="stock-search inv-search">
+<svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<circle cx="11" cy="11" r="7" />
+<line x1="21" y1="21" x2="16.65" y2="16.65" />
+</svg>
+<input type="search" id="filterInventaireSearch" placeholder="Article, n° de lot, fournisseur…" aria-label="Rechercher un article" value="aarberg" data-live-search="inventaire_search">
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="inventaire-comptage">Compter le stock
+</button>
+<button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="">+ Article
+</button>
+<button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Inventaire">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" class="seulement-mobile" data-click="inventaire-comptage">Compter le stock
+</button>
+<button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+<button type="button" data-click="inventaire-import">Importer un inventaire Excel
+</button>
+<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="segmented-filter inv-types" role="group" aria-label="Type d'article">
+<button type="button" class="segment active" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="" aria-pressed="true">Tout
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="ingredient" aria-pressed="false">Ingrédients
+<span class="inv-type-n">8
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="emballage" aria-pressed="false">Emballages
+<span class="inv-type-n">5
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="entretien" aria-pressed="false">Nettoyage et hygiène
+<span class="inv-type-n">1
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="equipement" aria-pressed="false">Équipement
+<span class="inv-type-n">1
+</span>
+</button>
+</div>
+<section class="stock-section" aria-labelledby="invTitre-ingredient">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="invTitre-ingredient">Ingrédients
+</h2>
+<span class="stock-section-meta">8 articles · suivis par lot
+</span>
+</div>
+<div class="stock-group">
+<ul class="inv-list">
+<li class="inv-row inv-row--commander">
+<div class="inv-row-main">
+<div class="inv-row-name">Sucre
+<span class="badge badge-bientot">à commander
+</span>
+</div>
+<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="i2"> Saisir le prix d’achat
+</button>
+<div class="inv-bar" aria-hidden="true">
+<span style="width:62.5%">
+</span>
+<i style="left:50%">
+</i>
+</div>
+<div class="inv-lots"> 2 lots · prochain utilisé
+<code class="inv-lot-num">S-24
+</code> 4,5 kg
+</div>
+</div>
+<div class="inv-row-qty">
+<strong>12,5 kg
+</strong>
+<span>seuil 10
+</span>
+</div>
+<div class="inv-row-prevu">
+<span>prévu −3,7
+</span>
+<span class="is-low">après 8,8
+</span>
+</div>
+<div class="inv-row-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="i2">Lots
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Sucre">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="inventaire-reception" data-id="i2">Réception
+</button>
+<button type="button" data-click="show-inventaire-modal" data-type="consommable" data-id="i2">Modifier l'article
+</button>
+<button type="button" data-click="inventaire-prix" data-id="i2">Prix d’achat et pièce comptable
+</button>
+<button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="i2">Supprimer
+</button>
+</div>
+</details>
+</div>
+</li>
+</ul>
+</div>
+</section>

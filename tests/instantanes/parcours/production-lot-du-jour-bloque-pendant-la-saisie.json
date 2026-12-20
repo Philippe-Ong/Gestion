@@ -1,0 +1,51 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/lb",
+   "donnees": {
+    "record": {
+     "id": "lb",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantite": 6,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-09-15",
+     "dlc": "2026-10-15",
+     "bloque": true,
+     "motifBlocage": "Test"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "lots": {
+   "ajoutees": [
+    {
+     "id": "lb",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantite": 6,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-09-15",
+     "dlc": "2026-10-15",
+     "bloque": true,
+     "motifBlocage": "Test"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "error : Production impossible. Le lot #000105 est bloqué."
+ ],
+ "erreurs": []
+}

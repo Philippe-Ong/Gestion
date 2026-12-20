@@ -1,0 +1,77 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k2",
+   "donnees": {
+    "record": {
+     "id": "k2",
+     "numero": "251",
+     "clientId": "c2",
+     "dateCommande": "2026-06-10",
+     "dateLivraison": "2026-06-19",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f1",
+       "quantite": 24
+      },
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 4
+      },
+      {
+       "aromeId": "a3",
+       "formatId": "f3",
+       "quantite": 30
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "commandes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "k2",
+     "numero": "251",
+     "clientId": "c2",
+     "dateCommande": "2026-06-10",
+     "dateLivraison": "2026-06-19",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f1",
+       "quantite": 24
+      },
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 4
+      },
+      {
+       "aromeId": "a3",
+       "formatId": "f3",
+       "quantite": 30
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Commande enregistrée"
+ ],
+ "erreurs": []
+}

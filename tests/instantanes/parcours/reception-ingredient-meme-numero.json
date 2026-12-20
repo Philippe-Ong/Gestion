@@ -1,0 +1,115 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 14.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      },
+      {
+       "id": "_000000020000",
+       "numLot": "S-25",
+       "quantite": 2,
+       "quantiteRecue": 2,
+       "dateReception": "2026-06-15",
+       "fournisseur": "Sucrerie Aarberg",
+       "dateLimite": "2027-04-30"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "réception",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 14.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      },
+      {
+       "id": "_000000020000",
+       "numLot": "S-25",
+       "quantite": 2,
+       "quantiteRecue": 2,
+       "dateReception": "2026-06-15",
+       "fournisseur": "Sucrerie Aarberg",
+       "dateLimite": "2027-04-30"
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Réception en attente de synchronisation · +2 kg Sucre · lot S-25 · Sucrerie Aarberg",
+  "warning : Ce numéro figure sur plusieurs lots distincts. Vérifiez le fournisseur et la date."
+ ],
+ "erreurs": []
+}

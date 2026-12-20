@@ -1,0 +1,139 @@
+<title>Nouveau client
+</title>
+<form id="clientForm" class="form-sheet">
+<fieldset class="form-section">
+<legend class="trace-section-title">Identité
+</legend>
+<div class="form-row">
+<div class="form-group">
+<label for="client_societe">Société
+</label>
+<input type="text" id="client_societe" name="societe" autocomplete="organization" value="" placeholder="Ex. Café du Lac">
+</div>
+<div class="form-group">
+<label for="client_nom">Prénom et nom
+</label>
+<input type="text" id="client_nom" name="nom" autocomplete="name" value="" placeholder="Personne de contact">
+</div>
+</div>
+</fieldset>
+<fieldset class="form-section">
+<legend class="trace-section-title">Adresse et contact
+</legend>
+<div class="form-group">
+<label for="client_adresse">Adresse
+</label>
+<input type="text" id="client_adresse" name="adresse" autocomplete="street-address" value="" placeholder="Rue et numéro">
+</div>
+<div class="form-row">
+<div class="form-group">
+<label for="client_npa">NPA et localité
+</label>
+<input type="text" id="client_npa" name="npa" value="" placeholder="1201 Genève">
+</div>
+<div class="form-group">
+<label for="client_coord">Téléphone, e-mail
+</label>
+<input type="text" id="client_coord" name="coord" value="" placeholder="079 123 45 67 · nom@exemple.ch">
+</div>
+</div>
+</fieldset>
+<fieldset class="form-section">
+<legend class="trace-section-title">Tarifs
+</legend>
+<div class="choice-cards">
+<label class="choice-card">
+<input type="radio" name="tarifs" value="custom" checked data-change="tarif-preset">
+<span class="choice-card-title">Personnalisé
+</span>
+<span class="choice-card-text">Vos propres prix
+</span>
+</label>
+<label class="choice-card">
+<input type="radio" name="tarifs" value="distributeur" data-change="tarif-preset">
+<span class="choice-card-title">Distributeur
+</span>
+<span class="choice-card-text">CHF 2.25 · 3.80 · 6.–
+</span>
+</label>
+<label class="choice-card">
+<input type="radio" name="tarifs" value="prive" data-change="tarif-preset">
+<span class="choice-card-title">Privé
+</span>
+<span class="choice-card-text">CHF 3.– · 5.– · 8.50
+</span>
+</label>
+<label class="choice-card">
+<input type="radio" name="tarifs" value="restaurant" data-change="tarif-preset">
+<span class="choice-card-title">Restaurant
+</span>
+<span class="choice-card-text">1 l CHF 4.–
+</span>
+</label>
+</div>
+<div class="form-row form-row--3">
+<div class="form-group">
+<label for="client_prix25cl">Prix 25 cl
+</label>
+<div class="input-affix">
+<span class="input-affix-text" aria-hidden="true">CHF
+</span>
+<input type="text" id="client_prix25cl" name="prix25cl" inputmode="decimal" value="" placeholder="—" data-input="prix-client">
+</div>
+</div>
+<div class="form-group">
+<label for="client_prix50cl">Prix 50 cl
+</label>
+<div class="input-affix">
+<span class="input-affix-text" aria-hidden="true">CHF
+</span>
+<input type="text" id="client_prix50cl" name="prix50cl" inputmode="decimal" value="" placeholder="—" data-input="prix-client">
+</div>
+</div>
+<div class="form-group">
+<label for="client_prix100cl">Prix 1 l
+</label>
+<div class="input-affix">
+<span class="input-affix-text" aria-hidden="true">CHF
+</span>
+<input type="text" id="client_prix100cl" name="prix100cl" inputmode="decimal" value="" placeholder="—" data-input="prix-client">
+</div>
+</div>
+</div>
+</fieldset>
+<fieldset class="form-section">
+<legend class="trace-section-title">Livraison et facturation
+</legend>
+<div class="form-row">
+<div class="form-group">
+<label for="client_modeFact">Mode de facturation
+</label>
+<input type="text" id="client_modeFact" name="modeFact" value="" placeholder="Ex. facture mensuelle">
+</div>
+<div class="form-group">
+<label for="clientDureeVie">Durée de vie minimale à la livraison
+</label>
+<div class="input-affix input-affix--end">
+<input type="number" id="clientDureeVie" name="dureeVieMinJours" min="0" step="1" inputmode="numeric" value="" placeholder="Aucune exigence">
+<span class="input-affix-text" aria-hidden="true">jours
+</span>
+</div>
+</div>
+</div>
+</fieldset>
+<label class="switch-row">
+<span>
+<span class="switch-row-title">Client actif
+</span>
+<span class="switch-row-text">Un client inactif n'est plus proposé dans les nouvelles commandes.
+</span>
+</span>
+<input type="checkbox" name="actif" class="switch" checked>
+</label>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-primary" data-click="save-client" data-id="">Enregistrer
+</button>
+</footer>

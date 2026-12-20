@@ -160,12 +160,9 @@ const planifierAtelier = (brassins) => {
 // commandes retenues, null = toutes), manuel ({ `${aromeId}|${formatId}`: bt }),
 // volumes (réglages des curseurs), attribution (résultat de planAttributionCommandes
 // déjà calculé). Ne lit que la base, n'écrit rien.
-const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, volumes = {}, affectations = null, referenceDate = new Date(), attribution = null } = {}) => {
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const recettes = DB.get('recettes') || [];
+// Besoins par arôme × format : tableau Map et accès qui crée le besoin au premier appel
+const besoinsProduction = (formats) => {
     const besoins = new Map();
-    const commandes = [];
     const besoinDe = (arome, format) => {
         const key = stockCellKey(arome.nom, format.nom);
         if (!besoins.has(key)) {
@@ -177,41 +174,78 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
         }
         return besoins.get(key);
     };
+    return { besoins, besoinDe };
+};
 
-    if (mode === 'manuel') {
-        Object.entries(manuel).forEach(([key, qty]) => {
-            const quantite = Math.max(0, parseInt(qty, 10) || 0);
-            const sep = key.indexOf('|');
-            if (quantite <= 0 || sep < 0) return;
-            const arome = aromes.find(a => a.id === key.slice(0, sep));
-            const format = formats.find(f => f.id === key.slice(sep + 1));
-            if (!arome || !format) return;
-            const b = besoinDe(arome, format);
-            b.demande += quantite;
-            b.aProduire += quantite;
-        });
-    } else {
-        (attribution || planAttributionCommandes(referenceDate)).plan.forEach(({ commande, client, lignes }) => {
-            const retenue = !selection || selection.has(commande.id);
-            const manquantes = lignes.filter(l => l.manque > 0);
-            commandes.push({
-                commande, client, retenue,
-                aProduire: manquantes.reduce((s, l) => s + l.manque, 0),
-                lignes: manquantes.map(l => ({ aromeNom: l.arome.nom, couleur: safeColor(l.arome.couleur), formatNom: l.format.nom, quantite: l.manque }))
-            });
-            if (!retenue) return;
-            lignes.forEach(l => {
-                const b = besoinDe(l.arome, l.format);
-                b.demande += l.demande;
-                if (l.manque <= 0) return;
-                b.aProduire += l.manque;
-                b.commandes.push({ commande, client, quantite: l.manque });
-            });
-        });
-        const ordre = new Map(sortCommandesByDateLivraison(commandes.map(c => c.commande)).map(({ commande }, i) => [commande.id, i]));
-        commandes.sort((a, b) => ordre.get(a.commande.id) - ordre.get(b.commande.id));
-    }
+// Mode manuel : bouteilles saisies par « idArôme|idFormat »
+const ajouterBesoinsManuels = (besoinDe, manuel, aromes, formats) => {
+    Object.entries(manuel).forEach(([key, qty]) => {
+        const quantite = Math.max(0, parseInt(qty, 10) || 0);
+        const sep = key.indexOf('|');
+        if (quantite <= 0 || sep < 0) return;
+        const arome = aromes.find(a => a.id === key.slice(0, sep));
+        const format = formats.find(f => f.id === key.slice(sep + 1));
+        if (!arome || !format) return;
+        const b = besoinDe(arome, format);
+        b.demande += quantite;
+        b.aProduire += quantite;
+    });
+};
 
+// Mode auto : manques des commandes cochées (les autres gardent leur stock réservé).
+// Renvoie la liste des commandes, par date de livraison, avec ce qu'il leur manque.
+const ajouterBesoinsCommandes = (besoinDe, plan, selection) => {
+    const commandes = [];
+    plan.forEach(({ commande, client, lignes }) => {
+        const retenue = !selection || selection.has(commande.id);
+        const manquantes = lignes.filter(l => l.manque > 0);
+        commandes.push({
+            commande, client, retenue,
+            aProduire: manquantes.reduce((s, l) => s + l.manque, 0),
+            lignes: manquantes.map(l => ({ aromeNom: l.arome.nom, couleur: safeColor(l.arome.couleur), formatNom: l.format.nom, quantite: l.manque }))
+        });
+        if (!retenue) return;
+        lignes.forEach(l => {
+            const b = besoinDe(l.arome, l.format);
+            b.demande += l.demande;
+            if (l.manque <= 0) return;
+            b.aProduire += l.manque;
+            b.commandes.push({ commande, client, quantite: l.manque });
+        });
+    });
+    const ordre = new Map(sortCommandesByDateLivraison(commandes.map(c => c.commande)).map(({ commande }, i) => [commande.id, i]));
+    return commandes.sort((a, b) => ordre.get(a.commande.id) - ordre.get(b.commande.id));
+};
+
+// Un brassin par arôme : formats du plus petit au plus grand, volume arrondi au
+// demi-litre supérieur, commandes couvertes par date de livraison, récipients
+const brassinProduction = ([key, liste], recettes) => {
+    const arome = liste[0].arome;
+    liste.sort((a, b) => a.contenanceCl - b.contenanceCl);
+    const litres = Math.round(liste.reduce((s, b) => s + b.aProduire * b.contenanceCl / 100, 0) * 1000) / 1000;
+    const volume = ceilHalfLiter(litres);
+    const parCommande = new Map();
+    liste.forEach(b => b.commandes.forEach(c => {
+        const e = parCommande.get(c.commande.id) || { commande: c.commande, client: c.client, lignes: [] };
+        e.lignes.push({ formatNom: b.formatNom, quantite: c.quantite });
+        parCommande.set(c.commande.id, e);
+    }));
+    const cmds = sortCommandesByDateLivraison([...parCommande.values()].map(e => e.commande))
+        .map(({ commande }) => parCommande.get(commande.id));
+    return {
+        key, arome, aromeNom: arome.nom, couleur: safeColor(arome.couleur),
+        recette: recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome.id), arome),
+        besoins: liste, litres, volume,
+        bouteilles: liste.reduce((s, b) => s + b.aProduire, 0),
+        commandes: cmds,
+        dateEcheance: cmds[0]?.commande.dateLivraison || '',
+        echeance: cmds.length ? twinDaysUntil(cmds[0].commande.dateLivraison) : null,
+        recipients: getProductionRecipients(volume)
+    };
+};
+
+// Brassins triés par échéance, puis par volume décroissant
+const brassinsProduction = (besoins, recettes) => {
     const parArome = new Map();
     besoins.forEach(b => {
         if (b.aProduire <= 0) return;
@@ -219,38 +253,15 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
         if (!parArome.has(k)) parArome.set(k, []);
         parArome.get(k).push(b);
     });
+    return [...parArome.entries()].map(e => brassinProduction(e, recettes))
+        .sort((a, b) => (a.echeance ?? 9999) - (b.echeance ?? 9999) || b.volume - a.volume);
+};
 
-    const brassins = [...parArome.entries()].map(([key, liste]) => {
-        const arome = liste[0].arome;
-        liste.sort((a, b) => a.contenanceCl - b.contenanceCl);
-        const litres = Math.round(liste.reduce((s, b) => s + b.aProduire * b.contenanceCl / 100, 0) * 1000) / 1000;
-        const volume = ceilHalfLiter(litres);
-        const parCommande = new Map();
-        liste.forEach(b => b.commandes.forEach(c => {
-            const e = parCommande.get(c.commande.id) || { commande: c.commande, client: c.client, lignes: [] };
-            e.lignes.push({ formatNom: b.formatNom, quantite: c.quantite });
-            parCommande.set(c.commande.id, e);
-        }));
-        const cmds = sortCommandesByDateLivraison([...parCommande.values()].map(e => e.commande))
-            .map(({ commande }) => parCommande.get(commande.id));
-        return {
-            key, arome, aromeNom: arome.nom, couleur: safeColor(arome.couleur),
-            recette: recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome.id), arome),
-            besoins: liste, litres, volume,
-            bouteilles: liste.reduce((s, b) => s + b.aProduire, 0),
-            commandes: cmds,
-            dateEcheance: cmds[0]?.commande.dateLivraison || '',
-            echeance: cmds.length ? twinDaysUntil(cmds[0].commande.dateLivraison) : null,
-            recipients: getProductionRecipients(volume)
-        };
-    }).sort((a, b) => (a.echeance ?? 9999) - (b.echeance ?? 9999) || b.volume - a.volume);
-
-    const fournees = planifierAtelier(brassins);
-    const postes = new Map(fournees.flatMap(f => [...f.cuves, ...f.casseroles]).map(p => [productionPosteId(p), p]));
-    const cleAffectations = JSON.stringify(brassins.map(b => [b.key, b.volume, b.recipients.length]));
-    const destinations = affectations?.cle === cleAffectations ? affectations.destinations : null;
+// Réglages de l'utilisateur sur le plan : litres réglés au curseur (si leur somme
+// garde le volume du brassin) et récipients déplacés sur d'autres postes (si le plan
+// n'a pas changé depuis et que chaque volume tient dans son poste)
+const appliquerReglagesProduction = (brassins, postes, volumes, destinations) => {
     let indexPoste = 0;
-
     const reglages = brassins.map(b => {
         const reglage = volumes[b.key];
         const litres = Array.isArray(reglage) && reglage.length === b.recipients.length
@@ -273,6 +284,24 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, vol
         }
     });
     brassins.forEach(majRecipientsBrassin);
+};
+
+const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, volumes = {}, affectations = null, referenceDate = new Date(), attribution = null } = {}) => {
+    const aromes = DB.get('aromes') || [];
+    const formats = DB.get('formats') || [];
+    const { besoins, besoinDe } = besoinsProduction(formats);
+    let commandes = [];
+    if (mode === 'manuel') {
+        ajouterBesoinsManuels(besoinDe, manuel, aromes, formats);
+    } else {
+        commandes = ajouterBesoinsCommandes(besoinDe, (attribution || planAttributionCommandes(referenceDate)).plan, selection);
+    }
+
+    const brassins = brassinsProduction(besoins, DB.get('recettes') || []);
+    const fournees = planifierAtelier(brassins);
+    const postes = new Map(fournees.flatMap(f => [...f.cuves, ...f.casseroles]).map(p => [productionPosteId(p), p]));
+    const cleAffectations = JSON.stringify(brassins.map(b => [b.key, b.volume, b.recipients.length]));
+    appliquerReglagesProduction(brassins, postes, volumes, affectations?.cle === cleAffectations ? affectations.destinations : null);
 
     const matieres = controlerMatieresProduction(brassins);
     const retenues = commandes.filter(c => c.retenue && c.aProduire > 0);
@@ -1177,103 +1206,79 @@ const majProductionModal = () => {
     }
 };
 
-// Déductions d'inventaire d'une production (ingrédients de la recette, bouteilles
-// vides, bouchons) appliquées au tableau `inventaire` fourni. N'écrit rien en base.
-// `ingredients` : lots d'ingrédients consommés, dans l'ordre d'utilisation
-// ({ itemId, article, unite, numLot, fournisseur, quantite } ; numLot '' = sans n° de lot).
-// `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite }),
-// pour pouvoir annuler la production à l'identique.
-// plancher (production réelle et ses contrôles) : un ingrédient ne descend pas sous
-// zéro ; la part au-delà du stock est tracée horsStock et n'est pas rendue à l'annulation.
-// Les simulations (manques, prévisions) gardent le stock négatif pour mesurer le manque.
-const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, litresProduit, { plancher = false } = {}) => {
-    const aromes = DB.get('aromes') || [];
-    const recettes = DB.get('recettes') || [];
-    const arome = aromes.find(a => a.nom === aromeNom);
-    const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
-    const warnings = [];
-    const alertesLots = new Set();
-    const ingredients = [];
-    const contenants = [];
-    const manquantsLiquide = new Set();
-    let coutLiquide = 0;
-    // Erreurs de conversion incompatibles : bloquantes, distinctes des
-    // avertissements métier (stock / ingrédient manquant). Une incohérence
-    // d'unités ne peut jamais être confirmée par l'utilisateur.
-    const conversionErrors = [];
-
-    if (recette && Array.isArray(recette.ingredients)) {
-        recette.ingredients.forEach(ing => {
-            const eau = isWaterIngredient(ing.nom);
-            const ingQty = parseFloat(ing.quantite);
-            if (!estMontantConnu(ingQty)) {
-                manquantsLiquide.add(ing.nom);
-                if (!eau) warnings.push(`Quantité de recette invalide pour ${ing.nom}`);
-                return;
-            }
-            if (ingQty === 0) return;
-            const besoinMajore = ingQty * litresProduit * CONSTANTS.PRODUCTION_LOSS;
-            const item = findInventaireItemByName(inventaire, ing.nom);
-            if (eau) {
-                const prix = prixAchatDansUnite(item, ing.unite);
-                if (estMontantConnu(prix)) coutLiquide += besoinMajore * prix;
-                else manquantsLiquide.add(ing.nom);
-                return;
-            }
-            if (!item) {
-                manquantsLiquide.add(ing.nom);
-                warnings.push(`Ingrédient absent: ${ing.nom}`);
-                return;
-            }
-            const ingUnit = displayUnit(ing.unite);
-            const invUnit = displayUnit(item.unite);
-            if (!areUnitsCompatible(ingUnit, invUnit)) {
-                manquantsLiquide.add(ing.nom);
-                conversionErrors.push(`Unité incompatible pour ${ing.nom} (recette: ${ingUnit}, inventaire: ${invUnit})`);
-                return;
-            }
-            const converted = ingUnit !== invUnit ? convertQuantity(besoinMajore, ingUnit, invUnit) : besoinMajore;
-            if (converted === null) {
-                manquantsLiquide.add(ing.nom);
-                conversionErrors.push(`Conversion impossible pour ${ing.nom}`);
-                return;
-            }
-            const requis = arrondiInv(converted);
-            const ecartes = invLotsEcartes(item);
-            for (const lot of ecartes) {
-                const origine = [item.nom, `lot ${lot.numLot}`, lot.fournisseur, invMotifEcart(lot)].filter(Boolean).join(' · ');
-                alertesLots.add(`${origine}. Lot écarté de la production.`);
-            }
-            if (invStockProduction(item) < requis) warnings.push(`Stock insuffisant: ${item.nom}`);
-            const dispo = arrondiInv(Math.max(0, Math.min(Number(item.quantite) || 0, requis)));
-            const allocations = isLotSuiviArticle(item)
-                ? consommerLotsIngredient(item, requis)
-                : plancher && dispo < requis
-                    ? [dispo > 0 ? { numLot: '', fournisseur: '', quantite: dispo } : null,
-                        { numLot: '', fournisseur: '', quantite: arrondiInv(requis - dispo), horsStock: true }].filter(Boolean)
-                    : [{ numLot: '', fournisseur: '', quantite: requis }];
-            allocations.forEach(a => {
-                const prix = a.numLot ? a.prixUnitaire : prixAchatDansUnite(item, invUnit);
-                if (estMontantConnu(prix)) coutLiquide += a.quantite * prix;
-                else if (a.quantite > 0) manquantsLiquide.add(item.nom);
-                ingredients.push({ itemId: item.id, article: item.nom, unite: invUnit, ...a, ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) });
-            });
-            const deduit = allocations.reduce((s, a) => s + (plancher && a.horsStock ? 0 : a.quantite), 0);
-            item.quantite = arrondiInv((Number(item.quantite) || 0) - deduit);
-            if (plancher && item.quantite < 0) item.quantite = 0;
-        });
-    } else {
-        manquantsLiquide.add(`recette ${aromeNom}`);
-        warnings.push(`Recette introuvable pour ${aromeNom}`);
+// Déduction d'un ingrédient de la recette (modifie l'article de « inventaire » et
+// l'état de la production : avertissements, lots écartés, lignes d'ingrédients,
+// éléments sans prix, erreurs d'unités et coût du liquide). L'eau n'est pas déduite.
+const deduireIngredientProduction = (etat, inventaire, ing, litresProduit, plancher) => {
+    const { warnings, alertesLots, ingredients, manquantsLiquide, conversionErrors } = etat;
+    const eau = isWaterIngredient(ing.nom);
+    const ingQty = parseFloat(ing.quantite);
+    if (!estMontantConnu(ingQty)) {
+        manquantsLiquide.add(ing.nom);
+        if (!eau) warnings.push(`Quantité de recette invalide pour ${ing.nom}`);
+        return;
     }
+    if (ingQty === 0) return;
+    const besoinMajore = ingQty * litresProduit * CONSTANTS.PRODUCTION_LOSS;
+    const item = findInventaireItemByName(inventaire, ing.nom);
+    if (eau) {
+        const prix = prixAchatDansUnite(item, ing.unite);
+        if (estMontantConnu(prix)) etat.coutLiquide += besoinMajore * prix;
+        else manquantsLiquide.add(ing.nom);
+        return;
+    }
+    if (!item) {
+        manquantsLiquide.add(ing.nom);
+        warnings.push(`Ingrédient absent: ${ing.nom}`);
+        return;
+    }
+    const ingUnit = displayUnit(ing.unite);
+    const invUnit = displayUnit(item.unite);
+    if (!areUnitsCompatible(ingUnit, invUnit)) {
+        manquantsLiquide.add(ing.nom);
+        conversionErrors.push(`Unité incompatible pour ${ing.nom} (recette: ${ingUnit}, inventaire: ${invUnit})`);
+        return;
+    }
+    const converted = ingUnit !== invUnit ? convertQuantity(besoinMajore, ingUnit, invUnit) : besoinMajore;
+    if (converted === null) {
+        manquantsLiquide.add(ing.nom);
+        conversionErrors.push(`Conversion impossible pour ${ing.nom}`);
+        return;
+    }
+    const requis = arrondiInv(converted);
+    for (const lot of invLotsEcartes(item)) {
+        const origine = [item.nom, `lot ${lot.numLot}`, lot.fournisseur, invMotifEcart(lot)].filter(Boolean).join(' · ');
+        alertesLots.add(`${origine}. Lot écarté de la production.`);
+    }
+    if (invStockProduction(item) < requis) warnings.push(`Stock insuffisant: ${item.nom}`);
+    const dispo = arrondiInv(Math.max(0, Math.min(Number(item.quantite) || 0, requis)));
+    const allocations = isLotSuiviArticle(item)
+        ? consommerLotsIngredient(item, requis)
+        : plancher && dispo < requis
+            ? [dispo > 0 ? { numLot: '', fournisseur: '', quantite: dispo } : null,
+                { numLot: '', fournisseur: '', quantite: arrondiInv(requis - dispo), horsStock: true }].filter(Boolean)
+            : [{ numLot: '', fournisseur: '', quantite: requis }];
+    allocations.forEach(a => {
+        const prix = a.numLot ? a.prixUnitaire : prixAchatDansUnite(item, invUnit);
+        if (estMontantConnu(prix)) etat.coutLiquide += a.quantite * prix;
+        else if (a.quantite > 0) manquantsLiquide.add(item.nom);
+        ingredients.push({ itemId: item.id, article: item.nom, unite: invUnit, ...a, ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) });
+    });
+    const deduit = allocations.reduce((s, a) => s + (plancher && a.horsStock ? 0 : a.quantite), 0);
+    item.quantite = arrondiInv((Number(item.quantite) || 0) - deduit);
+    if (plancher && item.quantite < 0) item.quantite = 0;
+};
 
+// Bouteilles vides et bouchons (par taille : 25cl / 50-100cl, avec la marge), puis le
+// coût matières d'une bouteille de chaque format. Renvoie les coûts par format.
+const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresProduit) => {
+    const { warnings, contenants, manquantsLiquide, coutLiquide } = etat;
     const deduireContenant = (item, quantite) => {
         if ((item.quantite || 0) < quantite) warnings.push(`Stock insuffisant: ${item.nom}`);
         item.quantite = (item.quantite || 0) - quantite;
         contenants.push({ itemId: item.id, article: item.nom, unite: displayUnit(item.unite), quantite });
     };
 
-    // Bouchons : déduction par taille (25cl vs 50/100cl)
     let btPetitBouchon = 0, btGrandBouchon = 0;
     producedByFormat.forEach(({ format, quantite }) => {
         if ((format.contenanceCl || 0) < 50) btPetitBouchon += quantite;
@@ -1319,7 +1324,45 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         if (bouchonGrandItem) deduireContenant(bouchonGrandItem, bouchonsGrandsNecessaires);
         else warnings.push('Bouchons 50cl/100cl absents de l\'inventaire');
     }
+    return couts;
+};
 
+// Déductions d'inventaire d'une production (ingrédients de la recette, bouteilles
+// vides, bouchons) appliquées au tableau `inventaire` fourni. N'écrit rien en base.
+// `ingredients` : lots d'ingrédients consommés, dans l'ordre d'utilisation
+// ({ itemId, article, unite, numLot, fournisseur, quantite } ; numLot '' = sans n° de lot).
+// `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite }),
+// pour pouvoir annuler la production à l'identique.
+// plancher (production réelle et ses contrôles) : un ingrédient ne descend pas sous
+// zéro ; la part au-delà du stock est tracée horsStock et n'est pas rendue à l'annulation.
+// Les simulations (manques, prévisions) gardent le stock négatif pour mesurer le manque.
+const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, litresProduit, { plancher = false } = {}) => {
+    const aromes = DB.get('aromes') || [];
+    const recettes = DB.get('recettes') || [];
+    const arome = aromes.find(a => a.nom === aromeNom);
+    const recette = recetteAvecAcideTerroir(recettes.find(r => r.aromeId === arome?.id), arome);
+    const etat = {
+        warnings: [],
+        alertesLots: new Set(),
+        ingredients: [],
+        contenants: [],
+        manquantsLiquide: new Set(),
+        coutLiquide: 0,
+        // Erreurs de conversion incompatibles : bloquantes, distinctes des
+        // avertissements métier (stock / ingrédient manquant). Une incohérence
+        // d'unités ne peut jamais être confirmée par l'utilisateur.
+        conversionErrors: []
+    };
+
+    if (recette && Array.isArray(recette.ingredients)) {
+        recette.ingredients.forEach(ing => deduireIngredientProduction(etat, inventaire, ing, litresProduit, plancher));
+    } else {
+        etat.manquantsLiquide.add(`recette ${aromeNom}`);
+        etat.warnings.push(`Recette introuvable pour ${aromeNom}`);
+    }
+    const couts = deduireEmballagesProduction(etat, inventaire, producedByFormat, litresProduit);
+
+    const { warnings, conversionErrors, ingredients, contenants, alertesLots } = etat;
     warnings.push(...alertesLots);
     return { warnings, conversionErrors, ingredients, contenants, couts, alertesLots };
 };
@@ -1338,6 +1381,41 @@ const annulerProductionUnites = (conversionErrors) => {
 // Enregistre une production : lots (un n° par arôme et par jour), entrées PROD-
 // de l'historique (lots d'ingrédients, contenants, commandes couvertes),
 // déduction d'inventaire, et passage « produite » des commandes cochées.
+// Seules les commandes cochées encore en attente passent « produite »
+const marquerCommandesProduites = (commandes, commandeIds) => {
+    const marquees = [];
+    commandes.forEach(c => {
+        if (!commandeIds.includes(c.id) || c.statut !== 'en_attente') return;
+        c.statut = 'produite';
+        marquees.push({ id: c.id, numero: getCommandeNumero(c) });
+    });
+    return marquees;
+};
+
+// Lot du jour d'un arôme × format : celui de la même date de production, sinon un
+// nouveau lot vide ajouté à « lots » avec le numéro et les dates de la production
+const lotDuJourProduction = (lots, { aromeNom, format, dateProduction, dlv, dlc, numLot }) => {
+    const lot = lots.find(l => l.arome === aromeNom && l.format === format.nom && l.dateProduction === dateProduction);
+    if (lot) {
+        if (!lot.numLot) lot.numLot = numLot;
+        return lot;
+    }
+    const nouveau = { id: generateId(), numLot, arome: aromeNom, format: format.nom, quantite: 0, dateProduction, dlv, dlc };
+    lots.push(nouveau);
+    return nouveau;
+};
+
+// Première commande marquée « produite » que le stock (lots après production) ne
+// couvre pas entièrement, ou undefined
+const commandeNonCouverte = (marquees, lots) => {
+    const { plan } = planAttributionCommandes(new Date(), { lots });
+    return marquees.find(({ id }) => {
+        const p = plan.get(id);
+        return !p || !p.lignes.length || p.lignes.length !== getItems(p.commande).filter(i => !i.enPlus).length
+            || p.lignes.some(l => l.manque > 0);
+    });
+};
+
 const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProduit, { commandeIds = [], matieresPrevues = null } = {}) => {
     // Contrôle sur une copie, avant toute persistance : une incohérence d'unités
     // annule, les avertissements (stock, ingrédient manquant) se confirment.
@@ -1382,13 +1460,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     const history = DB.get('history') || [];
     const commandes = DB.get('commandes') || [];
 
-    // Seules les commandes encore en attente passent « produite »
-    const marquees = [];
-    commandes.forEach(c => {
-        if (!commandeIds.includes(c.id) || c.statut !== 'en_attente') return;
-        c.statut = 'produite';
-        marquees.push({ id: c.id, numero: getCommandeNumero(c) });
-    });
+    const marquees = marquerCommandesProduites(commandes, commandeIds);
 
     // Traçabilité : chaque entrée PROD- de cette production porte les lots
     // d'ingrédients utilisés et les contenants (quantités pour toute la
@@ -1409,13 +1481,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     }
     producedByFormat.forEach(({ format, quantite }) => {
         const cout = couts.get(format.id).unitaire;
-        let lot = lots.find(l => l.arome === aromeNom && l.format === format.nom && l.dateProduction === dateProduction);
-        if (lot) {
-            if (!lot.numLot) lot.numLot = numLot;
-        } else {
-            lot = { id: generateId(), numLot, arome: aromeNom, format: format.nom, quantite: 0, dateProduction, dlv, dlc };
-            lots.push(lot);
-        }
+        const lot = lotDuJourProduction(lots, { aromeNom, format, dateProduction, dlv, dlc, numLot });
         ajouterBouteillesAuLot(lot, quantite, cout);
         history.unshift(buildLotHistoryEntry('PROD', lot, quantite, {
             ...tracesProduction, ...(estMontantConnu(cout) ? { coutMatiereUnitaire: cout } : {})
@@ -1423,12 +1489,7 @@ const finaliserProductionFormats = async (aromeNom, producedByFormat, litresProd
     });
 
     if (marquees.length) {
-        const { plan } = planAttributionCommandes(new Date(), { lots });
-        const incomplete = marquees.find(({ id }) => {
-            const p = plan.get(id);
-            return !p || !p.lignes.length || p.lignes.length !== getItems(p.commande).filter(i => !i.enPlus).length
-                || p.lignes.some(l => l.manque > 0);
-        });
+        const incomplete = commandeNonCouverte(marquees, lots);
         if (incomplete) {
             showToast(`Production non enregistrée. Le stock ne couvre plus la commande #${incomplete.numero}. Vérifiez les commandes cochées.`, 'warning');
             return false;

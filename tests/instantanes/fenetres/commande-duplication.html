@@ -1,0 +1,133 @@
+<title>Nouvelle commande
+</title>
+<form id="commandeForm" data-record-id="_000000020000">
+<div class="form-row">
+<div class="form-group">
+<label>Client
+</label>
+<input autocomplete="off" type="search" id="cmdClientRecherche" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="margin-bottom: 8px;">
+<select name="clientId" required data-change="commande-client">
+<option value="c1" selected>Café du Lac
+</option>
+<option value="c2">Épicerie Bio
+</option>
+<option value="__ponctuel__">➕ Client ponctuel (non récurrent)
+</option>
+</select>
+</div>
+<div class="form-group">
+<label>Date de livraison
+</label>
+<input type="date" name="dateLivraison" value="" required>
+</div>
+</div>
+<div id="ponctuelFields" style="display:none">
+<div class="form-row">
+<div class="form-group">
+<label>Nom du client ponctuel
+</label>
+<input type="text" name="ponctuelNom" placeholder="Nom ou société">
+</div>
+<div class="form-group">
+<label>Catégorie tarif
+</label>
+<select name="ponctuelTarif" data-change="commande-total">
+<option value="prive">Privé (3.– / 5.– / 8.50)
+</option>
+<option value="distributeur">Distributeur (2.25 / 3.80 / 6.–)
+</option>
+<option value="restaurant">Restaurant (litre 4.–)
+</option>
+</select>
+</div>
+</div>
+<div class="form-group">
+<label>Adresse (optionnel)
+</label>
+<input type="text" name="ponctuelAdresse" placeholder="Adresse, NPA, localité">
+</div>
+</div>
+<div class="form-group">
+<label>Articles
+</label>
+<div class="items-matrix-container">
+<table class="items-matrix">
+<thead>
+<tr>
+<th>Arôme
+</th>
+<th>25cl
+<small>(inactif)
+</small>
+</th>
+<th>50cl
+<small>(inactif)
+</small>
+</th>
+<th>1L
+<small>(inactif)
+</small>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hibiscus
+</td>
+<td>
+<input type="number" name="items[a1][f1]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a1][f2]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a1][f3]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+</tr>
+<tr>
+<td>Menthe
+</td>
+<td>
+<input type="number" name="items[a2][f1]" value="48" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a2][f2]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a2][f3]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+</tr>
+<tr>
+<td>Pêche
+</td>
+<td>
+<input type="number" name="items[a3][f1]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a3][f2]" value="60" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+<td>
+<input type="number" name="items[a3][f3]" value="" min="0" placeholder="0" class="item-qty-input" data-input="commande-matrice">
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="commande-total" id="commandeTotalRow">
+<div>
+<div class="commande-total-label">Total
+</div>
+<div class="commande-total-sub" id="commandeTotalSub">108 bouteilles
+</div>
+</div>
+<div class="commande-total-value" id="commandeTotalValue">CHF —
+</div>
+</div>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-primary" data-click="save-commande" data-id="">Enregistrer
+</button>
+</footer>

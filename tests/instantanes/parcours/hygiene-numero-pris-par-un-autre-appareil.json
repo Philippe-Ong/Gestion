@@ -1,0 +1,167 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/numbering-lots",
+   "donnees": {
+    "lastNumber": 112
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/hygiene/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "type": "production",
+     "versionHygiene": 2,
+     "date": "2026-06-15",
+     "confirmeLe": "2026-06-15T08:30:00.000Z",
+     "cloture": "",
+     "cuves": [
+      {
+       "id": "_000000030000",
+       "poste": "Cuve 1",
+       "posteKind": "cuve",
+       "posteNumero": 1,
+       "fournee": 1,
+       "arome": "Menthe",
+       "litres": 25,
+       "numLot": "000111",
+       "rang": 1
+      },
+      {
+       "id": "_000000040000",
+       "poste": "Cuve 2",
+       "posteKind": "cuve",
+       "posteNumero": 2,
+       "fournee": 1,
+       "arome": "Pêche",
+       "litres": 21,
+       "numLot": "000112",
+       "rang": 1
+      },
+      {
+       "id": "_000000050000",
+       "poste": "Cuve 3",
+       "posteKind": "cuve",
+       "posteNumero": 3,
+       "fournee": 1,
+       "arome": "Pêche",
+       "litres": 21,
+       "numLot": "000112",
+       "rang": 2
+      },
+      {
+       "id": "_000000060000",
+       "poste": "Casserole 4 L",
+       "posteKind": "casserole",
+       "posteNumero": 2,
+       "fournee": 1,
+       "arome": "Menthe",
+       "litres": 1,
+       "numLot": "000111",
+       "rang": 2
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000070000",
+   "donnees": {
+    "action": "confirmation du planning",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null,
+    "renumerotes": [
+     {
+      "numero": "000105",
+      "arome": "Menthe",
+      "hygieneId": "_000000020000",
+      "apres": "000111"
+     },
+     {
+      "numero": "000106",
+      "arome": "Pêche",
+      "hygieneId": "_000000020000",
+      "apres": "000112"
+     }
+    ]
+   }
+  }
+ ],
+ "local": {
+  "hygiene": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "type": "production",
+     "versionHygiene": 2,
+     "date": "2026-06-15",
+     "confirmeLe": "2026-06-15T08:30:00.000Z",
+     "cloture": "",
+     "cuves": [
+      {
+       "id": "_000000030000",
+       "poste": "Cuve 1",
+       "posteKind": "cuve",
+       "posteNumero": 1,
+       "fournee": 1,
+       "arome": "Menthe",
+       "litres": 25,
+       "numLot": "000111",
+       "rang": 1
+      },
+      {
+       "id": "_000000040000",
+       "poste": "Cuve 2",
+       "posteKind": "cuve",
+       "posteNumero": 2,
+       "fournee": 1,
+       "arome": "Pêche",
+       "litres": 21,
+       "numLot": "000112",
+       "rang": 1
+      },
+      {
+       "id": "_000000050000",
+       "poste": "Cuve 3",
+       "posteKind": "cuve",
+       "posteNumero": 3,
+       "fournee": 1,
+       "arome": "Pêche",
+       "litres": 21,
+       "numLot": "000112",
+       "rang": 2
+      },
+      {
+       "id": "_000000060000",
+       "poste": "Casserole 4 L",
+       "posteKind": "casserole",
+       "posteNumero": 2,
+       "fournee": 1,
+       "arome": "Menthe",
+       "litres": 1,
+       "numLot": "000111",
+       "rang": 2
+      }
+     ]
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Production confirmée : 4 cuves à contrôler dans Hygiène",
+  "warning : Cuves Menthe : n° de lot #000111 (le #000105 était déjà pris).",
+  "warning : Cuves Pêche : n° de lot #000112 (le #000106 était déjà pris)."
+ ],
+ "erreurs": []
+}

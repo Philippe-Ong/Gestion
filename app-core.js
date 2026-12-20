@@ -9,7 +9,8 @@ const CONSTANTS = {
     ATELIER_CASSEROLES_L: [9, 4], // casseroles des plaques à induction 1 et 2 (jumeau 3D)
     STOCK_WARN_DAYS: 30,       // DLC warning threshold in days (lots legacy sans DLV)
     DLV_WARN_DAYS: 7,          // DLV warning threshold in days (« DLV proche »)
-    POINTAGE_OUVERT_MAX_H: 16  // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
+    POINTAGE_OUVERT_MAX_H: 16, // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
+    BL_ARCHIVAGE_MOIS: 1       // un BL passe seul dans les archives ce nombre de mois après sa date
 };
 
 // Utility Functions
@@ -99,6 +100,8 @@ const partagerExportMobile = async (capacitor, blob, filename, session) => {
 
 const downloadBlob = async (blob, filename, session = _appSessionGen) => {
     if (session !== _appSessionGen) return false;
+    // Caractères interdits dans un nom de fichier, caractères de contrôle compris
+    // eslint-disable-next-line no-control-regex
     const nom = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_');
     try {
         const capacitor = window.Capacitor;
@@ -810,7 +813,7 @@ const getLotShelfLife = (lot, referenceDate = new Date()) => {
     const saleLimit = lot?.dlv ? dateOnly(lot.dlv).getTime() : dlc;
     const daysTo = (t) => Math.round((t - now) / DAY);
 
-    let text = '';
+    let text;
     if (status === 'expired') text = Number.isNaN(dlc) ? 'DLC absente' : `DLC dépassée de ${-daysTo(dlc)} j`;
     else if (status === 'invendable') text = Number.isNaN(saleLimit) ? 'DLV invalide' : `DLV dépassée de ${-daysTo(saleLimit)} j`;
     else {

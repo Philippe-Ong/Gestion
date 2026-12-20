@@ -1,0 +1,11 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : Les coordonnées de livraison ont changé. Rouvrez la commande pour les vérifier."
+ ],
+ "erreurs": [
+  "Échec de la transaction de livraison : Error: Les coordonnées de livraison ont changé. Rouvrez la commande pour les vérifier."
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : Stock insuffisant sur le lot #000101 : disponible 4, requis 10. Livraison annulée."
+ ],
+ "erreurs": [
+  "Échec de la transaction de livraison : Error: Stock insuffisant sur le lot #000101 : disponible 4, requis 10. Livraison annulée."
+ ]
+}

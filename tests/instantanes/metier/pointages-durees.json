@@ -1,0 +1,50 @@
+[
+ {
+  "id": "p1",
+  "duree": 150,
+  "intervalle": [
+   480,
+   630
+  ]
+ },
+ {
+  "id": "p2",
+  "duree": 510,
+  "intervalle": [
+   450,
+   1005
+  ]
+ },
+ {
+  "id": "p3",
+  "duree": 240,
+  "intervalle": [
+   1320,
+   1590
+  ]
+ },
+ {
+  "id": "p4",
+  "duree": 0,
+  "intervalle": [
+   540,
+   541
+  ]
+ },
+ {
+  "id": "p5",
+  "duree": 240,
+  "intervalle": [
+   480,
+   720
+  ]
+ },
+ {
+  "id": "p6",
+  "duree": 240,
+  "intervalle": [
+   780,
+   1035
+  ]
+ }
+]

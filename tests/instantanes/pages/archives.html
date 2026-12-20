@@ -1,0 +1,112 @@
+<title>Archives
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="export-archives">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+<polyline points="7 10 12 15 17 10" />
+<line x1="12" y1="15" x2="12" y2="3" />
+</svg> Exporter Excel
+</button>
+</div>
+</div>
+<div class="card">
+<div class="filters">
+<select id="filterArchiveYear" data-change="filtre-page" data-filtre="archive_year" data-rendu="archives">
+<option value="">Toutes les années
+</option>
+<option value="2026">2026
+</option>
+</select>
+<select id="filterArchiveClient" data-change="filtre-page" data-filtre="archive_client" data-rendu="archives">
+<option value="">Tous les clients
+</option>
+<option value="c1">Café du Lac
+</option>
+<option value="c2">Épicerie Bio
+</option>
+</select>
+<select id="filterArchiveStatut" data-change="filtre-page" data-filtre="archive_statut" data-rendu="archives">
+<option value="">Tous les statuts
+</option>
+<option value="livrée">Livrées
+</option>
+<option value="annulee">Annulées
+</option>
+</select>
+</div>
+<div class="table-container" id="archivesTableContainer">
+<table>
+<thead>
+<tr>
+<th>N°
+</th>
+<th>Statut
+</th>
+<th>Client
+</th>
+<th>Date commande
+</th>
+<th>Date livraison
+</th>
+<th>Articles
+</th>
+<th>CA livré
+</th>
+<th>Actions
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>245
+</td>
+<td>
+<span class="badge badge-annulee">Annulée
+</span>
+</td>
+<td>Épicerie Bio
+</td>
+<td>15.05.2026
+</td>
+<td>30.05.2026
+</td>
+<td>6x Menthe 1L (6)
+</td>
+<td>—
+</td>
+<td>
+<button class="btn btn-sm btn-secondary" data-click="show-commande-details" data-id="k6">Détails
+</button>
+</td>
+</tr>
+<tr>
+<td>240
+</td>
+<td>
+<span class="badge badge-livree">Livrée
+</span>
+</td>
+<td>Café du Lac
+</td>
+<td>10.05.2026
+</td>
+<td>20.05.2026
+</td>
+<td>20x Hibiscus 50cl (20)
+</td>
+<td>—
+<br>
+<small>1 ligne sans tarif (20 bt)
+</small>
+</td>
+<td>
+<button class="btn btn-sm btn-secondary" data-click="show-commande-details" data-id="k5">Détails
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>

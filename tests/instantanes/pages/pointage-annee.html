@@ -1,0 +1,1215 @@
+<title>Pointage
+</title>
+<div class="ptg">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Période affichée">
+<button type="button" class="segment" data-click="pointage-vue" data-value="semaine" aria-pressed="false">Semaine
+</button>
+<button type="button" class="segment" data-click="pointage-vue" data-value="mois" aria-pressed="false">Mois
+</button>
+<button type="button" class="segment active" data-click="pointage-vue" data-value="annee" aria-pressed="true">Année
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pointage">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" class="seulement-mobile" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="seulement-mobile" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections
+</button>
+</div>
+</details>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="ptgPeriodeTitle">
+<div class="stock-section-head ptg-nav">
+<h2 class="stock-section-title" id="ptgPeriodeTitle">2026
+</h2>
+<span class="stock-section-meta">23h00 · 2 personnes
+</span>
+<span class="ptg-nav-btns">
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn ptg-nav-prev" data-click="pointage-nav" data-dir="-1" aria-label="Année précédente">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn" data-click="pointage-nav" data-dir="1" aria-label="Année suivante" disabled>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+</span>
+</div>
+<div class="stock-group ptg-year-card">
+<div class="dash-stats ptg-year-stats">
+<div class="dash-stat">
+<span class="dash-stat-label">Heures
+</span>
+<span class="dash-stat-value">23h00
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Journées travaillées
+</span>
+<span class="dash-stat-value">4
+</span>
+<span class="dash-stat-sub">4 jours d'activité
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Moyenne par journée
+</span>
+<span class="dash-stat-value">5h45
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Moyenne par semaine
+</span>
+<span class="dash-stat-value">0h58
+</span>
+<span class="dash-stat-sub">24 semaines
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Plages
+</span>
+<span class="dash-stat-value">5
+</span>
+<span class="dash-stat-sub">moyenne 4h36
+</span>
+</div>
+</div>
+</div>
+</section>
+<section class="stock-section" aria-labelledby="ptgAnneePersTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneePersTitle">Par personne
+</h2>
+</div>
+<div class="stock-group">
+<ul class="ptg-month-list">
+<li class="ptg-month-row">
+<div class="ptg-row">
+<span class="dash-avatar ptg-avatar" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Alice Martin
+</span>
+<span class="ptg-row-sub">3 journées · moyenne 6h20 · 83 %
+</span>
+</span>
+<strong class="ptg-month-total">19h00
+</strong>
+</div>
+<div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">
+<span class="ptg-strip-day" title="Janvier : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Février : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Mars : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Avril : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Mai : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-today" title="Juin : 19h00">
+<span class="ptg-strip-bar" style="--h:1.000">
+</span>
+</span>
+<span class="ptg-strip-day" title="Juillet : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Août : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Septembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Octobre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Novembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Décembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+</div>
+<div class="ptg-year-strip-x" aria-hidden="true">
+<span>J
+</span>
+<span>F
+</span>
+<span>M
+</span>
+<span>A
+</span>
+<span>M
+</span>
+<span>J
+</span>
+<span>J
+</span>
+<span>A
+</span>
+<span>S
+</span>
+<span>O
+</span>
+<span>N
+</span>
+<span>D
+</span>
+</div>
+</li>
+<li class="ptg-month-row">
+<div class="ptg-row">
+<span class="dash-avatar ptg-avatar" style="--avatar:#2E72B8" aria-hidden="true">BR
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Bruno Rossier
+</span>
+<span class="ptg-row-sub">1 journée · moyenne 4h00 · 17 %
+</span>
+</span>
+<strong class="ptg-month-total">4h00
+</strong>
+</div>
+<div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">
+<span class="ptg-strip-day" title="Janvier : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Février : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Mars : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Avril : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Mai : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-today" title="Juin : 4h00">
+<span class="ptg-strip-bar" style="--h:0.211">
+</span>
+</span>
+<span class="ptg-strip-day" title="Juillet : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Août : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Septembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Octobre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Novembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="Décembre : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+</div>
+<div class="ptg-year-strip-x" aria-hidden="true">
+<span>J
+</span>
+<span>F
+</span>
+<span>M
+</span>
+<span>A
+</span>
+<span>M
+</span>
+<span>J
+</span>
+<span>J
+</span>
+<span>A
+</span>
+<span>S
+</span>
+<span>O
+</span>
+<span>N
+</span>
+<span>D
+</span>
+</div>
+</li>
+</ul>
+</div>
+</section>
+<section class="stock-section" aria-labelledby="ptgAnneeMoisTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneeMoisTitle">Par mois
+</h2>
+</div>
+<div class="stock-group ptg-year-card">
+<div class="dash-chart ptg-chart ptg-chart--mois" id="ptgChartMois" role="group" aria-label="Heures par mois en 2026" style="--cols:12">
+<div class="dash-chart-plot">
+<div class="dash-chart-area">
+<div class="dash-chart-line is-base" style="bottom:0.00%" aria-hidden="true">
+<span>0 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:33.33%" aria-hidden="true">
+<span>10 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:66.67%" aria-hidden="true">
+<span>20 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:100.00%" aria-hidden="true">
+<span>30 h
+</span>
+</div>
+<div class="dash-chart-cols">
+<div class="dash-col" tabindex="-1" data-title="Janvier 2026" data-value="0h00" data-sub="" aria-label="Janvier 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Février 2026" data-value="0h00" data-sub="" aria-label="Février 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mars 2026" data-value="0h00" data-sub="" aria-label="Mars 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Avril 2026" data-value="0h00" data-sub="" aria-label="Avril 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mai 2026" data-value="0h00" data-sub="" aria-label="Mai 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col is-current" tabindex="0" data-title="Juin 2026" data-value="23h00" data-sub="Alice 19h00 · Bruno 4h00 · mois en cours" aria-label="Juin 2026 : 23h00, Alice 19h00 · Bruno 4h00 · mois en cours">
+<span class="dash-bar" style="height:76.67%">
+<span class="dash-bar-label">23h00
+</span>
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Juillet 2026" data-value="0h00" data-sub="" aria-label="Juillet 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Août 2026" data-value="0h00" data-sub="" aria-label="Août 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Septembre 2026" data-value="0h00" data-sub="" aria-label="Septembre 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Octobre 2026" data-value="0h00" data-sub="" aria-label="Octobre 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Novembre 2026" data-value="0h00" data-sub="" aria-label="Novembre 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Décembre 2026" data-value="0h00" data-sub="" aria-label="Décembre 2026 : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+</div>
+</div>
+<div class="dash-tip" aria-hidden="true" hidden>
+<span class="dash-tip-value">
+</span>
+<span class="dash-tip-label">
+</span>
+<span class="dash-tip-sub">
+</span>
+</div>
+</div>
+<div class="dash-chart-x" aria-hidden="true">
+<span>janv
+</span>
+<span>févr
+</span>
+<span>mars
+</span>
+<span>avr
+</span>
+<span>mai
+</span>
+<span class="is-current">juin
+</span>
+<span>juil
+</span>
+<span>août
+</span>
+<span>sept
+</span>
+<span>oct
+</span>
+<span>nov
+</span>
+<span>déc
+</span>
+</div>
+</div>
+<details class="dash-table" data-dash-key="ptg-annee-mois">
+<summary>Voir les données
+</summary>
+<div class="dash-table-wrap">
+<table>
+<thead>
+<tr>
+<th scope="col">Mois
+</th>
+<th scope="col">Alice Martin
+</th>
+<th scope="col">Bruno Rossier
+</th>
+<th scope="col">Total
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-01">Janvier
+</button>
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-02">Février
+</button>
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-03">Mars
+</button>
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-04">Avril
+</button>
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-05">Mai
+</button>
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">
+<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="2026-06">Juin
+</button>
+</th>
+<td>19h00
+</td>
+<td>4h00
+</td>
+<td>
+<strong>23h00
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Juillet
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Août
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Septembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Octobre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Novembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+<tr>
+<th scope="row">Décembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>
+<strong>—
+</strong>
+</td>
+</tr>
+</tbody>
+<tfoot>
+<tr>
+<th scope="row">Total
+</th>
+<td>19h00
+</td>
+<td>4h00
+</td>
+<td>23h00
+</td>
+</tr>
+</tfoot>
+</table>
+</div>
+</details>
+</div>
+</section>
+<div class="ptg-year-grid">
+<section class="stock-section" aria-labelledby="ptgAnneeJoursTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneeJoursTitle">Jours de la semaine
+</h2>
+</div>
+<div class="stock-group ptg-year-card">
+<div class="dash-chart ptg-chart" id="ptgChartJours" role="group" aria-label="Heures par jour de la semaine en 2026" style="--cols:7">
+<div class="dash-chart-plot">
+<div class="dash-chart-area">
+<div class="dash-chart-line is-base" style="bottom:0.00%" aria-hidden="true">
+<span>0 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:33.33%" aria-hidden="true">
+<span>5 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:66.67%" aria-hidden="true">
+<span>10 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:100.00%" aria-hidden="true">
+<span>15 h
+</span>
+</div>
+<div class="dash-chart-cols">
+<div class="dash-col" tabindex="0" data-title="Lundi" data-value="10h30" data-sub="2 journées · 46 %" aria-label="Lundi : 10h30, 2 journées · 46 %">
+<span class="dash-bar" style="height:70.00%">
+<span class="dash-bar-label">10h30
+</span>
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mardi" data-value="0h00" data-sub="" aria-label="Mardi : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mercredi" data-value="0h00" data-sub="" aria-label="Mercredi : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Jeudi" data-value="4h00" data-sub="1 journée · 17 %" aria-label="Jeudi : 4h00, 1 journée · 17 %">
+<span class="dash-bar" style="height:26.67%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Vendredi" data-value="8h30" data-sub="1 journée · 37 %" aria-label="Vendredi : 8h30, 1 journée · 37 %">
+<span class="dash-bar" style="height:56.67%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Samedi" data-value="0h00" data-sub="" aria-label="Samedi : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Dimanche" data-value="0h00" data-sub="" aria-label="Dimanche : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+</div>
+</div>
+<div class="dash-tip" aria-hidden="true" hidden>
+<span class="dash-tip-value">
+</span>
+<span class="dash-tip-label">
+</span>
+<span class="dash-tip-sub">
+</span>
+</div>
+</div>
+<div class="dash-chart-x" aria-hidden="true">
+<span>lun
+</span>
+<span>mar
+</span>
+<span>mer
+</span>
+<span>jeu
+</span>
+<span>ven
+</span>
+<span>sam
+</span>
+<span>dim
+</span>
+</div>
+</div>
+<details class="dash-table" data-dash-key="ptg-annee-jours">
+<summary>Voir les données
+</summary>
+<div class="dash-table-wrap">
+<table>
+<thead>
+<tr>
+<th scope="col">Jour
+</th>
+<th scope="col">Heures
+</th>
+<th scope="col">Part
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Lundi
+</th>
+<td>10h30
+</td>
+<td>46 %
+</td>
+</tr>
+<tr>
+<th scope="row">Mardi
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Mercredi
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Jeudi
+</th>
+<td>4h00
+</td>
+<td>17 %
+</td>
+</tr>
+<tr>
+<th scope="row">Vendredi
+</th>
+<td>8h30
+</td>
+<td>37 %
+</td>
+</tr>
+<tr>
+<th scope="row">Samedi
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Dimanche
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+</section>
+<section class="stock-section" aria-labelledby="ptgAnneeHeuresTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneeHeuresTitle">Heures de la journée
+</h2>
+</div>
+<div class="stock-group ptg-year-card">
+<div class="dash-chart ptg-chart" id="ptgChartHeures" role="group" aria-label="Heures travaillées selon l'heure de la journée en 2026" style="--cols:24">
+<div class="dash-chart-plot">
+<div class="dash-chart-area">
+<div class="dash-chart-line is-base" style="bottom:0.00%" aria-hidden="true">
+<span>0 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:33.33%" aria-hidden="true">
+<span>1 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:66.67%" aria-hidden="true">
+<span>2 h
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:100.00%" aria-hidden="true">
+<span>3 h
+</span>
+</div>
+<div class="dash-chart-cols">
+<div class="dash-col" tabindex="-1" data-title="0 h – 1 h" data-value="0h53" data-sub="4 %" aria-label="0 h – 1 h : 0h53, 4 %">
+<span class="dash-bar" style="height:29.63%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="1 h – 2 h" data-value="0h53" data-sub="4 %" aria-label="1 h – 2 h : 0h53, 4 %">
+<span class="dash-bar" style="height:29.63%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="2 h – 3 h" data-value="0h27" data-sub="2 %" aria-label="2 h – 3 h : 0h27, 2 %">
+<span class="dash-bar" style="height:14.81%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="3 h – 4 h" data-value="0h00" data-sub="" aria-label="3 h – 4 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="4 h – 5 h" data-value="0h00" data-sub="" aria-label="4 h – 5 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="5 h – 6 h" data-value="0h00" data-sub="" aria-label="5 h – 6 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="6 h – 7 h" data-value="0h00" data-sub="" aria-label="6 h – 7 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="7 h – 8 h" data-value="0h28" data-sub="2 %" aria-label="7 h – 8 h : 0h28, 2 %">
+<span class="dash-bar" style="height:15.32%">
+</span>
+</div>
+<div class="dash-col" tabindex="0" data-title="8 h – 9 h" data-value="2h55" data-sub="13 %" aria-label="8 h – 9 h : 2h55, 13 %">
+<span class="dash-bar" style="height:97.30%">
+<span class="dash-bar-label">2h55
+</span>
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="9 h – 10 h" data-value="2h55" data-sub="13 %" aria-label="9 h – 10 h : 2h55, 13 %">
+<span class="dash-bar" style="height:97.30%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="10 h – 11 h" data-value="2h25" data-sub="11 %" aria-label="10 h – 11 h : 2h25, 11 %">
+<span class="dash-bar" style="height:80.63%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="11 h – 12 h" data-value="1h55" data-sub="8 %" aria-label="11 h – 12 h : 1h55, 8 %">
+<span class="dash-bar" style="height:63.96%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="12 h – 13 h" data-value="0h55" data-sub="4 %" aria-label="12 h – 13 h : 0h55, 4 %">
+<span class="dash-bar" style="height:30.63%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="13 h – 14 h" data-value="1h52" data-sub="8 %" aria-label="13 h – 14 h : 1h52, 8 %">
+<span class="dash-bar" style="height:62.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="14 h – 15 h" data-value="1h52" data-sub="8 %" aria-label="14 h – 15 h : 1h52, 8 %">
+<span class="dash-bar" style="height:62.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="15 h – 16 h" data-value="1h52" data-sub="8 %" aria-label="15 h – 16 h : 1h52, 8 %">
+<span class="dash-bar" style="height:62.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="16 h – 17 h" data-value="1h38" data-sub="7 %" aria-label="16 h – 17 h : 1h38, 7 %">
+<span class="dash-bar" style="height:54.35%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="17 h – 18 h" data-value="0h14" data-sub="1 %" aria-label="17 h – 18 h : 0h14, 1 %">
+<span class="dash-bar" style="height:7.84%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="18 h – 19 h" data-value="0h00" data-sub="" aria-label="18 h – 19 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="19 h – 20 h" data-value="0h00" data-sub="" aria-label="19 h – 20 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="20 h – 21 h" data-value="0h00" data-sub="" aria-label="20 h – 21 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="21 h – 22 h" data-value="0h00" data-sub="" aria-label="21 h – 22 h : 0h00">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="22 h – 23 h" data-value="0h53" data-sub="4 %" aria-label="22 h – 23 h : 0h53, 4 %">
+<span class="dash-bar" style="height:29.63%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="23 h – 24 h" data-value="0h53" data-sub="4 %" aria-label="23 h – 24 h : 0h53, 4 %">
+<span class="dash-bar" style="height:29.63%">
+</span>
+</div>
+</div>
+</div>
+<div class="dash-tip" aria-hidden="true" hidden>
+<span class="dash-tip-value">
+</span>
+<span class="dash-tip-label">
+</span>
+<span class="dash-tip-sub">
+</span>
+</div>
+</div>
+<div class="dash-chart-x" aria-hidden="true">
+<span>0 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">3 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span>6 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">9 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span>12 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">15 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span>18 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">21 h
+</span>
+<span data-mineur="">
+</span>
+<span data-mineur="">
+</span>
+</div>
+</div>
+<details class="dash-table" data-dash-key="ptg-annee-heures">
+<summary>Voir les données
+</summary>
+<div class="dash-table-wrap">
+<table>
+<thead>
+<tr>
+<th scope="col">Heure
+</th>
+<th scope="col">Heures
+</th>
+<th scope="col">Part
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">0 h – 1 h
+</th>
+<td>0h53
+</td>
+<td>4 %
+</td>
+</tr>
+<tr>
+<th scope="row">1 h – 2 h
+</th>
+<td>0h53
+</td>
+<td>4 %
+</td>
+</tr>
+<tr>
+<th scope="row">2 h – 3 h
+</th>
+<td>0h27
+</td>
+<td>2 %
+</td>
+</tr>
+<tr>
+<th scope="row">3 h – 4 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">4 h – 5 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">5 h – 6 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">6 h – 7 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">7 h – 8 h
+</th>
+<td>0h28
+</td>
+<td>2 %
+</td>
+</tr>
+<tr>
+<th scope="row">8 h – 9 h
+</th>
+<td>2h55
+</td>
+<td>13 %
+</td>
+</tr>
+<tr>
+<th scope="row">9 h – 10 h
+</th>
+<td>2h55
+</td>
+<td>13 %
+</td>
+</tr>
+<tr>
+<th scope="row">10 h – 11 h
+</th>
+<td>2h25
+</td>
+<td>11 %
+</td>
+</tr>
+<tr>
+<th scope="row">11 h – 12 h
+</th>
+<td>1h55
+</td>
+<td>8 %
+</td>
+</tr>
+<tr>
+<th scope="row">12 h – 13 h
+</th>
+<td>0h55
+</td>
+<td>4 %
+</td>
+</tr>
+<tr>
+<th scope="row">13 h – 14 h
+</th>
+<td>1h52
+</td>
+<td>8 %
+</td>
+</tr>
+<tr>
+<th scope="row">14 h – 15 h
+</th>
+<td>1h52
+</td>
+<td>8 %
+</td>
+</tr>
+<tr>
+<th scope="row">15 h – 16 h
+</th>
+<td>1h52
+</td>
+<td>8 %
+</td>
+</tr>
+<tr>
+<th scope="row">16 h – 17 h
+</th>
+<td>1h38
+</td>
+<td>7 %
+</td>
+</tr>
+<tr>
+<th scope="row">17 h – 18 h
+</th>
+<td>0h14
+</td>
+<td>1 %
+</td>
+</tr>
+<tr>
+<th scope="row">18 h – 19 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">19 h – 20 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">20 h – 21 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">21 h – 22 h
+</th>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">22 h – 23 h
+</th>
+<td>0h53
+</td>
+<td>4 %
+</td>
+</tr>
+<tr>
+<th scope="row">23 h – 24 h
+</th>
+<td>0h53
+</td>
+<td>4 %
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+</section>
+</div>
+<div class="ptg-year-grid">
+<section class="stock-section" aria-labelledby="ptgAnneeActTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneeActTitle">Activités
+</h2>
+</div>
+<div class="stock-group ptg-year-card">
+<ol class="dash-rank-list">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name">Production hibiscus
+</span>
+</span>
+<span class="dash-rank-value">1 plage
+<small> · 20 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+</section>
+<section class="stock-section" aria-labelledby="ptgAnneeRepTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="ptgAnneeRepTitle">Repères
+</h2>
+</div>
+<div class="stock-group ptg-year-card">
+<dl class="ptg-year-records">
+<div>
+<dt>Mois le plus chargé
+</dt>
+<dd>Juin · 23h00
+</dd>
+</div>
+<div>
+<dt>Semaine la plus chargée
+</dt>
+<dd>08.06 – 14.06 · 12h30
+</dd>
+</div>
+<div>
+<dt>Plus longue journée
+</dt>
+<dd>Alice Martin · ven. 12 juin · 8h30
+</dd>
+</div>
+</dl>
+</div>
+</section>
+</div>
+</div>

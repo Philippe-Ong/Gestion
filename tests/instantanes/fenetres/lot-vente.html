@@ -1,0 +1,54 @@
+<title>Sortie de stock
+</title>
+<form id="vendreForm">
+<p class="text-muted" style="margin: 0 0 12px;">Lot #000104 — Pêche • 1L — 18 bt en stock
+</p>
+<div class="form-group">
+<label for="sortieMotif">Motif
+</label>
+<select id="sortieMotif" name="motif">
+<option value="vente">Vente directe
+</option>
+<option value="echantillon">Dégustation / échantillon
+</option>
+<option value="casse">Casse / perte
+</option>
+<option value="destruction">Destruction / péremption
+</option>
+</select>
+</div>
+<div class="form-group">
+<label for="sortieQuantite">Quantité
+</label>
+<input type="number" id="sortieQuantite" name="quantite" min="1" max="18" step="1" value="1" required data-libre="0" data-commandes="#251" data-input="sortie-reserve">
+<small class="text-muted">Stock disponible: 18
+</small>
+<small class="text-muted" style="display: block;">Pêche 1L : 0 libre(s), 18 réservée(s) aux commandes #251
+</small>
+</div>
+<p class="trace-alert" id="sortieReserveWarn" role="status">Cette sortie entame 1 bouteille réservée aux commandes #251 : leur livraison pourrait manquer de stock.
+</p>
+<div class="form-group">
+<label for="sortieClient">Client (facultatif)
+</label>
+<select id="sortieClient" name="clientId">
+<option value="">— Aucun / inconnu —
+</option>
+<option value="c1">Café du Lac
+</option>
+<option value="c2">Épicerie Bio
+</option>
+</select>
+</div>
+<div class="form-group">
+<label for="sortieNote">Note (facultatif)
+</label>
+<input type="text" id="sortieNote" name="note" maxlength="200" placeholder="Ex. marché du samedi, casse au transport" value="">
+</div>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-success" data-click="vendre-lot" data-id="l6">Enregistrer la sortie
+</button>
+</footer>

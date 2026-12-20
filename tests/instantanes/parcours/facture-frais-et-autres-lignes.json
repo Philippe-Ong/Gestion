@@ -1,0 +1,323 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl1",
+   "donnees": {
+    "record": {
+     "id": "bl1",
+     "numeroBL": "120",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "dateBL": "2026-05-20",
+     "destinataire": {
+      "societe": "Café du Lac",
+      "adresse": "Quai 1",
+      "npa": "1700",
+      "localite": "Fribourg"
+     },
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "aromeNom": "Hibiscus",
+       "formatNom": "50cl",
+       "quantite": 20
+      }
+     ],
+     "caissesVertesLivrees": 1,
+     "facturationMode": "email",
+     "facturationDestinataire": "cafe@exemple.ch",
+     "notes": "Livrer avant 9 h",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20
+      }
+     ],
+     "facture": {
+      "ecritureId": "_000000020000",
+      "date": "2026-06-10",
+      "livreLe": "2026-05-20",
+      "articles": [
+       {
+        "quantite": 20,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50cl",
+        "prix": 4.5
+       }
+      ],
+      "autres": [
+       {
+        "description": "Verres consignés",
+        "quantite": 1,
+        "prix": 12
+       }
+      ],
+      "choix": {
+       "livraison": "km50",
+       "poste": true,
+       "caissesVertesRendues": 1,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 20,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 1,
+        "description": "Verres consignés",
+        "arome": "",
+        "format": "",
+        "prix": 12
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison - 50 km",
+        "prix": 25
+       },
+       {
+        "quantite": 1,
+        "description": "Envoi de la facture par poste",
+        "prix": 1
+       }
+      ],
+      "total": 128,
+      "destinataire": {
+       "societe": "Café du Lac",
+       "nom": "",
+       "adresse": "Quai 1",
+       "localite": "1700 Fribourg"
+      },
+      "prive": false
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac BL-120",
+     "montant": 128,
+     "piece": {
+      "texte": "Café du Lac",
+      "echeance": "2026-07-10"
+     },
+     "livraisonId": "bl1"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "création de facture",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null,
+    "numerosJournal": [
+     {
+      "id": "_000000020000",
+      "annee": 2026,
+      "avant": 19,
+      "ligne": 19
+     }
+    ]
+   }
+  }
+ ],
+ "local": {
+  "livraisons": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "bl1",
+     "numeroBL": "120",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "dateBL": "2026-05-20",
+     "destinataire": {
+      "societe": "Café du Lac",
+      "adresse": "Quai 1",
+      "npa": "1700",
+      "localite": "Fribourg"
+     },
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "aromeNom": "Hibiscus",
+       "formatNom": "50cl",
+       "quantite": 20
+      }
+     ],
+     "caissesVertesLivrees": 1,
+     "facturationMode": "email",
+     "facturationDestinataire": "cafe@exemple.ch",
+     "notes": "Livrer avant 9 h",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20
+      }
+     ],
+     "facture": {
+      "ecritureId": "_000000020000",
+      "date": "2026-06-10",
+      "livreLe": "2026-05-20",
+      "articles": [
+       {
+        "quantite": 20,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50cl",
+        "prix": 4.5
+       }
+      ],
+      "autres": [
+       {
+        "description": "Verres consignés",
+        "quantite": 1,
+        "prix": 12
+       }
+      ],
+      "choix": {
+       "livraison": "km50",
+       "poste": true,
+       "caissesVertesRendues": 1,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 20,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 1,
+        "description": "Verres consignés",
+        "arome": "",
+        "format": "",
+        "prix": 12
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison - 50 km",
+        "prix": 25
+       },
+       {
+        "quantite": 1,
+        "description": "Envoi de la facture par poste",
+        "prix": 1
+       }
+      ],
+      "total": 128,
+      "destinataire": {
+       "societe": "Café du Lac",
+       "nom": "",
+       "adresse": "Quai 1",
+       "localite": "1700 Fribourg"
+      },
+      "prive": false
+     }
+    }
+   ],
+   "retirees": []
+  },
+  "compta_ecritures": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac BL-120",
+     "montant": 128,
+     "piece": {
+      "texte": "Café du Lac",
+      "echeance": "2026-07-10"
+     },
+     "livraisonId": "bl1"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Facture créée. Son numéro sera attribué à la synchronisation."
+ ],
+ "erreurs": []
+}

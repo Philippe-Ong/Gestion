@@ -1,0 +1,104 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i3",
+   "donnees": {
+    "record": {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 1.8,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.3,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      },
+      {
+       "id": "_000000020000",
+       "numLot": "H-8",
+       "quantite": 1.5,
+       "quantiteRecue": 1.5,
+       "dateReception": "2026-06-15",
+       "fournisseur": "Herboristerie",
+       "dateLimite": "2027-06-30",
+       "prixAchat": {
+        "montant": 20,
+        "unite": "kg"
+       }
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "réception",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 1.8,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.3,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      },
+      {
+       "id": "_000000020000",
+       "numLot": "H-8",
+       "quantite": 1.5,
+       "quantiteRecue": 1.5,
+       "dateReception": "2026-06-15",
+       "fournisseur": "Herboristerie",
+       "dateLimite": "2027-06-30",
+       "prixAchat": {
+        "montant": 20,
+        "unite": "kg"
+       }
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Réception en attente de synchronisation · +1,5 kg Hibiscus · lot H-8 · Herboristerie"
+ ],
+ "erreurs": []
+}

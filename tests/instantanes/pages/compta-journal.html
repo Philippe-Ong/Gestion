@@ -1,0 +1,462 @@
+<title>Comptabilité
+</title>
+<div class="cpt">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="cpt-vues">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment active" data-click="compta-vue" data-value="journal" aria-pressed="true">Journal
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="grand-livre" aria-pressed="false">Grand livre
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="bilan" aria-pressed="false">Bilan
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="resultat" aria-pressed="false">Résultat
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="creances" aria-pressed="false">Créances
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="dettes" aria-pressed="false">Dettes
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="plan" aria-pressed="false">Plan comptable
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="stats" aria-pressed="false">Statistiques
+</button>
+</div>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<span class="cpt-exercice-seul">2026
+</span>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Comptabilité">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-import">Importer Excel
+</button>
+<button type="button" data-click="compta-exercice-donnees">Données de base
+</button>
+<button type="button" data-click="compta-ouverture">Bilan d'ouverture
+</button>
+<button type="button" data-click="compta-exercice-nouveau">Nouvel exercice
+</button>
+</div>
+</details>
+<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture
+</button>
+</div>
+</div>
+<div class="cpt-filtres">
+<input type="search" id="cptRecherche" data-live-search="compta_recherche" value="" placeholder="Libellé, n°, montant, compte" aria-label="Rechercher dans le journal" autocomplete="off">
+<select data-change="compta-filtre" data-name="compta_compte" aria-label="Compte">
+<option value="">Tous les comptes
+</option>
+<option value="1000">1000 Caisse
+</option>
+<option value="1001">1001 Banque
+</option>
+<option value="1010">1010 Créances clients
+</option>
+<option value="2010">2010 Dettes fournisseurs
+</option>
+<option value="3000">3000 Ventes de boissons
+</option>
+<option value="4000">4000 Achats de matières
+</option>
+<option value="5000">5000 Salaires
+</option>
+<option value="6000">6000 Loyer
+</option>
+<option value="9999">9999
+</option>
+</select>
+<select data-change="compta-filtre" data-name="compta_mois" aria-label="Mois">
+<option value="">Toute l'année
+</option>
+<option value="01">Janvier
+</option>
+<option value="02">Février
+</option>
+<option value="03">Mars
+</option>
+<option value="04">Avril
+</option>
+<option value="05">Mai
+</option>
+<option value="06">Juin
+</option>
+<option value="07">Juillet
+</option>
+<option value="08">Août
+</option>
+<option value="09">Septembre
+</option>
+<option value="10">Octobre
+</option>
+<option value="11">Novembre
+</option>
+<option value="12">Décembre
+</option>
+</select>
+</div>
+<section class="stock-section">
+<div class="stock-section-head">
+<h2 class="stock-section-title">Journal 2026
+</h2>
+<span class="stock-section-meta">7 écritures · 7'043,90 CHF
+</span>
+</div>
+<div class="table-container cpt-table-wrap">
+<table class="cpt-table cpt-journal">
+<thead>
+<tr>
+<th class="num">N°
+</th>
+<th>Date
+</th>
+<th>Débit
+</th>
+<th>Crédit
+</th>
+<th>Libellé
+</th>
+<th class="num">Montant CHF
+</th>
+<th aria-label="Actions">
+</th>
+</tr>
+</thead>
+<tbody>
+<tr data-pos-id="ecr-7">
+<td class="num cpt-col-n">18
+</td>
+<td class="cpt-col-date">25.05.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="9999 compte inconnu">
+<b>9999
+</b> compte inconnu
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1000 Caisse">
+<b>1000
+</b> Caisse
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-7">Compte inconnu
+</button>
+<span class="cpt-meta-mobile">Écriture n° 18 · 25.05.2026 · 9999 → 1000
+</span>
+<span class="badge badge-danger">compte inconnu
+</span>
+</td>
+<td class="num cpt-col-montant">10,00
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 18">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-7">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-7">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-7">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-6">
+<td class="num cpt-col-n">17
+</td>
+<td class="cpt-col-date">20.05.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1010 Créances clients">
+<b>1010
+</b> Créances clients
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="3000 Ventes de boissons">
+<b>3000
+</b> Ventes de boissons
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-6">Facture BL 120
+</button>
+<span class="cpt-meta-mobile">Écriture n° 17 · 20.05.2026 · 1010 → 3000
+</span>
+</td>
+<td class="num cpt-col-montant">76,00
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 17">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-6">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-6">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-6">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-5">
+<td class="num cpt-col-n">16
+</td>
+<td class="cpt-col-date">30.04.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="5000 Salaires">
+<b>5000
+</b> Salaires
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1001 Banque">
+<b>1001
+</b> Banque
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-5">Salaires avril
+</button>
+<span class="cpt-meta-mobile">Écriture n° 16 · 30.04.2026 · 5000 → 1001
+</span>
+</td>
+<td class="num cpt-col-montant">4'100,00
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 16">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-5">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-5">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-5">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-4">
+<td class="num cpt-col-n">15
+</td>
+<td class="cpt-col-date">01.03.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1001 Banque">
+<b>1001
+</b> Banque
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1010 Créances clients">
+<b>1010
+</b> Créances clients
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-4">Acompte Café du Lac
+</button>
+<span class="cpt-meta-mobile">Écriture n° 15 · 01.03.2026 · 1001 → 1010
+</span>
+</td>
+<td class="num cpt-col-montant">500,00
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 15">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-4">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-4">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-4">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-3">
+<td class="num cpt-col-n">14
+</td>
+<td class="cpt-col-date">15.02.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="4000 Achats de matières">
+<b>4000
+</b> Achats de matières
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="2010 Dettes fournisseurs">
+<b>2010
+</b> Dettes fournisseurs
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-3">Sucre et hibiscus
+</button>
+<span class="cpt-meta-mobile">Écriture n° 14 · 15.02.2026 · 4000 → 2010
+</span>
+</td>
+<td class="num cpt-col-montant">312,40
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 14">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-3">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-3">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-3">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-2">
+<td class="num cpt-col-n">13
+</td>
+<td class="cpt-col-date">10.02.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1010 Créances clients">
+<b>1010
+</b> Créances clients
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="3000 Ventes de boissons">
+<b>3000
+</b> Ventes de boissons
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-2">Facture Café du Lac
+</button>
+<span class="cpt-meta-mobile">Écriture n° 13 · 10.02.2026 · 1010 → 3000
+</span>
+</td>
+<td class="num cpt-col-montant">845,50
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 13">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-2">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-2">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-2">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-1">
+<td class="num cpt-col-n">12
+</td>
+<td class="cpt-col-date">31.01.2026
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="6000 Loyer">
+<b>6000
+</b> Loyer
+</span>
+</td>
+<td class="cpt-col-compte">
+<span class="cpt-compte" title="1001 Banque">
+<b>1001
+</b> Banque
+</span>
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-ecriture-modifier" data-id="ecr-1">Loyer janvier
+</button>
+<span class="cpt-meta-mobile">Écriture n° 12 · 31.01.2026 · 6000 → 1001
+</span>
+</td>
+<td class="num cpt-col-montant">1'200,00
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Écriture n° 12">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-ecriture-modifier" data-id="ecr-1">Modifier
+</button>
+<button type="button" data-click="compta-ecriture-dupliquer" data-id="ecr-1">Dupliquer
+</button>
+<button type="button" class="is-danger" data-click="compta-ecriture-supprimer" data-id="ecr-1">Supprimer
+</button>
+</div>
+</details>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M6 13l6 6 6-6" />
+</svg>
+</button>
+</div>

@@ -6,40 +6,51 @@ Guidance for agentic coding agents working in this repository.
 
 ThéCol Gestion is a single-page business management app for a cold tea company. The entire UI is in French. It is hosted on GitHub Pages with **no build step, no bundler, and no framework**. The application logic relies entirely on vanilla JavaScript, HTML, and CSS.
 
-**Current Version:** v14.9
+**Current Version:** v15.0
 
 ## 1. Build, Lint, and Test Commands
 
-The web app has no build, lint, typecheck, or automated test pipeline. Serving the web source requires no npm install. The Capacitor wrapper has its own dependencies.
+The web app has no build step: the browser loads the source files as they are. The checks run in Node (v22):
+
+```bash
+npm install          # devDependencies: ESLint, linkedom and JSZip (tests), Capacitor CLI
+npm run verifier     # ESLint, then all tests
+npm test             # node --test "tests/*.test.js"
+node --test tests/regles.test.js            # one test file
+node --test --test-name-pattern="pointage" "tests/*.test.js"   # tests whose name matches
+npm run test:maj     # rewrite the snapshots after an intended visible change
+npm run revisions    # update ?v= and rev= of the scripts and styles.css in index.html
+```
 
 **Local Development:**
-There is nothing to compile or bundle. To serve locally for manual testing:
+To serve locally for manual testing:
 ```bash
 npx http-server
 # or
 python -m http.server 8000
 ```
-Open the printed URL in a browser.
 
-**Validation & Testing Strategy:**
-Because there are no automated tests:
-1. **Running a Single Test:** You **cannot** run a single automated test. Instead, manually trigger functions in the browser console or add an isolated `<script>` block during development to verify data manipulation.
-2. **Manual Verification:** Verify logic changes by reading adjacent functions and ensuring data structures match `SPEC.md`.
-3. **Console Safety:** Wrap complex data manipulation in `try/catch` and use `console.error` to catch regressions without breaking the app flow.
-4. **No Test Frameworks:** Do not attempt to run `npm test`, `jest`, or create `.test.js` files unless the user specifically requests to initialize a testing framework.
+**Tests (v15.0):** `tests/outils/charger.js` loads the real scripts of `index.html` in a Node `vm` context (in-memory `localStorage`, clock frozen on 15.06.2026 Europe/Zurich, reproducible ids, linkedom DOM). `tests/donnees.js` is the reference data set. `regles.test.js`: hand-checked business rules. `metier.test.js` / `pages.test.js`: snapshots (`tests/instantanes/`) of business outputs, every page and tab and the main modals — a refactoring must leave them unchanged; a wanted change is reviewed in their diff. `parcours.test.js`: user flows on an in-memory Firestore (`tests/outils/firestore.js`, `tests/outils/session.js`) — writes, local changes, queue and messages compared with snapshots. `exports.test.js`: Excel and PDF exports through recorders (`tests/outils/fichiers.js`). `structure.test.js`: script order in `scripts/copy-web.js`, `?v=` / `rev=` of `index.html`, no inline code, a handler for every `data-click` / `data-change` / `data-input` / `data-toggle`. GitHub Actions (`qualite.yml`) runs lint and tests on every push and pull request. New snapshots for a refactoring are generated with the previous version's code, then reproduced unchanged by the branch. Not covered: Firebase boot, live listeners, the V11 migration and the accounting workbook import (test them by hand); check exports in real Excel.
 
 ## 2. File Structure
 
 | File | Role |
 |------|------|
 | `index.html` | Page shell, modal/toast containers, login screen. No inline script (CSP). |
-| `app.js` | Comptabilité, session lifecycle and startup. Loaded after the other classic scripts. |
 | `app-core.js` | Shared utilities, stock and allocation rules. |
-| `app-sync.js` | Local database, Firestore sync, migrations and transactional numbering. |
-| `app-ui.js` | Routing, modal and toast helpers, search, shortcuts and event delegation. |
-| `app-dashboard.js`, `app-jumeau.js`, `app-stock.js`, `app-pointage.js` | Dashboard, 3D twin, stock and time tracking. |
-| `app-commandes.js`, `app-livraisons.js` | Orders and archives, deliveries and delivery-note exports. |
-| `app-production.js`, `app-inventaire.js`, `app-parametres.js`, `app-sauvegardes.js` | Production, inventory, settings and JSON backups. |
+| `app-sync-local.js`, `app-db.js` | Firebase config, V11 state, offline queue and merge; `DB` (local tables), transactional numbering, sync status. |
+| `app-sync-envoi.js`, `app-sync.js` | Firestore sync: queue flush; snapshots, delta reads, migration, listeners, boot. |
+| `app-ui.js` | Routing, modal and toast helpers, shortcuts and event delegation. |
+| `app-dashboard.js`, `app-jumeau-modele.js`, `app-jumeau-moteur.js`, `app-jumeau-atelier.js`, `app-jumeau.js` | Dashboard; 3D twin (model, engine, workshop scene, interface). |
+| `app-recherche.js`, `app-stock.js`, `app-historique.js`, `app-tracabilite.js` | Live search; stock lots; movements history; lot trace and recall. |
+| `app-pointage.js`, `app-pointage-import.js` | Time tracking; Excel import of hours. |
+| `app-commandes.js`, `app-commandes-livraison.js` | Orders and archives; delivery transaction and modal. |
+| `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Delivery notes; BL PDF/Excel export; invoices. |
+| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; accounting inventory workbook. |
+| `app-parametres.js`, `app-sauvegardes.js` | Settings and JSON backups. |
+| `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité: views; entries and fiscal years; workbook import/export. |
+| `app.js` | Global listeners, authentication, session lifecycle and startup. Loaded last. |
+| `tests/`, `eslint.config.mjs` | Node tests and snapshots; ESLint configuration. |
 | `styles.css` | All styling, CSS custom properties, responsive breakpoints. |
 | `SPEC.md` | Data schemas and feature specifications. |
 | `templates/compta_template.xlsx` | Modèle Excel de la comptabilité SàRL. |
@@ -50,9 +61,9 @@ Because there are no automated tests:
 | `android/` `ios/` | Native scaffolds — committed, not edited manually. |
 | `www/` | Generated by `npm run sync` — **gitignored, never edit directly**. |
 | `MOBILE.md` | Mobile build instructions (Android/iOS, APK, prerequisites). |
-| `vendor/three/` | Three.js 0.185.1 (MIT) for the 3D digital twin — third-party, do not edit (except the rewritten imports: `three` → `./three.module.min.js` and the flattened `../shaders/`, `../math/` paths of the addons `OrbitControls.js`, `EffectComposer.js`, `RenderPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`, `OutputPass.js`, `GTAOPass.js` and their shaders). Loaded via dynamic `import()` from `app-jumeau.js`, copied to `www/` by `scripts/copy-web.js`. |
+| `vendor/three/` | Three.js 0.185.1 (MIT) for the 3D digital twin — third-party, do not edit (except the rewritten imports: `three` → `./three.module.min.js` and the flattened `../shaders/`, `../math/` paths of the addons `OrbitControls.js`, `EffectComposer.js`, `RenderPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`, `OutputPass.js`, `GTAOPass.js` and their shaders). Loaded via dynamic `import()` from `app-jumeau-moteur.js`, copied to `www/` by `scripts/copy-web.js`. |
 
-No other files contain application logic. Do not create new JS or CSS files unless explicitly asked.
+No other files contain application logic. A new script goes in `index.html` and `scripts/copy-web.js` at the same position (the structure test checks both); do not create new CSS files.
 
 ## 3. Architecture
 
@@ -127,7 +138,7 @@ The `DB` object wraps `localStorage`. All keys are prefixed `thecol_` (e.g., `th
 
 ### Firebase (Optional Cloud Sync) — v11.0 (Auth v11.2)
 
-The top of `app-sync.js` holds the Firebase configuration (`firebaseConfig`, `FIREBASE_AUTH_EMAIL`). In V11, the app starts Firestore listeners and flushes queued writes after authentication. The Sync button triggers a manual refresh.
+The top of `app-sync-local.js` holds the Firebase configuration (`firebaseConfig`, `FIREBASE_AUTH_EMAIL`). In V11, the app starts Firestore listeners and flushes queued writes after authentication. The Sync button triggers a manual refresh.
 **Depuis v11.2, l'accès à Firebase exige une authentification Email/Password.** Voir `SPEC.md` §7 pour les détails.
 
 #### Legacy path (pre-migration)
@@ -143,7 +154,7 @@ The top of `app-sync.js` holds the Firebase configuration (`firebaseConfig`, `FI
 - **Real-time listeners:** `v11StartAllListeners()` / `v11StopAllListeners()` — `onSnapshot` per table, debounced re-render at 300 ms
 - **Journal des modifications:** `auditJournals/{scope}/records/{id}` contient les traces de pointage et de stock. Les transactions ajoutent les états avant et après avec `v11EcrireTracesAudit`. Le journal se consulte par pages sur le serveur, en dehors de `ALL_TABLES`. Les règles Firestore autorisent la lecture et la création au compte technique.
 - **Migration:** `v11RunMigration()` — one-shot migration from `data/<table>` to `tables/<table>/records/<recordId>`, guarded by `syncMeta/migrationLock` (30 s expiry)
-- **Config constants:** `V11` object in `app-sync.js` — see `V11.TABLES_COLLECTION`, `V11.RECORDS_SUBCOLLECTION`, `V11.SYNC_META_COLLECTION`, etc.
+- **Config constants:** `V11` object in `app-sync-local.js` — see `V11.TABLES_COLLECTION`, `V11.RECORDS_SUBCOLLECTION`, `V11.SYNC_META_COLLECTION`, etc.
 - **Force sync:** `window.forceFirebaseSync()` — in V11 mode, flushes queue, reloads records, restarts listeners
 - **Debug:** `window.v11Debug` exposes `getQueue()`, `flushQueue()`, `mergeOp()`, `runMigration()`, `status()`
 

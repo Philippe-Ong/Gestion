@@ -1,0 +1,78 @@
+<title>Production
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="production-mode" data-value="auto" aria-pressed="false">Commandes
+</button>
+<button type="button" class="segment" data-click="production-mode" data-value="manuel" aria-pressed="false">Manuel
+</button>
+<button type="button" class="segment active" data-click="production-mode" data-value="journal" aria-pressed="true">Journal
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques
+</button>
+<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="prodJournalTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="prodJournalTitle">Journal des productions
+</h2>
+<span class="stock-section-meta">2 productions
+</span>
+<a href="#historique" class="btn btn-sm btn-secondary stock-section-action">Tout l'historique
+</a>
+</div>
+<div class="stock-group">
+<ul class="stock-lot-list">
+<li class="stock-lot prod-journal-row">
+<div class="stock-lot-id">
+<span class="stock-lot-num">#000101
+</span>
+<span class="stock-lot-qty">60 bt
+</span>
+</div>
+<div class="stock-lot-life">
+<div class="stock-lot-name">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+<span class="stock-group-format">· 60 × 50cl
+</span>
+</div>
+<div class="stock-lot-dates">01.06.2026 11:00:00 · 30,0 L · ingrédients sans n° de lot
+</div>
+</div>
+<div class="stock-lot-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="l1">Tracer
+</button>
+</div>
+</li>
+<li class="stock-lot prod-journal-row">
+<div class="stock-lot-id">
+<span class="stock-lot-num">#000102
+</span>
+<span class="stock-lot-qty">24 bt
+</span>
+</div>
+<div class="stock-lot-life">
+<div class="stock-lot-name">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+<span class="stock-group-format">· 24 × 25cl
+</span>
+</div>
+<div class="stock-lot-dates">20.05.2026 11:00:00 · 6,0 L · ingrédients sans n° de lot
+</div>
+</div>
+<div class="stock-lot-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="l2">Tracer
+</button>
+</div>
+</li>
+</ul>
+</div>
+</section>

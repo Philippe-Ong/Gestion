@@ -1,0 +1,180 @@
+<title>Comptabilité
+</title>
+<div class="cpt">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="cpt-vues">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="compta-vue" data-value="journal" aria-pressed="false">Journal
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="grand-livre" aria-pressed="false">Grand livre
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="bilan" aria-pressed="false">Bilan
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="resultat" aria-pressed="false">Résultat
+</button>
+<button type="button" class="segment active" data-click="compta-vue" data-value="creances" aria-pressed="true">Créances
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="dettes" aria-pressed="false">Dettes
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="plan" aria-pressed="false">Plan comptable
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="stats" aria-pressed="false">Statistiques
+</button>
+</div>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<span class="cpt-exercice-seul">2026
+</span>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Comptabilité">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-import">Importer Excel
+</button>
+<button type="button" data-click="compta-exercice-donnees">Données de base
+</button>
+<button type="button" data-click="compta-ouverture">Bilan d'ouverture
+</button>
+<button type="button" data-click="compta-exercice-nouveau">Nouvel exercice
+</button>
+</div>
+</details>
+<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture
+</button>
+</div>
+</div>
+<section class="stock-section">
+<div class="stock-section-head">
+<h2 class="stock-section-title">Factures ouvertes
+</h2>
+<span class="stock-section-meta">2 factures · 421,50 CHF · compte 1010 Créances clients 421,50 CHF
+</span>
+</div>
+<div class="table-container cpt-table-wrap">
+<table class="cpt-table cpt-pieces">
+<thead>
+<tr>
+<th class="num">N°
+</th>
+<th>Date
+</th>
+<th>Client
+</th>
+<th>Payable jusqu'à
+</th>
+<th class="num">Solde CHF
+</th>
+<th aria-label="Règlement">
+</th>
+<th aria-label="Actions">
+</th>
+</tr>
+</thead>
+<tbody>
+<tr data-pos-id="ecr-2">
+<td class="num cpt-col-n">13
+</td>
+<td class="cpt-col-date">10.02.2026
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-piece" data-id="ecr-2">Boissons février
+</button>
+<span class="cpt-meta-mobile">n° 13 · 10.02.2026 · échéance 12.03.2026
+</span>
+<span class="cpt-sub">De Café du Lac
+</span>
+<span class="badge badge-danger">en retard
+</span>
+<span class="cpt-sub">Total 845,50 CHF · réglé 500,00 CHF
+</span>
+<span class="cpt-sub">
+<button type="button" class="cpt-link" data-click="compta-voir-journal" data-id="ecr-4">01.03.2026 · 500,00 CHF
+</button>
+</span>
+</td>
+<td class="cpt-col-date">12.03.2026
+</td>
+<td class="num cpt-col-montant">345,50
+</td>
+<td class="cpt-col-action">
+<button type="button" class="btn btn-sm btn-secondary" data-click="compta-regler" data-id="ecr-2">Encaisser
+</button>
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Facture n° 13">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-piece" data-id="ecr-2">Modifier la pièce
+</button>
+<button type="button" data-click="compta-voir-journal" data-id="ecr-2">Voir dans le journal
+</button>
+</div>
+</details>
+</td>
+</tr>
+<tr data-pos-id="ecr-6">
+<td class="num cpt-col-n">17
+</td>
+<td class="cpt-col-date">20.05.2026
+</td>
+<td class="cpt-col-lib">
+<button type="button" class="cpt-link" data-click="compta-piece" data-id="ecr-6">BL 120
+</button>
+<span class="cpt-meta-mobile">n° 17 · 20.05.2026 · échéance 19.06.2026
+</span>
+<span class="cpt-sub">De Café du Lac
+</span>
+</td>
+<td class="cpt-col-date">19.06.2026
+</td>
+<td class="num cpt-col-montant">76,00
+</td>
+<td class="cpt-col-action">
+<button type="button" class="btn btn-sm btn-secondary" data-click="compta-regler" data-id="ecr-6">Encaisser
+</button>
+</td>
+<td class="cpt-col-menu">
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Facture n° 17">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-piece" data-id="ecr-6">Modifier la pièce
+</button>
+<button type="button" data-click="compta-voir-journal" data-id="ecr-6">Voir dans le journal
+</button>
+<button type="button" data-click="compta-marquer-regle" data-id="ecr-6">Marquer comme payée
+</button>
+</div>
+</details>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M6 13l6 6 6-6" />
+</svg>
+</button>
+</div>

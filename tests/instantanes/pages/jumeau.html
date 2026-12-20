@@ -1,0 +1,470 @@
+<title>Atelier 3D
+</title>
+<section class="twin twin--fallback is-panel-open" id="twinRoot" aria-label="Atelier en 3D">
+<div class="twin-stage" id="twinStage">
+<div class="twin-fallback">
+<strong>Affichage 3D indisponible sur cet appareil
+</strong>
+<span>Toutes les données de l'atelier restent accessibles dans la liste ci-contre.
+</span>
+</div>
+</div>
+<div class="twin-labels" aria-hidden="true">
+</div>
+<div class="twin-tooltip" role="tooltip" hidden>
+</div>
+<div class="twin-toolbar">
+<div class="twin-zones" role="toolbar" aria-label="Zones de l'atelier">
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="overview" aria-pressed="false">
+<kbd>0
+</kbd>Vue d'ensemble
+</button>
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="production" aria-pressed="false">
+<span class="twin-zone-dot twin-zone-dot--production">
+</span>
+<kbd>1
+</kbd>Production
+</button>
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="stock" aria-pressed="false">
+<span class="twin-zone-dot twin-zone-dot--stock">
+</span>
+<kbd>2
+</kbd>Entrepôt
+</button>
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="expedition" aria-pressed="false">
+<span class="twin-zone-dot twin-zone-dot--expedition">
+</span>
+<kbd>3
+</kbd>Expédition
+</button>
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="magasin" aria-pressed="false">
+<span class="twin-zone-dot twin-zone-dot--magasin">
+</span>
+<kbd>4
+</kbd>Consommables
+</button>
+<button type="button" class="twin-zone-btn" data-click="twin-zone" data-zone="equipe" aria-pressed="false">
+<span class="twin-zone-dot twin-zone-dot--equipe">
+</span>
+<kbd>5
+</kbd>Équipe
+</button>
+</div>
+<div class="twin-tools">
+<span class="twin-live twin-live--offline" id="twinLive">Hors ligne · 10:30:00
+</span>
+<button type="button" class="twin-icon-btn twin-panel-toggle" data-click="twin-toggle-panel" aria-controls="twinPanel" aria-expanded="true" title="Liste et alertes">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<line x1="8" y1="6" x2="21" y2="6" />
+<line x1="8" y1="12" x2="21" y2="12" />
+<line x1="8" y1="18" x2="21" y2="18" />
+<circle cx="3.5" cy="6" r="1" />
+<circle cx="3.5" cy="12" r="1" />
+<circle cx="3.5" cy="18" r="1" />
+</svg>
+</button>
+<button type="button" class="twin-icon-btn" data-click="twin-zone" data-zone="overview" title="Réinitialiser la vue (R)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 3-6.7" />
+<polyline points="3 3 3 9 9 9" />
+</svg>
+</button>
+<button type="button" class="twin-icon-btn" data-click="twin-autorotate" aria-pressed="false" title="Rotation automatique">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<path d="M21 12a9 9 0 1 1-3-6.7" />
+<polyline points="21 3 21 9 15 9" />
+</svg>
+</button>
+<div class="twin-quality">
+<button type="button" class="twin-icon-btn" data-click="twin-quality-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="twinQualityMenu" title="Qualité du rendu 3D">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3.5l1.7 4.3 4.3 1.7-4.3 1.7L10 15.5l-1.7-4.3L4 9.5l4.3-1.7z" />
+<path d="M18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1-2.1-.9 2.1-.9z" />
+</svg>
+</button>
+<div class="twin-quality-menu" id="twinQualityMenu" role="menu" aria-label="Qualité du rendu 3D" hidden>
+</div>
+</div>
+</div>
+</div>
+<aside class="twin-panel" id="twinPanel" aria-label="Alertes et objets de l'atelier">
+<div class="twin-tabs" role="tablist" aria-label="Contenu du panneau">
+<button type="button" role="tab" class="twin-tab" aria-selected="false" data-click="twin-tab" data-tab="alertes">Alertes
+<span class="twin-count">15
+</span>
+</button>
+<button type="button" role="tab" class="twin-tab" aria-selected="true" data-click="twin-tab" data-tab="objets">Objets
+<span class="twin-count twin-count--muted">34
+</span>
+</button>
+</div>
+<div class="twin-panel-body" role="tabpanel">
+<div class="twin-group">
+<h4 class="twin-group-title">
+<span class="twin-zone-dot twin-zone-dot--production">
+</span>Production
+<small>6
+</small>
+</h4>
+<button type="button" class="twin-item twin-item--planned" data-click="twin-select" data-id="equip:cuve-1" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#3cb371">
+</span>
+<span class="twin-item-label">Cuve 1 · 25 L
+</span>
+<span class="twin-item-meta">Menthe · 25 L
+</span>
+</button>
+<button type="button" class="twin-item twin-item--planned" data-click="twin-select" data-id="equip:cuve-2" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#ffa07a">
+</span>
+<span class="twin-item-label">Cuve 2 · 25 L
+</span>
+<span class="twin-item-meta">Pêche · 21 L
+</span>
+</button>
+<button type="button" class="twin-item twin-item--planned" data-click="twin-select" data-id="equip:cuve-3" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#ffa07a">
+</span>
+<span class="twin-item-label">Cuve 3 · 25 L
+</span>
+<span class="twin-item-meta">Pêche · 21 L
+</span>
+</button>
+<button type="button" class="twin-item twin-item--idle" data-click="twin-select" data-id="equip:cuve-4" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Cuve 4 · 25 L
+</span>
+<span class="twin-item-meta">Libre
+</span>
+</button>
+<button type="button" class="twin-item twin-item--idle" data-click="twin-select" data-id="equip:casserole-1" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Casserole 9 L · plaque 1
+</span>
+<span class="twin-item-meta">Plaque éteinte
+</span>
+</button>
+<button type="button" class="twin-item twin-item--planned" data-click="twin-select" data-id="equip:casserole-2" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#3cb371">
+</span>
+<span class="twin-item-label">Casserole 4 L · plaque 2
+</span>
+<span class="twin-item-meta">Menthe · 1 L
+</span>
+</button>
+</div>
+<div class="twin-group">
+<h4 class="twin-group-title">
+<span class="twin-zone-dot twin-zone-dot--stock">
+</span>Entrepôt
+<small>7
+</small>
+</h4>
+<button type="button" class="twin-item twin-item--warning" data-click="twin-select" data-id="stack:hibiscus|25cl" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#b03060">
+</span>
+<span class="twin-item-label">Hibiscus · 25cl
+</span>
+<span class="twin-item-meta">24 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="stack:hibiscus|50cl" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#b03060">
+</span>
+<span class="twin-item-label">Hibiscus · 50cl
+</span>
+<span class="twin-item-meta">40 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--warning" data-click="twin-select" data-id="stack:menthe|25cl" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#3cb371">
+</span>
+<span class="twin-item-label">Menthe · 25cl
+</span>
+<span class="twin-item-meta">10 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--invendable" data-click="twin-select" data-id="stack:menthe|50cl" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#3cb371">
+</span>
+<span class="twin-item-label">Menthe · 50cl
+</span>
+<span class="twin-item-meta">0 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--expired" data-click="twin-select" data-id="stack:menthe|1l" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#3cb371">
+</span>
+<span class="twin-item-label">Menthe · 1L
+</span>
+<span class="twin-item-meta">0 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="stack:peche|50cl" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#ffa07a">
+</span>
+<span class="twin-item-label">Pêche · 50cl
+</span>
+<span class="twin-item-meta">0 bt vendables
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="stack:peche|1l" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#ffa07a">
+</span>
+<span class="twin-item-label">Pêche · 1L
+</span>
+<span class="twin-item-meta">18 bt vendables
+</span>
+</button>
+</div>
+<div class="twin-group">
+<h4 class="twin-group-title">
+<span class="twin-zone-dot twin-zone-dot--expedition">
+</span>Expédition
+<small>5
+</small>
+</h4>
+<button type="button" class="twin-item twin-item--late" data-click="twin-select" data-id="order:k1" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">#250 · Café du Lac
+</span>
+<span class="twin-item-meta">50 bt · livraison en retard de 3 j
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ready" data-click="twin-select" data-id="order:k4" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">#249 · Épicerie Bio
+</span>
+<span class="twin-item-meta">10 bt · livraison demain
+</span>
+</button>
+<button type="button" class="twin-item twin-item--urgent" data-click="twin-select" data-id="order:k2" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">#251 · Épicerie Bio
+</span>
+<span class="twin-item-meta">54 bt · livraison dans 2 j
+</span>
+</button>
+<button type="button" class="twin-item twin-item--waiting" data-click="twin-select" data-id="order:k3" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">#252 · Café du Lac
+</span>
+<span class="twin-item-meta">108 bt · livraison dans 11 j
+</span>
+</button>
+<button type="button" class="twin-item twin-item--waiting" data-click="twin-select" data-id="order:k7" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">#253 · Épicerie Bio
+</span>
+<span class="twin-item-meta">4 bt · livraison sans date
+</span>
+</button>
+</div>
+<div class="twin-group">
+<h4 class="twin-group-title">
+<span class="twin-zone-dot twin-zone-dot--magasin">
+</span>Consommables
+<small>14
+</small>
+</h4>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i5" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Acide citrique
+</span>
+<span class="twin-item-meta">2 kg · seuil 0.5
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i6" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Acide citrique terroir
+</span>
+<span class="twin-item-meta">0.4 kg · seuil 0.1
+</span>
+</button>
+<button type="button" class="twin-item twin-item--critical" data-click="twin-select" data-id="bin:i8" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Arôme pêche
+</span>
+<span class="twin-item-meta">0.05 L · seuil 0.1
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i12" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Bouchons 25cl
+</span>
+<span class="twin-item-meta">500 pcs · seuil 100
+</span>
+</button>
+<button type="button" class="twin-item twin-item--critical" data-click="twin-select" data-id="bin:i13" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Bouchons 50cl/100cl
+</span>
+<span class="twin-item-meta">90 pcs · seuil 100
+</span>
+</button>
+<button type="button" class="twin-item twin-item--low" data-click="twin-select" data-id="bin:i11" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Bouteilles vides 1L
+</span>
+<span class="twin-item-meta">25 pcs · seuil 20
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i9" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Bouteilles vides 25cl
+</span>
+<span class="twin-item-meta">300 pcs · seuil 100
+</span>
+</button>
+<button type="button" class="twin-item twin-item--critical" data-click="twin-select" data-id="bin:i10" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Bouteilles vides 50cl
+</span>
+<span class="twin-item-meta">80 pcs · seuil 100
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i14" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Détergent alcalin
+</span>
+<span class="twin-item-meta">3 L · seuil 1
+</span>
+</button>
+<button type="button" class="twin-item twin-item--empty" data-click="twin-select" data-id="bin:i1" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Eau
+</span>
+<span class="twin-item-meta">0 L
+</span>
+</button>
+<button type="button" class="twin-item twin-item--critical" data-click="twin-select" data-id="bin:i3" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Hibiscus
+</span>
+<span class="twin-item-meta">0.3 kg · seuil 0.5
+</span>
+</button>
+<button type="button" class="twin-item twin-item--critical" data-click="twin-select" data-id="bin:i4" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Menthe
+</span>
+<span class="twin-item-meta">-0.2 kg · seuil 0.2
+</span>
+</button>
+<button type="button" class="twin-item twin-item--low" data-click="twin-select" data-id="bin:i2" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Sucre
+</span>
+<span class="twin-item-meta">12.5 kg · seuil 10
+</span>
+</button>
+<button type="button" class="twin-item twin-item--ok" data-click="twin-select" data-id="bin:i7" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#cccccc">
+</span>
+<span class="twin-item-label">Thé noir
+</span>
+<span class="twin-item-meta">900 g · seuil 200
+</span>
+</button>
+</div>
+<div class="twin-group">
+<h4 class="twin-group-title">
+<span class="twin-zone-dot twin-zone-dot--equipe">
+</span>Équipe
+<small>2
+</small>
+</h4>
+<button type="button" class="twin-item twin-item--present" data-click="twin-select" data-id="staff:e1" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#5D7B3E">
+</span>
+<span class="twin-item-label">Alice Martin
+</span>
+<span class="twin-item-meta">Présent depuis 08:00
+</span>
+</button>
+<button type="button" class="twin-item twin-item--absent" data-click="twin-select" data-id="staff:e2" data-fly="1" aria-current="false">
+<span class="twin-item-swatch" style="background:#2E72B8">
+</span>
+<span class="twin-item-label">Bruno Rossier
+</span>
+<span class="twin-item-meta">Absent
+</span>
+</button>
+</div>
+</div>
+</aside>
+<aside class="twin-inspector" id="twinInspector" aria-label="Détails de l'objet sélectionné" hidden>
+</aside>
+<div class="twin-kpis" id="twinKpis">
+<button type="button" class="twin-kpi twin-kpi--warning" data-click="twin-zone" data-zone="production">
+<span class="twin-kpi-label">
+<span class="twin-zone-dot twin-zone-dot--production">
+</span>À produire
+</span>
+<span class="twin-kpi-value">68 L
+</span>
+<span class="twin-kpi-sub">144 bt · 4/6 postes
+</span>
+</button>
+<button type="button" class="twin-kpi twin-kpi--danger" data-click="twin-zone" data-zone="stock">
+<span class="twin-kpi-label">
+<span class="twin-zone-dot twin-zone-dot--stock">
+</span>Stock vendable
+</span>
+<span class="twin-kpi-value">92 bt
+</span>
+<span class="twin-kpi-sub">1 lot expiré
+</span>
+</button>
+<button type="button" class="twin-kpi twin-kpi--danger" data-click="twin-zone" data-zone="expedition">
+<span class="twin-kpi-label">
+<span class="twin-zone-dot twin-zone-dot--expedition">
+</span>Commandes
+</span>
+<span class="twin-kpi-value">5
+</span>
+<span class="twin-kpi-sub">1 en retard
+</span>
+</button>
+<button type="button" class="twin-kpi twin-kpi--danger" data-click="twin-zone" data-zone="magasin">
+<span class="twin-kpi-label">
+<span class="twin-zone-dot twin-zone-dot--magasin">
+</span>Consommables
+</span>
+<span class="twin-kpi-value">5 sous seuil
+</span>
+<span class="twin-kpi-sub">2 bientôt épuisés
+</span>
+</button>
+<button type="button" class="twin-kpi twin-kpi--neutral" data-click="twin-zone" data-zone="equipe">
+<span class="twin-kpi-label">
+<span class="twin-zone-dot twin-zone-dot--equipe">
+</span>Équipe
+</span>
+<span class="twin-kpi-value">1/2
+</span>
+<span class="twin-kpi-sub">présents aujourd'hui
+</span>
+</button>
+</div>
+</section>

@@ -1,0 +1,193 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "numero": "249-2",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 4
+      }
+     ],
+     "reliquatDe": "k4"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k4",
+   "donnees": {
+    "record": {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 6,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 6
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z",
+     "reliquatId": "_000000020000"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l1",
+   "donnees": {
+    "record": {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 34,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200001
+   }
+  }
+ ],
+ "local": {
+  "lots": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 34,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    }
+   ],
+   "retirees": []
+  },
+  "commandes": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "numero": "249-2",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 4
+      }
+     ],
+     "reliquatDe": "k4"
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 6,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 6
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z",
+     "reliquatId": "_000000020000"
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Commande livrée : 6 bt, stock déduit",
+  "warning : Reliquat #249-2 créé : 4 bt en attente"
+ ],
+ "erreurs": []
+}

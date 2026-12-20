@@ -1,0 +1,399 @@
+<title>Pointage
+</title>
+<div class="ptg">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Période affichée">
+<button type="button" class="segment" data-click="pointage-vue" data-value="semaine" aria-pressed="false">Semaine
+</button>
+<button type="button" class="segment active" data-click="pointage-vue" data-value="mois" aria-pressed="true">Mois
+</button>
+<button type="button" class="segment" data-click="pointage-vue" data-value="annee" aria-pressed="false">Année
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pointage">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" class="seulement-mobile" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="seulement-mobile" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections
+</button>
+</div>
+</details>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="ptgPeriodeTitle">
+<div class="stock-section-head ptg-nav">
+<h2 class="stock-section-title" id="ptgPeriodeTitle">Juin 2026
+</h2>
+<span class="stock-section-meta">23h00 · 4 journées
+</span>
+<span class="ptg-nav-btns">
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn ptg-nav-prev" data-click="pointage-nav" data-dir="-1" aria-label="Mois précédent">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn" data-click="pointage-nav" data-dir="1" aria-label="Mois suivant" disabled>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+</span>
+</div>
+<div class="stock-group">
+<ul class="ptg-month-list">
+<li class="ptg-month-row">
+<div class="ptg-row">
+<span class="dash-avatar ptg-avatar" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Alice Martin
+</span>
+<span class="ptg-row-sub">3 journées · moyenne 6h20 · depuis janvier 19h00
+</span>
+</span>
+<strong class="ptg-month-total">19h00
+</strong>
+</div>
+<div class="ptg-strip" style="--ptg-jours:30" aria-hidden="true">
+<span class="ptg-strip-day" title="lun. 1 juin : 8h00">
+<span class="ptg-strip-bar" style="--h:0.941">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 2 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 3 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 4 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 5 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 6 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 7 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 8 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 9 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 10 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 11 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 12 juin : 8h30">
+<span class="ptg-strip-bar" style="--h:1.000">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 13 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 14 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-today" title="lun. 15 juin : 2h30">
+<span class="ptg-strip-bar" style="--h:0.294">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 16 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 17 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 18 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 19 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 20 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 21 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 22 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 23 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 24 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 25 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 26 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 27 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 28 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 29 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 30 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+</div>
+<details class="ptg-month-detail">
+<summary>Détail des journées
+</summary>
+<ul class="ptg-month-days">
+<li>
+<button type="button" class="ptg-month-day" data-click="pointage-jour" data-emp="e1" data-date="2026-06-01">
+<span class="ptg-month-day-date">Lun. 1 juin
+</span>
+<span class="ptg-month-day-plages">08:00 – 12:00, 13:00 – 17:15
+</span>
+<strong>8h00
+</strong>
+</button>
+</li>
+<li>
+<button type="button" class="ptg-month-day" data-click="pointage-jour" data-emp="e1" data-date="2026-06-12">
+<span class="ptg-month-day-date">Ven. 12 juin
+</span>
+<span class="ptg-month-day-plages">07:30 – 16:45
+</span>
+<strong>8h30
+</strong>
+</button>
+</li>
+<li>
+<button type="button" class="ptg-month-day" data-click="pointage-jour" data-emp="e1" data-date="2026-06-15">
+<span class="ptg-month-day-date">Lun. 15 juin
+</span>
+<span class="ptg-month-day-plages">08:00 – en cours
+</span>
+<strong>2h30
+</strong>
+</button>
+</li>
+</ul>
+</details>
+</li>
+<li class="ptg-month-row">
+<div class="ptg-row">
+<span class="dash-avatar ptg-avatar" style="--avatar:#2E72B8" aria-hidden="true">BR
+</span>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Bruno Rossier
+</span>
+<span class="ptg-row-sub">1 journée · moyenne 4h00 · depuis janvier 4h00
+</span>
+</span>
+<strong class="ptg-month-total">4h00
+</strong>
+</div>
+<div class="ptg-strip" style="--ptg-jours:30" aria-hidden="true">
+<span class="ptg-strip-day" title="lun. 1 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 2 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 3 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 4 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 5 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 6 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 7 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 8 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 9 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 10 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 11 juin : 4h00">
+<span class="ptg-strip-bar" style="--h:0.471">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 12 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 13 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 14 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-today" title="lun. 15 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 16 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 17 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 18 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 19 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 20 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 21 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 22 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 23 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mer. 24 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="jeu. 25 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="ven. 26 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="sam. 27 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day is-weekend" title="dim. 28 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="lun. 29 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+<span class="ptg-strip-day" title="mar. 30 juin : —">
+<span class="ptg-strip-bar" style="--h:0">
+</span>
+</span>
+</div>
+<details class="ptg-month-detail">
+<summary>Détail des journées
+</summary>
+<ul class="ptg-month-days">
+<li>
+<button type="button" class="ptg-month-day" data-click="pointage-jour" data-emp="e2" data-date="2026-06-11">
+<span class="ptg-month-day-date">Jeu. 11 juin
+</span>
+<span class="ptg-month-day-plages">22:00 – 02:30
+</span>
+<strong>4h00
+</strong>
+</button>
+</li>
+<li>
+<button type="button" class="ptg-month-day" data-click="pointage-jour" data-emp="e2" data-date="2026-06-13">
+<span class="ptg-month-day-date">Sam. 13 juin
+</span>
+<span class="ptg-month-day-plages">09:00 – en cours
+</span>
+<strong>—
+</strong>
+</button>
+</li>
+</ul>
+</details>
+</li>
+</ul>
+</div>
+</section>
+</div>

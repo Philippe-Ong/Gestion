@@ -1,0 +1,152 @@
+<title>Facturer BL-121
+</title>
+<form id="factureForm" class="facture-form" data-id="bl2" novalidate>
+<div class="facture-client">
+<div class="rappel-client-name">Épicerie Bio
+</div>
+<div class="rappel-client-info">Rue 2, 1630 Bulle
+</div>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label for="factureDate">Date de la facture
+</label>
+<input type="date" id="factureDate" name="date" value="2026-06-15" required>
+</div>
+<div class="form-group">
+<label for="factureEcheance">Payable jusqu’au
+</label>
+<input type="date" id="factureEcheance" name="echeance" value="2026-07-15">
+</div>
+<div class="form-group">
+<label for="factureLivreLe">Livré le
+</label>
+<input type="date" id="factureLivreLe" name="livreLe" value="2026-06-16">
+</div>
+</div>
+<section class="trace-section">
+<h4 class="trace-section-title">Articles
+</h4>
+<div>
+<table class="facture-table">
+<thead>
+<tr>
+<th>Article
+</th>
+<th class="facture-col-qte">Qté
+</th>
+<th class="facture-col-prix">Prix unitaire
+</th>
+<th class="facture-col-montant">Montant
+</th>
+<th class="facture-col-action">
+</th>
+</tr>
+</thead>
+<tbody id="factureArticles">
+<tr class="facture-article" data-index="0">
+<td>
+<span class="facture-arome">Hibiscus
+</span>
+<span class="stock-group-format">· 50 cl
+</span>
+</td>
+<td class="facture-col-qte">
+<input type="number" name="articleQuantite" min="0" step="1" inputmode="numeric" value="10" aria-label="Quantité Hibiscus 50 cl">
+</td>
+<td class="facture-col-prix">
+<input type="text" name="articlePrix" inputmode="decimal" value="" aria-label="Prix unitaire Hibiscus 50 cl" class="is-invalid">
+</td>
+<td class="facture-col-montant" data-montant="">
+</td>
+<td class="facture-col-action">
+</td>
+</tr>
+<tr class="facture-article" data-index="1">
+<td>
+<span class="facture-arome">Menthe
+</span>
+<span class="stock-group-format">· 25 cl
+</span>
+<span class="text-muted">offert
+</span>
+</td>
+<td class="facture-col-qte">
+<input type="number" name="articleQuantite" min="0" step="1" inputmode="numeric" value="2" aria-label="Quantité Menthe 25 cl">
+</td>
+<td class="facture-col-prix">
+<input type="text" name="articlePrix" inputmode="decimal" value="0" aria-label="Prix unitaire Menthe 25 cl">
+</td>
+<td class="facture-col-montant" data-montant="">0.00 CHF
+</td>
+<td class="facture-col-action">
+</td>
+</tr>
+</tbody>
+<tbody id="factureAutres">
+</tbody>
+</table>
+</div>
+<button type="button" class="btn btn-secondary btn-sm" data-click="facture-ajouter-ligne">Ajouter une ligne
+</button>
+</section>
+<section class="trace-section">
+<h4 class="trace-section-title">Frais
+</h4>
+<div class="form-row">
+<div class="form-group">
+<label for="factureLivraison">Livraison
+</label>
+<select id="factureLivraison" name="livraison">
+<option value="offerte" selected>Livraison offerte · 0.00 CHF
+</option>
+<option value="reduit">Livraison tarif réduit · 5.00 CHF
+</option>
+<option value="km50">Livraison - 50 km · 25.00 CHF
+</option>
+<option value="km75">Livraison - 75 km · 35.00 CHF
+</option>
+<option value="plus75">Livraison + 75 km · 45.00 CHF
+</option>
+<option value="aucune">Sans ligne de livraison
+</option>
+</select>
+</div>
+</div>
+<label class="checkbox-label">
+<input type="checkbox" name="poste"> Envoi de la facture par poste · 1.00 CHF
+</label>
+<ul class="facture-frais" id="factureFrais">
+<li>
+<span>1 × Livraison offerte
+</span>
+<span>0.00 CHF
+</span>
+</li>
+</ul>
+</section>
+<div class="form-row">
+<div class="form-group">
+<label for="factureCompte">Compte de produit
+</label>
+<select id="factureCompte" name="compte">
+<option value="3000" selected>3000 Ventes de boissons
+</option>
+<option value="3400">3400 Autres produits
+</option>
+</select>
+</div>
+</div>
+<div class="facture-total">
+<span>Total
+</span>
+<strong id="factureTotal">0.00 CHF
+</strong>
+</div>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-primary" data-click="facture-enregistrer">Créer la facture
+</button>
+</footer>

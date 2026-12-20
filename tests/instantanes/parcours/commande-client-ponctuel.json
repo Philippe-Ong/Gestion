@@ -1,0 +1,118 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/numbering-commandes",
+   "donnees": {
+    "lastNumber": 254
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/number-commandes-_000000020000",
+   "donnees": {
+    "recordId": "_000000020000",
+    "numero": "00254"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "clientId": "_000000030000",
+     "dateCommande": "2026-06-15",
+     "dateLivraison": "2026-06-28",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f3",
+       "quantite": 18
+      }
+     ],
+     "numero": "00254"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/clients/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "societe": "",
+     "nom": "Marché de Noël",
+     "adresse": "Place 1, 1630 Bulle",
+     "npa": "",
+     "tarifs": "prive",
+     "prix25cl": "",
+     "prix50cl": "",
+     "prix100cl": "",
+     "modeFact": "",
+     "coord": "",
+     "actif": false,
+     "ponctuel": true
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "clients": {
+   "ajoutees": [
+    {
+     "id": "_000000030000",
+     "societe": "",
+     "nom": "Marché de Noël",
+     "adresse": "Place 1, 1630 Bulle",
+     "npa": "",
+     "tarifs": "prive",
+     "prix25cl": "",
+     "prix50cl": "",
+     "prix100cl": "",
+     "modeFact": "",
+     "coord": "",
+     "actif": false,
+     "ponctuel": true
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  },
+  "commandes": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "clientId": "_000000030000",
+     "dateCommande": "2026-06-15",
+     "dateLivraison": "2026-06-28",
+     "statut": "en_attente",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f3",
+       "quantite": 18
+      }
+     ],
+     "numero": "00254"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Commande enregistrée"
+ ],
+ "erreurs": []
+}

@@ -1,0 +1,153 @@
+{
+ "fichiers": [
+  {
+   "nom": "archives_commandes_2026-06-15.xlsx",
+   "classeur": {
+    "SheetNames": [
+     "Archives"
+    ],
+    "Sheets": {
+     "Archives": {
+      "A1": {
+       "t": "s",
+       "v": "N°"
+      },
+      "B1": {
+       "t": "s",
+       "v": "Statut"
+      },
+      "C1": {
+       "t": "s",
+       "v": "Client"
+      },
+      "D1": {
+       "t": "s",
+       "v": "Date commande"
+      },
+      "E1": {
+       "t": "s",
+       "v": "Date livraison"
+      },
+      "F1": {
+       "t": "s",
+       "v": "Articles"
+      },
+      "G1": {
+       "t": "s",
+       "v": "Total"
+      },
+      "H1": {
+       "t": "s",
+       "v": "CA connu (CHF)"
+      },
+      "I1": {
+       "t": "s",
+       "v": "Tarification"
+      },
+      "J1": {
+       "t": "s",
+       "v": "Lignes sans tarif"
+      },
+      "K1": {
+       "t": "s",
+       "v": "Bouteilles sans tarif"
+      },
+      "A2": {
+       "t": "s",
+       "v": "245"
+      },
+      "B2": {
+       "t": "s",
+       "v": "Annulée"
+      },
+      "C2": {
+       "t": "s",
+       "v": "Épicerie Bio"
+      },
+      "D2": {
+       "t": "s",
+       "v": "2026-05-15"
+      },
+      "E2": {
+       "t": "s",
+       "v": "2026-05-30"
+      },
+      "F2": {
+       "t": "s",
+       "v": "6x Menthe 1L"
+      },
+      "G2": {
+       "t": "n",
+       "v": 6
+      },
+      "H2": {
+       "t": "s",
+       "v": ""
+      },
+      "I2": {
+       "t": "s",
+       "v": ""
+      },
+      "J2": {
+       "t": "s",
+       "v": ""
+      },
+      "K2": {
+       "t": "s",
+       "v": ""
+      },
+      "A3": {
+       "t": "s",
+       "v": "240"
+      },
+      "B3": {
+       "t": "s",
+       "v": "Livrée"
+      },
+      "C3": {
+       "t": "s",
+       "v": "Café du Lac"
+      },
+      "D3": {
+       "t": "s",
+       "v": "2026-05-10"
+      },
+      "E3": {
+       "t": "s",
+       "v": "2026-05-20"
+      },
+      "F3": {
+       "t": "s",
+       "v": "20x Hibiscus 50cl"
+      },
+      "G3": {
+       "t": "n",
+       "v": 20
+      },
+      "H3": {
+       "t": "s",
+       "v": ""
+      },
+      "I3": {
+       "t": "s",
+       "v": "Inconnue"
+      },
+      "J3": {
+       "t": "n",
+       "v": 1
+      },
+      "K3": {
+       "t": "n",
+       "v": 20
+      },
+      "!ref": "A1:K3"
+     }
+    }
+   }
+  }
+ ],
+ "messages": [
+  "success : Export Excel réussi"
+ ],
+ "erreurs": []
+}

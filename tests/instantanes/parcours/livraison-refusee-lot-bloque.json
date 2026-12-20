@@ -1,0 +1,11 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : Le lot #000101 est bloqué (Contrôle qualité). Livraison annulée."
+ ],
+ "erreurs": [
+  "Échec de la transaction de livraison : Error: Le lot #000101 est bloqué (Contrôle qualité). Livraison annulée."
+ ]
+}

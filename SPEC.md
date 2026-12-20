@@ -9,9 +9,11 @@
 
 ### Organisation et démarrage
 
-`index.html` charge les scripts classiques dans l'ordre déclaré. `app-core.js`, `app-sync.js`
-et `app-ui.js` fournissent les fonctions communes, la synchronisation et l'interface partagée.
-Les scripts métier suivent, puis `app.js` charge la comptabilité et pilote le démarrage et la session. Les déclarations
+`index.html` charge les scripts classiques dans l'ordre déclaré. `app-core.js`, `app-sync-local.js`,
+`app-db.js`, `app-sync-envoi.js`, `app-sync.js` et `app-ui.js` fournissent les fonctions communes, le
+stockage local, la synchronisation et l'interface partagée. Les scripts métier suivent (un fichier par
+page, ses exports et imports à part), puis les trois fichiers de la comptabilité, et `app.js` pilote le
+démarrage et la session. Les déclarations
 partagées entre fichiers dépendent de cet ordre de chargement.
 
 Après les scripts classiques, le module de démarrage appelle `initFirebase`. Les imports dynamiques sont regroupés et protégés par un délai de 12 secondes, puis la première réponse de session dispose de 12 secondes. Un échec laisse l’interface verrouillée avec un bouton de reprise. Les bibliothèques d’export chargent indépendamment. Une session active déverrouille l'interface et déclenche `window.startApp()`.
@@ -182,7 +184,7 @@ v11BootFirebase() → waitForFirebase → check syncMeta/schema
 
 **Rendu différé (v11.6) :** les snapshots `onSnapshot` n'écrasent plus `#content` si un champ de saisie y est actif. Le re-rendu est différé et rejoué automatiquement au blur (`focusout`). Le flag `V11._pendingRender` et `_renderCurrentViewSafe()` coordonnent ce mécanisme.
 
-**Accès legacy (v11.6).** Dans `app-sync.js`, `DB.loadFromFirebase()` retourne immédiatement si `V11._isReady === true`. Le schéma V11 actif utilise les documents de `tables/<table>/records/`.
+**Accès legacy (v11.6).** Dans `app-db.js`, `DB.loadFromFirebase()` retourne immédiatement si `V11._isReady === true`. Le schéma V11 actif utilise les documents de `tables/<table>/records/`.
 
 **Écho local supprimé (v11.7) :** le snapshot `onSnapshot` ne déclenche plus d'alerte de conflit si le document distant reçu est strictement identique (`JSON.stringify`) au payload de l'opération locale en attente (self-echo). Seuls les vrais conflits concurrents — divergence réelle entre appareils — sont signalés.
 
@@ -342,12 +344,15 @@ renuméroté automatiquement.
   "facturationMode": "'' | 'email' | 'poste' | 'autre' (case cochée « Facturation » du BL)",
   "facturationDestinataire": "string (optionnel — ligne « À » du BL : adresse e-mail ou autre destination ; vide sans mode)",
   "notes": "string (optionnel, interne)",
+  "archive": "boolean (optionnel, v15.0 — true : archivé à la main par « Archiver » ; false : gardé dans la liste par « Désarchiver » après l'archivage automatique ; absent : archivé seul un mois après dateBL)",
   "dateDernierExport": "datetime (optionnel, legacy — v11.7: remplacé par la clé locale non synchronisée thecol_bl_export_dates)",
   "lotsTraces": [
     { "lotId": "uuid", "numLot": "string", "arome": "string", "format": "string", "dlv": "date (v11.12)", "dlc": "date", "quantite": "number", "forceStockInsuffisant": "boolean (legacy, plus écrit)" }
   ]
 }
 ```
+
+**Archives des BL (v15.0).** La page Livraisons montre les BL sans `archive` ; son bouton « Archives » (filtre local `livraison_archives`) montre les BL archivés, avec les mêmes filtres d'année, de client et de recherche. Choix de l'utilisateur : un BL passe seul dans les archives un mois après sa date (`CONSTANTS.BL_ARCHIVAGE_MOIS`, même jour du mois suivant, ramené au dernier jour d'un mois plus court ; `blDateArchivageAuto`), calculé à l'affichage sans rien écrire dans Firebase. « Archiver » et « Désarchiver », dans le menu « ⋯ » du BL, fixent `archive` (`true`, ou `false` pour garder dans la liste un BL dont la date d'archivage est passée ; sinon le champ est retiré). Rien n'est supprimé, et l'archivage ne change ni la facture, ni la traçabilité, ni les exports.
 
 `buildLotsTracesForCommande` prépare `lotsTraces` à partir des allocations de quantité positive
 de `commande.lotsUtilises`. Pour les modales Détails et Préparer BL, `buildBLTraceSummary` retient
@@ -674,7 +679,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 ### 3.6 Paramètres
 - **Employés:** CRUD, activer/désactiver
 - **Arômes:** CRUD, couleur, activer/désactiver, case « Terroir Fribourg ». La case remplace l’acide citrique standard par l’article d’inventaire « Acide citrique terroir » dans la recette utilisée, la simulation et la déduction de production.
-- **Formats:** CRUD
+- **Formats:** plus dans les paramètres depuis v15.0 (choix de l'utilisateur : formats définitifs) ; la table `formats` reste synchronisée, sauvegardée et utilisée partout. Ajouter ou modifier un format demande une modification du code ou une restauration JSON.
 - **Recettes:** CRUD par arôme. Le formulaire « Nouvel arôme » propose Eau, Sucre, Thé noir et Acide citrique par litre, avec les quantités à renseigner et les ingrédients spécifiques à ajouter. La recette peut être enregistrée avec l’arôme ou complétée ensuite dans les paramètres.
 - **Clients:** CRUD, activer/désactiver ; « Effacer les clients sans commande » supprime en masse les clients non référencés (les clients liés à une commande sont conservés, comme pour une suppression unitaire)
 - **Sauvegarde & Restauration:** export JSON de toutes les tables ; « Restaurer depuis JSON » affiche un bilan (ajouts, modifications, suppressions par table) à confirmer et télécharge une sauvegarde de l'état actuel avant d'écrire (v12.4)
@@ -904,7 +909,7 @@ Le dépôt ne déploie pas ces règles automatiquement. Le compte technique rest
   - Les paramètres sont lus via `data-*` supplémentaires (jamais d'interpolation dans des chaînes d'attributs JS).
   - Le gestionnaire `initEventDelegation()` est appelé dans `bootLocal()`.
   - Avantages : pas de XSS par interpolation d'attributs JS, fonctionne sur le contenu re-rendu (notamment les modales), réduit les fuites mémoire.
-  - Depuis la v14.9, il ne reste aucun gestionnaire en ligne ni bloc `<script>` dans la page (configuration Firebase en tête de `app-sync.js`, chargement à la fin de `app.js`) : la CSP n'autorise plus `'unsafe-inline'` pour les scripts, ce qui bloque un gestionnaire injecté (`<img onerror>`) même si un texte échappait à `escapeHtml`. S'y ajoutent `data-input`, `data-toggle` et `<form data-no-submit>`.
+  - Depuis la v14.9, il ne reste aucun gestionnaire en ligne ni bloc `<script>` dans la page (configuration Firebase en tête de `app-sync-local.js`, chargement à la fin de `app.js`) : la CSP n'autorise plus `'unsafe-inline'` pour les scripts, ce qui bloque un gestionnaire injecté (`<img onerror>`) même si un texte échappait à `escapeHtml`. S'y ajoutent `data-input`, `data-toggle` et `<form data-no-submit>`.
 
 - **Validation des IDs V11 :** la fonction `v11ValidateId()` vérifie désormais que les IDs contiennent uniquement des caractères autorisés : lettres, chiffres, `_`, `:`, `-`, `.` (1-128 caractères). Un ID invalide bloque la synchronisation mais les données restent en localStorage.
 - **Sorties de stock.** La saisie d’une vente ou d’une autre sortie enregistre un mouvement dans `thecol_v11_queue` avec son identifiant, son motif et les états avant et après modification. Les envois restent ordonnés pour un même lot. La transaction Firestore relit la quantité et l’identité du lot, vérifie la vente, applique la variation et écrit l’historique et la décision dans `syncMeta/mouvement-<id>`. Une reprise consulte cette décision avant tout débit. Un refus rétablit les valeurs distantes et conserve la demande dans la file. Paramètres permet de l’examiner, de télécharger son détail puis de la retirer de la file de l’appareil.

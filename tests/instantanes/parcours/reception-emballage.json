@@ -1,0 +1,56 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i9",
+   "donnees": {
+    "record": {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 400,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.35
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000020000",
+   "donnees": {
+    "action": "réception",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 400,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.35
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Réception en attente de synchronisation · +100 pcs Bouteilles vides 25cl"
+ ],
+ "erreurs": []
+}

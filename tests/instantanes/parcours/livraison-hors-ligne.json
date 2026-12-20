@@ -1,0 +1,11 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : Vous êtes hors ligne. La livraison nécessite une connexion réseau pour garantir l'intégrité du stock. Réessayez une fois connecté. Aucune donnée locale n'a été modifiée."
+ ],
+ "erreurs": [
+  "Échec de la transaction de livraison : Error: Vous êtes hors ligne. La livraison nécessite une connexion réseau pour garantir l'intégrité du stock. Réessayez une fois connecté. Aucune donnée locale n'a été modifiée."
+ ]
+}

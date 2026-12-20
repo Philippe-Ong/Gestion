@@ -1,0 +1,504 @@
+// Parcours complets sur un Firestore en mémoire : livraison (transaction), création
+// et modification de commande (numérotation), envoi de la file, conflit de champ,
+// facture (écriture du journal). L'instantané de chaque parcours garde les
+// écritures Firestore dans l'ordre, les fiches locales changées, la file restante
+// et les messages affichés : un refactoring les laisse identiques.
+'use strict';
+const test = require('node:test');
+const { ouvrirSession } = require('./outils/session');
+const { jeuDeDonnees } = require('./donnees');
+const { instantaneJson } = require('./outils/instantane');
+
+const bilan = (s) => ({
+    firestore: s.firestore.traceJson(),
+    local: s.changementsLocaux(),
+    file: s.file(),
+    messages: s.toasts()
+});
+
+const envoyer = async (s) => {
+    await s.evaluer('v11FlushQueue()');
+    await s.attendre(20);
+};
+
+// Facture d'un BL livré : prix saisis pour les articles sans tarif client
+const facturer = async (s, livraisonId) => {
+    s.evaluer(`showFactureModal('${livraisonId}')`);
+    for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+        if (!champ.value) await s.saisir(champ, '4.50');
+    }
+    await s.cliquer('[data-click="facture-enregistrer"]');
+    await envoyer(s);
+};
+
+// Fiche changée sur le serveur par un autre appareil
+const modifierDistant = (s, table, id, champs) => {
+    const chemin = `tables/${table}/records/${id}`;
+    const distant = s.firestore.lire(chemin);
+    s.firestore.ecrire(chemin, { ...distant, record: { ...distant.record, ...champs }, _version: 2 });
+};
+
+// Production du premier brassin du planificateur
+const produire = async (s) => {
+    s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+    await s.cliquer('[data-click="production-valider"]');
+    await s.attendre(20);
+    for (let i = 0; i < 3 && s.ctx.document.getElementById('__confirmOkBtn'); i++) {
+        await s.confirmer();
+        await s.attendre(20);
+    }
+    await envoyer(s);
+};
+
+// « Confirmer » de l'atelier (Production) : contrôles d'hygiène du jour, n° de lot réservés
+const confirmerHygiene = async (s) => {
+    s.evaluer("navigateTo('production')");
+    await s.cliquer('[data-click="hyg-confirmer"]');
+    await s.attendre(20);
+    if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+    await s.attendre(20);
+    await envoyer(s);
+};
+
+// Lot créé à la main (« + Lot » du Stock)
+const creerLot = async (s, champs) => {
+    s.evaluer('showNouveauLotModal()');
+    for (const [nom, valeur] of Object.entries(champs)) await s.saisir(`#lotForm [name="${nom}"]`, valeur);
+    await s.cliquer('[data-click="save-lot"]');
+    await s.attendre(20);
+    await envoyer(s);
+};
+
+const PARCOURS = {
+    'livraison-complete': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+    },
+    'livraison-partielle': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.saisir('[data-input="livraison-qte"]', 6);
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer(false);
+    },
+    'livraison-hors-commande-offert': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('[data-click="livraison-hors-commande"]');
+        await s.cliquer('[data-click="livraison-hors-commande-ajouter"]');
+        const ligne = [...s.ctx.document.querySelectorAll('.liv-ligne')].pop();
+        await s.saisir(ligne.querySelector('[data-input="livraison-en-plus"]'), 3);
+        await s.cocher(ligne.querySelector('[data-change="livraison-offert"]'));
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer(false);
+    },
+    'livraison-hors-ligne': async (s) => {
+        s.ctx.navigator.onLine = false;
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    // Refus de la transaction : la commande, le lot ou le client a changé sur le serveur
+    'livraison-refusee-commande-livree': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'commandes', 'k4', { statut: 'livrée' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-stock': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { quantite: 4 });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-lot-bloque': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { bloque: true, motifBlocage: 'Contrôle qualité' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-dlv': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { dlv: '2026-06-20' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-client': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'clients', 'c2', { adresse: 'Route 9, 1700 Fribourg' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'commande-creation': async (s) => {
+        s.evaluer('showCommandeModal()');
+        await s.saisir('#commandeForm select[name="clientId"]', 'c1');
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-30');
+        const champs = s.ctx.document.querySelectorAll('[data-input="commande-matrice"]');
+        await s.saisir(champs[0], 12);
+        await s.saisir(champs[3], 6);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-client-ponctuel': async (s) => {
+        s.evaluer('showCommandeModal()');
+        await s.saisir('#commandeForm select[name="clientId"]', '__ponctuel__');
+        await s.saisir('#commandeForm input[name="ponctuelNom"]', 'Marché de Noël');
+        await s.saisir('#commandeForm input[name="ponctuelAdresse"]', 'Place 1, 1630 Bulle');
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-28');
+        await s.saisir(s.ctx.document.querySelectorAll('[data-input="commande-matrice"]')[2], 18);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-modification': async (s) => {
+        s.evaluer("showCommandeModal('k2')");
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-19');
+        const champs = s.ctx.document.querySelectorAll('[data-input="commande-matrice"]');
+        await s.saisir(champs[1], 4);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'file-envoi': async (s) => {
+        s.evaluer(`
+            DB.set('clients', DB.get('clients').map(c => (c.id === 'c2' ? { ...c, nom: 'Épicerie Bio SA' } : c)));
+            DB.set('lots', DB.get('lots').filter(l => l.id !== 'l6'));
+            DB.set('todos', [...DB.get('todos'), { id: 't9', texte: 'Commander des bouchons', fait: false }]);
+        `);
+        await envoyer(s);
+    },
+    'conflit-champ': async (s) => {
+        const chemin = 'tables/clients/records/c1';
+        const distant = s.firestore.lire(chemin);
+        s.firestore.ecrire(chemin, { ...distant, record: { ...distant.record, nom: 'Café du Centre (siège)' }, _version: 2 });
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c1' ? { ...c, nom: 'Café Central' } : c)))");
+        await envoyer(s);
+    },
+    'production-validation': async (s) => {
+        await produire(s);
+    },
+    'production-deux-fois': async (s) => {
+        await produire(s);
+        await produire(s);
+    },
+    'production-lot-du-jour-bloque-pendant-la-saisie': async (s) => {
+        s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+        s.evaluer(`DB.set('lots', [...DB.get('lots'), { id: 'lb', numLot: '000105', arome: productionPlannerState.brassins[0].aromeNom,
+            format: '50cl', quantite: 6, dateProduction: getLocalDateISOString(), dlv: '2026-09-15', dlc: '2026-10-15', bloque: true, motifBlocage: 'Test' }])`);
+        await s.cliquer('[data-click="production-valider"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'hygiene-confirmation': async (s) => {
+        await confirmerHygiene(s);
+    },
+    'hygiene-confirmation-puis-production': async (s) => {
+        await confirmerHygiene(s);
+        await produire(s);
+    },
+    'hygiene-numero-pris-par-un-autre-appareil': async (s) => {
+        s.firestore.ecrire('syncMeta/numbering-lots', { lastNumber: 110 });
+        await confirmerHygiene(s);
+    },
+    'production-annulation': async (s) => {
+        await produire(s);
+        const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");
+        s.evaluer(`annulerProduction(${JSON.stringify(id)})`);
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-restauration': async (s) => {
+        s.evaluer("restaurerCommande('k6')");
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-restauration-livree': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        s.evaluer("restaurerCommande('k4')");
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-restauration-facturee': async (s) => {
+        s.evaluer("restaurerCommande('k5')");
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+    },
+    'lot-nouveau': async (s) => {
+        await creerLot(s, { arome: 'Menthe', format: '50cl', quantite: 24, dateProduction: '2026-06-14' });
+    },
+    'lot-meme-production': async (s) => {
+        await creerLot(s, { arome: 'Hibiscus', format: '50cl', quantite: 6, dateProduction: '2026-06-01' });
+    },
+    'lot-autre-format-memes-dates': async (s) => {
+        await creerLot(s, { arome: 'Hibiscus', format: '1L', quantite: 12, dateProduction: '2026-06-01', dlv: '2026-08-01', dlc: '2026-09-01' });
+    },
+    'lot-production-bloquee': async (s) => {
+        await creerLot(s, { arome: 'Pêche', format: '25cl', quantite: 12, dateProduction: '2026-06-05' });
+    },
+    // BL d'une commande livrée sans BL : n° gardé dans la commande, ou suivant du compteur
+    'bl-creation-numero-de-la-commande': {
+        donnees: (t) => ({ ...t, livraisons: t.livraisons.filter(l => l.id !== 'bl1'), compta_ecritures: t.compta_ecritures.filter(e => e.id !== 'ecr-6') }),
+        parcours: async (s) => {
+            await s.evaluer("getOrCreateBL('k5')");
+            await envoyer(s);
+        }
+    },
+    'bl-creation-nouveau-numero': {
+        donnees: (t) => ({
+            ...t,
+            livraisons: t.livraisons.filter(l => l.id !== 'bl1'),
+            compta_ecritures: t.compta_ecritures.filter(e => e.id !== 'ecr-6'),
+            commandes: t.commandes.map(c => (c.id === 'k5' ? { ...c, numeroBL: '' } : c))
+        }),
+        parcours: async (s) => {
+            s.firestore.ecrire('syncMeta/numbering-livraisons', { lastNumber: 130 });
+            await s.evaluer("getOrCreateBL('k5')");
+            await envoyer(s);
+        }
+    },
+    'livraison-archivage': async (s) => {
+        s.evaluer("navigateTo('livraisons')");
+        await s.cliquer('[data-click="archiver-livraison"][data-id="bl1"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'livraison-desarchivage': {
+        donnees: (t) => ({ ...t, livraisons: t.livraisons.map(l => (l.id === 'bl1' ? { ...l, archive: true } : l)) }),
+        parcours: async (s) => {
+            s.evaluer("navigateTo('livraisons')");
+            await s.cliquer('[data-click="livraisons-archives"]');
+            await s.cliquer('[data-click="archiver-livraison"][data-id="bl1"]');
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    'livraison-desarchivage-auto': {
+        donnees: (t) => ({ ...t, livraisons: t.livraisons.map(l => (l.id === 'bl1' ? { ...l, dateBL: '2026-05-01' } : l)) }),
+        parcours: async (s) => {
+            s.evaluer("navigateTo('livraisons')");
+            await s.cliquer('[data-click="livraisons-archives"]');
+            await s.cliquer('[data-click="archiver-livraison"][data-id="bl1"]');
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    'vente-lot': async (s) => {
+        s.evaluer("showVendreModal('l1')");
+        await s.saisir('#sortieQuantite', 5);
+        await s.saisir('#sortieClient', 'c1');
+        await s.cliquer('[data-click="vendre-lot"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'client-modification': async (s) => {
+        s.evaluer("showClientModal('c1')");
+        await s.saisir('#modalBody [name="nom"]', 'Café Central');
+        await s.saisir('#modalBody [name="adresse"]', 'Place 3, 1700 Fribourg');
+        await s.cliquer('[data-click="save-client"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i2')");
+        await s.saisir('#modalBody [name="seuilAlerte"]', 12);
+        await s.saisir('#modalBody [name="nom"]', 'Bouchons 28 mm');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article-nouveau': async (s) => {
+        s.evaluer("showInventaireModal('consommable')");
+        await s.saisir('#invNom', 'gants nitrile');
+        await s.saisir('#invType', 'entretien');
+        await s.saisir('#invQte', 3);
+        await s.saisir('#invUnite', 'pcs');
+        await s.saisir('#invSeuil', 1);
+        await s.saisir('#invUrl', 'www.exemple.ch/gants');
+        await s.saisir('#invPrixNouveau', 12);
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article-conversion': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i7')");
+        await s.saisir('#invUnite', 'kg');
+        await s.saisir('#invSeuil', 0.2);
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article-doublon': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i5')");
+        await s.saisir('#invNom', 'sucre');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+    },
+    'reception-emballage': async (s) => {
+        s.evaluer("showReceptionModal('i9')");
+        await s.saisir('#recQte', 100);
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-nouveau-lot': async (s) => {
+        s.evaluer("showReceptionModal('i3')");
+        await s.saisir('#recQte', 1.5);
+        await s.saisir('#recLot', 'H-8');
+        await s.saisir('#recFournisseur', 'Herboristerie');
+        await s.saisir('#recLimite', '2027-06-30');
+        await s.saisir('#recPrix', 20);
+        await s.cliquer('[data-click="inventaire-reception-save"][data-suite]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-lot-existant': async (s) => {
+        s.evaluer("showReceptionModal('i2')");
+        await s.saisir('#recQte', 5);
+        await s.saisir('#recLot', 's-25');
+        await s.saisir('#recFournisseur', 'Sucrerie Aarberg');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-meme-numero': async (s) => {
+        s.evaluer("showReceptionModal('i2')");
+        await s.saisir('#recQte', 2);
+        await s.saisir('#recLot', 'S-25');
+        await s.saisir('#recFournisseur', 'Sucrerie Aarberg');
+        await s.saisir('#recLimite', '2027-04-30');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await s.cocher('#recLotConflit input');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'pointage-jour': async (s) => {
+        s.evaluer("showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })");
+        await s.saisir('#modalBody [name="fin"]', '17:15');
+        await s.saisir('#modalBody [name="pause"]', 30);
+        await s.cliquer('[data-click="save-pointage-jour"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'compta-ecriture': async (s) => {
+        s.evaluer("showComptaEcritureModal({ id: 'ecr-5' })");
+        await s.saisir('#modalBody [name="libelle"]', 'Salaires avril (corrigé)');
+        await s.saisir('#modalBody [name="montant"]', '4123.40');
+        await s.cliquer('[data-click="compta-ecriture-enregistrer"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'compta-ecriture-reglee': async (s) => {
+        s.evaluer("showComptaEcritureModal({ id: 'ecr-2' })");
+        await s.saisir('#modalBody [name="montant"]', '900');
+        await s.cliquer('[data-click="compta-ecriture-enregistrer"]');
+        await s.attendre(20);
+    },
+    'file-suppression-refusee': async (s) => {
+        modifierDistant(s, 'clients', 'c3', { email: 'nouveau@exemple.ch' });
+        s.evaluer("DB.set('clients', DB.get('clients').filter(c => c.id !== 'c3'))");
+        await envoyer(s);
+    },
+    'file-fiche-supprimee-ailleurs': async (s) => {
+        s.firestore.documents.delete('tables/clients/records/c3');
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c3' ? { ...c, nom: 'Hôtel du Parc' } : c)))");
+        await envoyer(s);
+    },
+    'file-statut-commande-change': async (s) => {
+        modifierDistant(s, 'commandes', 'k2', { statut: 'annulee' });
+        s.evaluer("DB.set('commandes', DB.get('commandes').map(c => (c.id === 'k2' ? { ...c, statut: 'produite' } : c)))");
+        await envoyer(s);
+    },
+    'file-champs-differents': async (s) => {
+        modifierDistant(s, 'clients', 'c1', { email: 'cafe@exemple.ch' });
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c1' ? { ...c, adresse: 'Place 3, 1700 Fribourg' } : c)))");
+        await envoyer(s);
+    },
+    'facture-creation': async (s) => {
+        await facturer(s, 'bl2');
+    },
+    'facture-frais-et-autres-lignes': async (s) => {
+        s.evaluer("showFactureModal('bl1')");
+        await s.saisir('#factureDate', '2026-06-10');
+        for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+            if (!champ.value) await s.saisir(champ, '4.50');
+        }
+        await s.saisir('#factureLivraison', 'km50');
+        await s.saisir('#facture-caissesVertesRendues', 1);
+        await s.cocher('#factureForm [name="poste"]');
+        await s.cliquer('[data-click="facture-ajouter-ligne"]');
+        const autres = s.ctx.document.querySelectorAll('#factureAutres input');
+        if (autres.length >= 2) {
+            await s.saisir(autres[0], 'Verres consignés');
+            await s.saisir(autres[autres.length - 1], '12');
+        }
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'facture-modification': async (s) => {
+        await facturer(s, 'bl2');
+        s.evaluer("showFactureModal('bl2', { edition: true })");
+        await s.saisir('#factureDate', '2026-06-20');
+        await s.saisir('#factureCompte', s.ctx.document.querySelector('#factureCompte option:last-child').value);
+        const quantite = s.ctx.document.querySelector('#factureArticles [name="articleQuantite"]');
+        await s.saisir(quantite, 8);
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'facture-prix-manquant': async (s) => {
+        s.evaluer("showFactureModal('bl2')");
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+    },
+    'facture-hors-exercice': async (s) => {
+        s.evaluer("showFactureModal('bl2')");
+        for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+            if (!champ.value) await s.saisir(champ, '4.50');
+        }
+        await s.saisir('#factureDate', '2030-01-10');
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+    },
+    'facture-suppression': async (s) => {
+        await facturer(s, 'bl2');
+        s.evaluer("supprimerFacture('bl2')");
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    }
+};
+
+// Un parcours est une fonction, ou { donnees: jeu de départ modifié, parcours }
+for (const [nom, definition] of Object.entries(PARCOURS)) {
+    const { donnees = t => t, parcours } = typeof definition === 'function' ? { parcours: definition } : definition;
+    test(`parcours : ${nom}`, async () => {
+        const s = ouvrirSession({ tables: donnees(jeuDeDonnees()) });
+        await parcours(s);
+        instantaneJson(`parcours/${nom}`, { ...bilan(s), erreurs: s.journal.erreurs });
+    });
+}

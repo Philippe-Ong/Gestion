@@ -1,0 +1,43 @@
+{
+ "firestore": [
+  {
+   "type": "update",
+   "chemin": "tables/clients/records/c3",
+   "donnees": {
+    "record": {
+     "id": "c3",
+     "nom": "Hôtel des Alpes",
+     "adresse": "Route 3, 1637 Charmey",
+     "email": "nouveau@exemple.ch",
+     "telephone": "026 000 00 03",
+     "actif": false
+    },
+    "_version": 2,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  }
+ ],
+ "local": {
+  "clients": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "c3",
+     "nom": "Hôtel des Alpes",
+     "adresse": "Route 3, 1637 Charmey",
+     "email": "nouveau@exemple.ch",
+     "telephone": "026 000 00 03",
+     "actif": false
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Suppression annulée sur « clients » : l'enregistrement a été modifié sur un autre appareil."
+ ],
+ "erreurs": []
+}

@@ -1,0 +1,93 @@
+<title>Modifier l'article
+</title>
+<form id="inventaireForm">
+<div class="form-group">
+<label for="invNom">Nom
+</label>
+<input type="text" id="invNom" name="nom" autocapitalize="sentences" value="Sucre" maxlength="80" required>
+</div>
+<div class="form-group">
+<label for="invType">Type
+</label>
+<select id="invType" name="type" disabled>
+<option value="ingredient" selected>Ingrédient
+</option>
+<option value="emballage">Emballage (bouteilles, bouchons, cartons)
+</option>
+<option value="entretien">Nettoyage et hygiène
+</option>
+<option value="fourniture">Fourniture
+</option>
+<option value="equipement">Équipement
+</option>
+</select>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label for="invUnite">Unité
+</label>
+<select id="invUnite" name="unite" required disabled>
+<option value="pcs">pcs
+</option>
+<option value="kg" selected>kg
+</option>
+<option value="g">g
+</option>
+<option value="L">L
+</option>
+<option value="mL">mL
+</option>
+<option value="m">m
+</option>
+<option value="caisse(s)">caisse(s)
+</option>
+<option value="bâton">bâton
+</option>
+<option value="rouleau">rouleau
+</option>
+<option value="paquet">paquet
+</option>
+<option value="boîte">boîte
+</option>
+<option value="sachet">sachet
+</option>
+<option value="carton">carton
+</option>
+<option value="bidon">bidon
+</option>
+<option value="flacon">flacon
+</option>
+<option value="bouteille">bouteille
+</option>
+<option value="feuille">feuille
+</option>
+<option value="paire">paire
+</option>
+<option value="ensemble">ensemble
+</option>
+</select>
+</div>
+</div>
+<div class="form-row" id="invSeuilRow">
+<div class="form-group">
+<label for="invSeuil">Seuil d’alerte en kg
+</label>
+<input type="number" id="invSeuil" name="seuilAlerte" value="10" min="0" step="any">
+</div>
+</div>
+<div class="form-group">
+<label for="invUrl">Site d’achat
+</label>
+<input type="text" id="invUrl" name="urlAchat" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="https://…" value="">
+</div>
+<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-prix" data-id="i2">Prix d’achat et pièce comptable
+</button>
+<p id="invConversion" class="trace-alert" role="status" hidden>
+</p>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-primary" data-click="save-inventaire-item" data-id="i2">Enregistrer
+</button>
+</footer>

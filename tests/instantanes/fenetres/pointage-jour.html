@@ -1,0 +1,65 @@
+<title>Heures de travail
+</title>
+<form data-charges="p2" id="pointageJourForm" class="ptg-form" novalidate>
+<div class="form-row">
+<div class="form-group">
+<label for="ptgEmploye">Employé
+</label>
+<select id="ptgEmploye" name="employeId" data-change="pointage-jour-cible">
+<option value="e1" selected>Alice Martin
+</option>
+<option value="e2">Bruno Rossier
+</option>
+</select>
+</div>
+<div class="form-group">
+<label for="ptgDate">Jour
+</label>
+<input type="date" id="ptgDate" name="date" value="2026-06-12" max="2026-06-15" data-change="pointage-jour-cible">
+</div>
+</div>
+<div class="ptg-plages" id="ptgPlages">
+<div class="ptg-plage" data-id="p2">
+<div class="ptg-plage-heures">
+<label class="ptg-field">
+<span>Début
+</span>
+<input type="time" name="debut" value="07:30">
+</label>
+<label class="ptg-field">
+<span>Fin
+</span>
+<input type="time" name="fin" value="16:45">
+</label>
+<label class="ptg-field ptg-field--pause">
+<span>Pause (min)
+</span>
+<input type="number" name="pause" min="0" step="1" inputmode="numeric" placeholder="0" value="45">
+</label>
+<button type="button" class="ptg-plage-del" data-click="pointage-plage-suppr" aria-label="Retirer cette plage">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="18" y1="6" x2="6" y2="18" />
+<line x1="6" y1="6" x2="18" y2="18" />
+</svg>
+</button>
+</div>
+<label class="ptg-field ptg-field--note">
+<span class="dash-sr">Note
+</span>
+<input type="text" name="note" maxlength="200" placeholder="Note (facultatif)" value="Production hibiscus">
+</label>
+<p class="ptg-plage-info" data-role="info">8h30
+</p>
+</div>
+</div>
+<button type="button" class="btn btn-ghost btn-sm ptg-add" data-click="pointage-plage-ajout">+ Ajouter une plage
+</button>
+<p class="ptg-form-total" id="ptgTotal" aria-live="polite">Total de la journée : 8h30
+</p>
+</form>
+<footer>
+<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button type="button" class="btn btn-primary" data-click="save-pointage-jour">Enregistrer
+</button>
+</footer>

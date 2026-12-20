@@ -1,0 +1,98 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000020000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000020000:0",
+     "operationId": "_000000020000",
+     "table": "pointages",
+     "recordId": "p2",
+     "action": "modification",
+     "before": {
+      "id": "p2",
+      "employeId": "e1",
+      "date": "2026-06-12",
+      "heureDebut": "07:30",
+      "heureFin": "16:45",
+      "pause": 45,
+      "notes": "Production hibiscus"
+     },
+     "after": {
+      "id": "p2",
+      "employeId": "e1",
+      "date": "2026-06-12",
+      "heureDebut": "07:30",
+      "heureFin": "17:15",
+      "pause": 30,
+      "notes": "Production hibiscus"
+     },
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/pointages/records/p2",
+   "donnees": {
+    "record": {
+     "id": "p2",
+     "employeId": "e1",
+     "date": "2026-06-12",
+     "heureDebut": "07:30",
+     "heureFin": "17:15",
+     "pause": 30,
+     "notes": "Production hibiscus"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/pointage-e1",
+   "donnees": {
+    "mouvementId": "_000000020000",
+    "updatedAt": "2026-06-15T08:30:00.000Z"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000020000",
+   "donnees": {
+    "action": "saisie des heures",
+    "updatedAt": "2026-06-15T08:30:00.000Z"
+   }
+  }
+ ],
+ "local": {
+  "pointages": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "p2",
+     "employeId": "e1",
+     "date": "2026-06-12",
+     "heureDebut": "07:30",
+     "heureFin": "17:15",
+     "pause": 30,
+     "notes": "Production hibiscus"
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Alice Martin · 9h15 le vendredi 12 juin · synchronisation en attente"
+ ],
+ "erreurs": []
+}

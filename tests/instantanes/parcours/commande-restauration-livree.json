@@ -1,0 +1,365 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k4",
+   "donnees": {
+    "record": {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l1",
+   "donnees": {
+    "record": {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 30,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200001
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10,
+       "forceStockInsuffisant": false
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k4",
+   "donnees": {
+    "record": {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10,
+       "articleLivraison": {
+        "aromeNom": "Hibiscus",
+        "formatNom": "50 cl"
+       },
+       "prixVenteUnitaire": null
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10
+      }
+     ],
+     "clientLivraison": {
+      "societe": "",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "npa": "",
+      "localite": "",
+      "email": "bio@exemple.ch",
+      "coord": ""
+     },
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z",
+     "numeroBL": "121"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 10,
+       "forceStockInsuffisant": false
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k4",
+   "donnees": {
+    "record": {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      }
+     ],
+     "lotsUtilises": [],
+     "blGenerationId": "_000000040000"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l1",
+   "donnees": {
+    "record": {
+     "id": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 40,
+     "dateProduction": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/RESTAURE-1781512200000-kyo557e2i",
+   "donnees": {
+    "record": {
+     "id": "RESTAURE-1781512200000-kyo557e2i",
+     "lotId": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 10,
+     "productionDate": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "commandeId": "k4",
+     "commandeNumero": "249",
+     "clientId": "c2",
+     "clientNom": "Épicerie Bio",
+     "numeroBL": "121",
+     "dateLivraison": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/livraisons/records/bl2"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000050000",
+   "donnees": {
+    "action": "restitution",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "commandes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "k4",
+     "numero": "249",
+     "clientId": "c2",
+     "dateCommande": "2026-05-28",
+     "dateLivraison": "2026-06-16",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      }
+     ],
+     "lotsUtilises": [],
+     "blGenerationId": "_000000040000"
+    }
+   ],
+   "retirees": []
+  },
+  "livraisons": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "bl2"
+   ]
+  },
+  "history": {
+   "ajoutees": [
+    {
+     "id": "RESTAURE-1781512200000-kyo557e2i",
+     "lotId": "l1",
+     "numLot": "000101",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 10,
+     "productionDate": "2026-06-01",
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "commandeId": "k4",
+     "commandeNumero": "249",
+     "clientId": "c2",
+     "clientNom": "Épicerie Bio",
+     "numeroBL": "121",
+     "dateLivraison": "2026-06-15T08:30:00.000Z"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Commande livrée : 10 bt, stock déduit",
+  "warning : Restauration enregistrée sur cet appareil. Synchronisation en attente."
+ ],
+ "erreurs": []
+}

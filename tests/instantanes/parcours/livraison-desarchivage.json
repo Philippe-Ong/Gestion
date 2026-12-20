@@ -1,0 +1,101 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl1",
+   "donnees": {
+    "record": {
+     "id": "bl1",
+     "numeroBL": "120",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "dateBL": "2026-05-20",
+     "destinataire": {
+      "societe": "Café du Lac",
+      "adresse": "Quai 1",
+      "npa": "1700",
+      "localite": "Fribourg"
+     },
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "aromeNom": "Hibiscus",
+       "formatNom": "50cl",
+       "quantite": 20
+      }
+     ],
+     "caissesVertesLivrees": 1,
+     "facturationMode": "email",
+     "facturationDestinataire": "cafe@exemple.ch",
+     "notes": "Livrer avant 9 h",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "livraisons": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "bl1",
+     "numeroBL": "120",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "dateBL": "2026-05-20",
+     "destinataire": {
+      "societe": "Café du Lac",
+      "adresse": "Quai 1",
+      "npa": "1700",
+      "localite": "Fribourg"
+     },
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "aromeNom": "Hibiscus",
+       "formatNom": "50cl",
+       "quantite": 20
+      }
+     ],
+     "caissesVertesLivrees": 1,
+     "facturationMode": "email",
+     "facturationDestinataire": "cafe@exemple.ch",
+     "notes": "Livrer avant 9 h",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : BL-120 désarchivé"
+ ],
+ "erreurs": []
+}

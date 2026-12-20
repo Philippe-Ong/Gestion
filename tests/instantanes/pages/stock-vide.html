@@ -1,0 +1,419 @@
+<title>Stock
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="sub-tabs" role="tablist" aria-label="Vues du stock">
+<a href="#stock" class="sub-tab active" role="tab" aria-selected="true">Lots
+</a>
+<a href="#historique" class="sub-tab" role="tab" aria-selected="false">Historique
+</a>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+<button type="button" class="btn btn-primary" data-click="nouveau-lot">+ Lot
+</button>
+</div>
+</div>
+<div class="stock-search">
+<svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<circle cx="11" cy="11" r="7" />
+<line x1="21" y1="21" x2="16.65" y2="16.65" />
+</svg>
+<input type="search" id="stockSearch" placeholder="Rechercher un lot, arôme, format…" aria-label="Rechercher un lot" value="" data-live-search="stockQuery">
+</div>
+<section class="stock-section" aria-labelledby="stockAlertsTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="stockAlertsTitle">À traiter
+</h2>
+</div>
+<ul class="dash-prio-list">
+<li>
+<button type="button" class="dash-prio dash-prio--danger" data-click="stock-goto-production">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Critique :
+</span>À produire · 226 bt pour 5 commandes
+</span>
+<span class="dash-prio-text">Hibiscus 50cl (en retard (ven. 12.06)), Menthe 50cl (en retard (ven. 12.06)), Hibiscus 25cl (liv. mer. 17.06) et 4 autre(s)
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+</ul>
+</section>
+<section class="stock-section" aria-labelledby="stockDispoTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="stockDispoTitle">Disponible à la vente
+</h2>
+<span class="stock-section-meta">0 libres · 226 à produire
+</span>
+</div>
+<ul class="stock-bars">
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="hibiscus|25cl" aria-pressed="false" aria-label="Hibiscus · 25cl, 0 libres, 24 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>
+<span class="stock-row-label">Hibiscus · 25cl
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">24 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:40%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="hibiscus|50cl" aria-pressed="false" aria-label="Hibiscus · 50cl, 0 libres, 40 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>
+<span class="stock-row-label">Hibiscus · 50cl
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">40 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:66.7%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="menthe|25cl" aria-pressed="false" aria-label="Menthe · 25cl, 0 libres, 48 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-row-label">Menthe · 25cl
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">48 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:80%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="menthe|50cl" aria-pressed="false" aria-label="Menthe · 50cl, 0 libres, 20 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-row-label">Menthe · 50cl
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">20 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:33.3%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="menthe|1l" aria-pressed="false" aria-label="Menthe · 1L, 0 libres, 4 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-row-label">Menthe · 1L
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">4 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:6.7%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="peche|50cl" aria-pressed="false" aria-label="Pêche · 50cl, 0 libres, 60 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>
+<span class="stock-row-label">Pêche · 50cl
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">60 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:100%">
+</i>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="stock-bar-row" data-click="stock-select-cell" data-key="peche|1l" aria-pressed="false" aria-label="Pêche · 1L, 0 libres, 30 à produire">
+<span class="stock-bar-head">
+<span class="stock-row-name">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>
+<span class="stock-row-label">Pêche · 1L
+</span>
+</span>
+<span class="stock-bar-num">
+<span class="is-danger">30 à produire
+</span>
+</span>
+</span>
+<span class="stock-bar" aria-hidden="true">
+<i class="stock-bar-produire" style="width:50%">
+</i>
+</span>
+</button>
+</li>
+</ul>
+<div class="stock-bar-legend" aria-hidden="true">
+<span>
+<i class="stock-bar-libre">
+</i>libres
+</span>
+<span>
+<i class="stock-bar-reserve">
+</i>réservées
+</span>
+<span>
+<i class="stock-bar-produire">
+</i>à produire
+</span>
+</div>
+</section>
+<div id="stockLots">
+<section class="stock-section" aria-labelledby="stockLotsTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="stockLotsTitle">Lots vendables
+</h2>
+<span class="stock-section-meta">0 lot · 0 bt
+</span>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>
+<span class="stock-group-title">Hibiscus
+<span class="stock-group-format">· 25cl
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k2">
+<span class="stock-resa-main">#251 · Épicerie Bio · liv. mer. 17.06
+</span>
+<span class="stock-resa-qty is-danger">24 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>
+<span class="stock-group-title">Hibiscus
+<span class="stock-group-format">· 50cl
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k1">
+<span class="stock-resa-main">#250 · Café du Lac · en retard (ven. 12.06)
+</span>
+<span class="stock-resa-qty is-danger">30 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k4">
+<span class="stock-resa-main">#249 · Épicerie Bio · liv. demain
+</span>
+<span class="stock-resa-qty is-danger">10 à produire
+</span>
+<span class="badge badge-produite">Produite
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-group-title">Menthe
+<span class="stock-group-format">· 25cl
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k3">
+<span class="stock-resa-main">#252 · Café du Lac · liv. ven. 26.06
+</span>
+<span class="stock-resa-qty is-danger">48 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-group-title">Menthe
+<span class="stock-group-format">· 50cl
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k1">
+<span class="stock-resa-main">#250 · Café du Lac · en retard (ven. 12.06)
+</span>
+<span class="stock-resa-qty is-danger">20 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>
+<span class="stock-group-title">Menthe
+<span class="stock-group-format">· 1L
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k7">
+<span class="stock-resa-main">#253 · Épicerie Bio · sans date
+</span>
+<span class="stock-resa-qty is-danger">4 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>
+<span class="stock-group-title">Pêche
+<span class="stock-group-format">· 50cl
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k3">
+<span class="stock-resa-main">#252 · Café du Lac · liv. ven. 26.06
+</span>
+<span class="stock-resa-qty is-danger">60 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+<div class="stock-group">
+<div class="stock-group-head">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>
+<span class="stock-group-title">Pêche
+<span class="stock-group-format">· 1L
+</span>
+</span>
+<span class="stock-group-meta">0 vendables · 0 libres
+</span>
+</div>
+<div class="stock-resas">
+<button type="button" class="stock-resa" data-click="show-commande-details" data-id="k2">
+<span class="stock-resa-main">#251 · Épicerie Bio · liv. mer. 17.06
+</span>
+<span class="stock-resa-qty is-danger">30 à produire
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</button>
+</div>
+<ul class="stock-lot-list">
+<li class="stock-lot-empty">Aucun lot vendable
+</li>
+</ul>
+</div>
+</section>
+</div>

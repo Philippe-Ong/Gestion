@@ -1,0 +1,966 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/numbering-lots",
+   "donnees": {
+    "lastNumber": 105
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 11.1805,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 3.1805,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i4",
+   "donnees": {
+    "record": {
+     "id": "i4",
+     "nom": "Menthe",
+     "unite": "kg",
+     "quantite": 0,
+     "seuilAlerte": 0.2,
+     "categorie": "consommable",
+     "type": "ingredient"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i9",
+   "donnees": {
+    "record": {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 252,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.35
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i10",
+   "donnees": {
+    "record": {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 60,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i11",
+   "donnees": {
+    "record": {
+     "id": "i11",
+     "nom": "Bouteilles vides 1L",
+     "unite": "pcs",
+     "quantite": 21,
+     "seuilAlerte": 20,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.7
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i12",
+   "donnees": {
+    "record": {
+     "id": "i12",
+     "nom": "Bouchons 25cl",
+     "unite": "pcs",
+     "quantite": 449,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.04
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i13",
+   "donnees": {
+    "record": {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 64,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantite": 48,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/_000000040000",
+   "donnees": {
+    "record": {
+     "id": "_000000040000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantite": 20,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/_000000050000",
+   "donnees": {
+    "record": {
+     "id": "_000000050000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "1L",
+     "quantite": 4,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/PROD-1781512200000-wxrfgmlmz",
+   "donnees": {
+    "record": {
+     "id": "PROD-1781512200000-wxrfgmlmz",
+     "lotId": "_000000050000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "1L",
+     "quantity": 4,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/PROD-1781512200000-iponqsuac",
+   "donnees": {
+    "record": {
+     "id": "PROD-1781512200000-iponqsuac",
+     "lotId": "_000000040000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantity": 20,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/PROD-1781512200000-kyo557e2i",
+   "donnees": {
+    "record": {
+     "id": "PROD-1781512200000-kyo557e2i",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantity": 48,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k1",
+   "donnees": {
+    "record": {
+     "id": "k1",
+     "numero": "250",
+     "clientId": "c1",
+     "dateCommande": "2026-06-01",
+     "dateLivraison": "2026-06-12",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 30
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f2",
+       "quantite": 20
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k7",
+   "donnees": {
+    "record": {
+     "id": "k7",
+     "numero": "253",
+     "clientId": "c2",
+     "dateCommande": "2026-06-14",
+     "dateLivraison": "",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a2",
+       "formatId": "f3",
+       "quantite": 4
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000060000",
+   "donnees": {
+    "action": "production",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": "000105"
+   }
+  }
+ ],
+ "local": {
+  "lots": {
+   "ajoutees": [
+    {
+     "id": "_000000030000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantite": 48,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    {
+     "id": "_000000040000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantite": 20,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    {
+     "id": "_000000050000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "1L",
+     "quantite": 4,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  },
+  "commandes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "k1",
+     "numero": "250",
+     "clientId": "c1",
+     "dateCommande": "2026-06-01",
+     "dateLivraison": "2026-06-12",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 30
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f2",
+       "quantite": 20
+      }
+     ]
+    },
+    {
+     "id": "k7",
+     "numero": "253",
+     "clientId": "c2",
+     "dateCommande": "2026-06-14",
+     "dateLivraison": "",
+     "statut": "produite",
+     "items": [
+      {
+       "aromeId": "a2",
+       "formatId": "f3",
+       "quantite": 4
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 11.1805,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 3.1805,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    {
+     "id": "i4",
+     "nom": "Menthe",
+     "unite": "kg",
+     "quantite": 0,
+     "seuilAlerte": 0.2,
+     "categorie": "consommable",
+     "type": "ingredient"
+    },
+    {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 252,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.35
+    },
+    {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 60,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    {
+     "id": "i11",
+     "nom": "Bouteilles vides 1L",
+     "unite": "pcs",
+     "quantite": 21,
+     "seuilAlerte": 20,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.7
+    },
+    {
+     "id": "i12",
+     "nom": "Bouchons 25cl",
+     "unite": "pcs",
+     "quantite": 449,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.04
+    },
+    {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 64,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    }
+   ],
+   "retirees": []
+  },
+  "history": {
+   "ajoutees": [
+    {
+     "id": "PROD-1781512200000-wxrfgmlmz",
+     "lotId": "_000000050000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "1L",
+     "quantity": 4,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    },
+    {
+     "id": "PROD-1781512200000-iponqsuac",
+     "lotId": "_000000040000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "50cl",
+     "quantity": 20,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    },
+    {
+     "id": "PROD-1781512200000-kyo557e2i",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Menthe",
+     "format": "25cl",
+     "quantity": 48,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 26,
+     "contenants": [
+      {
+       "itemId": "i9",
+       "article": "Bouteilles vides 25cl",
+       "unite": "pcs",
+       "quantite": 48
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 20
+      },
+      {
+       "itemId": "i11",
+       "article": "Bouteilles vides 1L",
+       "unite": "pcs",
+       "quantite": 4
+      },
+      {
+       "itemId": "i12",
+       "article": "Bouchons 25cl",
+       "unite": "pcs",
+       "quantite": 51
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 26
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.3195
+      },
+      {
+       "itemId": "i4",
+       "article": "Menthe",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1319,
+       "horsStock": true
+      }
+     ],
+     "commandes": [
+      {
+       "id": "k1",
+       "numero": "250"
+      },
+      {
+       "id": "k7",
+       "numero": "253"
+      }
+     ]
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Production en attente de synchronisation · 72 bt, lot provisoire #000105 · #250, #253 produites",
+  "warning : Attention: Stock insuffisant: Menthe"
+ ],
+ "erreurs": []
+}
