@@ -30,6 +30,13 @@ const facturer = async (s, livraisonId) => {
     await envoyer(s);
 };
 
+// Fiche changée sur le serveur par un autre appareil
+const modifierDistant = (s, table, id, champs) => {
+    const chemin = `tables/${table}/records/${id}`;
+    const distant = s.firestore.lire(chemin);
+    s.firestore.ecrire(chemin, { ...distant, record: { ...distant.record, ...champs }, _version: 2 });
+};
+
 // Production du premier brassin du planificateur
 const produire = async (s) => {
     s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
@@ -71,6 +78,37 @@ const PARCOURS = {
     'livraison-hors-ligne': async (s) => {
         s.ctx.navigator.onLine = false;
         s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    // Refus de la transaction : la commande, le lot ou le client a changé sur le serveur
+    'livraison-refusee-commande-livree': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'commandes', 'k4', { statut: 'livrée' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-stock': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { quantite: 4 });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-lot-bloque': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { bloque: true, motifBlocage: 'Contrôle qualité' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-dlv': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'lots', 'l1', { dlv: '2026-06-20' });
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+    },
+    'livraison-refusee-client': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        modifierDistant(s, 'clients', 'c2', { adresse: 'Route 9, 1700 Fribourg' });
         await s.cliquer('#confirm-livraison-btn');
         await s.attendre(20);
     },

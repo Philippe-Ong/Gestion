@@ -18,9 +18,11 @@
 // autorise à livrer moins que commandé, le reste devient un reliquat « en attente »
 // (reliquatId, reliquatNumero) écrit dans la même transaction.
 // Renvoie { lotsUtilises, reliquat }.
-const deliverCommandeTransaction = async (commandeId, allocations, options = {}) => {
-    const { extras = [], partielle = false, reliquatId = null, reliquatNumero = null } = options;
-    // --- Guardes : exiger Firebase prêt, V11 prêt, authentifié ---
+
+const normaliserLivraison = (s) => (s || '').toString().toLowerCase().trim();
+
+// Firebase prêt, synchronisation prête, session authentifiée, réseau disponible
+const verifierConnexionLivraison = () => {
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) {
         throw new Error(
             'Connexion requise pour garantir le stock. ' +
@@ -46,8 +48,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             'Aucune donnée locale n\'a été modifiée.'
         );
     }
-
-    // --- Guarde réseau : refus immédiat si offline ---
+    // Refus immédiat si hors ligne
     if (navigator.onLine === false) {
         throw new Error(
             'Vous êtes hors ligne. La livraison nécessite une connexion réseau ' +
@@ -55,8 +56,293 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             'Aucune donnée locale n\'a été modifiée.'
         );
     }
+};
 
-    // --- Guarde file d'attente : flusher + vérifier aucune op pendante ne cible commande/lots ---
+// Cumuls des allocations par lot (pour le décrément, avec les arôme et format
+// attendus) et par article, et des bouteilles en plus par article. Un même lot
+// ne doit servir qu'à un seul couple (arôme, format).
+const agregerAllocationsLivraison = (allocations, extras) => {
+    const lotsAgg = new Map();  // lotId → { totalQty, aromes: Set, formats: Set, lotAttendu }
+    const itemAgg = new Map();  // itemKey → totalQty
+    for (const a of allocations) {
+        itemAgg.set(a.itemKey, (itemAgg.get(a.itemKey) || 0) + a.quantite);
+        if (!lotsAgg.has(a.lotId)) {
+            lotsAgg.set(a.lotId, { totalQty: 0, aromes: new Set(), formats: new Set(), lotAttendu: a.lotAttendu });
+        }
+        const la = lotsAgg.get(a.lotId);
+        la.totalQty += a.quantite;
+        la.aromes.add(normaliserLivraison(a.expectedArome));
+        la.formats.add(normaliserLivraison(a.expectedFormat));
+    }
+    const extrasAgg = new Map();  // itemKey → { quantite, offert }
+    for (const x of extras) {
+        const q = Number(x.quantite);
+        if (!Number.isInteger(q) || q <= 0) throw new Error('Quantité de bouteilles en plus invalide. Livraison annulée.');
+        const k = `${x.aromeId}|${x.formatId}`;
+        const prev = extrasAgg.get(k);
+        extrasAgg.set(k, { quantite: (prev?.quantite || 0) + q, offert: !!x.offert });
+    }
+    return { lotsAgg, itemAgg, extrasAgg };
+};
+
+const verifierLotsCompatiblesLivraison = (lotsAgg) => {
+    for (const [lotId, la] of lotsAgg) {
+        if (la.aromes.size > 1 || la.formats.size > 1) {
+            throw new Error(
+                `Le lot #${formatLotNumero(lotId)} est alloué à des articles incompatibles ` +
+                '(arômes ou formats différents). Corrigez les allocations et réessayez.'
+            );
+        }
+    }
+};
+
+// Commande distante : elle existe, est « produite » et n'a pas changé depuis
+// l'ouverture de la livraison (client, date, numéro, articles).
+const lireCommandeALivrer = async (transaction, commandeId, commandeAttendue) => {
+    const cmdRef = v11GetRecordRef('commandes', commandeId);
+    const cmdSnap = await transaction.get(cmdRef);
+    if (!cmdSnap.exists()) {
+        throw new Error('Commande introuvable sur le serveur. Livraison annulée.');
+    }
+    const cmdData = cmdSnap.data();
+    const commande = cmdData && cmdData.record;
+    if (!commande || commande.statut !== 'produite') {
+        throw new Error(
+            'Cette commande a déjà été livrée ou son statut a changé. ' +
+            'Aucune modification effectuée. Rechargez la page et vérifiez l\'état de la commande.'
+        );
+    }
+    if (commande.id !== commandeId || (commandeAttendue && (
+        commandeAttendue.clientId !== commande.clientId || commandeAttendue.dateLivraison !== commande.dateLivraison
+        || commandeAttendue.numero !== commande.numero || !v11Equal(getItems(commandeAttendue), getItems(commande))
+    ))) {
+        throw new Error('Le client, la date, le numéro ou les articles de la commande ont changé. Rouvrez la livraison.');
+    }
+    return { cmdRef, commande };
+};
+
+// Articles livrés (part commandée, puis bouteilles en plus) et reliquat, d'après
+// la commande distante. La part « commandée » d'un article (alloué − en plus) ne
+// dépasse jamais la commande ; un article hors commande n'est livrable qu'en
+// bouteilles en plus déclarées ; sans livraison partielle, rien ne manque.
+const repartirArticlesLivraison = (commande, itemAgg, extrasAgg, partielle) => {
+    const remoteItems = getItems(commande);
+    const remoteItemsMap = new Map(); // "aromeId|formatId" → quantite total
+    for (const item of remoteItems) {
+        const key = `${item.aromeId}|${item.formatId}`;
+        if (!Number.isSafeInteger(Number(item.quantite)) || Number(item.quantite) <= 0) {
+            throw new Error('La quantité commandée est invalide sur le serveur. Vérifiez la commande.');
+        }
+        remoteItemsMap.set(key, (remoteItemsMap.get(key) || 0) + Number(item.quantite));
+    }
+    for (const [itemKey, allocatedQty] of itemAgg) {
+        const remoteQty = remoteItemsMap.get(itemKey);
+        const extraQty = extrasAgg.get(itemKey)?.quantite || 0;
+        if (remoteQty === undefined && !extraQty) {
+            throw new Error(
+                `L'article (${itemKey}) a été retiré de la commande distante. Livraison annulée.`
+            );
+        }
+        const base = allocatedQty - extraQty;
+        if (base < 0 || base > (remoteQty || 0)) {
+            throw new Error(
+                `Quantité allouée incorrecte pour l'article (${itemKey}) : ` +
+                `alloué ${allocatedQty} dont ${extraQty} en plus, requis ${remoteQty || 0} d'après la commande distante. ` +
+                'Livraison annulée.'
+            );
+        }
+    }
+    for (const itemKey of extrasAgg.keys()) {
+        if (!itemAgg.has(itemKey)) throw new Error(`Bouteilles en plus sans lot alloué (${itemKey}). Livraison annulée.`);
+    }
+    const baseLivree = new Map();
+    for (const [itemKey, remoteQty] of remoteItemsMap) {
+        const base = (itemAgg.get(itemKey) || 0) - (extrasAgg.get(itemKey)?.quantite || 0);
+        baseLivree.set(itemKey, base);
+        if (base !== remoteQty && !partielle) {
+            throw new Error(
+                `L'article (${itemKey}) est absent ou mal alloué dans cette livraison ` +
+                `(alloué ${base}, requis ${remoteQty} d'après la commande distante). ` +
+                'Livraison annulée.'
+            );
+        }
+    }
+
+    const itemsLivres = [];
+    const itemsReliquat = [];
+    const resteBase = new Map(baseLivree);
+    remoteItems.forEach(item => {
+        const k = `${item.aromeId}|${item.formatId}`;
+        const q = Number(item.quantite) || 0;
+        const livre = Math.min(q, Math.max(0, resteBase.get(k) || 0));
+        resteBase.set(k, (resteBase.get(k) || 0) - livre);
+        if (livre > 0) itemsLivres.push({ ...item, quantite: livre });
+        if (q - livre > 0) itemsReliquat.push({ ...item, quantite: q - livre });
+    });
+    extrasAgg.forEach((x, k) => {
+        const [aromeId, formatId] = k.split('|');
+        itemsLivres.push({ aromeId, formatId, quantite: x.quantite, enPlus: true, ...(x.offert ? { offert: true } : {}) });
+    });
+    if (itemsLivres.length === 0) throw new Error('Aucune bouteille à livrer. Livraison annulée.');
+    return { itemsLivres, itemsReliquat };
+};
+
+// Client distant inchangé depuis l'ouverture : minimum de durée de vie,
+// coordonnées de livraison et tarifs des articles livrés.
+const verifierClientLivraison = (client, clientAttendu, commandeAttendue, aLivrer, formatsDistants) => {
+    const minJours = clientDureeVieMin(client);
+    if (commandeAttendue && (!clientAttendu || clientAttendu.id !== client.id)) {
+        throw new Error('Le client ne correspond plus à la commande. Rouvrez la livraison.');
+    }
+    if (clientAttendu && clientDureeVieMin(clientAttendu) !== minJours) {
+        throw new Error(`Minimum client modifié de ${clientDureeVieMin(clientAttendu)} à ${minJours} jours. Rouvrez la livraison.`);
+    }
+    const destinataire = destinataireLivraison(client);
+    if (clientAttendu && !v11Equal(destinataireLivraison(clientAttendu), destinataire)) {
+        throw new Error('Les coordonnées de livraison ont changé. Rouvrez la commande pour les vérifier.');
+    }
+    const tarifs = diagnoseCommandeMontant(aLivrer, [client], formatsDistants);
+    if (clientAttendu) {
+        const attendus = diagnoseCommandeMontant(aLivrer, [clientAttendu], formatsDistants);
+        const idx = tarifs.items.findIndex((t, i) => !aLivrer.items[i].offert && t.priceUsed !== attendus.items[i].priceUsed);
+        if (idx >= 0) {
+            const prix = t => t.priceUsed == null ? 'non renseigné' : `${t.priceUsed.toFixed(2)} CHF`;
+            throw new Error(`Tarif ${tarifs.items[idx].formatNom} modifié de ${prix(attendus.items[idx])} à ${prix(tarifs.items[idx])}. Rouvrez la livraison.`);
+        }
+    }
+    return { minJours, destinataire, tarifs };
+};
+
+// Lot distant livrable : même arôme et format que l'article, non bloqué, DLV et
+// DLC valides et assez longues pour le client, inchangé depuis l'ouverture
+// (numéro, DLV, DLC) et stock suffisant.
+const verifierLotLivrable = (lot, lotId, la, { today, limiteMin, minJours }) => {
+    const numero = formatLotNumero(lot.numLot || lotId);
+    const remoteNorm = normaliserLivraison(lot.arome) + '|' + normaliserLivraison(lot.format);
+    const expectedNorm = [...la.aromes][0] + '|' + [...la.formats][0];
+    if (remoteNorm !== expectedNorm) {
+        throw new Error(
+            `Le lot #${numero} ne correspond plus à l'article commandé ` +
+            `(attendu « ${expectedNorm} », trouvé « ${remoteNorm} » à distance). Livraison annulée.`
+        );
+    }
+    // Lot bloqué (rappel, suspicion qualité) — jamais livrable
+    if (numeroLotBloque(lot)) {
+        throw new Error(
+            `Le lot #${numero} est bloqué` +
+            `${lot.motifBlocage ? ` (${lot.motifBlocage})` : ''}. Livraison annulée.`
+        );
+    }
+    if (lot.dlv) {
+        const dlvDate = dateOnly(lot.dlv);
+        if (Number.isNaN(dlvDate.getTime()) || dlvDate < today) {
+            throw new Error(`Le lot #${numero} a une DLV expirée (${lot.dlv}). Livraison annulée.`);
+        }
+    }
+    if (!lot.dlc) {
+        throw new Error(`Le lot #${numero} n'a pas de DLC et ne peut pas être livré.`);
+    }
+    const dlcDate = dateOnly(lot.dlc);
+    if (Number.isNaN(dlcDate.getTime()) || dlcDate < today) {
+        throw new Error(`Le lot #${numero} a une DLC expirée (${lot.dlc}). Livraison annulée.`);
+    }
+
+    const numeroLot = formatLotNumero(getLotNumero(lot));
+    const limiteLot = stockSaleLimit(lot);
+    if (limiteLot > dlcDate.getTime()) {
+        throw new Error(`La DLV du lot #${numeroLot} dépasse sa DLC. Vérifiez les dates.`);
+    }
+    if (!Number.isFinite(limiteMin) || limiteLot < limiteMin) {
+        const limite = lot.dlv ? 'DLV' : 'DLC';
+        throw new Error(`Lot #${numeroLot} trop court. ${limite} au ${formatDate(lot.dlv || lot.dlc)}, minimum client de ${minJours} jours.`);
+    }
+    const attendu = la.lotAttendu;
+    if (attendu && normLotNumero(getLotNumero(attendu)) !== normLotNumero(getLotNumero(lot))) {
+        throw new Error(`Lot renuméroté de #${formatLotNumero(getLotNumero(attendu))} à #${numeroLot}. Rouvrez la livraison.`);
+    }
+    for (const champ of ['dlv', 'dlc']) {
+        if (attendu && (attendu[champ] || '') !== (lot[champ] || '')) {
+            const afficher = valeur => valeur ? formatDate(valeur) : 'absente';
+            throw new Error(`${champ.toUpperCase()} du lot #${numeroLot} modifiée de ${afficher(attendu[champ])} à ${afficher(lot[champ])}. Rouvrez la livraison.`);
+        }
+    }
+    const disponible = Number(lot.quantite);
+    if (!Number.isSafeInteger(disponible) || disponible < la.totalQty) {
+        throw new Error(
+            `Stock insuffisant sur le lot #${numero} : ` +
+            `disponible ${disponible}, requis ${la.totalQty}. Livraison annulée.`
+        );
+    }
+    return disponible;
+};
+
+// Lit et vérifie chaque lot alloué ; renvoie leur trace pour la commande
+// (lotsUtilises) et leur nouvelle quantité.
+const lireLotsLivraison = async (transaction, lotsAgg, limites) => {
+    const lotsUtilises = [];
+    const updatedLots = [];
+    for (const [lotId, la] of lotsAgg) {
+        const lotRef = v11GetRecordRef('lots', lotId);
+        const lotSnap = await transaction.get(lotRef);
+        if (!lotSnap.exists()) {
+            throw new Error(
+                `Lot introuvable sur le serveur (#${formatLotNumero(lotId)}). ` +
+                'La commande n\'a pas été modifiée.'
+            );
+        }
+        const lotData = lotSnap.data();
+        const lot = lotData && lotData.record;
+        if (!lot || lot.id !== lotId) {
+            throw new Error(
+                `Données de lot corrompues (#${formatLotNumero(lotId)}). Livraison annulée.`
+            );
+        }
+        const disponible = verifierLotLivrable(lot, lotId, la, limites);
+        lotsUtilises.push({
+            lotId: lot.id,
+            numLot: lot.numLot || lot.id,
+            arome: lot.arome,
+            format: lot.format,
+            dateProduction: lot.dateProduction || '',
+            dlv: lot.dlv || '',
+            dlc: lot.dlc || '',
+            quantite: la.totalQty,
+            ...(estMontantConnu(lot.coutMatiereUnitaire) ? { coutMatiereUnitaire: lot.coutMatiereUnitaire } : {})
+        });
+        updatedLots.push({ ref: lotRef, lot, newQty: disponible - la.totalQty });
+    }
+    return { lotsUtilises, updatedLots };
+};
+
+// Commande livrée : libellés et prix figés de chaque article livré
+const commandeLivree = (commande, itemsLivres, articles, tarifs, lotsUtilises, destinataire, now) => ({
+    ...commande,
+    items: itemsLivres.map((item, idx) => {
+        const { arome, format } = articles.get(`${item.aromeId}|${item.formatId}`);
+        return {
+            ...item,
+            articleLivraison: { aromeNom: arome.nom, formatNom: format.contenanceCl ? `${format.contenanceCl} cl` : format.nom },
+            prixVenteUnitaire: item.offert ? 0 : tarifs.items[idx].priceUsed
+        };
+    }),
+    statut: 'livrée',
+    lotsUtilises,
+    clientLivraison: destinataire,
+    dateLivraisonEffective: now
+});
+
+// Le reste d'une livraison partielle : une commande « en attente » liée
+const reliquatLivraison = (commande, commandeId, reliquatId, reliquatNumero, itemsReliquat) => {
+    const reliquat = { ...commande, id: reliquatId, numero: reliquatNumero || `${getCommandeNumero(commande)}-2`, statut: 'en_attente', items: itemsReliquat, reliquatDe: commandeId };
+    ['lotsUtilises', 'dateLivraisonEffective', 'clientLivraison', 'numeroBL', 'blGenerationId', 'reliquatId'].forEach(f => delete reliquat[f]);
+    return reliquat;
+};
+
+const deliverCommandeTransaction = async (commandeId, allocations, options = {}) => {
+    const { extras = [], partielle = false, reliquatId = null, reliquatNumero = null } = options;
+    verifierConnexionLivraison();
+
+    // --- File d'attente : envoyer, puis exiger qu'aucune opération en attente ne cible la commande ou ses lots ---
     const session = _appSessionGen;
     const { commandeAttendue, clientAttendu } = options;
     await v11FlushQueue();
@@ -81,49 +367,11 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         bases.set(table, new Map([...ids].map(id => [id, v11GetBase(table, id)])));
     }
 
-    const normalize = (s) => (s || '').toString().toLowerCase().trim();
     const { runTransaction } = window.firebaseApi;
     const txVersion = Date.now();
-
-    // Agrégation par lot (pour décrément) + par itemKey (pour validation articles)
-    // ET vérification qu'un même lot ne sert pas deux couples (arome,format) incompatibles
-    const lotsAgg = new Map();  // lotId → { totalQty, aromes: Set, formats: Set }
-    const itemAgg = new Map();  // itemKey → totalQty
-
-    for (const a of allocations) {
-        // Cumul par article
-        itemAgg.set(a.itemKey, (itemAgg.get(a.itemKey) || 0) + a.quantite);
-
-        // Cumul par lot + suivi des arome/format
-        if (!lotsAgg.has(a.lotId)) {
-            lotsAgg.set(a.lotId, { totalQty: 0, aromes: new Set(), formats: new Set(), lotAttendu: a.lotAttendu });
-        }
-        const la = lotsAgg.get(a.lotId);
-        la.totalQty += a.quantite;
-        la.aromes.add(normalize(a.expectedArome));
-        la.formats.add(normalize(a.expectedFormat));
-    }
-
-    // Bouteilles en plus par article (comptées dans les allocations)
-    const extrasAgg = new Map();  // itemKey → { quantite, offert }
-    for (const x of extras) {
-        const q = Number(x.quantite);
-        if (!Number.isInteger(q) || q <= 0) throw new Error('Quantité de bouteilles en plus invalide. Livraison annulée.');
-        const k = `${x.aromeId}|${x.formatId}`;
-        const prev = extrasAgg.get(k);
-        extrasAgg.set(k, { quantite: (prev?.quantite || 0) + q, offert: !!x.offert });
-    }
+    const { lotsAgg, itemAgg, extrasAgg } = agregerAllocationsLivraison(allocations, extras);
     if (partielle && !reliquatId) throw new Error('Identifiant de reliquat manquant. Livraison annulée.');
-
-    // Vérification : un lot ne doit servir qu'à un seul couple (arome, format)
-    for (const [lotId, la] of lotsAgg) {
-        if (la.aromes.size > 1 || la.formats.size > 1) {
-            throw new Error(
-                `Le lot #${formatLotNumero(lotId)} est alloué à des articles incompatibles ` +
-                '(arômes ou formats différents). Corrigez les allocations et réessayez.'
-            );
-        }
-    }
+    verifierLotsCompatiblesLivraison(lotsAgg);
 
     // Les lots épuisés par la livraison seront supprimés : les horodater d'abord pour
     // que les autres appareils connectés voient la suppression (lecture différentielle)
@@ -133,250 +381,26 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
 
     // Transaction Firestore multi-documents
     const result = await runTransaction(window.firebaseDb, async (transaction) => {
-        // --- 1. Lecture et validation de la commande distante ---
-        const cmdRef = v11GetRecordRef('commandes', commandeId);
-        const cmdSnap = await transaction.get(cmdRef);
-        if (!cmdSnap.exists()) {
-            throw new Error('Commande introuvable sur le serveur. Livraison annulée.');
-        }
-        const cmdData = cmdSnap.data();
-        const commande = cmdData && cmdData.record;
-        if (!commande || commande.statut !== 'produite') {
-            throw new Error(
-                'Cette commande a déjà été livrée ou son statut a changé. ' +
-                'Aucune modification effectuée. Rechargez la page et vérifiez l\'état de la commande.'
-            );
-        }
-
-        if (commande.id !== commandeId || (commandeAttendue && (
-            commandeAttendue.clientId !== commande.clientId || commandeAttendue.dateLivraison !== commande.dateLivraison
-            || commandeAttendue.numero !== commande.numero || !v11Equal(getItems(commandeAttendue), getItems(commande))
-        ))) {
-            throw new Error('Le client, la date, le numéro ou les articles de la commande ont changé. Rouvrez la livraison.');
-        }
-
-        // --- 2. Validation des ARTICLES distants : totaux alloués ≈ totaux commandés ---
-        const remoteItems = getItems(commande);
-        const remoteItemsMap = new Map(); // "aromeId|formatId" → quantite total
-        for (const item of remoteItems) {
-            const key = `${item.aromeId}|${item.formatId}`;
-            if (!Number.isSafeInteger(Number(item.quantite)) || Number(item.quantite) <= 0) {
-                throw new Error('La quantité commandée est invalide sur le serveur. Vérifiez la commande.');
-            }
-            remoteItemsMap.set(key, (remoteItemsMap.get(key) || 0) + Number(item.quantite));
-        }
-
-        // Vérifier chaque article alloué : la part « commandée » (alloué − en plus)
-        // ne dépasse jamais la commande distante ; un article hors commande n'est
-        // livrable qu'en bouteilles en plus déclarées
-        for (const [itemKey, allocatedQty] of itemAgg) {
-            const remoteQty = remoteItemsMap.get(itemKey);
-            const extraQty = extrasAgg.get(itemKey)?.quantite || 0;
-            if (remoteQty === undefined && !extraQty) {
-                throw new Error(
-                    `L'article (${itemKey}) a été retiré de la commande distante. Livraison annulée.`
-                );
-            }
-            const base = allocatedQty - extraQty;
-            if (base < 0 || base > (remoteQty || 0)) {
-                throw new Error(
-                    `Quantité allouée incorrecte pour l'article (${itemKey}) : ` +
-                    `alloué ${allocatedQty} dont ${extraQty} en plus, requis ${remoteQty || 0} d'après la commande distante. ` +
-                    'Livraison annulée.'
-                );
-            }
-        }
-        for (const itemKey of extrasAgg.keys()) {
-            if (!itemAgg.has(itemKey)) throw new Error(`Bouteilles en plus sans lot alloué (${itemKey}). Livraison annulée.`);
-        }
-        // Vérifier qu'aucun article distant n'est oublié (sauf livraison partielle)
-        const baseLivree = new Map();
-        for (const [itemKey, remoteQty] of remoteItemsMap) {
-            const base = (itemAgg.get(itemKey) || 0) - (extrasAgg.get(itemKey)?.quantite || 0);
-            baseLivree.set(itemKey, base);
-            if (base !== remoteQty && !partielle) {
-                throw new Error(
-                    `L'article (${itemKey}) est absent ou mal alloué dans cette livraison ` +
-                    `(alloué ${base}, requis ${remoteQty} d'après la commande distante). ` +
-                    'Livraison annulée.'
-                );
-            }
-        }
-
-        // Lignes livrées (part commandée, puis bouteilles en plus) et reliquat
-        const itemsLivres = [];
-        const itemsReliquat = [];
-        const resteBase = new Map(baseLivree);
-        remoteItems.forEach(item => {
-            const k = `${item.aromeId}|${item.formatId}`;
-            const q = Number(item.quantite) || 0;
-            const livre = Math.min(q, Math.max(0, resteBase.get(k) || 0));
-            resteBase.set(k, (resteBase.get(k) || 0) - livre);
-            if (livre > 0) itemsLivres.push({ ...item, quantite: livre });
-            if (q - livre > 0) itemsReliquat.push({ ...item, quantite: q - livre });
-        });
-        extrasAgg.forEach((x, k) => {
-            const [aromeId, formatId] = k.split('|');
-            itemsLivres.push({ aromeId, formatId, quantite: x.quantite, enPlus: true, ...(x.offert ? { offert: true } : {}) });
-        });
-        if (itemsLivres.length === 0) throw new Error('Aucune bouteille à livrer. Livraison annulée.');
-
+        // --- 1. Commande, articles livrés, client et tarifs distants ---
+        const { cmdRef, commande } = await lireCommandeALivrer(transaction, commandeId, commandeAttendue);
+        const { itemsLivres, itemsReliquat } = repartirArticlesLivraison(commande, itemAgg, extrasAgg, partielle);
         const { client, formatsDistants, articles } = await lireReferencesLivraison(transaction, commande, itemsLivres, allocations, cibles);
-        const minJours = clientDureeVieMin(client);
-        if (commandeAttendue && (!clientAttendu || clientAttendu.id !== client.id)) {
-            throw new Error('Le client ne correspond plus à la commande. Rouvrez la livraison.');
-        }
-        if (clientAttendu && clientDureeVieMin(clientAttendu) !== minJours) {
-            throw new Error(`Minimum client modifié de ${clientDureeVieMin(clientAttendu)} à ${minJours} jours. Rouvrez la livraison.`);
-        }
-        const destinataire = destinataireLivraison(client);
-        if (clientAttendu && !v11Equal(destinataireLivraison(clientAttendu), destinataire)) {
-            throw new Error('Les coordonnées de livraison ont changé. Rouvrez la commande pour les vérifier.');
-        }
-        const aLivrer = { ...commande, items: itemsLivres };
-        const tarifs = diagnoseCommandeMontant(aLivrer, [client], formatsDistants);
-        if (clientAttendu) {
-            const attendus = diagnoseCommandeMontant(aLivrer, [clientAttendu], formatsDistants);
-            const idx = tarifs.items.findIndex((t, i) => !itemsLivres[i].offert && t.priceUsed !== attendus.items[i].priceUsed);
-            if (idx >= 0) {
-                const prix = t => t.priceUsed == null ? 'non renseigné' : `${t.priceUsed.toFixed(2)} CHF`;
-                throw new Error(`Tarif ${tarifs.items[idx].formatNom} modifié de ${prix(attendus.items[idx])} à ${prix(tarifs.items[idx])}. Rouvrez la livraison.`);
-            }
-        }
+        const { minJours, destinataire, tarifs } = verifierClientLivraison(
+            client, clientAttendu, commandeAttendue, { ...commande, items: itemsLivres }, formatsDistants);
         if (itemsReliquat.length && (await transaction.get(v11GetRecordRef('commandes', reliquatId))).exists()) {
             throw new Error('Ce reliquat existe déjà. Rouvrez la commande.');
         }
         const now = new Date().toISOString();
         const today = dateOnly(now);
-        const limiteMin = limiteVenteClient(today, minJours);
 
-        // --- 3. Lecture et validation de chaque lot distant ---
-        const lotsUtilises = [];
-        const updatedLots = [];
-
-        for (const [lotId, la] of lotsAgg) {
-            const lotRef = v11GetRecordRef('lots', lotId);
-            const lotSnap = await transaction.get(lotRef);
-            if (!lotSnap.exists()) {
-                throw new Error(
-                    `Lot introuvable sur le serveur (#${formatLotNumero(lotId)}). ` +
-                    'La commande n\'a pas été modifiée.'
-                );
-            }
-            const lotData = lotSnap.data();
-            const lot = lotData && lotData.record;
-            if (!lot || lot.id !== lotId) {
-                throw new Error(
-                    `Données de lot corrompues (#${formatLotNumero(lotId)}). Livraison annulée.`
-                );
-            }
-
-            // Vérification arome/format depuis les données DISTANTES
-            const remoteNorm = normalize(lot.arome) + '|' + normalize(lot.format);
-            const expectedNorm = [...la.aromes][0] + '|' + [...la.formats][0];
-            if (remoteNorm !== expectedNorm) {
-                throw new Error(
-                    `Le lot #${formatLotNumero(lot.numLot || lotId)} ne correspond plus à l'article commandé ` +
-                    `(attendu « ${expectedNorm} », trouvé « ${remoteNorm} » à distance). Livraison annulée.`
-                );
-            }
-
-            // Lot bloqué (rappel, suspicion qualité) — jamais livrable
-            if (numeroLotBloque(lot)) {
-                throw new Error(
-                    `Le lot #${formatLotNumero(lot.numLot || lotId)} est bloqué` +
-                    `${lot.motifBlocage ? ` (${lot.motifBlocage})` : ''}. Livraison annulée.`
-                );
-            }
-
-            // Vérification DLV (Date Limite de Vente) — si présente
-            if (lot.dlv) {
-                const dlvDate = dateOnly(lot.dlv);
-                if (Number.isNaN(dlvDate.getTime()) || dlvDate < today) {
-                    throw new Error(
-                        `Le lot #${formatLotNumero(lot.numLot || lotId)} a une DLV expirée ` +
-                        `(${lot.dlv}). Livraison annulée.`
-                    );
-                }
-            }
-
-            // Vérification DLC (Date Limite de Consommation)
-            if (!lot.dlc) {
-                throw new Error(
-                    `Le lot #${formatLotNumero(lot.numLot || lotId)} n'a pas de DLC ` +
-                    'et ne peut pas être livré.'
-                );
-            }
-            const dlcDate = dateOnly(lot.dlc);
-            if (Number.isNaN(dlcDate.getTime()) || dlcDate < today) {
-                throw new Error(
-                    `Le lot #${formatLotNumero(lot.numLot || lotId)} a une DLC expirée ` +
-                    `(${lot.dlc}). Livraison annulée.`
-                );
-            }
-
-            const limiteLot = stockSaleLimit(lot);
-            if (limiteLot > dlcDate.getTime()) {
-                throw new Error(`La DLV du lot #${formatLotNumero(getLotNumero(lot))} dépasse sa DLC. Vérifiez les dates.`);
-            }
-            if (!Number.isFinite(limiteMin) || limiteLot < limiteMin) {
-                const limite = lot.dlv ? 'DLV' : 'DLC';
-                throw new Error(`Lot #${formatLotNumero(getLotNumero(lot))} trop court. ${limite} au ${formatDate(lot.dlv || lot.dlc)}, minimum client de ${minJours} jours.`);
-            }
-            const attendu = la.lotAttendu;
-            if (attendu && normLotNumero(getLotNumero(attendu)) !== normLotNumero(getLotNumero(lot))) {
-                throw new Error(`Lot renuméroté de #${formatLotNumero(getLotNumero(attendu))} à #${formatLotNumero(getLotNumero(lot))}. Rouvrez la livraison.`);
-            }
-            for (const champ of ['dlv', 'dlc']) {
-                if (attendu && (attendu[champ] || '') !== (lot[champ] || '')) {
-                    const afficher = valeur => valeur ? formatDate(valeur) : 'absente';
-                    throw new Error(`${champ.toUpperCase()} du lot #${formatLotNumero(getLotNumero(lot))} modifiée de ${afficher(attendu[champ])} à ${afficher(lot[champ])}. Rouvrez la livraison.`);
-                }
-            }
-
-            // Vérification stock suffisant depuis les données DISTANTES
-            const disponible = Number(lot.quantite);
-            if (!Number.isSafeInteger(disponible) || disponible < la.totalQty) {
-                throw new Error(
-                    `Stock insuffisant sur le lot #${formatLotNumero(lot.numLot || lotId)} : ` +
-                    `disponible ${disponible}, requis ${la.totalQty}. Livraison annulée.`
-                );
-            }
-
-            lotsUtilises.push({
-                lotId: lot.id,
-                numLot: lot.numLot || lot.id,
-                arome: lot.arome,
-                format: lot.format,
-                dateProduction: lot.dateProduction || '',
-                dlv: lot.dlv || '',
-                dlc: lot.dlc || '',
-                quantite: la.totalQty,
-                ...(estMontantConnu(lot.coutMatiereUnitaire) ? { coutMatiereUnitaire: lot.coutMatiereUnitaire } : {})
-            });
-            updatedLots.push({ ref: lotRef, lot, newQty: disponible - la.totalQty });
-        }
-
+        // --- 2. Chaque lot distant ---
+        const { lotsUtilises, updatedLots } = await lireLotsLivraison(transaction, lotsAgg,
+            { today, limiteMin: limiteVenteClient(today, minJours), minJours });
         const blocages = await v11ReadLotLocks(transaction, updatedLots.map(entry => entry.lot));
         if (blocages.size) throw new Error('Un numéro de lot de cette livraison est bloqué. Livraison annulée.');
 
-        // --- 4. Écriture de la commande livrée ---
-        const updatedCommande = {
-            ...commande,
-            items: itemsLivres.map((item, idx) => {
-                const { arome, format } = articles.get(`${item.aromeId}|${item.formatId}`);
-                return {
-                    ...item,
-                    articleLivraison: { aromeNom: arome.nom, formatNom: format.contenanceCl ? `${format.contenanceCl} cl` : format.nom },
-                    prixVenteUnitaire: item.offert ? 0 : tarifs.items[idx].priceUsed
-                };
-            }),
-            statut: 'livrée',
-            lotsUtilises,
-            clientLivraison: destinataire,
-            dateLivraisonEffective: now
-        };
-        // Livraison partielle : le reste devient une commande « en attente » liée
+        // --- 3. Commande livrée et reliquat ---
+        const updatedCommande = commandeLivree(commande, itemsLivres, articles, tarifs, lotsUtilises, destinataire, now);
         verifierSynchronisation();
         const lotsActuels = DB.get('lots');
         if (updatedLots.some(({ lot }) => numeroLotBloque(lot, lotsActuels))) {
@@ -384,8 +408,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         }
         let reliquat = null;
         if (itemsReliquat.length > 0) {
-            reliquat = { ...commande, id: reliquatId, numero: reliquatNumero || `${getCommandeNumero(commande)}-2`, statut: 'en_attente', items: itemsReliquat, reliquatDe: commandeId };
-            ['lotsUtilises', 'dateLivraisonEffective', 'clientLivraison', 'numeroBL', 'blGenerationId', 'reliquatId'].forEach(f => delete reliquat[f]);
+            reliquat = reliquatLivraison(commande, commandeId, reliquatId, reliquatNumero, itemsReliquat);
             updatedCommande.reliquatId = reliquatId;
             transaction.set(v11GetRecordRef('commandes', reliquatId), {
                 record: reliquat,
@@ -399,7 +422,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             _version: txVersion
         });
 
-        // --- 5. Écriture / suppression de chaque lot ---
+        // --- 4. Écriture / suppression de chaque lot ---
         for (const { ref, lot, newQty } of updatedLots) {
             if (newQty <= 0) {
                 transaction.delete(ref);
@@ -787,12 +810,9 @@ const showLivraisonBouteillesModal = (commandeId) => {
     majPiedLivraison();
 };
 
-const confirmerLivraison = async () => {
-    const state = livraisonState;
-    if (!state) return;
-    const btn = document.getElementById('confirm-livraison-btn');
-    if (btn?.disabled) return;
-
+// Bouteilles saisies dans la fenêtre de livraison : allocations par lot, bouteilles
+// en plus, total et reliquat éventuel ; null (avec un message) si la saisie est invalide
+const allocationsLivraison = (state) => {
     const allocations = [];
     const extras = [];
     let total = 0;
@@ -801,14 +821,14 @@ const confirmerLivraison = async () => {
         const e = livraisonEtatLigne(ligne);
         if (e.depasse) {
             showToast(`${ligne.aromeNom} ${ligne.formatNom} : ${e.alloue} bt pour ${ligne.commande} commandées. Pour livrer plus, passez par ⋯ → « Ajouter des bouteilles en plus ».`, 'error');
-            return;
+            return null;
         }
         for (const l of ligne.lots) {
             const q = ligne.qte[l.lot.id] || 0;
             if (!q) continue;
             if (!Number.isInteger(q) || q < 0 || q > l.max || l.tropCourt) {
                 showToast(`Quantité invalide sur le lot #${formatLotNumero(getLotNumero(l.lot))}`, 'error');
-                return;
+                return null;
             }
             allocations.push({
                 lotId: l.lot.id,
@@ -826,8 +846,36 @@ const confirmerLivraison = async () => {
     }
     if (total === 0) {
         showToast('Aucune bouteille à livrer : saisissez au moins une quantité', 'error');
-        return;
+        return null;
     }
+    return { allocations, extras, total, partielle };
+};
+
+// Message d'un échec de la transaction de livraison, selon sa cause
+const messageEchecLivraison = (e) => {
+    const isNetworkError = e && (
+        e.code === 'unavailable' ||
+        e.code === 'deadline-exceeded' ||
+        /firestore.*(network|unavailable|timeout)/i.test(e.message || '') ||
+        /ERR_NETWORK|ERR_CONNECTION|fetch/i.test(e.message || '')
+    );
+    const isAuthError = e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
+    const isConcurrencyError = e && (e.code === 'aborted' || e.code === 'failed-precondition');
+    if (isAuthError) return 'Session expirée ou refusée par le serveur. Reconnectez-vous puis réessayez la livraison. Aucun stock n\'a été déduit.';
+    if (isConcurrencyError) return 'La commande ou les lots ont été modifiés sur un autre appareil. Rechargez la page et réessayez. Aucun stock n\'a été déduit.';
+    if (isNetworkError) return 'Connexion interrompue. Synchronisez puis vérifiez le statut de la commande avant de réessayer.';
+    return e.message || 'Erreur lors de la livraison. Aucune modification effectuée.';
+};
+
+const confirmerLivraison = async () => {
+    const state = livraisonState;
+    if (!state) return;
+    const btn = document.getElementById('confirm-livraison-btn');
+    if (btn?.disabled) return;
+
+    const saisie = allocationsLivraison(state);
+    if (!saisie) return;
+    const { allocations, extras, total, partielle } = saisie;
 
     if (btn) {
         btn.disabled = true;
@@ -857,23 +905,7 @@ const confirmerLivraison = async () => {
         });
     } catch (e) {
         console.error('Échec de la transaction de livraison :', e);
-        const isNetworkError = e && (
-            e.code === 'unavailable' ||
-            e.code === 'deadline-exceeded' ||
-            /firestore.*(network|unavailable|timeout)/i.test(e.message || '') ||
-            /ERR_NETWORK|ERR_CONNECTION|fetch/i.test(e.message || '')
-        );
-        const isAuthError = e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
-        const isConcurrencyError = e && (e.code === 'aborted' || e.code === 'failed-precondition');
-        if (isAuthError) {
-            showToast('Session expirée ou refusée par le serveur. Reconnectez-vous puis réessayez la livraison. Aucun stock n\'a été déduit.', 'error');
-        } else if (isConcurrencyError) {
-            showToast('La commande ou les lots ont été modifiés sur un autre appareil. Rechargez la page et réessayez. Aucun stock n\'a été déduit.', 'error');
-        } else if (isNetworkError) {
-            showToast('Connexion interrompue. Synchronisez puis vérifiez le statut de la commande avant de réessayer.', 'error');
-        } else {
-            showToast(e.message || 'Erreur lors de la livraison. Aucune modification effectuée.', 'error');
-        }
+        showToast(messageEchecLivraison(e), 'error');
         if (btn) {
             btn.disabled = false;
             majPiedLivraison();

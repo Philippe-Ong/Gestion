@@ -1,0 +1,11 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : DLV du lot #000101 modifiée de 01.09.2026 à 20.06.2026. Rouvrez la livraison."
+ ],
+ "erreurs": [
+  "Échec de la transaction de livraison : Error: DLV du lot #000101 modifiée de 01.09.2026 à 20.06.2026. Rouvrez la livraison."
+ ]
+}
