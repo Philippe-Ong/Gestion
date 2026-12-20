@@ -53,75 +53,37 @@ const resetLivraisonFilters = () => {
 };
 
 // Livraisons / Bulletins de Livraison
-const renderLivraisons = () => {
-    const livraisons = DB.get('livraisons') || [];
-    const commandes = DB.get('commandes') || [];
-    const clients = DB.get('clients') || [];
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const ecrituresCompta = DB.get('compta_ecritures') || [];
+const blAnnee = (l) => (l.dateBL ? l.dateBL.substring(0, 4) : '2024');
 
-    const savedFilterYear = DB.getFilter('livraison_year');
-    const savedFilterClient = DB.getFilter('livraison_client');
-    const savedSearch = DB.getFilter('livraison_search');
+// Texte cherché par la recherche des BL : numéros, client, date, articles et lots
+const blTexteRecherche = (l, commande, client) => [
+    `BL-${getBLNumero(l)}`,
+    commande ? `#${getCommandeNumero(commande)}` : '',
+    client?.societe || '',
+    client?.nom || '',
+    l.dateBL || '',
+    ...(l.lignes || []).map(line => `${line.aromeNom || ''} ${line.formatNom || ''}`),
+    ...((l.lotsTraces && l.lotsTraces.length > 0) ? l.lotsTraces : buildLotsTracesForCommande(commande))
+        .map(t => `lot ${formatLotNumero(t.numLot || t.lotId)}`)
+].join(' ').toLowerCase();
 
-    const years = [...new Set(livraisons.map(l => l.dateBL ? l.dateBL.substring(0, 4) : '2024'))].sort().reverse();
+const blCarteHtml = (liv, { commandes, clients, aromes, formats, ecrituresCompta }) => {
+    const commande = commandes.find(c => c.id === liv.commandeId);
+    const client = destinataireBL(liv, commande, clients);
+    const totalItems = (liv.lignes || []).reduce((sum, l) => sum + l.quantite, 0);
+    const traceItems = (liv.lotsTraces || []).reduce((sum, l) => sum + (l.quantite || 0), 0);
+    const articlesPreview = (liv.lignes || []).slice(0, 3).map(l => {
+        const a = aromes.find(a => a.id === l.aromeId);
+        const f = formats.find(f => f.id === l.formatId);
+        return `${l.quantite}× ${l.aromeNom || a?.nom || '?'} ${l.formatNom || f?.nom || '?'}`;
+    }).join(' • ');
+    const more = (liv.lignes || []).length > 3 ? ` • +${liv.lignes.length - 3}` : '';
+    const lastExportRaw = getBLLastExportDate(liv);
+    const lastExport = lastExportRaw ? formatDateTime(lastExportRaw) : 'Jamais exporté';
+    const ecritureFacture = factureEcriture(liv, ecrituresCompta);
+    const etatFacture = factureEtat(ecritureFacture, ecrituresCompta);
 
-    const filteredLivraisons = livraisons.filter(l => {
-        const year = l.dateBL ? l.dateBL.substring(0, 4) : '2024';
-        const commande = commandes.find(c => c.id === l.commandeId);
-        const client = destinataireBL(l, commande, clients);
-        const searchText = [
-            `BL-${getBLNumero(l)}`,
-            commande ? `#${getCommandeNumero(commande)}` : '',
-            client?.societe || '',
-            client?.nom || '',
-            l.dateBL || '',
-            ...(l.lignes || []).map(line => `${line.aromeNom || ''} ${line.formatNom || ''}`),
-            ...((l.lotsTraces && l.lotsTraces.length > 0) ? l.lotsTraces : buildLotsTracesForCommande(commande))
-                .map(t => `lot ${formatLotNumero(t.numLot || t.lotId)}`)
-        ].join(' ').toLowerCase();
-        const matchesYear = !savedFilterYear || year === savedFilterYear;
-        const matchesClient = !savedFilterClient || l.clientId === savedFilterClient;
-        const matchesSearch = !savedSearch || searchText.includes(savedSearch.toLowerCase().trim());
-        return matchesYear && matchesClient && matchesSearch;
-    });
-
-    let html = `
-        <div class="livraisons-page">
-            <div class="filters">
-                <input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="${escapeHtml(savedSearch)}" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
-                <select id="filterLivraisonYear" data-change="filtre-page" data-filtre="livraison_year" data-rendu="livraisons">
-                    <option value="">Toutes les années</option>
-                    ${years.map(y => `<option value="${y}" ${savedFilterYear === y ? 'selected' : ''}>${y}</option>`).join('')}
-                </select>
-                <select id="filterLivraisonClient" data-change="filtre-page" data-filtre="livraison_client" data-rendu="livraisons">
-                    <option value="">Tous les clients</option>
-                    ${clients.filter(c => c.actif).map(c => `<option value="${escapeHtml(c.id)}" ${savedFilterClient === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
-                </select>
-                ${(savedFilterYear || savedFilterClient || savedSearch) ? `<button class="btn btn-sm btn-secondary" data-click="reset-livraison-filters">Réinitialiser</button>` : ''}
-            </div>
-
-            <div class="livraisons-list">
-                ${filteredLivraisons.length === 0 ? '<div class="commande-empty">Aucun bulletin de livraison</div>' :
-                  filteredLivraisons.sort((a, b) => new Date(b.dateBL) - new Date(a.dateBL))
-                    .map(liv => {
-                        const commande = commandes.find(c => c.id === liv.commandeId);
-                        const client = destinataireBL(liv, commande, clients);
-                        const totalItems = (liv.lignes || []).reduce((sum, l) => sum + l.quantite, 0);
-                        const traceItems = (liv.lotsTraces || []).reduce((sum, l) => sum + (l.quantite || 0), 0);
-                        const articlesPreview = (liv.lignes || []).slice(0, 3).map(l => {
-                            const a = aromes.find(a => a.id === l.aromeId);
-                            const f = formats.find(f => f.id === l.formatId);
-                            return `${l.quantite}× ${l.aromeNom || a?.nom || '?'} ${l.formatNom || f?.nom || '?'}`;
-                        }).join(' • ');
-                        const more = (liv.lignes || []).length > 3 ? ` • +${liv.lignes.length - 3}` : '';
-                        const lastExportRaw = getBLLastExportDate(liv);
-                        const lastExport = lastExportRaw ? formatDateTime(lastExportRaw) : 'Jamais exporté';
-                        const ecritureFacture = factureEcriture(liv, ecrituresCompta);
-                        const etatFacture = factureEtat(ecritureFacture, ecrituresCompta);
-
-                        return `<div class="commande-card">
+    return `<div class="commande-card">
                             <div class="commande-card-header">
                                 <span class="commande-card-numero">BL-${escapeHtml(String(getBLNumero(liv)))}</span>
                                 <span class="commande-card-date">${formatDate(liv.dateBL)}</span>
@@ -140,7 +102,56 @@ const renderLivraisons = () => {
                                 ${rowMenuHtml(`BL-${getBLNumero(liv)}`, `<button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`)}
                             </div>
                         </div>`;
-                    }).join('')}
+};
+
+const blFiltresHtml = (livraisons, clients, f) => {
+    const years = [...new Set(livraisons.map(blAnnee))].sort().reverse();
+    return `
+            <div class="filters">
+                <input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="${escapeHtml(f.search)}" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
+                <select id="filterLivraisonYear" data-change="filtre-page" data-filtre="livraison_year" data-rendu="livraisons">
+                    <option value="">Toutes les années</option>
+                    ${years.map(y => `<option value="${y}" ${f.year === y ? 'selected' : ''}>${y}</option>`).join('')}
+                </select>
+                <select id="filterLivraisonClient" data-change="filtre-page" data-filtre="livraison_client" data-rendu="livraisons">
+                    <option value="">Tous les clients</option>
+                    ${clients.filter(c => c.actif).map(c => `<option value="${escapeHtml(c.id)}" ${f.client === c.id ? 'selected' : ''}>${escapeHtml(c.societe || c.nom)}</option>`).join('')}
+                </select>
+                ${(f.year || f.client || f.search) ? `<button class="btn btn-sm btn-secondary" data-click="reset-livraison-filters">Réinitialiser</button>` : ''}
+            </div>`;
+};
+
+const renderLivraisons = () => {
+    const livraisons = DB.get('livraisons') || [];
+    const donnees = {
+        commandes: DB.get('commandes') || [],
+        clients: DB.get('clients') || [],
+        aromes: DB.get('aromes') || [],
+        formats: DB.get('formats') || [],
+        ecrituresCompta: DB.get('compta_ecritures') || []
+    };
+    const f = {
+        year: DB.getFilter('livraison_year'),
+        client: DB.getFilter('livraison_client'),
+        search: DB.getFilter('livraison_search')
+    };
+
+    const filteredLivraisons = livraisons.filter(l => {
+        const commande = donnees.commandes.find(c => c.id === l.commandeId);
+        const client = destinataireBL(l, commande, donnees.clients);
+        const matchesYear = !f.year || blAnnee(l) === f.year;
+        const matchesClient = !f.client || l.clientId === f.client;
+        const matchesSearch = !f.search || blTexteRecherche(l, commande, client).includes(f.search.toLowerCase().trim());
+        return matchesYear && matchesClient && matchesSearch;
+    });
+
+    const html = `
+        <div class="livraisons-page">
+            ${blFiltresHtml(livraisons, donnees.clients, f)}
+
+            <div class="livraisons-list">
+                ${filteredLivraisons.length === 0 ? '<div class="commande-empty">Aucun bulletin de livraison</div>'
+        : filteredLivraisons.sort((a, b) => new Date(b.dateBL) - new Date(a.dateBL)).map(liv => blCarteHtml(liv, donnees)).join('')}
             </div>
         </div>
     `;
@@ -206,65 +217,52 @@ const buildBLTraceSummary = (livraison, commande) => {
     };
 };
 
-const showLivraisonDetails = (id) => {
-    const livraisons = DB.get('livraisons') || [];
-    const clients = DB.get('clients') || [];
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const commandes = DB.get('commandes') || [];
-
-    const livraison = livraisons.find(l => l.id === id);
-    if (!livraison) return;
-
-    const commande = commandes.find(c => c.id === livraison.commandeId);
-    const client = destinataireBL(livraison, commande, clients);
-    const lignes = livraison.lignes || [];
-
-    const lignesHtml = lignes.map(l => {
-        const a = aromes.find(a => a.id === l.aromeId);
-        const f = formats.find(f => f.id === l.formatId);
-        return `
+const blLignesHtml = (lignes, aromes, formats) => lignes.map(l => {
+    const a = aromes.find(a => a.id === l.aromeId);
+    const f = formats.find(f => f.id === l.formatId);
+    return `
             <li class="cmd-line bl-line">
                 <span class="aroma-tile-dot" style="background:${safeColor(a?.couleur)}"></span>
                 <div class="cmd-line-main"><div class="cmd-line-name">${escapeHtml(l.aromeNom || a?.nom || '?')} <span class="stock-group-format">· ${escapeHtml(l.formatNom || f?.nom || '?')}</span></div></div>
                 <span class="cmd-line-qty">${escapeHtml(twinFmtInt(l.quantite))} bt</span>
             </li>`;
-    }).join('');
+}).join('');
 
-    const { lotsTraces, totalItems, totalTrace, forcedCount } = buildBLTraceSummary(livraison, commande);
-    const caissesVertes = parseInt(livraison.caissesVertesLivrees, 10) || 0;
-    const caissesNoires = parseInt(livraison.caissesNoiresLivrees, 10) || 0;
+// Date du BL, date de livraison et dernier export (avec l'heure)
+const blDatesHtml = (livraison, commande) => {
     const dernierExport = getBLLastExportDate(livraison);
-
-    const dest = client;
-    const destLignes = dest ? [
-        dest.societe && dest.nom && dest.nom !== dest.societe ? dest.nom : '',
-        dest.adresse,
-        `${dest.npa || ''} ${dest.localite || ''}`.trim()
-    ].filter(Boolean) : [];
-
-    const kpi = (label, value, extra = '') => `<div class="trace-kpi${extra}"><span class="trace-kpi-value">${escapeHtml(value)}</span><span class="trace-kpi-label">${escapeHtml(label)}</span></div>`;
-
-    modal.show(`BL-${getBLNumero(livraison)}`, `
-        <div class="trace-sheet">
-            ${blHeroHtml(livraison, client, commande)}
-
+    return `
             <div class="trace-life">
                 <div class="trace-dates">
                     <div class="trace-date"><span class="trace-date-label">Date du BL</span><span class="trace-date-value">${escapeHtml(livraison.dateBL ? formatDate(livraison.dateBL) : '—')}</span></div>
                     <div class="trace-date"><span class="trace-date-label">Livrée le</span><span class="trace-date-value">${escapeHtml(commande?.dateLivraisonEffective ? formatJourTrace(commande.dateLivraisonEffective) : '—')}</span></div>
                     <div class="trace-date"><span class="trace-date-label">Dernier export</span><span class="trace-date-value">${escapeHtml(dernierExport ? formatJourTrace(dernierExport) : 'Jamais')}</span>${dernierExport ? `<span class="trace-date-rel">${escapeHtml(new Date(dernierExport).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }))}</span>` : ''}</div>
                 </div>
-            </div>
+            </div>`;
+};
 
+// Bouteilles, caisses et bouteilles tracées (en alerte si toutes ne le sont pas)
+const blChiffresHtml = (livraison, totalItems, totalTrace) => {
+    const caissesVertes = parseInt(livraison.caissesVertesLivrees, 10) || 0;
+    const caissesNoires = parseInt(livraison.caissesNoiresLivrees, 10) || 0;
+    const kpi = (label, value, extra = '') => `<div class="trace-kpi${extra}"><span class="trace-kpi-value">${escapeHtml(value)}</span><span class="trace-kpi-label">${escapeHtml(label)}</span></div>`;
+    return `
             <div class="trace-kpis bl-kpis">
                 ${kpi('Bouteilles', `${twinFmtInt(totalItems)} bt`)}
                 ${kpi('Caisses vertes', twinFmtInt(caissesVertes))}
                 ${kpi('Caisses noires', twinFmtInt(caissesNoires))}
                 ${kpi('Tracées', `${twinFmtInt(totalTrace)} bt`, totalTrace === totalItems ? ' trace-kpi--stock' : ' trace-kpi--warn')}
-            </div>
+            </div>`;
+};
 
-            ${dest ? `
+const blDestinataireHtml = (dest) => {
+    if (!dest) return '';
+    const destLignes = [
+        dest.societe && dest.nom && dest.nom !== dest.societe ? dest.nom : '',
+        dest.adresse,
+        `${dest.npa || ''} ${dest.localite || ''}`.trim()
+    ].filter(Boolean);
+    return `
             <section class="trace-section">
                 <h4 class="trace-section-title">Destinataire</h4>
                 <div class="bl-dest">
@@ -272,7 +270,25 @@ const showLivraisonDetails = (id) => {
                     ${destLignes.map(l => `<div class="rappel-client-info">${escapeHtml(l)}</div>`).join('')}
                     ${dest.coord ? `<div class="rappel-client-info">${linkifyContact(dest.coord)}</div>` : ''}
                 </div>
-            </section>` : ''}
+            </section>`;
+};
+
+const showLivraisonDetails = (id) => {
+    const livraison = (DB.get('livraisons') || []).find(l => l.id === id);
+    if (!livraison) return;
+    const aromes = DB.get('aromes') || [];
+    const commande = (DB.get('commandes') || []).find(c => c.id === livraison.commandeId);
+    const client = destinataireBL(livraison, commande, DB.get('clients') || []);
+    const lignesHtml = blLignesHtml(livraison.lignes || [], aromes, DB.get('formats') || []);
+    const { lotsTraces, totalItems, totalTrace, forcedCount } = buildBLTraceSummary(livraison, commande);
+
+    modal.show(`BL-${getBLNumero(livraison)}`, `
+        <div class="trace-sheet">
+            ${blHeroHtml(livraison, client, commande)}
+${blDatesHtml(livraison, commande)}
+${blChiffresHtml(livraison, totalItems, totalTrace)}
+
+            ${blDestinataireHtml(client)}
 
             <section class="trace-section">
                 <h4 class="trace-section-title">Articles livrés</h4>
