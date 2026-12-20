@@ -333,6 +333,40 @@ const PARCOURS = {
     'facture-creation': async (s) => {
         await facturer(s, 'bl2');
     },
+    'facture-frais-et-autres-lignes': async (s) => {
+        s.evaluer("showFactureModal('bl1')");
+        await s.saisir('#factureDate', '2026-06-10');
+        for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+            if (!champ.value) await s.saisir(champ, '4.50');
+        }
+        await s.saisir('#factureLivraison', 'km50');
+        await s.saisir('#facture-caissesVertesRendues', 1);
+        await s.cocher('#factureForm [name="poste"]');
+        await s.cliquer('[data-click="facture-ajouter-ligne"]');
+        const autres = s.ctx.document.querySelectorAll('#factureAutres input');
+        if (autres.length >= 2) {
+            await s.saisir(autres[0], 'Verres consignés');
+            await s.saisir(autres[autres.length - 1], '12');
+        }
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'facture-modification': async (s) => {
+        await facturer(s, 'bl2');
+        s.evaluer("showFactureModal('bl2', { edition: true })");
+        await s.saisir('#factureDate', '2026-06-20');
+        await s.saisir('#factureCompte', s.ctx.document.querySelector('#factureCompte option:last-child').value);
+        const quantite = s.ctx.document.querySelector('#factureArticles [name="articleQuantite"]');
+        await s.saisir(quantite, 8);
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
     'facture-suppression': async (s) => {
         await facturer(s, 'bl2');
         s.evaluer("supprimerFacture('bl2')");

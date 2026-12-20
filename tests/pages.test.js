@@ -78,7 +78,11 @@ const FENETRES = [
     ['client-nouveau', 'showClientModal()'],
     ['production-statistiques', 'showProductionStatsModal()'],
     ['bl-preparation', "showPrepareBLExportModal('bl2')"],
-    ['commande-duplication', "duplicateCommande('k3')"]
+    ['commande-duplication', "duplicateCommande('k3')"],
+    ['client-details-commandes-ouvertes', "showClientDetails('c2')"],
+    ['client-details-inactif', "showClientDetails('c3')"],
+    ['client-details-ponctuel', "(DB.set('clients', [...DB.get('clients'), { id: 'c4', societe: 'Fête du village', nom: 'Jean Dupont', ponctuel: true, actif: false, tarifs: 'prive', coord: 'jean@exemple.ch 079 000 00 00', modeFact: 'email', npa: '1630', localite: 'Bulle' }]), showClientDetails('c4'))"],
+    ['client-edition-inactif', "showClientModal('c3')"]
 ];
 
 const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);

@@ -182,78 +182,50 @@ const factureLigneAutreHtml = (l = {}) => `
         <td class="facture-col-action"><button type="button" class="btn btn-ghost btn-ghost-danger btn-sm" data-click="facture-retirer-ligne" aria-label="Retirer la ligne">×</button></td>
     </tr>`;
 
-const showFactureModal = (livraisonId, { edition = false } = {}) => {
-    const livraison = (DB.get('livraisons') || []).find(l => l.id === livraisonId);
-    if (!livraison) { showToast('Livraison non trouvée', 'error'); return; }
-    const ecritures = DB.get('compta_ecritures') || [];
-    const ecriture = factureEcriture(livraison, ecritures);
-    if (ecriture && !edition) { showFactureResume(livraisonId); return; }
-
-    const exercices = comptaExercices();
-    if (!exercices.length) {
-        showToast('Créez d’abord l’exercice comptable dans Comptabilité', 'error');
-        return;
-    }
+// Valeurs de départ de la fenêtre : celles de la facture existante, sinon celles du
+// BL (articles, mode de facturation) et des factures précédentes du client
+const factureValeursInitiales = (livraison, ecriture, ecritures, exercices) => {
     const ancienne = livraison.facture || null;
     const precedents = factureChoixPrecedents(livraison);
     const date = (ecriture && ancienne?.date) || getLocalDateISOString();
     const ex = comptaExercicePourDate(date, exercices) || exercices[exercices.length - 1];
     const commande = (DB.get('commandes') || []).find(c => c.id === livraison.commandeId);
-    const livreLe = ancienne?.livreLe || String(commande?.dateLivraisonEffective || '').slice(0, 10) || livraison.dateBL || '';
-    const prive = factureClientEstPrive(livraison);
-    const choix = ancienne?.choix || {
-        livraison: precedents?.livraison || 'offerte',
-        poste: livraison.facturationMode === 'poste',
-        caissesVertesRendues: 0,
-        caissesNoiresRendues: 0
+    return {
+        date,
+        echeance: ecriture?.piece?.echeance || factureAjouterJours(date, FACTURE_DELAI_JOURS),
+        livreLe: ancienne?.livreLe || String(commande?.dateLivraisonEffective || '').slice(0, 10) || livraison.dateBL || '',
+        choix: ancienne?.choix || {
+            livraison: precedents?.livraison || 'offerte',
+            poste: livraison.facturationMode === 'poste',
+            caissesVertesRendues: 0,
+            caissesNoiresRendues: 0
+        },
+        articles: ancienne?.articles || factureArticlesBL(livraison),
+        autres: ancienne?.autres || [],
+        produits: (ex.comptes || []).filter(c => c.classe === 'produit' && comptaCompteActif(c)),
+        compteProduit: ecriture ? comptaNum(ecriture.credit) : factureCompteProduitParDefaut(ex, ecritures)
     };
-    const articles = ancienne?.articles || factureArticlesBL(livraison);
-    const autres = ancienne?.autres || [];
-    const produits = (ex.comptes || []).filter(c => c.classe === 'produit' && comptaCompteActif(c));
-    const compteProduit = ecriture ? comptaNum(ecriture.credit) : factureCompteProduitParDefaut(ex, ecritures);
-    const dest = factureDestinataire(livraison);
-    const cv = parseInt(livraison.caissesVertesLivrees, 10) || 0;
-    const cn = parseInt(livraison.caissesNoiresLivrees, 10) || 0;
+};
 
-    const lignesArticles = articles.map((a, i) => `
+const factureArticleLigneHtml = (a, i) => `
         <tr class="facture-article" data-index="${i}">
             <td><span class="facture-arome">${escapeHtml(a.arome)}</span> <span class="stock-group-format">· ${escapeHtml(a.format)}</span>${a.offert ? ' <span class="text-muted">offert</span>' : ''}</td>
             <td class="facture-col-qte"><input type="number" name="articleQuantite" min="0" step="1" inputmode="numeric" value="${escapeHtml(a.quantite)}" aria-label="${escapeHtml(`Quantité ${a.arome} ${a.format}`)}"></td>
             <td class="facture-col-prix"><input type="text" name="articlePrix" inputmode="decimal" value="${a.prix == null ? '' : escapeHtml(a.prix)}" aria-label="${escapeHtml(`Prix unitaire ${a.arome} ${a.format}`)}"${a.prix == null ? ' class="is-invalid"' : ''}></td>
             <td class="facture-col-montant" data-montant></td>
             <td class="facture-col-action"></td>
-        </tr>`).join('');
+        </tr>`;
 
+// Frais : livraison, caisses IFCO rendues (si le BL en a livré) et envoi par poste
+const factureFraisHtml = (livraison, choix) => {
+    const cv = parseInt(livraison.caissesVertesLivrees, 10) || 0;
+    const cn = parseInt(livraison.caissesNoiresLivrees, 10) || 0;
     const compteur = (name, label, livrees, valeur) => `
         <div class="form-group">
             <label for="facture-${name}">${escapeHtml(label)} rendues <span class="text-muted">(${twinFmtInt(livrees)} livrées)</span></label>
             <input type="number" id="facture-${name}" name="${name}" min="0" step="1" inputmode="numeric" value="${safeNumAttr(valeur)}">
         </div>`;
-
-    modal.show(ecriture ? `Modifier la facture ${factureNumero(ecriture)}` : `Facturer BL-${getBLNumero(livraison)}`, `
-        <form id="factureForm" class="facture-form" data-id="${escapeHtml(livraisonId)}" novalidate>
-            <div class="facture-client">
-                <div class="rappel-client-name">${escapeHtml(factureNomClient(dest))}</div>
-                ${[dest.societe ? dest.nom : '', dest.adresse, dest.localite].filter(Boolean).map(l => `<div class="rappel-client-info">${escapeHtml(l)}</div>`).join('')}
-            </div>
-            <div class="form-row">
-                <div class="form-group"><label for="factureDate">Date de la facture</label><input type="date" id="factureDate" name="date" value="${escapeHtml(date)}" required></div>
-                <div class="form-group"><label for="factureEcheance">Payable jusqu’au</label><input type="date" id="factureEcheance" name="echeance" value="${escapeHtml(ecriture?.piece?.echeance || factureAjouterJours(date, FACTURE_DELAI_JOURS))}"></div>
-                ${prive ? '' : `<div class="form-group"><label for="factureLivreLe">Livré le</label><input type="date" id="factureLivreLe" name="livreLe" value="${escapeHtml(livreLe)}"></div>`}
-            </div>
-
-            <section class="trace-section">
-                <h4 class="trace-section-title">Articles</h4>
-                <div>
-                    <table class="facture-table">
-                        <thead><tr><th>Article</th><th class="facture-col-qte">Qté</th><th class="facture-col-prix">Prix unitaire</th><th class="facture-col-montant">Montant</th><th class="facture-col-action"></th></tr></thead>
-                        <tbody id="factureArticles">${lignesArticles}</tbody>
-                        <tbody id="factureAutres">${autres.map(factureLigneAutreHtml).join('')}</tbody>
-                    </table>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" data-click="facture-ajouter-ligne">Ajouter une ligne</button>
-            </section>
-
+    return `
             <section class="trace-section">
                 <h4 class="trace-section-title">Frais</h4>
                 <div class="form-row">
@@ -268,13 +240,70 @@ const showFactureModal = (livraisonId, { edition = false } = {}) => {
                 </div>
                 <label class="checkbox-label"><input type="checkbox" name="poste"${choix.poste ? ' checked' : ''}> ${escapeHtml(`${FACTURE_POSTE.libelle} · ${factureFmtChf(FACTURE_POSTE.prix)}`)}</label>
                 <ul class="facture-frais" id="factureFrais"></ul>
+            </section>`;
+};
+
+// Total recalculé à chaque saisie ; l'échéance suit la date tant qu'elle n'a pas été changée
+const brancherFactureForm = (form, date) => {
+    form.addEventListener('input', () => majFactureForm());
+    form.addEventListener('change', (e) => {
+        if (e.target.name === 'date') {
+            const ech = form.elements.echeance;
+            const avant = factureAjouterJours(e.target.dataset.avant || date, FACTURE_DELAI_JOURS);
+            if (!ech.value || ech.value === avant) ech.value = factureAjouterJours(e.target.value, FACTURE_DELAI_JOURS);
+            e.target.dataset.avant = e.target.value;
+        }
+        majFactureForm();
+    });
+    majFactureForm();
+};
+
+const showFactureModal = (livraisonId, { edition = false } = {}) => {
+    const livraison = (DB.get('livraisons') || []).find(l => l.id === livraisonId);
+    if (!livraison) { showToast('Livraison non trouvée', 'error'); return; }
+    const ecritures = DB.get('compta_ecritures') || [];
+    const ecriture = factureEcriture(livraison, ecritures);
+    if (ecriture && !edition) { showFactureResume(livraisonId); return; }
+
+    const exercices = comptaExercices();
+    if (!exercices.length) {
+        showToast('Créez d’abord l’exercice comptable dans Comptabilité', 'error');
+        return;
+    }
+    const v = factureValeursInitiales(livraison, ecriture, ecritures, exercices);
+    const prive = factureClientEstPrive(livraison);
+    const dest = factureDestinataire(livraison);
+
+    modal.show(ecriture ? `Modifier la facture ${factureNumero(ecriture)}` : `Facturer BL-${getBLNumero(livraison)}`, `
+        <form id="factureForm" class="facture-form" data-id="${escapeHtml(livraisonId)}" novalidate>
+            <div class="facture-client">
+                <div class="rappel-client-name">${escapeHtml(factureNomClient(dest))}</div>
+                ${[dest.societe ? dest.nom : '', dest.adresse, dest.localite].filter(Boolean).map(l => `<div class="rappel-client-info">${escapeHtml(l)}</div>`).join('')}
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="factureDate">Date de la facture</label><input type="date" id="factureDate" name="date" value="${escapeHtml(v.date)}" required></div>
+                <div class="form-group"><label for="factureEcheance">Payable jusqu’au</label><input type="date" id="factureEcheance" name="echeance" value="${escapeHtml(v.echeance)}"></div>
+                ${prive ? '' : `<div class="form-group"><label for="factureLivreLe">Livré le</label><input type="date" id="factureLivreLe" name="livreLe" value="${escapeHtml(v.livreLe)}"></div>`}
+            </div>
+
+            <section class="trace-section">
+                <h4 class="trace-section-title">Articles</h4>
+                <div>
+                    <table class="facture-table">
+                        <thead><tr><th>Article</th><th class="facture-col-qte">Qté</th><th class="facture-col-prix">Prix unitaire</th><th class="facture-col-montant">Montant</th><th class="facture-col-action"></th></tr></thead>
+                        <tbody id="factureArticles">${v.articles.map(factureArticleLigneHtml).join('')}</tbody>
+                        <tbody id="factureAutres">${v.autres.map(factureLigneAutreHtml).join('')}</tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-click="facture-ajouter-ligne">Ajouter une ligne</button>
             </section>
+${factureFraisHtml(livraison, v.choix)}
 
             <div class="form-row">
                 <div class="form-group">
                     <label for="factureCompte">Compte de produit</label>
                     <select id="factureCompte" name="compte">
-                        ${produits.map(c => `<option value="${escapeHtml(comptaNum(c.numero))}"${comptaNum(c.numero) === compteProduit ? ' selected' : ''}>${escapeHtml(`${comptaNum(c.numero)} ${c.nom}`)}</option>`).join('')}
+                        ${v.produits.map(c => `<option value="${escapeHtml(comptaNum(c.numero))}"${comptaNum(c.numero) === v.compteProduit ? ' selected' : ''}>${escapeHtml(`${comptaNum(c.numero)} ${c.nom}`)}</option>`).join('')}
                     </select>
                 </div>
             </div>
@@ -287,19 +316,9 @@ const showFactureModal = (livraisonId, { edition = false } = {}) => {
 
     const form = document.getElementById('factureForm');
     form.__livraison = livraison;
-    form.__articles = articles;
+    form.__articles = v.articles;
     form.__ecriture = ecriture;
-    form.addEventListener('input', () => majFactureForm());
-    form.addEventListener('change', (e) => {
-        if (e.target.name === 'date') {
-            const ech = form.elements.echeance;
-            const avant = factureAjouterJours(e.target.dataset.avant || date, FACTURE_DELAI_JOURS);
-            if (!ech.value || ech.value === avant) ech.value = factureAjouterJours(e.target.value, FACTURE_DELAI_JOURS);
-            e.target.dataset.avant = e.target.value;
-        }
-        majFactureForm();
-    });
-    majFactureForm();
+    brancherFactureForm(form, v.date);
 };
 
 // Lignes du formulaire : articles, autres lignes et frais
@@ -694,6 +713,116 @@ const chargerImageFacture = (chemin) => {
     return FACTURE_PDF_IMAGES[chemin];
 };
 
+// Colonnes du modèle (pt) : A 34,5 · B 121,5 · C 84,75 · D 32,25 · E 60 · F 80,25.
+// Comme l'impression Excel : zone A1:F77 (le QR TWINT des colonnes G-H n'y est
+// pas, choix de Philippe), marges de 2,54 cm, ajustée à une page.
+const FACTURE_PDF = {
+    col: { A: 0, B: 34.5, C: 156, D: 240.75, E: 273, F: 333, G: 413.25 },
+    ligneH: 14.4, pageL: 595.28, pageH: 841.89, margeX: 72, margeY: 72,
+    vert: [0x38, 0x7E, 0x58]
+};
+
+// Outils de dessin aux coordonnées du modèle, réduits pour tenir sur une page.
+// Hauteurs du modèle : en-tête 214,2 pt, lignes 14,4, total 14,25, pied 214,2
+const pinceauFacture = (doc, police, d) => {
+    const POLICE = police ? 'Carlito' : 'helvetica';
+    const FACTEUR = police ? 1 : 0.9;
+    const { col: COL, ligneH: H, pageL, pageH, margeX, margeY } = FACTURE_PDF;
+    const PIED = 9 * H + 2.85 + 7.5 + 2.25 + 72;
+    const hauteurTotale = 214.2 + (d.lignes.length + d.frais.length + 1) * H + 14.25 + PIED;
+    const s = Math.min(1, (pageL - 2 * margeX) / COL.G, (pageH - 2 * margeY) / hauteurTotale);
+    const X = (x) => margeX + x * s;
+    const Y = (y) => margeY + y * s;
+
+    const ecrire = (valeur, x, bas, opts = {}) => {
+        const str = String(valeur ?? '');
+        if (!str.trim()) return;
+        doc.setFont(POLICE, opts.gras && police ? 'bold' : 'normal');
+        let taille = (opts.taille || 11) * FACTEUR * s;
+        doc.setFontSize(taille);
+        if (opts.largeur) {
+            const w = doc.getTextWidth(str);
+            if (w > opts.largeur * s) { taille *= opts.largeur * s / w; doc.setFontSize(taille); }
+        }
+        const [r, g, b] = opts.couleur || [0, 0, 0];
+        doc.setTextColor(r, g, b);
+        doc.text(str, X(x), Y(bas) - 3.2 * s, { align: opts.align || 'left' });
+        // Carlito n'a pas de graisse : gras simulé par un léger décalage
+        if (opts.gras && police) doc.text(str, X(x) + 0.35 * s, Y(bas) - 3.2 * s, { align: opts.align || 'left' });
+    };
+    const image = (src, type, x, y, w, h) => doc.addImage(src, type, X(x), Y(y), w * s, h * s, undefined, 'FAST');
+    const trait = (x1, y1, x2, y2) => doc.line(X(x1), Y(y1), X(x2), Y(y2));
+    const cadre = (x, haut, w, h) => doc.rect(X(x), Y(haut), w * s, h * s);
+    return { doc, s, ecrire, image, trait, cadre };
+};
+
+// En-tête (lignes 1 à 15) : images, date, numéro, date de livraison et destinataire
+const dessinerEnteteFacture = ({ ecrire, image }, d, img) => {
+    const { col: COL, ligneH: H } = FACTURE_PDF;
+    image(img.logo, 'JPEG', 0.7, 2.9, 71.5, 71.9);
+    image(img.titre, 'JPEG', 283.3, 9.2, 128.1, 40.5);
+    image(img.slogan, 'PNG', 1.2, 78.5, 150, 19.2);
+    image(img.contact, 'PNG', 1.5, 101.3, 132.5, 67.3);
+    ecrire('Date :', COL.E + 2, 65.7);
+    ecrire(comptaDate(d.date), COL.G - 2, 65.7, { align: 'right' });
+    ecrire('FACTURE N°', COL.E + 2, 80.1);
+    ecrire(d.numero, COL.G - 2, 80.1, { align: 'right' });
+    if (d.livreLe) {
+        ecrire('Livré le', COL.E + 2, 96.9);
+        ecrire(comptaDate(d.livreLe), COL.G - 2, 96.9, { align: 'right' });
+    }
+    ecrire('À', COL.D + 9, 114, { taille: 14 });
+    d.destinataire.forEach((l, i) => ecrire(l, COL.G - 2, 120.3 + i * H, { align: 'right', largeur: 250 }));
+};
+
+// Tableau : lignes, sous-total, frais et total. Renvoie le bas du total.
+const dessinerTableauFacture = ({ doc, s, ecrire, trait, cadre }, d) => {
+    const { col: COL, ligneH: H } = FACTURE_PDF;
+    let y = 214.2;
+    ecrire('QTT', COL.A + 2, y);
+    ecrire('Description', COL.B + 2, y);
+    ecrire('Prix unitaire', COL.E + 2, y);
+    ecrire('Montant', COL.F + 2, y);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.6 * s);
+    const ligne = (l) => {
+        const bas = y + H;
+        ecrire(l.quantite, (COL.A + COL.B) / 2, bas, { align: 'center' });
+        ecrire(l.description, COL.B + 2, bas, { largeur: (l.arome ? COL.C - COL.B : COL.E - COL.B) - 4 });
+        if (l.arome) ecrire(l.arome, COL.C + 2, bas, { largeur: COL.D - COL.C + 10 });
+        if (l.format) ecrire(l.format, COL.E - 2, bas, { align: 'right', largeur: COL.E - COL.D - 4 });
+        ecrire(factureFmtChf(l.prix), (COL.E + COL.F) / 2, bas, { align: 'center', largeur: COL.F - COL.E - 4 });
+        ecrire(factureFmtChf(l.quantite * l.prix), (COL.F + COL.G) / 2, bas, { align: 'center', largeur: COL.G - COL.F - 4 });
+        trait(COL.A, y, COL.G, y);
+        trait(COL.A, bas, COL.G, bas);
+        [COL.A, COL.B, COL.E, COL.F, COL.G].forEach(x => trait(x, y, x, bas));
+        y = bas;
+    };
+    d.lignes.forEach(ligne);
+    y += H;
+    ecrire('Sous-total', COL.F - 2, y, { align: 'right', gras: true });
+    ecrire(factureFmtChf(d.sousTotal), (COL.F + COL.G) / 2, y, { align: 'center', gras: true });
+    [[COL.F, y - H, COL.G, y - H], [COL.F, y, COL.G, y], [COL.F, y - H, COL.F, y], [COL.G, y - H, COL.G, y]].forEach(t => trait(...t));
+    d.frais.forEach(ligne);
+    y += 14.25;
+    ecrire('Total', COL.F - 2, y, { align: 'right', gras: true, taille: 12 });
+    ecrire(factureFmtChf(d.total), (COL.F + COL.G) / 2, y, { align: 'center', gras: true, taille: 12 });
+    cadre(COL.F, y - 14.25, COL.G - COL.F, 14.25);
+    return y;
+};
+
+// Pied : coordonnées bancaires, conditions de paiement, montagne
+const dessinerPiedFacture = ({ ecrire, image }, d, img, haut) => {
+    const { col: COL, ligneH: H, vert } = FACTURE_PDF;
+    FACTURE_BANQUE.forEach((l, i) => {
+        const bas = haut + (i + 2) * H + (i >= 4 ? 2.85 : 0);
+        ecrire(l.texte, COL.B + 2, bas, { couleur: vert, gras: l.gras });
+    });
+    ecrire(d.paiement, COL.B + 2, haut + 9 * H + 2.85, { couleur: vert });
+    const hautMontagne = haut + 9 * H + 2.85 + 7.5 + 2.25;
+    image(img.montagne, 'PNG', COL.D + 1.75, hautMontagne, 169, 72);
+};
+
 const exportFacturePDF = async (livraisonId) => {
     const session = _appSessionGen;
     const d = factureDonneesExport(livraisonId);
@@ -708,111 +837,18 @@ const exportFacturePDF = async (livraisonId) => {
                 'bl-template/tagline.png', 'bl-template/mountain.png'].map(n => chargerImageFacture(`icons/${n}`)),
             chargerPoliceBL()
         ]);
+        const img = { logo, contact, titre, slogan, montagne };
         const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4', compress: true });
         if (police) {
             doc.addFileToVFS('Carlito-Regular.ttf', police);
             doc.addFont('Carlito-Regular.ttf', 'Carlito', 'normal');
             doc.addFont('Carlito-Regular.ttf', 'Carlito', 'bold');
         }
-        const POLICE = police ? 'Carlito' : 'helvetica';
-        const FACTEUR = police ? 1 : 0.9;
         doc.setProperties({ title: `Facture ${d.numero}` });
-
-        // Colonnes du modèle (pt) : A 34,5 · B 121,5 · C 84,75 · D 32,25 · E 60 · F 80,25.
-        // Comme l'impression Excel : zone A1:F77 (le QR TWINT des colonnes G-H n'y est
-        // pas, choix de Philippe), marges de 2,54 cm, ajustée à une page.
-        const COL = { A: 0, B: 34.5, C: 156, D: 240.75, E: 273, F: 333, G: 413.25 };
-        const H = 14.4;
-        const PAGE_W = 595.28;
-        const PAGE_H = 841.89;
-        const MARGE_X = 72;
-        const MARGE_Y = 72;
-        const LARGEUR = COL.G;
-        // Hauteurs du modèle : en-tête 214,2 pt, lignes 14,4, total 14,25, pied 214,2
-        const PIED = 9 * H + 2.85 + 7.5 + 2.25 + 72;
-        const hauteurTotale = 214.2 + (d.lignes.length + d.frais.length + 1) * H + 14.25 + PIED;
-        const s = Math.min(1, (PAGE_W - 2 * MARGE_X) / LARGEUR, (PAGE_H - 2 * MARGE_Y) / hauteurTotale);
-        const X = (x) => MARGE_X + x * s;
-        const Y = (y) => MARGE_Y + y * s;
-
-        const ecrire = (valeur, x, bas, opts = {}) => {
-            const str = String(valeur ?? '');
-            if (!str.trim()) return;
-            doc.setFont(POLICE, opts.gras && police ? 'bold' : 'normal');
-            let taille = (opts.taille || 11) * FACTEUR * s;
-            doc.setFontSize(taille);
-            if (opts.largeur) {
-                const w = doc.getTextWidth(str);
-                if (w > opts.largeur * s) { taille *= opts.largeur * s / w; doc.setFontSize(taille); }
-            }
-            const [r, g, b] = opts.couleur || [0, 0, 0];
-            doc.setTextColor(r, g, b);
-            doc.text(str, X(x), Y(bas) - 3.2 * s, { align: opts.align || 'left' });
-            // Carlito n'a pas de graisse : gras simulé par un léger décalage
-            if (opts.gras && police) doc.text(str, X(x) + 0.35 * s, Y(bas) - 3.2 * s, { align: opts.align || 'left' });
-        };
-        const image = (src, type, x, y, w, h) => doc.addImage(src, type, X(x), Y(y), w * s, h * s, undefined, 'FAST');
-        const trait = (x1, y1, x2, y2) => doc.line(X(x1), Y(y1), X(x2), Y(y2));
-        const VERT = [0x38, 0x7E, 0x58];
-
-        // En-tête (lignes 1 à 15)
-        image(logo, 'JPEG', 0.7, 2.9, 71.5, 71.9);
-        image(titre, 'JPEG', 283.3, 9.2, 128.1, 40.5);
-        image(slogan, 'PNG', 1.2, 78.5, 150, 19.2);
-        image(contact, 'PNG', 1.5, 101.3, 132.5, 67.3);
-        ecrire('Date :', COL.E + 2, 65.7);
-        ecrire(comptaDate(d.date), COL.G - 2, 65.7, { align: 'right' });
-        ecrire('FACTURE N°', COL.E + 2, 80.1);
-        ecrire(d.numero, COL.G - 2, 80.1, { align: 'right' });
-        if (d.livreLe) {
-            ecrire('Livré le', COL.E + 2, 96.9);
-            ecrire(comptaDate(d.livreLe), COL.G - 2, 96.9, { align: 'right' });
-        }
-        ecrire('À', COL.D + 9, 114, { taille: 14 });
-        d.destinataire.forEach((l, i) => ecrire(l, COL.G - 2, 120.3 + i * H, { align: 'right', largeur: 250 }));
-
-        // Tableau
-        let y = 214.2;
-        ecrire('QTT', COL.A + 2, y);
-        ecrire('Description', COL.B + 2, y);
-        ecrire('Prix unitaire', COL.E + 2, y);
-        ecrire('Montant', COL.F + 2, y);
-        doc.setDrawColor(0, 0, 0);
-        doc.setLineWidth(0.6 * s);
-        const ligne = (l) => {
-            const bas = y + H;
-            ecrire(l.quantite, (COL.A + COL.B) / 2, bas, { align: 'center' });
-            ecrire(l.description, COL.B + 2, bas, { largeur: (l.arome ? COL.C - COL.B : COL.E - COL.B) - 4 });
-            if (l.arome) ecrire(l.arome, COL.C + 2, bas, { largeur: COL.D - COL.C + 10 });
-            if (l.format) ecrire(l.format, COL.E - 2, bas, { align: 'right', largeur: COL.E - COL.D - 4 });
-            ecrire(factureFmtChf(l.prix), (COL.E + COL.F) / 2, bas, { align: 'center', largeur: COL.F - COL.E - 4 });
-            ecrire(factureFmtChf(l.quantite * l.prix), (COL.F + COL.G) / 2, bas, { align: 'center', largeur: COL.G - COL.F - 4 });
-            trait(COL.A, y, COL.G, y);
-            trait(COL.A, bas, COL.G, bas);
-            [COL.A, COL.B, COL.E, COL.F, COL.G].forEach(x => trait(x, y, x, bas));
-            y = bas;
-        };
-        d.lignes.forEach(ligne);
-        y += H;
-        ecrire('Sous-total', COL.F - 2, y, { align: 'right', gras: true });
-        ecrire(factureFmtChf(d.sousTotal), (COL.F + COL.G) / 2, y, { align: 'center', gras: true });
-        [[COL.F, y - H, COL.G, y - H], [COL.F, y, COL.G, y], [COL.F, y - H, COL.F, y], [COL.G, y - H, COL.G, y]].forEach(t => trait(...t));
-        d.frais.forEach(ligne);
-        y += 14.25;
-        ecrire('Total', COL.F - 2, y, { align: 'right', gras: true, taille: 12 });
-        ecrire(factureFmtChf(d.total), (COL.F + COL.G) / 2, y, { align: 'center', gras: true, taille: 12 });
-        doc.rect(X(COL.F), Y(y - 14.25), (COL.G - COL.F) * s, 14.25 * s);
-
-        // Pied : coordonnées bancaires, conditions de paiement, montagne
-        y += H;
-        const haut = y;
-        FACTURE_BANQUE.forEach((l, i) => {
-            const bas = haut + (i + 2) * H + (i >= 4 ? 2.85 : 0);
-            ecrire(l.texte, COL.B + 2, bas, { couleur: VERT, gras: l.gras });
-        });
-        ecrire(d.paiement, COL.B + 2, haut + 9 * H + 2.85, { couleur: VERT });
-        const hautMontagne = haut + 9 * H + 2.85 + 7.5 + 2.25;
-        image(montagne, 'PNG', COL.D + 1.75, hautMontagne, 169, 72);
+        const pinceau = pinceauFacture(doc, police, d);
+        dessinerEnteteFacture(pinceau, d, img);
+        const basTotal = dessinerTableauFacture(pinceau, d);
+        dessinerPiedFacture(pinceau, d, img, basTotal + FACTURE_PDF.ligneH);
 
         const blob = doc.output('blob');
         await telechargerFacture(blob, `${d.nomFichier}.pdf`, 'Facture exportée en PDF', session);

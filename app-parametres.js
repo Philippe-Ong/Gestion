@@ -948,6 +948,89 @@ const clientCommandeRowHtml = (cmd) => {
         </li>`;
 };
 
+// Chiffres de la fiche client : commandes en cours (par date de livraison), livraisons
+// de l'année, dernière livraison, historique (livrées et annulées, plus récentes
+// d'abord) et arômes les plus livrés (toutes années)
+const clientBilanCommandes = (commandes, clients, formats) => {
+    const ouvertes = sortCommandesByDateLivraison(commandes.filter(c => c.statut === 'en_attente' || c.statut === 'produite'))
+        .map(({ commande }) => commande);
+    const dateLivree = (c) => c.dateLivraisonEffective || c.dateLivraison || '';
+    const plusRecentes = (a, b) => (Date.parse(dateLivree(b)) || 0) - (Date.parse(dateLivree(a)) || 0);
+    const livrees = commandes.filter(c => c.statut === 'livrée').sort(plusRecentes);
+    const annee = new Date().getFullYear();
+    const livreesAnnee = livrees.filter(c => String(dateLivree(c)).slice(0, 4) === String(annee));
+    const btDe = (c) => getItems(c).reduce((s, i) => s + (Number(i.quantite) || 0), 0);
+    const ventesAnnee = dashSum(dashBuildSales(livreesAnnee, clients, formats));
+
+    const parArome = new Map();
+    livrees.forEach(c => getItems(c).forEach(i => parArome.set(i.aromeId, (parArome.get(i.aromeId) || 0) + (Number(i.quantite) || 0))));
+    const topAromes = [...parArome.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return {
+        ouvertes,
+        annee,
+        btAnnee: livreesAnnee.reduce((s, c) => s + btDe(c), 0),
+        ventesAnnee,
+        caAnnee: ventesAnnee.caConnu ? ventesAnnee.ca : null,
+        derniere: livrees[0] ? dateLivree(livrees[0]) : '',
+        historique: commandes.filter(c => c.statut === 'livrée' || c.statut === 'annulee').sort(plusRecentes),
+        topAromes
+    };
+};
+
+const clientPrixHtml = client => [['prix25cl', '25 cl'], ['prix50cl', '50 cl'], ['prix100cl', '1 l']].map(([key, label]) => {
+    const p = clientPrixEffectif(client, key);
+    return `
+            <div class="trace-date">
+                <span class="trace-date-label">${escapeHtml(label)}</span>
+                <span class="trace-date-value">${escapeHtml(p ? formatChf(p.prix) : '—')}</span>
+                <span class="trace-date-rel">${escapeHtml(p ? (p.source === 'client' ? 'prix du client' : 'prix de la catégorie') : 'pas de prix')}</span>
+            </div>`;
+}).join('');
+
+const clientAdresseHtml = client => `
+            <div class="bl-dest">
+                ${client.adresse || client.npa || client.localite
+        ? [client.adresse, `${client.npa || ''} ${client.localite || ''}`.trim()].filter(Boolean).map(l => `<div class="rappel-client-info">${escapeHtml(l)}</div>`).join('')
+        : '<div class="rappel-client-info text-muted">Pas d\'adresse enregistrée</div>'}
+                <div class="rappel-client-info">${client.coord ? linkifyContact(client.coord) : '<span class="text-muted">Pas de coordonnées enregistrées</span>'}</div>
+                ${client.modeFact ? `<div class="rappel-client-info">Facturation : ${escapeHtml(client.modeFact)}</div>` : ''}
+            </div>`;
+
+const clientChiffresHtml = ({ ouvertes, annee, btAnnee, ventesAnnee, caAnnee, derniere }) => {
+    const kpi = (label, value, extra = '') => `<div class="trace-kpi${extra}"><span class="trace-kpi-value">${escapeHtml(value)}</span><span class="trace-kpi-label">${escapeHtml(label)}</span></div>`;
+    return `
+            <div class="trace-kpis bl-kpis">
+                ${kpi('En cours', twinFmtInt(ouvertes.length))}
+                ${kpi(`Livré en ${annee}`, `${twinFmtInt(btAnnee)} bt`)}
+                ${kpi(`CA ${annee}${ventesAnnee.sansTarif && ventesAnnee.caConnu ? ' partiel' : ''}`, caAnnee === null ? '—' : formatChf(caAnnee), ' trace-kpi--stock')}
+                ${kpi('Dernière livraison', derniere ? formatJourTrace(derniere) : '—')}
+            </div>`;
+};
+
+const clientAromesHtml = (topAromes, aromes) => {
+    if (!topAromes.length) return '';
+    const maxArome = topAromes[0][1];
+    return `
+            <section class="trace-section">
+                <h4 class="trace-section-title">Arômes les plus livrés</h4>
+                <ul class="client-aromes">${topAromes.map(([aromeId, n]) => {
+        const a = aromes.find(x => x.id === aromeId);
+        return `
+                        <li>
+                            <span class="client-arome-name"><span class="aroma-tile-dot" style="background:${safeColor(a?.couleur)}"></span>${escapeHtml(a?.nom || '?')}</span>
+                            <span class="client-arome-bar"><span style="width:${safeNumAttr(Math.max(4, Math.round(n / maxArome * 100)))}%;background:${safeColor(a?.couleur)}"></span></span>
+                            <span class="cmd-line-qty">${escapeHtml(twinFmtInt(n))} bt</span>
+                        </li>`;
+    }).join('')}</ul>
+            </section>`;
+};
+
+const clientHistoriqueHtml = historique => (historique.length ? `
+            <section class="trace-section">
+                <h4 class="trace-section-title">Historique <span class="trace-section-hint">${escapeHtml(historique.length > 6 ? `6 dernières sur ${twinFmtInt(historique.length)}` : dashPlural(historique.length, 'commande'))}</span></h4>
+                <ul class="cmd-lots">${historique.slice(0, 6).map(clientCommandeRowHtml).join('')}</ul>
+            </section>` : '');
+
 const showClientDetails = (id) => {
     const clients = DB.get('clients') || [];
     const client = clients.find(c => c.id === id);
@@ -962,38 +1045,7 @@ const showClientDetails = (id) => {
     const contact = client.societe && client.nom && client.nom !== client.societe ? client.nom : '';
     const categorie = normalizeTarifKey(client.tarifs);
     const initiales = String(nom).trim().split(/\s+/).slice(0, 2).map(m => m.charAt(0)).join('').toUpperCase() || '?';
-
-    const ouvertes = sortCommandesByDateLivraison(commandes.filter(c => c.statut === 'en_attente' || c.statut === 'produite'))
-        .map(({ commande }) => commande);
-    const dateLivree = (c) => c.dateLivraisonEffective || c.dateLivraison || '';
-    const livrees = commandes.filter(c => c.statut === 'livrée')
-        .sort((a, b) => (Date.parse(dateLivree(b)) || 0) - (Date.parse(dateLivree(a)) || 0));
-    const annee = new Date().getFullYear();
-    const livreesAnnee = livrees.filter(c => String(dateLivree(c)).slice(0, 4) === String(annee));
-    const btDe = (c) => getItems(c).reduce((s, i) => s + (Number(i.quantite) || 0), 0);
-    const btAnnee = livreesAnnee.reduce((s, c) => s + btDe(c), 0);
-    const ventesAnnee = dashSum(dashBuildSales(livreesAnnee, clients, formats));
-    const caAnnee = ventesAnnee.caConnu ? ventesAnnee.ca : null;
-    const derniere = livrees[0] ? dateLivree(livrees[0]) : '';
-    const historique = commandes.filter(c => c.statut === 'livrée' || c.statut === 'annulee')
-        .sort((a, b) => (Date.parse(dateLivree(b)) || 0) - (Date.parse(dateLivree(a)) || 0));
-
-    // Arômes les plus livrés (toutes années)
-    const parArome = new Map();
-    livrees.forEach(c => getItems(c).forEach(i => parArome.set(i.aromeId, (parArome.get(i.aromeId) || 0) + (Number(i.quantite) || 0))));
-    const topAromes = [...parArome.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const maxArome = topAromes[0]?.[1] || 1;
-
-    const kpi = (label, value, extra = '') => `<div class="trace-kpi${extra}"><span class="trace-kpi-value">${escapeHtml(value)}</span><span class="trace-kpi-label">${escapeHtml(label)}</span></div>`;
-    const prixHtml = [['prix25cl', '25 cl'], ['prix50cl', '50 cl'], ['prix100cl', '1 l']].map(([key, label]) => {
-        const p = clientPrixEffectif(client, key);
-        return `
-            <div class="trace-date">
-                <span class="trace-date-label">${escapeHtml(label)}</span>
-                <span class="trace-date-value">${escapeHtml(p ? formatChf(p.prix) : '—')}</span>
-                <span class="trace-date-rel">${escapeHtml(p ? (p.source === 'client' ? 'prix du client' : 'prix de la catégorie') : 'pas de prix')}</span>
-            </div>`;
-    }).join('');
+    const bilan = clientBilanCommandes(commandes, clients, formats);
     const duree = clientDureeVieMin(client);
     const badge = client.actif !== false
         ? '<span class="trace-status trace-status--success">Actif</span>'
@@ -1009,51 +1061,22 @@ const showClientDetails = (id) => {
                 </div>
                 ${badge}
             </div>
-
-            <div class="bl-dest">
-                ${client.adresse || client.npa || client.localite
-                    ? [client.adresse, `${client.npa || ''} ${client.localite || ''}`.trim()].filter(Boolean).map(l => `<div class="rappel-client-info">${escapeHtml(l)}</div>`).join('')
-                    : '<div class="rappel-client-info text-muted">Pas d\'adresse enregistrée</div>'}
-                <div class="rappel-client-info">${client.coord ? linkifyContact(client.coord) : '<span class="text-muted">Pas de coordonnées enregistrées</span>'}</div>
-                ${client.modeFact ? `<div class="rappel-client-info">Facturation : ${escapeHtml(client.modeFact)}</div>` : ''}
-            </div>
-
-            <div class="trace-kpis bl-kpis">
-                ${kpi('En cours', twinFmtInt(ouvertes.length))}
-                ${kpi(`Livré en ${annee}`, `${twinFmtInt(btAnnee)} bt`)}
-                ${kpi(`CA ${annee}${ventesAnnee.sansTarif && ventesAnnee.caConnu ? ' partiel' : ''}`, caAnnee === null ? '—' : formatChf(caAnnee), ' trace-kpi--stock')}
-                ${kpi('Dernière livraison', derniere ? formatJourTrace(derniere) : '—')}
-            </div>
+${clientAdresseHtml(client)}
+${clientChiffresHtml(bilan)}
 
             <section class="trace-section">
                 <h4 class="trace-section-title">Tarifs <span class="trace-section-hint">${escapeHtml(duree > 0 ? `DLV d'au moins ${twinFmtInt(duree)} j à la livraison` : 'aucune exigence de durée de vie')}</span></h4>
-                <div class="trace-life"><div class="trace-dates">${prixHtml}</div></div>
+                <div class="trace-life"><div class="trace-dates">${clientPrixHtml(client)}</div></div>
             </section>
 
             <section class="trace-section">
                 <h4 class="trace-section-title">Commandes en cours</h4>
-                ${ouvertes.length ? `<ul class="cmd-lots">${ouvertes.map(clientCommandeRowHtml).join('')}</ul>` : '<p class="text-muted">Aucune commande en cours.</p>'}
+                ${bilan.ouvertes.length ? `<ul class="cmd-lots">${bilan.ouvertes.map(clientCommandeRowHtml).join('')}</ul>` : '<p class="text-muted">Aucune commande en cours.</p>'}
             </section>
 
-            ${topAromes.length ? `
-            <section class="trace-section">
-                <h4 class="trace-section-title">Arômes les plus livrés</h4>
-                <ul class="client-aromes">${topAromes.map(([aromeId, n]) => {
-                    const a = aromes.find(x => x.id === aromeId);
-                    return `
-                        <li>
-                            <span class="client-arome-name"><span class="aroma-tile-dot" style="background:${safeColor(a?.couleur)}"></span>${escapeHtml(a?.nom || '?')}</span>
-                            <span class="client-arome-bar"><span style="width:${safeNumAttr(Math.max(4, Math.round(n / maxArome * 100)))}%;background:${safeColor(a?.couleur)}"></span></span>
-                            <span class="cmd-line-qty">${escapeHtml(twinFmtInt(n))} bt</span>
-                        </li>`;
-                }).join('')}</ul>
-            </section>` : ''}
+            ${clientAromesHtml(bilan.topAromes, aromes)}
 
-            ${historique.length ? `
-            <section class="trace-section">
-                <h4 class="trace-section-title">Historique <span class="trace-section-hint">${escapeHtml(historique.length > 6 ? `6 dernières sur ${twinFmtInt(historique.length)}` : dashPlural(historique.length, 'commande'))}</span></h4>
-                <ul class="cmd-lots">${historique.slice(0, 6).map(clientCommandeRowHtml).join('')}</ul>
-            </section>` : ''}
+            ${clientHistoriqueHtml(bilan.historique)}
         </div>
     `, `
         ${commandes.length === 0 ? `<button class="btn btn-ghost btn-ghost-danger modal-footer-start" data-click="delete-client" data-id="${escapeHtml(id)}">Supprimer</button>` : ''}
