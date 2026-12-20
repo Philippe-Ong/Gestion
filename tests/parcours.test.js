@@ -49,6 +49,16 @@ const produire = async (s) => {
     await envoyer(s);
 };
 
+// « Confirmer » de l'atelier (Production) : contrôles d'hygiène du jour, n° de lot réservés
+const confirmerHygiene = async (s) => {
+    s.evaluer("navigateTo('production')");
+    await s.cliquer('[data-click="hyg-confirmer"]');
+    await s.attendre(20);
+    if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+    await s.attendre(20);
+    await envoyer(s);
+};
+
 // Lot créé à la main (« + Lot » du Stock)
 const creerLot = async (s, champs) => {
     s.evaluer('showNouveauLotModal()');
@@ -181,6 +191,17 @@ const PARCOURS = {
         await s.cliquer('[data-click="production-valider"]');
         await s.attendre(20);
         await envoyer(s);
+    },
+    'hygiene-confirmation': async (s) => {
+        await confirmerHygiene(s);
+    },
+    'hygiene-confirmation-puis-production': async (s) => {
+        await confirmerHygiene(s);
+        await produire(s);
+    },
+    'hygiene-numero-pris-par-un-autre-appareil': async (s) => {
+        s.firestore.ecrire('syncMeta/numbering-lots', { lastNumber: 110 });
+        await confirmerHygiene(s);
     },
     'production-annulation': async (s) => {
         await produire(s);

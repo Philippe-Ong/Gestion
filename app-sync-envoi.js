@@ -295,6 +295,41 @@ const v11EcrireTracesAudit = (transaction, operationId, changes, date) => {
     });
 };
 
+// Numéro de lot d'un mouvement dans sa transaction : le n° provisoire d'une production
+// devient définitif (un n° réservé à « Confirmer » revient à son lot, même sous le
+// compteur), ou les n° réservés par l'hygiène sont renumérotés au-dessus du compteur.
+// Renvoie { numero, compteur (nouvelle valeur), renumerotes }.
+const v11NumeroterGroupe = async (transaction, op, { counterRef, initial, reservationRef }) => {
+    const counter = await transaction.get(counterRef);
+    const previous = counter.exists() ? counter.data().lastNumber : initial;
+    if (!Number.isSafeInteger(previous) || previous < 0) throw new Error('Compteur de lots invalide');
+    if (!op.provisional) {
+        const { renumerotes, max } = v11RenumeroterReservations(op.reservations, previous);
+        return { numero: null, compteur: max, renumerotes };
+    }
+    const source = op.changes.find(c => c.table === 'lots')?.record;
+    const reserve = reservationRef ? v11NumeroReserve(await transaction.get(reservationRef), source) : 0;
+    const next = reserve || Math.max(Number(op.provisional), previous + 1);
+    if (!Number.isSafeInteger(next) || next <= 0) throw new Error('Compteur de lots invalide');
+    return { numero: String(next).padStart(6, '0'), compteur: Math.max(previous, next), renumerotes: [] };
+};
+
+// Changements du mouvement avec le numéro définitif : sur les lots et l'historique,
+// ou sur les cuves des contrôles d'hygiène renumérotés
+const v11ChangesNumerotes = (changes, numero, renumerotes) => {
+    if (numero) {
+        return changes.map(change => {
+            if (!['lots', 'history'].includes(change.table) || !change.record) return change;
+            return { ...change, record: { ...change.record, numLot: numero } };
+        });
+    }
+    if (renumerotes.length) {
+        return changes.map(change => (change.table === 'hygiene'
+            ? { ...change, record: v11RenommerCuves(change.record, renumerotes) } : change));
+    }
+    return changes;
+};
+
 const v11CommitGroup = async (op, session) => {
     if (op.type === 'pointage') return v11CommitPointageGroup(op, session);
     const { doc, runTransaction } = window.firebaseApi;
@@ -328,30 +363,10 @@ const v11CommitGroup = async (op, session) => {
             const ex = snap.exists() && snap.data().record;
             return ex && v11Equal(attendu, v11ContexteComptable(ex, op.changes));
         })) : [];
-        let numero = null;
-        let compteur = null;
-        let renumerotes = [];
-        if (numerotation) {
-            const counter = await transaction.get(counterRef);
-            const previous = counter.exists() ? counter.data().lastNumber : initial;
-            if (!Number.isSafeInteger(previous) || previous < 0) throw new Error('Compteur de lots invalide');
-            if (op.provisional) {
-                // Un n° réservé à « Confirmer » est déjà sous le compteur : il revient à ce lot
-                const source = op.changes.find(c => c.table === 'lots')?.record;
-                const reserve = reservationRef ? v11NumeroReserve(await transaction.get(reservationRef), source) : 0;
-                const next = reserve || Math.max(Number(op.provisional), previous + 1);
-                if (!Number.isSafeInteger(next) || next <= 0) throw new Error('Compteur de lots invalide');
-                numero = String(next).padStart(6, '0');
-                compteur = Math.max(previous, next);
-            } else {
-                ({ renumerotes, max: compteur } = v11RenumeroterReservations(op.reservations, previous));
-            }
-        }
-        const changes = numero ? op.changes.map(change => {
-            if (!['lots', 'history'].includes(change.table) || !change.record) return change;
-            return { ...change, record: { ...change.record, numLot: numero } };
-        }) : renumerotes.length ? op.changes.map(change => (change.table === 'hygiene'
-            ? { ...change, record: v11RenommerCuves(change.record, renumerotes) } : change)) : op.changes;
+        const { numero, compteur, renumerotes } = numerotation
+            ? await v11NumeroterGroupe(transaction, op, { counterRef, initial, reservationRef })
+            : { numero: null, compteur: null, renumerotes: [] };
+        const changes = v11ChangesNumerotes(op.changes, numero, renumerotes);
         const lotChanges = changes.filter(c => c.table === 'lots');
         const locks = await v11ReadLotLocks(transaction, lotChanges.map(c => c.record || c.base));
         const lecturesJournal = await Promise.all(sourcesJournal.map(source => v11LireJournal(transaction, source)));
