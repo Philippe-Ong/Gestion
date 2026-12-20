@@ -173,16 +173,8 @@ const examinerRefusStock = async id => {
 };
 
 // Settings
-const renderParametres = () => {
-    const employes = DB.get('employees') || [];
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const recettes = DB.get('recettes') || [];
-    const clients = DB.get('clients') || [];
-    const syncConflicts = v11GetQueue().filter(op => op.blockedReason);
-
-    let html = `
-        <div class="settings-grid">
+// --- Page Paramètres : une carte par sujet ---
+const parametresCarteEmployes = (employes) => `
             <div class="settings-card">
                 <div class="settings-card-header">
                     <h3>Employés</h3>
@@ -204,8 +196,9 @@ const renderParametres = () => {
                         </li>
                       `).join('')}
                 </ul>
-            </div>
+            </div>`;
 
+const parametresCarteAromes = (aromes) => `
             <div class="settings-card">
                 <div class="settings-card-header">
                     <h3>Arômes</h3>
@@ -228,8 +221,9 @@ const renderParametres = () => {
                         </li>
                       `).join('')}
                 </ul>
-            </div>
+            </div>`;
 
+const parametresCarteFormats = (formats) => `
             <div class="settings-card">
                 <div class="settings-card-header">
                     <h3>Formats</h3>
@@ -251,8 +245,9 @@ const renderParametres = () => {
                         </li>
                       `).join('')}
                 </ul>
-            </div>
+            </div>`;
 
+const parametresCarteRecettes = (recettes, aromes) => `
             <div class="settings-card">
                 <div class="settings-card-header">
                     <h3>Recettes</h3>
@@ -281,8 +276,9 @@ const renderParametres = () => {
                           `;
                       }).join('')}
                 </ul>
-            </div>
+            </div>`;
 
+const parametresCarteClients = (clients) => `
             <div class="settings-card" style="grid-column: 1 / -1;">
                 <div class="settings-card-header">
                     <h3>Clients</h3>
@@ -313,8 +309,9 @@ const renderParametres = () => {
                         </li>
                       `).join('')}
                 </ul>
-            </div>
+            </div>`;
 
+const parametresCarteSauvegarde = (syncConflicts) => `
             <div class="settings-card" style="grid-column: 1 / -1;">
                 <div class="settings-card-header">
                     <h3>Sauvegarde & Restauration</h3>
@@ -335,44 +332,10 @@ const renderParametres = () => {
                         <button type="button" class="btn btn-sm btn-secondary" data-click="ouvrir-conflit-champs" data-id="${escapeHtml(op.id)}">Comparer</button>
                     </div>
                 `).join('')}
-                ${syncConflicts.filter(conflitExaminable).map(op => {
-                    const changements = v11ChangesOf(op);
-                    const lots = changements.filter(c => c.table === 'lots').map(c => {
-                        const lot = c.base || c.record;
-                        const delta = Number(c.record?.quantite || 0) - Number(c.base?.quantite || 0);
-                        return `#${formatLotNumero(getLotNumero(lot))} · ${lot.arome} ${lot.format} (${delta > 0 ? '+' : ''}${delta} bt)`;
-                    });
-                    if (op.type === 'pointage') {
-                        const equipe = new Map(pointageEquipe().map(m => [m.id, m.nom]));
-                        op.changes.filter(c => c.table === 'pointages').forEach(c => {
-                            const plage = c.record || c.base;
-                            lots.push(`${equipe.get(plage.employeId) || plage.employeId || 'Employé inconnu'} · ${formatDate(plage.date)} · ${pointagePlageLabel(plage)}`);
-                        });
-                    }
-                    if (op.type === 'hygiene') {
-                        op.changes.forEach(c => {
-                            const r = c.record || c.base;
-                            lots.push(r.type === 'production' ? `Production du ${hygFmtJour(r.date)}` :
-                                [HYGIENE_REGLES[r.controle]?.label || 'Nettoyage', r.valeur, r.cuveId, r.par].filter(x => x != null && x !== '').join(' · '));
-                        });
-                    }
-                    if (op.type === 'reglement' || op.blockedReason === 'journal-number') {
-                        changements.filter(c => c.table === 'compta_ecritures').forEach(c => {
-                            const e = c.record || c.base;
-                            lots.push(`N° ${e.annee}-${e.ligne} · ${comptaFmt(e.montant)} CHF`);
-                        });
-                    }
-                    return `<div class="settings-item">
-                        <div class="settings-item-info">
-                            <strong>${escapeHtml(formatDateTime(op.timestamp))} · ${escapeHtml(op.action || 'Numéro de journal')}</strong>
-                            <div>${escapeHtml(lots.join(', '))}</div>
-                            <div class="text-warning">${escapeHtml(op.message || 'Mouvement refusé')}</div>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-secondary" data-click="examiner-refus-stock" data-id="${escapeHtml(op.id)}">Examiner</button>
-                    </div>`;
-                }).join('')}
-            </div>
+                ${syncConflicts.filter(conflitExaminable).map(parametresConflitHtml).join('')}
+            </div>`;
 
+const parametresCarteCompte = () => `
             <div class="settings-card" style="grid-column: 1 / -1;">
                 <div class="settings-card-header">
                     <h3>Compte</h3>
@@ -383,7 +346,60 @@ const renderParametres = () => {
                         Déconnexion
                     </button>
                 </div>
-            </div>
+            </div>`;
+
+// Mouvement refusé par le serveur (stock, pointage, hygiène, journal) : fiches
+// concernées et motif, avec le bouton « Examiner »
+const parametresConflitHtml = (op) => {
+    const changements = v11ChangesOf(op);
+    const lots = changements.filter(c => c.table === 'lots').map(c => {
+        const lot = c.base || c.record;
+        const delta = Number(c.record?.quantite || 0) - Number(c.base?.quantite || 0);
+        return `#${formatLotNumero(getLotNumero(lot))} · ${lot.arome} ${lot.format} (${delta > 0 ? '+' : ''}${delta} bt)`;
+    });
+    if (op.type === 'pointage') {
+        const equipe = new Map(pointageEquipe().map(m => [m.id, m.nom]));
+        op.changes.filter(c => c.table === 'pointages').forEach(c => {
+            const plage = c.record || c.base;
+            lots.push(`${equipe.get(plage.employeId) || plage.employeId || 'Employé inconnu'} · ${formatDate(plage.date)} · ${pointagePlageLabel(plage)}`);
+        });
+    }
+    if (op.type === 'hygiene') {
+        op.changes.forEach(c => {
+            const r = c.record || c.base;
+            lots.push(r.type === 'production' ? `Production du ${hygFmtJour(r.date)}` :
+                [HYGIENE_REGLES[r.controle]?.label || 'Nettoyage', r.valeur, r.cuveId, r.par].filter(x => x != null && x !== '').join(' · '));
+        });
+    }
+    if (op.type === 'reglement' || op.blockedReason === 'journal-number') {
+        changements.filter(c => c.table === 'compta_ecritures').forEach(c => {
+            const e = c.record || c.base;
+            lots.push(`N° ${e.annee}-${e.ligne} · ${comptaFmt(e.montant)} CHF`);
+        });
+    }
+    return `<div class="settings-item">
+        <div class="settings-item-info">
+            <strong>${escapeHtml(formatDateTime(op.timestamp))} · ${escapeHtml(op.action || 'Numéro de journal')}</strong>
+            <div>${escapeHtml(lots.join(', '))}</div>
+            <div class="text-warning">${escapeHtml(op.message || 'Mouvement refusé')}</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" data-click="examiner-refus-stock" data-id="${escapeHtml(op.id)}">Examiner</button>
+    </div>`;
+};
+
+const renderParametres = () => {
+    const aromes = DB.get('aromes') || [];
+    const html = `
+        <div class="settings-grid">
+${[
+        parametresCarteEmployes(DB.get('employees') || []),
+        parametresCarteAromes(aromes),
+        parametresCarteFormats(DB.get('formats') || []),
+        parametresCarteRecettes(DB.get('recettes') || [], aromes),
+        parametresCarteClients(DB.get('clients') || []),
+        parametresCarteSauvegarde(v11GetQueue().filter(op => op.blockedReason)),
+        parametresCarteCompte()
+    ].join('\n\n')}
         </div>
     `;
 

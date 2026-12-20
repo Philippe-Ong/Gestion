@@ -108,9 +108,10 @@ const detacher = (fn) => (...args) => {
  * @param {string} [options.maintenant] heure figée (ISO)
  * @param {object} [options.tables] contenu initial des tables { aromes: [...], ... }
  * @param {object} [options.filtres] filtres d'interface { production_vue: 'journal', ... }
+ * @param {object} [options.stockage] autres clés de localStorage { thecol_v11_queue: [...] } (valeurs JSON)
  * @param {boolean} [options.dom] DOM réel (linkedom, page index.html sans scripts) au lieu d'un bouchon
  */
-const chargerApp = ({ maintenant = MAINTENANT_DEFAUT, tables = {}, filtres = {}, dom = false } = {}) => {
+const chargerApp = ({ maintenant = MAINTENANT_DEFAUT, tables = {}, filtres = {}, stockage = {}, dom = false } = {}) => {
     const fixe = Date.parse(maintenant);
     class DateFigee extends Date {
         constructor(...args) { super(...(args.length ? args : [fixe])); }
@@ -132,6 +133,7 @@ const chargerApp = ({ maintenant = MAINTENANT_DEFAUT, tables = {}, filtres = {},
     const localStorage = stockageMemoire();
     for (const [table, lignes] of Object.entries(tables)) localStorage.setItem(`thecol_${table}`, JSON.stringify(lignes));
     for (const [nom, valeur] of Object.entries(filtres)) localStorage.setItem(`thecol_filter_${nom}`, String(valeur));
+    for (const [cle, valeur] of Object.entries(stockage)) localStorage.setItem(cle, JSON.stringify(valeur));
 
     const ctx = {
         console: consoleTest,

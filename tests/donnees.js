@@ -169,4 +169,21 @@ const jeuDeDonnees = () => ({
     hygiene: []
 });
 
-module.exports = { jeuDeDonnees, MAINTENANT: '2026-06-15T10:30:00+02:00' };
+// File V11 avec des opérations refusées par le serveur (Paramètres > conflits)
+const fileAvecConflits = () => {
+    const d = jeuDeDonnees();
+    const lot = d.lots[0];
+    return [
+        { id: 'op1', type: 'stock', table: 'lots', recordId: lot.id, action: 'Vente directe', timestamp: '2026-06-14T08:00:00.000Z', blockedReason: 'stock', message: 'Stock insuffisant sur le serveur',
+            changes: [{ table: 'lots', recordId: lot.id, base: lot, record: { ...lot, quantite: lot.quantite - 5 } }] },
+        { id: 'op2', type: 'pointage', table: 'pointages', recordId: 'p9', action: 'Heures de travail', timestamp: '2026-06-14T09:00:00.000Z', blockedReason: 'overlap', message: 'Plage déjà saisie',
+            changes: [{ table: 'pointages', recordId: 'p9', base: null, record: { id: 'p9', employeId: 'e1', date: '2026-06-12', heureDebut: '08:00', heureFin: '12:00', pause: 0 } }] },
+        { id: 'op3', type: 'reglement', table: 'compta_ecritures', recordId: 'ecr-9', exercices: [2026], action: 'Règlement', timestamp: '2026-06-14T10:00:00.000Z', blockedReason: 'journal-number',
+            changes: [{ table: 'compta_ecritures', recordId: 'ecr-9', base: null, record: { id: 'ecr-9', annee: 2026, ligne: 19, montant: 345.5 } }] },
+        { id: 'op4', type: 'upsert', table: 'clients', recordId: 'c1', timestamp: '2026-06-14T11:00:00.000Z', blockedReason: 'field-conflict',
+            base: d.clients[0], record: { ...d.clients[0], telephone: '026 111 11 11' },
+            fieldConflict: { fields: ['telephone', 'email'], remote: { ...d.clients[0], email: 'nouveau@exemple.ch' } } }
+    ];
+};
+
+module.exports = { jeuDeDonnees, fileAvecConflits, MAINTENANT: '2026-06-15T10:30:00+02:00' };

@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chargerApp } = require('./outils/charger');
 const { instantaneHtml } = require('./outils/instantane');
-const { jeuDeDonnees } = require('./donnees');
+const { jeuDeDonnees, fileAvecConflits } = require('./donnees');
 
 const PAGES = [
     ['tableau-de-bord', 'dashboard'],
@@ -31,7 +31,8 @@ const PAGES = [
     ['hygiene-fiches', 'hygiene', { hygiene_vue: 'fiches' }],
     ...['journal', 'grand-livre', 'bilan', 'resultat', 'creances', 'dettes', 'plan', 'stats']
         .map(vue => [`compta-${vue}`, 'comptabilite', { compta_vue: vue }]),
-    ['parametres', 'parametres']
+    ['parametres', 'parametres'],
+    ['parametres-conflits', 'parametres', {}, { thecol_v11_queue: fileAvecConflits() }]
 ];
 
 // Fenêtres : [nom, expression qui l'ouvre]
@@ -57,9 +58,9 @@ const FENETRES = [
 
 const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);
 
-for (const [nom, page, filtres = {}] of PAGES) {
+for (const [nom, page, filtres = {}, stockage = {}] of PAGES) {
     test(`page ${nom}`, () => {
-        const app = chargerApp({ tables: jeuDeDonnees(), filtres, dom: true });
+        const app = chargerApp({ tables: jeuDeDonnees(), filtres, stockage, dom: true });
         app.evaluer(`navigateTo(${JSON.stringify(page)})`);
         assert.deepEqual(app.journal.erreurs, []);
         const titre = app.evaluer("document.getElementById('pageTitle').textContent");
