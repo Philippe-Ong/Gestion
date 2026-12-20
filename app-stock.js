@@ -1214,7 +1214,6 @@ const renderHistorique = () => {
 
 const showProductionStatsModal = () => {
     const history = DB.get('history') || [];
-    const aromes  = DB.get('aromes')  || [];
     const formats = DB.get('formats') || [];
 
     // Production entries only (exclure ventes, sorties, ajustements et retours)
@@ -2081,7 +2080,7 @@ const getLotRappelData = (numLot) => {
 
 // Coordonnées libres d'un client : e-mails et numéros de téléphone deviennent cliquables
 const linkifyContact = (text) => {
-    const re = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(\+?\d[\d .\/-]{7,}\d)/g;
+    const re = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(\+?\d[\d ./-]{7,}\d)/g;
     const s = String(text || '');
     let html = '';
     let last = 0;

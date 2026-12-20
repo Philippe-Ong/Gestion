@@ -189,7 +189,7 @@ const buildTwinModel = () => {
             const totalBt = items.reduce((s, i) => s + i.quantite, 0);
             const late = days !== null && days < 0;
             const urgent = !late && cmd.statut === 'en_attente' && days !== null && days <= 3;
-            let montant = null;
+            let montant;
             try { montant = getCommandeMontant(cmd, clients, formats); } catch (_) { montant = null; }
             const numero = getCommandeNumero(cmd);
             return {
@@ -1962,8 +1962,6 @@ const twinCrate = (b, x, y, z, h, mat) => {
 
 // Bouteilles debout dans une caisse 60 × 40 (pleines : thé, étiquette, bouchon noir ; vides : verre seul)
 const twinCrateBottles = (b, x, y, z, count, crateSize, contenanceCl, opts = {}) => {
-    const m = twinMaterials();
-    const g = twinGeometries();
     const [cols, rows] = crateSize >= 50 ? [10, 5] : crateSize >= 40 ? [8, 5] : [4, 4];
     const spec = twinBottleSpec(contenanceCl);
     const dx = 0.57 / cols;

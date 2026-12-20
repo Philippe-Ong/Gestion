@@ -99,6 +99,8 @@ const partagerExportMobile = async (capacitor, blob, filename, session) => {
 
 const downloadBlob = async (blob, filename, session = _appSessionGen) => {
     if (session !== _appSessionGen) return false;
+    // Caractères interdits dans un nom de fichier, caractères de contrôle compris
+    // eslint-disable-next-line no-control-regex
     const nom = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_');
     try {
         const capacitor = window.Capacitor;
@@ -810,7 +812,7 @@ const getLotShelfLife = (lot, referenceDate = new Date()) => {
     const saleLimit = lot?.dlv ? dateOnly(lot.dlv).getTime() : dlc;
     const daysTo = (t) => Math.round((t - now) / DAY);
 
-    let text = '';
+    let text;
     if (status === 'expired') text = Number.isNaN(dlc) ? 'DLC absente' : `DLC dépassée de ${-daysTo(dlc)} j`;
     else if (status === 'invendable') text = Number.isNaN(saleLimit) ? 'DLV invalide' : `DLV dépassée de ${-daysTo(saleLimit)} j`;
     else {

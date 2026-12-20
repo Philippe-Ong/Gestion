@@ -1167,7 +1167,7 @@ const createNumberedRecord = async (table, candidate, commandeAttendue = null) =
     } catch (e) {
         console.error('Attribution du numéro impossible :', e);
         if (e.numbering) throw e;
-        throw new Error('Création impossible : vérifiez votre connexion et réessayez. Aucun nouveau numéro local n’a été attribué.');
+        throw new Error('Création impossible : vérifiez votre connexion et réessayez. Aucun nouveau numéro local n’a été attribué.', { cause: e });
     }
 };
 
@@ -2534,26 +2534,15 @@ const v11RunMigration = async () => {
         return { success: true, alreadyMigrated: true };
     }
 
-    // Acquire lock — only set lockAcquired after true confirmation
-    let lockAcquired = false;
-    let lockError = null;
+    // Verrou de migration : libéré par le finally extérieur, après la migration (réussie ou non)
     try {
         const locked = await v11AcquireMigrationLock();
         if (!locked) return { success: false, error: 'LOCK_FAILED' };
-        lockAcquired = true;
-        V11._migrating = true;   // all writes go to queue during migration
     } catch (e) {
-        lockError = e;
-    } finally {
-        if (lockAcquired) {
-            // Will be released in the outer finally after migration completes or fails
-        } else if (lockError) {
-            console.error('[V11] Lock acquisition threw:', lockError);
-            return { success: false, error: 'LOCK_THREW' };
-        } else {
-            return { success: false, error: 'LOCK_FAILED' };
-        }
+        console.error('[V11] Lock acquisition threw:', e);
+        return { success: false, error: 'LOCK_THREW' };
     }
+    V11._migrating = true;   // all writes go to queue during migration
 
     const { doc, getDoc, getDocs, collection, runTransaction } = window.firebaseApi;
     const lockRef = doc(window.firebaseDb, V11.SYNC_META_COLLECTION, V11.LOCK_DOC);
@@ -2907,12 +2896,10 @@ const v11RunMigration = async () => {
         return { success: false, error: e.message };
     } finally {
         V11._migrating = false;
-        if (lockAcquired) {
-            try {
-                await v11ReleaseMigrationLock();
-            } catch (releaseErr) {
-                console.error('[V11] Échec libération verrou de migration:', releaseErr);
-            }
+        try {
+            await v11ReleaseMigrationLock();
+        } catch (releaseErr) {
+            console.error('[V11] Échec libération verrou de migration:', releaseErr);
         }
     }
 };

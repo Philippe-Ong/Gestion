@@ -2663,7 +2663,7 @@ window.handleLogin = async () => {
 
         // Traduire les erreurs Firebase en français sans révéler l'email technique
         const code = e?.code || '';
-        let message = 'Erreur de connexion.';
+        let message;
         if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
             message = 'Mot de passe incorrect.';
         } else if (code === 'auth/too-many-requests') {
