@@ -385,35 +385,64 @@ const retirerFactureLigne = (el) => {
     majFactureForm();
 };
 
+// Lignes de la facture (articles vendus puis autres lignes) et total, après contrôle des
+// dates, des prix, du nombre de lignes et du total ; null (avec un message) sinon
+const factureLignesValidees = (form, v) => {
+    const refuser = (message, champ) => { showToast(message, 'error'); champ?.focus(); return null; };
+    if (!comptaIsoValide(v.date)) return refuser('Date de facture invalide', form.elements.date);
+    if (v.echeance && !comptaIsoValide(v.echeance)) return refuser('Échéance invalide', form.elements.echeance);
+    const sansPrix = v.articles.find(a => a.quantite > 0 && !Number.isFinite(a.prix));
+    if (sansPrix) return refuser(`Prix manquant pour ${sansPrix.arome} ${sansPrix.format}`);
+    const autreInvalide = v.autres.find(a => (a.description || a.quantite) && (!a.description || !Number.isFinite(a.prix)));
+    if (autreInvalide) return refuser('Complétez la description et le prix des autres lignes, ou retirez-les');
+    const lignes = [
+        ...v.articles.filter(a => a.quantite > 0).map(a => ({ quantite: a.quantite, description: a.description, arome: a.arome, format: a.format, prix: factureArrondi(a.prix), ...(a.offert ? { offert: true } : {}) })),
+        ...v.autres.filter(a => a.description && a.quantite > 0).map(a => ({ quantite: a.quantite, description: a.description, arome: '', format: '', prix: factureArrondi(a.prix) }))
+    ];
+    if (!lignes.length) return refuser('La facture ne contient aucune ligne');
+    if (lignes.length > FACTURE_LIGNES_MAX) return refuser(`Une facture contient au plus ${FACTURE_LIGNES_MAX} lignes`);
+    const total = factureTotal(lignes, v.frais);
+    if (!(total > 0)) return refuser('Le total de la facture doit être positif');
+    return { lignes, total };
+};
+
+// Exercice de la date de facture, avec son compte de créances et le compte de produit
+// choisi ; null (avec un message) sinon
+const factureExerciceValide = (v) => {
+    const ex = comptaExercicePourDate(v.date, comptaExercices());
+    if (!ex) { showToast(`Aucun exercice comptable pour le ${comptaDate(v.date)}`, 'error'); return null; }
+    if (!comptaNum(ex.compteCreances)) { showToast('Choisissez le compte des créances clients dans Comptabilité', 'error'); return null; }
+    if (!(ex.comptes || []).some(c => c.classe === 'produit' && comptaCompteActif(c) && comptaNum(c.numero) === v.compte)) {
+        showToast(`Compte de produit introuvable dans l’exercice ${ex.annee}`, 'error');
+        return null;
+    }
+    return ex;
+};
+
+// Facture figée dans le BL (livraisons[].facture) : ce que les exports reprennent
+const factureFigee = (v, { ecritureId, lignes, total, dest, livraison }) => ({
+    ecritureId,
+    date: v.date,
+    livreLe: v.livreLe,
+    articles: v.articles.map(a => ({ ...a, prix: Number.isFinite(a.prix) ? factureArrondi(a.prix) : null })),
+    autres: v.autres.filter(a => a.description).map(a => ({ ...a, prix: Number.isFinite(a.prix) ? factureArrondi(a.prix) : null })),
+    choix: v.choix,
+    lignes, frais: v.frais, total,
+    destinataire: dest,
+    prive: factureClientEstPrive(livraison)
+});
+
 const enregistrerFacture = () => {
     const form = document.getElementById('factureForm');
     if (!form) return;
     const livraisonId = form.getAttribute('data-id');
     const v = lireFactureForm(form);
-    if (!comptaIsoValide(v.date)) { showToast('Date de facture invalide', 'error'); form.elements.date.focus(); return; }
-    if (v.echeance && !comptaIsoValide(v.echeance)) { showToast('Échéance invalide', 'error'); form.elements.echeance.focus(); return; }
-    const sansPrix = v.articles.find(a => a.quantite > 0 && !Number.isFinite(a.prix));
-    if (sansPrix) { showToast(`Prix manquant pour ${sansPrix.arome} ${sansPrix.format}`, 'error'); return; }
-    const autreInvalide = v.autres.find(a => (a.description || a.quantite) && (!a.description || !Number.isFinite(a.prix)));
-    if (autreInvalide) { showToast('Complétez la description et le prix des autres lignes, ou retirez-les', 'error'); return; }
-    const lignes = [
-        ...v.articles.filter(a => a.quantite > 0).map(a => ({ quantite: a.quantite, description: a.description, arome: a.arome, format: a.format, prix: factureArrondi(a.prix), ...(a.offert ? { offert: true } : {}) })),
-        ...v.autres.filter(a => a.description && a.quantite > 0).map(a => ({ quantite: a.quantite, description: a.description, arome: '', format: '', prix: factureArrondi(a.prix) }))
-    ];
-    if (!lignes.length) { showToast('La facture ne contient aucune ligne', 'error'); return; }
-    if (lignes.length > FACTURE_LIGNES_MAX) { showToast(`Une facture contient au plus ${FACTURE_LIGNES_MAX} lignes`, 'error'); return; }
-    const total = factureTotal(lignes, v.frais);
-    if (!(total > 0)) { showToast('Le total de la facture doit être positif', 'error'); return; }
-
-    const exercices = comptaExercices();
-    const ex = comptaExercicePourDate(v.date, exercices);
-    if (!ex) { showToast(`Aucun exercice comptable pour le ${comptaDate(v.date)}`, 'error'); return; }
+    const saisie = factureLignesValidees(form, v);
+    if (!saisie) return;
+    const { lignes, total } = saisie;
+    const ex = factureExerciceValide(v);
+    if (!ex) return;
     const compteCreances = comptaNum(ex.compteCreances);
-    if (!compteCreances) { showToast('Choisissez le compte des créances clients dans Comptabilité', 'error'); return; }
-    if (!(ex.comptes || []).some(c => c.classe === 'produit' && comptaCompteActif(c) && comptaNum(c.numero) === v.compte)) {
-        showToast(`Compte de produit introuvable dans l’exercice ${ex.annee}`, 'error');
-        return;
-    }
 
     // Relecture au moment d'écrire (autre appareil)
     const livraisons = DB.get('livraisons') || [];
@@ -445,17 +474,7 @@ const enregistrerFacture = () => {
         livraisonId
     };
     Object.keys(ecriture.piece).forEach(k => { if (!ecriture.piece[k]) delete ecriture.piece[k]; });
-    const facture = {
-        ecritureId: ecriture.id,
-        date: v.date,
-        livreLe: v.livreLe,
-        articles: v.articles.map(a => ({ ...a, prix: Number.isFinite(a.prix) ? factureArrondi(a.prix) : null })),
-        autres: v.autres.filter(a => a.description).map(a => ({ ...a, prix: Number.isFinite(a.prix) ? factureArrondi(a.prix) : null })),
-        choix: v.choix,
-        lignes, frais: v.frais, total,
-        destinataire: dest,
-        prive: factureClientEstPrive(livraison)
-    };
+    const facture = factureFigee(v, { ecritureId: ecriture.id, lignes, total, dest, livraison });
     const ok = DB.setMany({
         livraisons: livraisons.map(l => (l.id === livraisonId ? { ...l, facture } : l)),
         compta_ecritures: avant ? toutes.map(e => (e.id === avant.id ? ecriture : e)) : [...toutes, ecriture]

@@ -443,6 +443,20 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    'facture-prix-manquant': async (s) => {
+        s.evaluer("showFactureModal('bl2')");
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+    },
+    'facture-hors-exercice': async (s) => {
+        s.evaluer("showFactureModal('bl2')");
+        for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+            if (!champ.value) await s.saisir(champ, '4.50');
+        }
+        await s.saisir('#factureDate', '2030-01-10');
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+    },
     'facture-suppression': async (s) => {
         await facturer(s, 'bl2');
         s.evaluer("supprimerFacture('bl2')");
