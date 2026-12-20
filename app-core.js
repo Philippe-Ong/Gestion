@@ -9,7 +9,8 @@ const CONSTANTS = {
     ATELIER_CASSEROLES_L: [9, 4], // casseroles des plaques à induction 1 et 2 (jumeau 3D)
     STOCK_WARN_DAYS: 30,       // DLC warning threshold in days (lots legacy sans DLV)
     DLV_WARN_DAYS: 7,          // DLV warning threshold in days (« DLV proche »)
-    POINTAGE_OUVERT_MAX_H: 16  // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
+    POINTAGE_OUVERT_MAX_H: 16, // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
+    BL_ARCHIVAGE_MOIS: 1       // un BL passe seul dans les archives ce nombre de mois après sa date
 };
 
 // Utility Functions

@@ -23,6 +23,20 @@ test('parseHHMM lit « HH:MM » et refuse le reste', () => {
     assert.equal(evaluer('parseHHMM(830)'), null);
 });
 
+test('archives des BL : un mois après la date du BL, sauf choix à la main', () => {
+    assert.equal(evaluer("blDateArchivageAuto({ dateBL: '2026-05-15' })"), '2026-06-15');
+    assert.equal(evaluer("blDateArchivageAuto({ dateBL: '2025-12-20' })"), '2026-01-20');
+    assert.equal(evaluer("blDateArchivageAuto({ dateBL: '2026-01-31' })"), '2026-02-28');
+    assert.equal(evaluer("blDateArchivageAuto({ dateBL: '2024-01-31' })"), '2024-02-29');
+    assert.equal(evaluer('blDateArchivageAuto({})'), null);
+    // aujourd'hui : 15.06.2026
+    assert.equal(evaluer("blArchive({ dateBL: '2026-05-15' })"), true);
+    assert.equal(evaluer("blArchive({ dateBL: '2026-05-16' })"), false);
+    assert.equal(evaluer("blArchive({ dateBL: '2026-05-01', archive: false })"), false);
+    assert.equal(evaluer("blArchive({ dateBL: '2026-06-10', archive: true })"), true);
+    assert.equal(evaluer('blArchive({})'), false);
+});
+
 test('computePointageMinutes : nuit résolue avant la pause', () => {
     assert.equal(evaluer('computePointageMinutes(22 * 60, 2 * 60, 0)'), 240);
     assert.equal(evaluer('computePointageMinutes(9 * 60, 9 * 60 + 15, 30)'), null);

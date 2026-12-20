@@ -44,6 +44,8 @@ const PAGES = [
     ['livraisons-un-bl-archive', 'livraisons', {}, {}, "archiverLivraison('bl1', true)"],
     ['livraisons-archives', 'livraisons', { livraison_archives: 'oui' }, {}, "archiverLivraison('bl1', true)"],
     ['livraisons-archives-vides', 'livraisons', { livraison_archives: 'oui' }],
+    ['livraisons-archivage-auto', 'livraisons', {}, {}, "localStorage.setItem('thecol_livraisons', JSON.stringify(JSON.parse(localStorage.getItem('thecol_livraisons')).map(l => (l.id === 'bl1' ? { ...l, dateBL: '2026-05-15' } : l))))"],
+    ['livraisons-archives-auto', 'livraisons', { livraison_archives: 'oui' }, {}, "localStorage.setItem('thecol_livraisons', JSON.stringify(JSON.parse(localStorage.getItem('thecol_livraisons')).map(l => (l.id === 'bl1' ? { ...l, dateBL: '2026-05-15' } : l))))"],
     ['production-auto', 'production'],
     ['production-manuel', 'production', { productionMode: 'manuel' }],
     ['production-journal', 'production', { production_vue: 'journal' }],

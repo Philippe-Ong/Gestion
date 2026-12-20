@@ -1,0 +1,70 @@
+<title>BL archivés
+</title>
+<div class="livraisons-page">
+<div class="page-toolbar">
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="livraisons-archives">← Livraisons
+</button>
+</div>
+</div>
+<div class="filters">
+<input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
+<select id="filterLivraisonYear" data-change="filtre-page" data-filtre="livraison_year" data-rendu="livraisons">
+<option value="">Toutes les années
+</option>
+<option value="2026">2026
+</option>
+</select>
+<select id="filterLivraisonClient" data-change="filtre-page" data-filtre="livraison_client" data-rendu="livraisons">
+<option value="">Tous les clients
+</option>
+<option value="c1">Café du Lac
+</option>
+<option value="c2">Épicerie Bio
+</option>
+</select>
+</div>
+<div class="livraisons-list">
+<div class="commande-card">
+<div class="commande-card-header">
+<span class="commande-card-numero">BL-120
+</span>
+<span class="commande-card-date">15.05.2026
+</span>
+</div>
+<div class="commande-card-name">Café du Lac
+</div>
+<div class="commande-card-items">20× Hibiscus 50cl • 20 bt
+</div>
+<div class="commande-card-footer">
+<span class="badge badge-success">20 bt tracées
+</span>
+<span class="text-muted" style="font-size: 11px;">Jamais exporté
+</span>
+</div>
+<div class="lot-card-actions" style="margin-top: 10px;">
+<button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="bl1">Préparer / Exporter
+</button>
+<button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="bl1">Facturer
+</button>
+<button class="btn btn-sm btn-secondary" data-click="show-livraison-details" data-id="bl1">Détails
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : BL-120">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="archiver-livraison" data-id="bl1" data-archive="non">Désarchiver
+</button>
+<button type="button" class="is-danger" data-click="delete-livraison" data-id="bl1">Supprimer
+</button>
+</div>
+</details>
+</div>
+</div>
+</div>
+</div>

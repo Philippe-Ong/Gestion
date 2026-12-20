@@ -287,6 +287,16 @@ const PARCOURS = {
             await envoyer(s);
         }
     },
+    'livraison-desarchivage-auto': {
+        donnees: (t) => ({ ...t, livraisons: t.livraisons.map(l => (l.id === 'bl1' ? { ...l, dateBL: '2026-05-01' } : l)) }),
+        parcours: async (s) => {
+            s.evaluer("navigateTo('livraisons')");
+            await s.cliquer('[data-click="livraisons-archives"]');
+            await s.cliquer('[data-click="archiver-livraison"][data-id="bl1"]');
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
     'vente-lot': async (s) => {
         s.evaluer("showVendreModal('l1')");
         await s.saisir('#sortieQuantite', 5);

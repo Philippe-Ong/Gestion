@@ -45,11 +45,29 @@ const getBLLastExportDate = (livraison) => {
     return livraison.dateDernierExport || null;
 };
 
-// Archives des BL (v15.0, choix de l'utilisateur) : un BL n'y passe que par « Archiver »
-// dans son menu « ⋯ » (champ archive) et en revient par « Désarchiver ». Le bouton
-// « Archives » de la page bascule entre les BL en cours et les BL archivés, mêmes filtres.
+// Archives des BL (v15.0, choix de l'utilisateur). Un BL passe seul dans les archives
+// BL_ARCHIVAGE_MOIS mois après sa date : c'est calculé à l'affichage, sans rien écrire.
+// « Archiver » / « Désarchiver » dans son menu « ⋯ » fixent le champ archive :
+// true = archivé à la main ; false = gardé dans la liste malgré la date ; absent = selon la date.
+// Le bouton « Archives » de la page bascule entre les BL en cours et archivés, mêmes filtres.
 const livraisonsArchivesAffichees = () => DB.getFilter('livraison_archives') === 'oui';
-const blArchive = (l) => l.archive === true;
+
+// Date d'archivage automatique (AAAA-MM-JJ) : même jour, BL_ARCHIVAGE_MOIS mois plus tard,
+// ramené au dernier jour d'un mois plus court (31 janvier → 28 ou 29 février)
+const blDateArchivageAuto = (l) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(l.dateBL || '');
+    if (!m) return null;
+    const mois = Number(m[2]) - 1 + CONSTANTS.BL_ARCHIVAGE_MOIS;
+    const annee = Number(m[1]) + Math.floor(mois / 12);
+    const moisCible = mois % 12;
+    const jour = Math.min(Number(m[3]), new Date(Date.UTC(annee, moisCible + 1, 0)).getUTCDate());
+    return `${annee}-${String(moisCible + 1).padStart(2, '0')}-${String(jour).padStart(2, '0')}`;
+};
+const blArchiveAuto = (l) => {
+    const date = blDateArchivageAuto(l);
+    return !!date && getLocalDateISOString() >= date;
+};
+const blArchive = (l) => l.archive === true || (l.archive !== false && blArchiveAuto(l));
 
 const basculerArchivesLivraisons = () => {
     DB.setFilter('livraison_archives', livraisonsArchivesAffichees() ? '' : 'oui');
@@ -62,6 +80,7 @@ const archiverLivraison = (id, archive) => {
     if (index === -1) return;
     const bl = { ...livraisons[index] };
     if (archive) bl.archive = true;
+    else if (blArchiveAuto(bl)) bl.archive = false;
     else delete bl.archive;
     livraisons[index] = bl;
     if (!DB.set('livraisons', livraisons)) return;
