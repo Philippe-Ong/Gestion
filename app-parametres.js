@@ -223,30 +223,6 @@ const parametresCarteAromes = (aromes) => `
                 </ul>
             </div>`;
 
-const parametresCarteFormats = (formats) => `
-            <div class="settings-card">
-                <div class="settings-card-header">
-                    <h3>Formats</h3>
-                     <button class="btn btn-sm btn-primary" data-click="show-format-modal">+ Ajouter</button>
-                </div>
-                <ul class="settings-list">
-                    ${formats.length === 0 ? '<li class="settings-item text-muted">Aucun format</li>' :
-                      formats.map(f => `
-                        <li class="settings-item">
-                            <div class="settings-item-info">
-                                <span>${escapeHtml(f.nom)}</span>
-                                <span class="text-muted">(${escapeHtml(f.contenanceCl)} cl)</span>
-                                ${f.actif ? '' : '<span class="badge badge-default">Inactif</span>'}
-                            </div>
-                            <div class="settings-item-actions">
-                                 <button class="btn btn-sm btn-secondary" data-click="show-format-modal" data-id="${escapeHtml(f.id)}">Modifier</button>
-                                 ${rowMenuHtml(f.nom, `<button type="button" class="is-danger" data-click="delete-format" data-id="${escapeHtml(f.id)}">Supprimer</button>`)}
-                            </div>
-                        </li>
-                      `).join('')}
-                </ul>
-            </div>`;
-
 const parametresCarteRecettes = (recettes, aromes) => `
             <div class="settings-card">
                 <div class="settings-card-header">
@@ -394,7 +370,6 @@ const renderParametres = () => {
 ${[
         parametresCarteEmployes(DB.get('employees') || []),
         parametresCarteAromes(aromes),
-        parametresCarteFormats(DB.get('formats') || []),
         parametresCarteRecettes(DB.get('recettes') || [], aromes),
         parametresCarteClients(DB.get('clients') || []),
         parametresCarteSauvegarde(v11GetQueue().filter(op => op.blockedReason)),
@@ -596,94 +571,6 @@ const deleteArome = (id) => {
         const aromes = DB.get('aromes').filter(a => a.id !== id);
         if (!DB.set('aromes', aromes)) return;
         showToast('Arôme supprimé');
-        renderParametres();
-    });
-};
-
-// Settings - Formats
-const showFormatModal = (id = null) => {
-    const formats = DB.get('formats');
-    const format = id ? formats.find(f => f.id === id) : null;
-
-    modal.show(id ? 'Modifier format' : 'Nouveau format', `
-        <form id="formatForm">
-            <div class="form-row">
-                <div class="form-group">
-                    <label>Nom (ex: 50cl, 1L)</label>
-                    <input type="text" name="nom" value="${escapeHtml(format?.nom || '')}" required>
-                </div>
-                <div class="form-group">
-                    <label>Contenance (cl)</label>
-                    <input type="number" name="contenanceCl" value="${escapeHtml(safeNumAttr(format?.contenanceCl ?? 50))}" min="1" required>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" name="actif" ${format?.actif !== false ? 'checked' : ''}>
-                    Actif
-                </label>
-            </div>
-        </form>
-    `, `
-        <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
-        <button class="btn btn-primary" data-click="save-format" data-id="${escapeHtml(id || '')}">Enregistrer</button>
-    `);
-};
-
-const saveFormat = (event, id) => {
-    const reenable = disableSaveBtn(event);
-    try {
-        const form = document.getElementById('formatForm');
-        if (!form?.reportValidity()) return;
-        const formData = new FormData(form);
-
-        const format = {
-            id: id || generateId(),
-            nom: formData.get('nom'),
-            contenanceCl: parseInt(formData.get('contenanceCl')),
-            actif: form.querySelector('input[name="actif"]').checked
-        };
-
-        const formats = DB.get('formats');
-        let ancienNom = null;
-        if (id) {
-            const index = formats.findIndex(f => f.id === id);
-            ancienNom = formats[index]?.nom || null;
-            formats[index] = format;
-        } else {
-            formats.push(format);
-        }
-        if (!DB.set('formats', formats)) return;
-        // Répercute le renommage sur les lots/historique/livraisons (référencés par nom)
-        if (id && ancienNom && ancienNom !== format.nom) {
-            cascadeRenameLots('format', ancienNom, format.nom);
-        }
-
-        modal.hide();
-        showToast('Format enregistré');
-        renderParametres();
-    } catch (e) {
-        console.error('Error saving format:', e);
-        showToast('Erreur lors de l\'enregistrement du format', 'error');
-    } finally {
-        if (reenable) reenable();
-    }
-};
-
-const deleteFormat = (id) => {
-    const commandes = DB.get('commandes');
-    const isUsedInCommandes = commandes.some(c => getItems(c).some(i => i.formatId === id));
-
-    if (isUsedInCommandes) {
-        showToast('Impossible de supprimer ce format : il est utilisé dans des commandes. Vous pouvez le désactiver à la place.', 'error');
-        return;
-    }
-
-    confirmDialog('Êtes-vous sûr de vouloir supprimer ce format ?', { danger: true }).then(ok => {
-        if (!ok) return;
-        const formats = DB.get('formats').filter(f => f.id !== id);
-        if (!DB.set('formats', formats)) return;
-        showToast('Format supprimé');
         renderParametres();
     });
 };

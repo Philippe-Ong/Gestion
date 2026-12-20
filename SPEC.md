@@ -679,7 +679,7 @@ Les heures se saisissent surtout après le travail ; pointer en direct reste pos
 ### 3.6 Paramètres
 - **Employés:** CRUD, activer/désactiver
 - **Arômes:** CRUD, couleur, activer/désactiver, case « Terroir Fribourg ». La case remplace l’acide citrique standard par l’article d’inventaire « Acide citrique terroir » dans la recette utilisée, la simulation et la déduction de production.
-- **Formats:** CRUD
+- **Formats:** plus dans les paramètres depuis v15.0 (choix de l'utilisateur : formats définitifs) ; la table `formats` reste synchronisée, sauvegardée et utilisée partout. Ajouter ou modifier un format demande une modification du code ou une restauration JSON.
 - **Recettes:** CRUD par arôme. Le formulaire « Nouvel arôme » propose Eau, Sucre, Thé noir et Acide citrique par litre, avec les quantités à renseigner et les ingrédients spécifiques à ajouter. La recette peut être enregistrée avec l’arôme ou complétée ensuite dans les paramètres.
 - **Clients:** CRUD, activer/désactiver ; « Effacer les clients sans commande » supprime en masse les clients non référencés (les clients liés à une commande sont conservés, comme pour une suppression unitaire)
 - **Sauvegarde & Restauration:** export JSON de toutes les tables ; « Restaurer depuis JSON » affiche un bilan (ajouts, modifications, suppressions par table) à confirmer et télécharge une sauvegarde de l'état actuel avant d'écrire (v12.4)

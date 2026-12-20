@@ -8,8 +8,9 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ### Nouveautés v15.0
 
-Version de qualité du code : l’app est la même qu’en v14.9, écran par écran, sauf la grille des bouteilles sur téléphone et les archives des livraisons.
+Version de qualité du code : l’app est la même qu’en v14.9, écran par écran, sauf la grille des bouteilles sur téléphone, les archives des livraisons et les formats retirés des paramètres.
 
+- **🧴 Formats figés** — La carte « Formats » quitte les paramètres : les formats sont définitifs. Ils restent utilisés partout (commandes, stock, production, BL) et dans les sauvegardes.
 - **🗄️ Archives des livraisons** — Un BL passe seul dans les archives un mois après sa date, ou tout de suite avec « Archiver » dans son menu « ⋯ ». Le bouton « Archives » de la page Livraisons les montre, avec les mêmes filtres, et « Désarchiver » ramène un BL dans la liste. Rien n’est supprimé.
 - **📱 Grille des bouteilles fixe** — Sur téléphone, dans la fenêtre « Nouvelle commande » ou « Modifier commande », la grille arômes × formats tient dans la largeur de l’écran et ne glisse plus de côté, et la ligne des formats reste en haut pendant qu’on descend dans les arômes.
 - **✅ Tests automatiques** — 200 tests vérifient les règles métier (stock, lots, production, pointage, inventaire, comptabilité), le rendu de chaque page, onglet, filtre et fenêtre principale, 53 parcours complets (commande, livraison, facture, production, réception, création de lot, confirmation d’hygiène, conflits de synchronisation) sur un Firebase simulé, les 15 exports Excel et PDF, et la cohérence du dépôt. GitHub les lance à chaque modification, avec ESLint.
