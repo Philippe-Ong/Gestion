@@ -1,0 +1,31 @@
+<title>Inventaire
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="">+ Article
+</button>
+<button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Inventaire">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+<button type="button" data-click="inventaire-import">Importer un inventaire Excel
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="empty-state">
+<p>L'inventaire est vide. Créez les articles de base (ingrédients, bouteilles, bouchons) ou ajoutez-les un par un.
+</p>
+<button type="button" class="btn btn-primary" data-click="inventaire-seed">Créer les articles de base
+</button>
+</div>

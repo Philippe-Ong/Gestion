@@ -1,0 +1,55 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "entretien",
+     "nom": "Gants nitrile",
+     "quantite": 3,
+     "unite": "pcs",
+     "seuilAlerte": 1,
+     "urlAchat": "https://www.exemple.ch/gants",
+     "prixAchat": {
+      "montant": 12,
+      "unite": "pcs"
+     }
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "entretien",
+     "nom": "Gants nitrile",
+     "quantite": 3,
+     "unite": "pcs",
+     "seuilAlerte": 1,
+     "urlAchat": "https://www.exemple.ch/gants",
+     "prixAchat": {
+      "montant": 12,
+      "unite": "pcs"
+     }
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Article enregistré"
+ ],
+ "erreurs": []
+}

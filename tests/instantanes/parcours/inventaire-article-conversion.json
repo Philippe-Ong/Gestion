@@ -1,0 +1,95 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i7",
+   "donnees": {
+    "record": {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "kg",
+     "quantite": 0.9,
+     "seuilAlerte": 0.0002,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 0.05
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/stock/records/_000000020000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000020000:0",
+     "operationId": "_000000020000",
+     "table": "inventaire",
+     "recordId": "i7",
+     "action": "modification",
+     "before": {
+      "id": "i7",
+      "nom": "Thé noir",
+      "unite": "g",
+      "quantite": 900,
+      "seuilAlerte": 200,
+      "categorie": "consommable",
+      "type": "ingredient",
+      "prixAchat": 0.05
+     },
+     "after": {
+      "id": "i7",
+      "nom": "Thé noir",
+      "unite": "kg",
+      "quantite": 0.9,
+      "seuilAlerte": 0.0002,
+      "categorie": "consommable",
+      "type": "ingredient",
+      "prixAchat": 0.05
+     },
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000020000",
+   "donnees": {
+    "action": "conversion d’unité",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "kg",
+     "quantite": 0.9,
+     "seuilAlerte": 0.0002,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 0.05
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Conversion enregistrée sur cet appareil. Synchronisation en attente."
+ ],
+ "erreurs": []
+}

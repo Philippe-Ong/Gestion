@@ -221,6 +221,73 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    'inventaire-article-nouveau': async (s) => {
+        s.evaluer("showInventaireModal('consommable')");
+        await s.saisir('#invNom', 'gants nitrile');
+        await s.saisir('#invType', 'entretien');
+        await s.saisir('#invQte', 3);
+        await s.saisir('#invUnite', 'pcs');
+        await s.saisir('#invSeuil', 1);
+        await s.saisir('#invUrl', 'www.exemple.ch/gants');
+        await s.saisir('#invPrixNouveau', 12);
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article-conversion': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i7')");
+        await s.saisir('#invUnite', 'kg');
+        await s.saisir('#invSeuil', 0.2);
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'inventaire-article-doublon': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i5')");
+        await s.saisir('#invNom', 'sucre');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+    },
+    'reception-emballage': async (s) => {
+        s.evaluer("showReceptionModal('i9')");
+        await s.saisir('#recQte', 100);
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-nouveau-lot': async (s) => {
+        s.evaluer("showReceptionModal('i3')");
+        await s.saisir('#recQte', 1.5);
+        await s.saisir('#recLot', 'H-8');
+        await s.saisir('#recFournisseur', 'Herboristerie');
+        await s.saisir('#recLimite', '2027-06-30');
+        await s.saisir('#recPrix', 20);
+        await s.cliquer('[data-click="inventaire-reception-save"][data-suite]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-lot-existant': async (s) => {
+        s.evaluer("showReceptionModal('i2')");
+        await s.saisir('#recQte', 5);
+        await s.saisir('#recLot', 's-25');
+        await s.saisir('#recFournisseur', 'Sucrerie Aarberg');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'reception-ingredient-meme-numero': async (s) => {
+        s.evaluer("showReceptionModal('i2')");
+        await s.saisir('#recQte', 2);
+        await s.saisir('#recLot', 'S-25');
+        await s.saisir('#recFournisseur', 'Sucrerie Aarberg');
+        await s.saisir('#recLimite', '2027-04-30');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await s.cocher('#recLotConflit input');
+        await s.cliquer('[data-click="inventaire-reception-save"]:not([data-suite])');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     'pointage-jour': async (s) => {
         s.evaluer("showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })");
         await s.saisir('#modalBody [name="fin"]', '17:15');

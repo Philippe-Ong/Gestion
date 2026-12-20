@@ -567,6 +567,95 @@ const invRechercheHtml = (query) => `<div class="stock-search inv-search">
 </div>`;
 
 // Inventaire
+const invParNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
+
+// Consommables à commander d'après la production prévue et les seuils : ceux qui
+// manqueront pour la production d'abord, puis par nom
+const inventaireACommander = (items, besoin, onglet) => items
+    .filter(i => i.categorie !== 'equipement')
+    .filter(item => !onglet || invTypeArticle(item) === onglet)
+    .map(item => {
+        const b = besoin.get(item.id) || 0;
+        return { item, b, qte: invACommander(item, b), apres: arrondiInv(invStockProduction(item) - b) };
+    })
+    .filter(x => x.qte > 0)
+    .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || invParNom(x.item, y.item));
+
+const inventaireCommanderLigneHtml = ({ item, b, qte, apres }) => {
+    const seuil = Number(item.seuilAlerte) || 0;
+    const detail = [
+        apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour la production prévue`
+            : b > 0 ? `${invFmtQte(apres, item.unite)} après la production prévue` : `${invFmtQte(apres, item.unite)} en stock`,
+        seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
+    ].filter(Boolean).join(', ');
+    return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
+                            <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
+                            <span class="inv-order-main"><span class="inv-order-name">${escapeHtml(invMajuscule(item.nom))}</span><span class="inv-order-sub">${escapeHtml(detail)}</span></span>
+                            <strong class="inv-order-qty">${escapeHtml(invFmtQte(qte, item.unite))}</strong>
+                        </li>`;
+};
+
+// Bloc « À commander » : articles à commander puis alertes des recettes
+const inventaireCommanderHtml = (aCommander, alertesVisibles) => ((aCommander.length || alertesVisibles.length) ? `
+        <section class="stock-section" aria-labelledby="invCommanderTitle">
+            <div class="stock-section-head">
+                <h2 class="stock-section-title" id="invCommanderTitle">À commander</h2>
+                <span class="stock-section-meta">d'après les commandes à produire et les seuils</span>
+            </div>
+            <div class="stock-group inv-order">
+                <ul class="inv-order-list">
+                    ${aCommander.map(inventaireCommanderLigneHtml).join('')}
+                    ${alertesVisibles.map(a => `<li class="inv-order-row is-warning">
+                        <span class="inv-order-icon">${dashIcon('attention')}</span>
+                        <span class="inv-order-main"><span class="inv-order-sub">${escapeHtml(a)}</span></span>
+                        ${/recette/i.test(a) ? '<a href="#parametres" class="btn btn-sm btn-secondary">Paramètres</a>' : ''}
+                    </li>`).join('')}
+                </ul>
+                ${aCommander.length ? `<div class="inv-order-foot"><button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-copier-commande">Copier la liste</button></div>` : ''}
+            </div>
+        </section>` : '');
+
+const invNombreArticles = n => `${n} article${n > 1 ? 's' : ''}`;
+
+// Section d'un type d'article : ses articles qui correspondent à la recherche
+const inventaireSectionHtml = (k, articles, visible, besoin, ecritures) => {
+    const rows = articles.filter(visible);
+    if (rows.length === 0) return '';
+    const sansPrevu = k === 'equipement';
+    const meta = `${invNombreArticles(articles.length)}${k === 'ingredient' ? ' · suivis par lot' : ''}`;
+    return `
+            <section class="stock-section" aria-labelledby="invTitre-${k}">
+                <div class="stock-section-head">
+                    <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
+                    <span class="stock-section-meta">${escapeHtml(meta)}</span>
+                </div>
+                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0), ecritures)).join('')}</ul></div>
+            </section>`;
+};
+
+// Vue « Tout » : l'équipement reste replié, comme avant (ouvert par la recherche)
+const inventaireEquipementReplieHtml = (equipement, visible, q, ecritures) => {
+    const equipVisibles = equipement.filter(visible);
+    if (!equipement.length || (q && !equipVisibles.length)) return '';
+    const equipOpen = q ? equipVisibles.length > 0 : DB.getFilter('inventaire_equip') === 'open';
+    return `
+        <details class="inv-equip"${equipOpen ? ' open' : ''} data-toggle="inventaire-equip"${q ? ' data-recherche' : ''}>
+            <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${invNombreArticles(equipement.length)}</span></summary>
+            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0, ecritures)).join('')}</ul></div>
+        </details>`;
+};
+
+const inventaireBarreHtml = (vide, onglet, query) => pageToolbar(`
+            ${vide ? '' : '<button type="button" class="btn btn-secondary seulement-bureau" data-click="inventaire-comptage">Compter le stock</button>'}
+            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
+            <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
+            ${rowMenuHtml('Inventaire', `
+                ${vide ? '' : '<button type="button" class="seulement-mobile" data-click="inventaire-comptage">Compter le stock</button>'}
+                <button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>
+                <button type="button" data-click="inventaire-import">Importer un inventaire Excel</button>
+                ${vide ? '' : '<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable</button>'}`)}`,
+vide ? '' : invRechercheHtml(query));
+
 const renderInventaire = () => {
     const items = ensureContainerConsommables(DB.get('inventaire') || []);
     if (invCompteBrouillon() && items.length) {
@@ -578,94 +667,20 @@ const renderInventaire = () => {
     const onglet = invOngletActif(items);
     const ecritures = DB.get('compta_ecritures') || [];
     const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
-    const parNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
-    const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(parNom);
-    const consommables = items.filter(i => i.categorie !== 'equipement');
+    const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(invParNom);
+    const section = (k) => inventaireSectionHtml(k, parType(k), visible, besoin, ecritures);
 
-    const aCommander = consommables
-        .filter(item => !onglet || invTypeArticle(item) === onglet)
-        .map(item => {
-            const b = besoin.get(item.id) || 0;
-            return { item, b, qte: invACommander(item, b), apres: arrondiInv(invStockProduction(item) - b) };
-        })
-        .filter(x => x.qte > 0)
-        .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || parNom(x.item, y.item));
     const alertesVisibles = !onglet || onglet === 'ingredient' ? alertes : [];
-
-    const commanderHtml = (aCommander.length || alertesVisibles.length) ? `
-        <section class="stock-section" aria-labelledby="invCommanderTitle">
-            <div class="stock-section-head">
-                <h2 class="stock-section-title" id="invCommanderTitle">À commander</h2>
-                <span class="stock-section-meta">d'après les commandes à produire et les seuils</span>
-            </div>
-            <div class="stock-group inv-order">
-                <ul class="inv-order-list">
-                    ${aCommander.map(({ item, b, qte, apres }) => {
-                        const seuil = Number(item.seuilAlerte) || 0;
-                        const detail = [
-                            apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour la production prévue`
-                                : b > 0 ? `${invFmtQte(apres, item.unite)} après la production prévue` : `${invFmtQte(apres, item.unite)} en stock`,
-                            seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
-                        ].filter(Boolean).join(', ');
-                        return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
-                            <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
-                            <span class="inv-order-main"><span class="inv-order-name">${escapeHtml(invMajuscule(item.nom))}</span><span class="inv-order-sub">${escapeHtml(detail)}</span></span>
-                            <strong class="inv-order-qty">${escapeHtml(invFmtQte(qte, item.unite))}</strong>
-                        </li>`;
-                    }).join('')}
-                    ${alertesVisibles.map(a => `<li class="inv-order-row is-warning">
-                        <span class="inv-order-icon">${dashIcon('attention')}</span>
-                        <span class="inv-order-main"><span class="inv-order-sub">${escapeHtml(a)}</span></span>
-                        ${/recette/i.test(a) ? '<a href="#parametres" class="btn btn-sm btn-secondary">Paramètres</a>' : ''}
-                    </li>`).join('')}
-                </ul>
-                ${aCommander.length ? `<div class="inv-order-foot"><button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-copier-commande">Copier la liste</button></div>` : ''}
-            </div>
-        </section>` : '';
-
-    const metaType = (k, n) => `${n} article${n > 1 ? 's' : ''}${k === 'ingredient' ? ' · suivis par lot' : ''}`;
-    const section = (k) => {
-        const list = parType(k);
-        const rows = list.filter(visible);
-        if (rows.length === 0) return '';
-        const sansPrevu = k === 'equipement';
-        return `
-            <section class="stock-section" aria-labelledby="invTitre-${k}">
-                <div class="stock-section-head">
-                    <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
-                    <span class="stock-section-meta">${escapeHtml(metaType(k, list.length))}</span>
-                </div>
-                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0), ecritures)).join('')}</ul></div>
-            </section>`;
-    };
-
-    // Vue « Tout » : l'équipement reste replié, comme avant
-    const equipement = parType('equipement');
-    const equipVisibles = equipement.filter(visible);
-    const equipOpen = q ? equipVisibles.length > 0 : DB.getFilter('inventaire_equip') === 'open';
-    const equipementReplieHtml = equipement.length && (!q || equipVisibles.length) ? `
-        <details class="inv-equip"${equipOpen ? ' open' : ''} data-toggle="inventaire-equip"${q ? ' data-recherche' : ''}>
-            <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${equipement.length} article${equipement.length > 1 ? 's' : ''}</span></summary>
-            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0, ecritures)).join('')}</ul></div>
-        </details>` : '';
+    const commanderHtml = inventaireCommanderHtml(inventaireACommander(items, besoin, onglet), alertesVisibles);
 
     const vide = items.length === 0;
     const sections = onglet
         ? section(onglet)
-        : Object.keys(INV_TYPES).filter(k => k !== 'equipement').map(section).join('') + equipementReplieHtml;
+        : Object.keys(INV_TYPES).filter(k => k !== 'equipement').map(section).join('') + inventaireEquipementReplieHtml(parType('equipement'), visible, q, ecritures);
 
     const html = `
-        ${pageToolbar(`
-            ${vide ? '' : '<button type="button" class="btn btn-secondary seulement-bureau" data-click="inventaire-comptage">Compter le stock</button>'}
-            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(onglet)}">+ Article</button>
-            <button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception</button>
-            ${rowMenuHtml('Inventaire', `
-                ${vide ? '' : '<button type="button" class="seulement-mobile" data-click="inventaire-comptage">Compter le stock</button>'}
-                <button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>
-                <button type="button" data-click="inventaire-import">Importer un inventaire Excel</button>
-                ${vide ? '' : '<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable</button>'}`)}`,
-            vide ? '' : invRechercheHtml(query))}
+        ${inventaireBarreHtml(vide, onglet, query)}
         ${vide ? `
             <div class="empty-state">
                 <p>L'inventaire est vide. Créez les articles de base (ingrédients, bouteilles, bouchons) ou ajoutez-les un par un.</p>
@@ -1188,6 +1203,57 @@ const majChampsReception = () => {
     document.getElementById('recPrixLabel').textContent = suivi ? `Prix d’achat du lot (CHF / ${prix.dataset.unite}, facultatif)` : '';
 };
 
+// Confirmation demandée dans la fenêtre de réception quand le n° de lot existe déjà
+// pour ce fournisseur avec une autre date : la première fois, le panneau explique le
+// conflit ; la réception passe quand la case est cochée pour ces mêmes données.
+const receptionLotDistinctConfirme = (itemId, { numLot, fournisseur, dateLimite }, memeOrigine) => {
+    const panneau = document.getElementById('recLotConflit');
+    const cle = JSON.stringify([itemId, numLot, fournisseur, dateLimite, memeOrigine.map(l => [l.id, l.dateLimite, l.dateRetrait])]);
+    if (panneau.dataset.cle === cle && panneau.querySelector('input')?.checked) return true;
+    const dates = memeOrigine.map(l => l.dateRetrait ? 'lot retiré' : l.dateLimite ? formatDate(l.dateLimite) : 'date inconnue');
+    panneau.dataset.cle = cle;
+    panneau.hidden = false;
+    panneau.innerHTML = `<p>Ce numéro existe déjà pour ce fournisseur (${escapeHtml(dates.join(', '))}). La réception du lot ${escapeHtml(numLot)} avec ${dateLimite ? 'limite au ' + escapeHtml(formatDate(dateLimite)) : 'date inconnue'} sera séparée.</p>
+                    <label><input type="checkbox"> J’ai vérifié les dates et je confirme la création d’un lot distinct.</label>`;
+    panneau.querySelector('input').focus();
+    return false;
+};
+
+// Lot fournisseur d'une réception d'ingrédient (modifie item.lots) : complète le lot de
+// même origine encore en stock et de même date limite, ou en crée un. Renvoie null si
+// la réception est refusée ou attend une confirmation, sinon { numeroPartage } (le
+// numéro figure aussi sur un autre lot).
+const receptionLotIngredient = (item, { qte, numLot, fournisseur, dateLimite, prixAchat }) => {
+    if (dateLimite && !isValidDateOnly(dateLimite)) {
+        showToast('La date limite du lot est invalide.', 'error');
+        return null;
+    }
+    item.lots = item.lots || [];
+    const homonymes = item.lots.filter(l => normLotFournisseur(l.numLot) === normLotFournisseur(numLot));
+    const memeOrigine = homonymes.filter(l => memeOrigineIngredient(l, numLot, fournisseur));
+    const compatibles = memeOrigine.filter(l => !l.dateRetrait && (!dateLimite || l.dateLimite === dateLimite));
+    if (compatibles.length > 1) {
+        showToast('Plusieurs lots correspondent. Vérifiez le fournisseur et précisez la date limite.', 'error');
+        return null;
+    }
+    const existant = compatibles[0];
+    if (!existant && memeOrigine.length && !receptionLotDistinctConfirme(item.id, { numLot, fournisseur, dateLimite }, memeOrigine)) return null;
+    if (existant) {
+        existant.quantite = arrondiInv((Number(existant.quantite) || 0) + qte);
+        existant.quantiteRecue = arrondiInv((Number(existant.quantiteRecue) || 0) + qte);
+        if (prixAchat) existant.prixAchat = prixAchat;
+    } else {
+        item.lots.push({
+            id: generateId(), numLot, quantite: arrondiInv(qte), quantiteRecue: arrondiInv(qte),
+            dateReception: getLocalDateISOString(),
+            ...(fournisseur ? { fournisseur } : {}),
+            ...(dateLimite ? { dateLimite } : {}),
+            ...(prixAchat ? { prixAchat } : {})
+        });
+    }
+    return { numeroPartage: homonymes.length > (existant ? 1 : 0) };
+};
+
 const saveReception = (suite = false) => {
     const form = document.getElementById('receptionForm');
     if (!form?.reportValidity()) return;
@@ -1206,62 +1272,24 @@ const saveReception = (suite = false) => {
         return;
     }
     const suivi = isLotSuiviArticle(item);
-    const prixSaisi = suivi ? get('prixAchat') : '';
-    const unite = displayUnit(item.unite);
-    if (suivi && document.getElementById('recPrix').dataset.unite !== unite) {
-        showToast('L’unité de l’article a changé. Rouvrez la réception.', 'error');
-        return;
-    }
-    const prixAchat = prixSaisi === '' ? null : { montant: Number(prixSaisi), unite };
     const numLot = get('numLot');
     const fournisseur = get('fournisseur');
-    const dateLimite = get('dateLimite');
-    if (suivi && !numLot) {
-        showToast('Le n° de lot du fournisseur est obligatoire pour un ingrédient', 'error');
-        return;
-    }
     let numeroPartage = false;
     if (suivi) {
-        if (dateLimite && !isValidDateOnly(dateLimite)) {
-            showToast('La date limite du lot est invalide.', 'error');
+        const unite = displayUnit(item.unite);
+        if (document.getElementById('recPrix').dataset.unite !== unite) {
+            showToast('L’unité de l’article a changé. Rouvrez la réception.', 'error');
             return;
         }
-        item.lots = item.lots || [];
-        const homonymes = item.lots.filter(l => normLotFournisseur(l.numLot) === normLotFournisseur(numLot));
-        const memeOrigine = homonymes.filter(l => memeOrigineIngredient(l, numLot, fournisseur));
-        const compatibles = memeOrigine.filter(l => !l.dateRetrait && (!dateLimite || l.dateLimite === dateLimite));
-        if (compatibles.length > 1) {
-            showToast('Plusieurs lots correspondent. Vérifiez le fournisseur et précisez la date limite.', 'error');
+        if (!numLot) {
+            showToast('Le n° de lot du fournisseur est obligatoire pour un ingrédient', 'error');
             return;
         }
-        const existant = compatibles[0];
-        numeroPartage = homonymes.length > (existant ? 1 : 0);
-        if (!existant && memeOrigine.length) {
-            const panneau = document.getElementById('recLotConflit');
-            const cle = JSON.stringify([itemId, numLot, fournisseur, dateLimite, memeOrigine.map(l => [l.id, l.dateLimite, l.dateRetrait])]);
-            if (panneau.dataset.cle !== cle || !panneau.querySelector('input')?.checked) {
-                const dates = memeOrigine.map(l => l.dateRetrait ? 'lot retiré' : l.dateLimite ? formatDate(l.dateLimite) : 'date inconnue');
-                panneau.dataset.cle = cle;
-                panneau.hidden = false;
-                panneau.innerHTML = `<p>Ce numéro existe déjà pour ce fournisseur (${escapeHtml(dates.join(', '))}). La réception du lot ${escapeHtml(numLot)} avec ${dateLimite ? 'limite au ' + escapeHtml(formatDate(dateLimite)) : 'date inconnue'} sera séparée.</p>
-                    <label><input type="checkbox"> J’ai vérifié les dates et je confirme la création d’un lot distinct.</label>`;
-                panneau.querySelector('input').focus();
-                return;
-            }
-        }
-        if (existant) {
-            existant.quantite = arrondiInv((Number(existant.quantite) || 0) + qte);
-            existant.quantiteRecue = arrondiInv((Number(existant.quantiteRecue) || 0) + qte);
-            if (prixAchat) existant.prixAchat = prixAchat;
-        } else {
-            item.lots.push({
-                id: generateId(), numLot, quantite: arrondiInv(qte), quantiteRecue: arrondiInv(qte),
-                dateReception: getLocalDateISOString(),
-                ...(fournisseur ? { fournisseur } : {}),
-                ...(dateLimite ? { dateLimite } : {}),
-                ...(prixAchat ? { prixAchat } : {})
-            });
-        }
+        const prixSaisi = get('prixAchat');
+        const prixAchat = prixSaisi === '' ? null : { montant: Number(prixSaisi), unite };
+        const lot = receptionLotIngredient(item, { qte, numLot, fournisseur, dateLimite: get('dateLimite'), prixAchat });
+        if (!lot) return;
+        numeroPartage = lot.numeroPartage;
     }
     item.quantite = arrondiInv(invStockDepart(item) + qte);
     if (!DB.setMany({ inventaire: items }, 'réception')) return;
@@ -1566,36 +1594,99 @@ const showInventaireModal = (type, id = null) => {
     }
 };
 
+// Nom, adresse du site et type saisis dans la fiche d'un article ; null (avec un
+// message) si l'un d'eux est refusé
+const lireFicheInventaire = (form, formData) => {
+    const nom = invMajuscule(formData.get('nom'));
+    if (!nom) {
+        showToast('Le nom est obligatoire', 'error');
+        return null;
+    }
+    if (invPieceNonChoisie()) return null;
+    const urlAchat = invUrlAchat(formData.get('urlAchat'));
+    if (urlAchat === null) {
+        showToast('Adresse du site invalide (ex. https://www.galaxus.ch/…)', 'error');
+        document.getElementById('invUrl')?.focus();
+        return null;
+    }
+    const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
+    return { nom, urlAchat, type };
+};
+
+// Modification d'un article existant (unité convertie, seuil, nom, adresse, type) ;
+// false (avec un message) si la fiche a changé ou si la conversion est impossible
+const modifierArticleInventaire = (item, form, formData, { nom, urlAchat, type }) => {
+    if (!v11Equal(form.articleInitial, item)) {
+        showToast('La fiche ou le stock a changé. Rouvrez l’article avant de le modifier.', 'warning');
+        return false;
+    }
+    const cible = displayUnit(formData.get('unite') || item.unite);
+    const seuil = Number(formData.get('seuilAlerte') ?? item.seuilAlerte ?? 0);
+    const article = convertirArticleInventaire(item, cible, seuil);
+    if (!article) {
+        showToast(messageConversionInventaire, 'error');
+        return false;
+    }
+    Object.assign(item, article, { nom });
+    if (urlAchat) item.urlAchat = urlAchat;
+    else delete item.urlAchat;
+    // Sélecteur désactivé (ingrédient avec lots) : type inchangé
+    if (type) {
+        const equipement = type === 'equipement';
+        item.categorie = equipement ? 'equipement' : 'consommable';
+        if (equipement) delete item.type;
+        else item.type = type;
+    }
+    // Champ « Bouteille vide » retiré (v14.7, choix de Philippe) : l'atelier 3D
+    // déduit la taille du nom
+    delete item.bouteilleCl;
+    return true;
+};
+
+const nouvelArticleInventaire = (form, formData, { nom, urlAchat, type }) => {
+    const equipement = type === 'equipement';
+    const { prixAchat, ...piece } = lirePrixAchatInventaire(form);
+    return {
+        id: generateId(),
+        categorie: equipement ? 'equipement' : 'consommable',
+        ...(equipement ? {} : { type: type || 'ingredient' }),
+        nom,
+        quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
+        unite: displayUnit(formData.get('unite')),
+        seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
+        ...(urlAchat ? { urlAchat } : {}),
+        ...((formData.get('prixAchat') ?? '') !== '' && Number(formData.get('prixAchat')) >= 0
+            ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
+        ...piece
+    };
+};
+
+// Article créé pendant un comptage : sa quantité saisie compte comme comptée
+const compterArticleCree = (cree) => {
+    const brouillon = invCompteBrouillon();
+    if (!brouillon) return;
+    brouillon.valeurs[isLotSuiviArticle(cree) ? `${cree.id}|sans` : cree.id] = String(cree.quantite);
+    invCompteEcrire(brouillon);
+};
+
 const saveInventaireItem = (event, id) => {
     const reenable = disableSaveBtn(event);
     try {
         const form = document.getElementById('inventaireForm');
         if (!form?.reportValidity()) return;
         const formData = new FormData(form);
-        const nom = invMajuscule(formData.get('nom'));
-        if (!nom) {
-            showToast('Le nom est obligatoire', 'error');
-            return;
-        }
-
-        if (invPieceNonChoisie()) return;
-        const urlAchat = invUrlAchat(formData.get('urlAchat'));
-        if (urlAchat === null) {
-            showToast('Adresse du site invalide (ex. https://www.galaxus.ch/…)', 'error');
-            document.getElementById('invUrl')?.focus();
-            return;
-        }
+        const fiche = lireFicheInventaire(form, formData);
+        if (!fiche) return;
 
         const items = DB.get('inventaire') || [];
-        let nouveauId = null;
-        const type = INV_TYPES[formData.get('type')] ? formData.get('type').toString() : null;
-        const equipement = type === 'equipement';
-        const doublon = items.find(i => i.id !== id && normalizeName(i.nom) === normalizeName(nom));
+        const doublon = items.find(i => i.id !== id && normalizeName(i.nom) === normalizeName(fiche.nom));
         if (doublon) {
             showToast(`« ${doublon.nom} » existe déjà dans l'inventaire`, 'error');
             return;
         }
 
+        let cree = null;
+        let conversion = false;
         if (id) {
             const item = items.find(i => i.id === id);
             if (!item) {
@@ -1604,60 +1695,17 @@ const saveInventaireItem = (event, id) => {
                 renderCurrentView();
                 return;
             }
-            if (!v11Equal(form.articleInitial, item)) {
-                showToast('La fiche ou le stock a changé. Rouvrez l’article avant de le modifier.', 'warning');
-                return;
-            }
-            const cible = displayUnit(formData.get('unite') || item.unite);
-            const seuil = Number(formData.get('seuilAlerte') ?? item.seuilAlerte ?? 0);
-            const article = convertirArticleInventaire(item, cible, seuil);
-            if (!article) {
-                showToast(messageConversionInventaire, 'error');
-                return;
-            }
-            Object.assign(item, article, { nom });
-            if (urlAchat) item.urlAchat = urlAchat;
-            else delete item.urlAchat;
-            // Sélecteur désactivé (ingrédient avec lots) : type inchangé
-            if (type) {
-                item.categorie = equipement ? 'equipement' : 'consommable';
-                if (equipement) delete item.type;
-                else item.type = type;
-            }
-            // Champ « Bouteille vide » retiré (v14.7, choix de Philippe) : l'atelier 3D
-            // déduit la taille du nom
-            delete item.bouteilleCl;
+            if (!modifierArticleInventaire(item, form, formData, fiche)) return;
+            conversion = displayUnit(form.articleInitial.unite) !== displayUnit(item.unite);
         } else {
-            nouveauId = generateId();
-            items.push({
-                id: nouveauId,
-                categorie: equipement ? 'equipement' : 'consommable',
-                ...(equipement ? {} : { type: type || 'ingredient' }),
-                nom,
-                quantite: Math.max(0, parseFloat(formData.get('quantite')) || 0),
-                unite: displayUnit(formData.get('unite')),
-                seuilAlerte: parseFloat(formData.get('seuilAlerte')) || 0,
-                ...(urlAchat ? { urlAchat } : {}),
-                ...((formData.get('prixAchat') ?? '') !== '' && Number(formData.get('prixAchat')) >= 0
-                    ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
-                ...(() => {
-                    const { prixAchat, ...piece } = lirePrixAchatInventaire(form);
-                    return piece;
-                })(),
-            });
+            cree = nouvelArticleInventaire(form, formData, fiche);
+            items.push(cree);
         }
-        const conversion = id && displayUnit(form.articleInitial.unite) !== displayUnit(items.find(i => i.id === id).unite);
         if (conversion) {
             if (!DB.setMany({ inventaire: items }, 'conversion d’unité')) return;
         } else if (!DB.set('inventaire', items)) return;
 
-        // Article créé pendant un comptage : sa quantité saisie compte comme comptée
-        const brouillon = nouveauId ? invCompteBrouillon() : null;
-        if (brouillon) {
-            const cree = items.find(i => i.id === nouveauId);
-            brouillon.valeurs[isLotSuiviArticle(cree) ? `${nouveauId}|sans` : nouveauId] = String(cree.quantite);
-            invCompteEcrire(brouillon);
-        }
+        if (cree) compterArticleCree(cree);
         modal.hide();
         if (conversion) showToast('Conversion enregistrée sur cet appareil. Synchronisation en attente.', 'warning');
         else showToast('Article enregistré');

@@ -1,0 +1,62 @@
+<title>Inventaire
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="stock-search inv-search">
+<svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<circle cx="11" cy="11" r="7" />
+<line x1="21" y1="21" x2="16.65" y2="16.65" />
+</svg>
+<input type="search" id="filterInventaireSearch" placeholder="Article, n° de lot, fournisseur…" aria-label="Rechercher un article" value="introuvable" data-live-search="inventaire_search">
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="inventaire-comptage">Compter le stock
+</button>
+<button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="">+ Article
+</button>
+<button type="button" class="btn btn-primary" data-click="inventaire-reception">Réception
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Inventaire">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" class="seulement-mobile" data-click="inventaire-comptage">Compter le stock
+</button>
+<button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+<button type="button" data-click="inventaire-import">Importer un inventaire Excel
+</button>
+<button type="button" data-click="inventaire-export-comptable">Exporter l’inventaire comptable
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="segmented-filter inv-types" role="group" aria-label="Type d'article">
+<button type="button" class="segment active" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="" aria-pressed="true">Tout
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="ingredient" aria-pressed="false">Ingrédients
+<span class="inv-type-n">8
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="emballage" aria-pressed="false">Emballages
+<span class="inv-type-n">5
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="entretien" aria-pressed="false">Nettoyage et hygiène
+<span class="inv-type-n">1
+</span>
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="inventaire_type" data-render="renderInventaire" data-value="equipement" aria-pressed="false">Équipement
+<span class="inv-type-n">1
+</span>
+</button>
+</div>
+<div class="commande-empty">Aucun article ne correspond à « introuvable »
+</div>
