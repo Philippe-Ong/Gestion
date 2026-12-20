@@ -1,0 +1,2194 @@
+{
+ "builtAt": "2026-06-15T08:30:00.000Z",
+ "equipement": [
+  {
+   "id": "equip:cuve-1",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 1,
+   "capacite": 25,
+   "arome": "Menthe",
+   "couleur": "#3cb371",
+   "litres": 25,
+   "fill": 1,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 25,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1250,
+     "unite": "g"
+    },
+    {
+     "nom": "Menthe",
+     "quantite": 125,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 1 · 25 L",
+   "sub": "Menthe · 25 L"
+  },
+  {
+   "id": "equip:cuve-2",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 2,
+   "capacite": 25,
+   "arome": "Pêche",
+   "couleur": "#ffa07a",
+   "litres": 21,
+   "fill": 0.84,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 21,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1155,
+     "unite": "g"
+    },
+    {
+     "nom": "Thé noir",
+     "quantite": 126,
+     "unite": "g"
+    },
+    {
+     "nom": "Arôme pêche",
+     "quantite": 21,
+     "unite": "mL"
+    },
+    {
+     "nom": "Acide citrique terroir",
+     "quantite": 42,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 2 · 25 L",
+   "sub": "Pêche · 21 L"
+  },
+  {
+   "id": "equip:cuve-3",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 3,
+   "capacite": 25,
+   "arome": "Pêche",
+   "couleur": "#ffa07a",
+   "litres": 21,
+   "fill": 0.84,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 21,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1155,
+     "unite": "g"
+    },
+    {
+     "nom": "Thé noir",
+     "quantite": 126,
+     "unite": "g"
+    },
+    {
+     "nom": "Arôme pêche",
+     "quantite": 21,
+     "unite": "mL"
+    },
+    {
+     "nom": "Acide citrique terroir",
+     "quantite": 42,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 3 · 25 L",
+   "sub": "Pêche · 21 L"
+  },
+  {
+   "id": "equip:cuve-4",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 4,
+   "capacite": 25,
+   "arome": "",
+   "couleur": "",
+   "litres": 0,
+   "fill": 0,
+   "ingredients": [],
+   "hasRecette": true,
+   "status": "idle",
+   "label": "Cuve 4 · 25 L",
+   "sub": "Libre"
+  },
+  {
+   "id": "equip:casserole-1",
+   "zone": "production",
+   "kind": "casserole",
+   "numero": 1,
+   "capacite": 9,
+   "arome": "",
+   "couleur": "",
+   "litres": 0,
+   "fill": 0,
+   "ingredients": [],
+   "hasRecette": true,
+   "status": "idle",
+   "label": "Casserole 9 L · plaque 1",
+   "sub": "Plaque éteinte"
+  },
+  {
+   "id": "equip:casserole-2",
+   "zone": "production",
+   "kind": "casserole",
+   "numero": 2,
+   "capacite": 4,
+   "arome": "Menthe",
+   "couleur": "#3cb371",
+   "litres": 1,
+   "fill": 0.25,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 1,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 50,
+     "unite": "g"
+    },
+    {
+     "nom": "Menthe",
+     "quantite": 5,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Casserole 4 L · plaque 2",
+   "sub": "Menthe · 1 L"
+  }
+ ],
+ "production": {
+  "aromes": [
+   {
+    "arome": "Menthe",
+    "couleur": "#3cb371",
+    "litres": 26,
+    "hasRecette": true,
+    "besoins": [
+     {
+      "format": "25cl",
+      "bouteilles": 48,
+      "litres": 12
+     },
+     {
+      "format": "50cl",
+      "bouteilles": 20,
+      "litres": 10
+     },
+     {
+      "format": "1L",
+      "bouteilles": 4,
+      "litres": 4
+     }
+    ],
+    "bouteilles": 72,
+    "urgency": -3,
+    "recipients": [
+     {
+      "type": "cuve",
+      "nom": "Cuve 25L",
+      "capacite": 25,
+      "litres": 25,
+      "numero": 1,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 25,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 1250,
+        "unite": "g"
+       },
+       {
+        "nom": "Menthe",
+        "quantite": 125,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-cuve-1",
+      "posteKind": "cuve",
+      "posteNumero": 1,
+      "poste": "Cuve 1",
+      "bouteilles": {
+       "f1": 46,
+       "f2": 19,
+       "f3": 4
+      },
+      "arome": "Menthe",
+      "couleur": "#3cb371",
+      "hasRecette": true
+     },
+     {
+      "type": "casserole",
+      "nom": "Casserole 4L",
+      "capacite": 4,
+      "litres": 1,
+      "numero": 1,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 1,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 50,
+        "unite": "g"
+       },
+       {
+        "nom": "Menthe",
+        "quantite": 5,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-casserole-2",
+      "posteKind": "casserole",
+      "posteNumero": 2,
+      "poste": "Casserole 4 L",
+      "bouteilles": {
+       "f1": 2,
+       "f2": 1
+      },
+      "arome": "Menthe",
+      "couleur": "#3cb371",
+      "hasRecette": true
+     }
+    ]
+   },
+   {
+    "arome": "Pêche",
+    "couleur": "#ffa07a",
+    "litres": 42,
+    "hasRecette": true,
+    "besoins": [
+     {
+      "format": "50cl",
+      "bouteilles": 60,
+      "litres": 30
+     },
+     {
+      "format": "1L",
+      "bouteilles": 12,
+      "litres": 12
+     }
+    ],
+    "bouteilles": 72,
+    "urgency": 2,
+    "recipients": [
+     {
+      "type": "cuve",
+      "nom": "Cuve 1",
+      "capacite": 25,
+      "litres": 21,
+      "numero": 1,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 21,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 1155,
+        "unite": "g"
+       },
+       {
+        "nom": "Thé noir",
+        "quantite": 126,
+        "unite": "g"
+       },
+       {
+        "nom": "Arôme pêche",
+        "quantite": 21,
+        "unite": "mL"
+       },
+       {
+        "nom": "Acide citrique terroir",
+        "quantite": 42,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-cuve-2",
+      "posteKind": "cuve",
+      "posteNumero": 2,
+      "poste": "Cuve 2",
+      "bouteilles": {
+       "f2": 30,
+       "f3": 6
+      },
+      "arome": "Pêche",
+      "couleur": "#ffa07a",
+      "hasRecette": true
+     },
+     {
+      "type": "cuve",
+      "nom": "Cuve 2",
+      "capacite": 25,
+      "litres": 21,
+      "numero": 2,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 21,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 1155,
+        "unite": "g"
+       },
+       {
+        "nom": "Thé noir",
+        "quantite": 126,
+        "unite": "g"
+       },
+       {
+        "nom": "Arôme pêche",
+        "quantite": 21,
+        "unite": "mL"
+       },
+       {
+        "nom": "Acide citrique terroir",
+        "quantite": 42,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-cuve-3",
+      "posteKind": "cuve",
+      "posteNumero": 3,
+      "poste": "Cuve 3",
+      "bouteilles": {
+       "f2": 30,
+       "f3": 6
+      },
+      "arome": "Pêche",
+      "couleur": "#ffa07a",
+      "hasRecette": true
+     }
+    ]
+   }
+  ],
+  "enAttente": [],
+  "litres": 68,
+  "bouteilles": 144,
+  "postesOccupes": 4
+ },
+ "stacks": [
+  {
+   "id": "stack:hibiscus|25cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 0,
+   "col": 0,
+   "arome": "Hibiscus",
+   "format": "25cl",
+   "couleur": "#b03060",
+   "contenanceCl": 25,
+   "crateSize": 50,
+   "total": 24,
+   "sellable": 24,
+   "demande": 24,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 1,
+   "lots": [
+    {
+     "id": "l2",
+     "numero": "000102",
+     "quantite": 24,
+     "dlv": "2026-06-19",
+     "dlc": "2026-07-20",
+     "dateProduction": "2026-05-20",
+     "status": "warning",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "warning",
+   "label": "Hibiscus · 25cl",
+   "sub": "24 bt vendables"
+  },
+  {
+   "id": "stack:hibiscus|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 0,
+   "col": 1,
+   "arome": "Hibiscus",
+   "format": "50cl",
+   "couleur": "#b03060",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 40,
+   "sellable": 40,
+   "demande": 40,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l1",
+     "numero": "000101",
+     "quantite": 40,
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01",
+     "dateProduction": "2026-06-01",
+     "status": "ok",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "ok",
+   "label": "Hibiscus · 50cl",
+   "sub": "40 bt vendables"
+  },
+  {
+   "id": "stack:menthe|25cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 0,
+   "arome": "Menthe",
+   "format": "25cl",
+   "couleur": "#3cb371",
+   "contenanceCl": 25,
+   "crateSize": 50,
+   "total": 10,
+   "sellable": 10,
+   "demande": 48,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 1,
+   "lots": [
+    {
+     "id": "l8",
+     "numero": "000080",
+     "quantite": 10,
+     "dlv": "",
+     "dlc": "2026-07-05",
+     "dateProduction": "2026-05-01",
+     "status": "warning",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "warning",
+   "label": "Menthe · 25cl",
+   "sub": "10 bt vendables"
+  },
+  {
+   "id": "stack:menthe|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 1,
+   "arome": "Menthe",
+   "format": "50cl",
+   "couleur": "#3cb371",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 12,
+   "sellable": 0,
+   "demande": 20,
+   "expired": 0,
+   "invendable": 1,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l3",
+     "numero": "000095",
+     "quantite": 12,
+     "dlv": "2026-06-10",
+     "dlc": "2026-07-01",
+     "dateProduction": "2026-04-01",
+     "status": "invendable",
+     "bloque": false,
+     "sellable": false
+    }
+   ],
+   "status": "invendable",
+   "label": "Menthe · 50cl",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:menthe|1l",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 2,
+   "arome": "Menthe",
+   "format": "1L",
+   "couleur": "#3cb371",
+   "contenanceCl": 100,
+   "crateSize": 16,
+   "total": 5,
+   "sellable": 0,
+   "demande": 4,
+   "expired": 1,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l4",
+     "numero": "000090",
+     "quantite": 5,
+     "dlv": "2026-05-01",
+     "dlc": "2026-06-01",
+     "dateProduction": "2026-03-01",
+     "status": "expired",
+     "bloque": false,
+     "sellable": false
+    }
+   ],
+   "status": "expired",
+   "label": "Menthe · 1L",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:peche|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 2,
+   "col": 1,
+   "arome": "Pêche",
+   "format": "50cl",
+   "couleur": "#ffa07a",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 30,
+   "sellable": 0,
+   "demande": 60,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l5",
+     "numero": "000103",
+     "quantite": 30,
+     "dlv": "2026-09-05",
+     "dlc": "2026-10-05",
+     "dateProduction": "2026-06-05",
+     "status": "ok",
+     "bloque": true,
+     "sellable": false
+    }
+   ],
+   "status": "ok",
+   "label": "Pêche · 50cl",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:peche|1l",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 2,
+   "col": 2,
+   "arome": "Pêche",
+   "format": "1L",
+   "couleur": "#ffa07a",
+   "contenanceCl": 100,
+   "crateSize": 16,
+   "total": 18,
+   "sellable": 18,
+   "demande": 30,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l6",
+     "numero": "000104",
+     "quantite": 18,
+     "dlv": "2026-09-08",
+     "dlc": "2026-10-08",
+     "dateProduction": "2026-06-08",
+     "status": "ok",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "ok",
+   "label": "Pêche · 1L",
+   "sub": "18 bt vendables"
+  }
+ ],
+ "orders": [
+  {
+   "id": "order:k1",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k1",
+   "numero": "250",
+   "client": "Café du Lac",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-12",
+   "days": -3,
+   "late": true,
+   "urgent": false,
+   "totalBt": 50,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 30,
+     "couleur": "#b03060"
+    },
+    {
+     "arome": "Menthe",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 20,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "late",
+   "label": "#250 · Café du Lac",
+   "sub": "50 bt · livraison en retard de 3 j"
+  },
+  {
+   "id": "order:k4",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k4",
+   "numero": "249",
+   "client": "Épicerie Bio",
+   "statut": "produite",
+   "dateLivraison": "2026-06-16",
+   "days": 1,
+   "late": false,
+   "urgent": false,
+   "totalBt": 10,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 10,
+     "couleur": "#b03060"
+    }
+   ],
+   "montant": null,
+   "status": "ready",
+   "label": "#249 · Épicerie Bio",
+   "sub": "10 bt · livraison demain"
+  },
+  {
+   "id": "order:k2",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k2",
+   "numero": "251",
+   "client": "Épicerie Bio",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-17",
+   "days": 2,
+   "late": false,
+   "urgent": true,
+   "totalBt": 54,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "25cl",
+     "contenanceCl": 25,
+     "quantite": 24,
+     "couleur": "#b03060"
+    },
+    {
+     "arome": "Pêche",
+     "format": "1L",
+     "contenanceCl": 100,
+     "quantite": 30,
+     "couleur": "#ffa07a"
+    }
+   ],
+   "montant": null,
+   "status": "urgent",
+   "label": "#251 · Épicerie Bio",
+   "sub": "54 bt · livraison dans 2 j"
+  },
+  {
+   "id": "order:k3",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k3",
+   "numero": "252",
+   "client": "Café du Lac",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-26",
+   "days": 11,
+   "late": false,
+   "urgent": false,
+   "totalBt": 108,
+   "items": [
+    {
+     "arome": "Pêche",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 60,
+     "couleur": "#ffa07a"
+    },
+    {
+     "arome": "Menthe",
+     "format": "25cl",
+     "contenanceCl": 25,
+     "quantite": 48,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "waiting",
+   "label": "#252 · Café du Lac",
+   "sub": "108 bt · livraison dans 11 j"
+  },
+  {
+   "id": "order:k7",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k7",
+   "numero": "253",
+   "client": "Épicerie Bio",
+   "statut": "en_attente",
+   "dateLivraison": "",
+   "days": null,
+   "late": false,
+   "urgent": false,
+   "totalBt": 4,
+   "items": [
+    {
+     "arome": "Menthe",
+     "format": "1L",
+     "contenanceCl": 100,
+     "quantite": 4,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "waiting",
+   "label": "#253 · Épicerie Bio",
+   "sub": "4 bt · livraison sans date"
+  }
+ ],
+ "bins": [],
+ "staff": [
+  {
+   "id": "staff:e1",
+   "zone": "equipe",
+   "kind": "staff",
+   "employeId": "e1",
+   "nom": "Alice Martin",
+   "initiales": "AM",
+   "present": true,
+   "since": "08:00",
+   "minutes": 150,
+   "couleur": "#5D7B3E",
+   "status": "present",
+   "label": "Alice Martin",
+   "sub": "Présent depuis 08:00"
+  },
+  {
+   "id": "staff:e2",
+   "zone": "equipe",
+   "kind": "staff",
+   "employeId": "e2",
+   "nom": "Bruno Rossier",
+   "initiales": "BR",
+   "present": false,
+   "since": "",
+   "minutes": 0,
+   "couleur": "#2E72B8",
+   "status": "absent",
+   "label": "Bruno Rossier",
+   "sub": "Absent"
+  }
+ ],
+ "alerts": [
+  {
+   "level": "danger",
+   "id": "order:k1",
+   "title": "Commande #250 en retard",
+   "text": "Café du Lac · prévue le 12.06.2026"
+  },
+  {
+   "level": "danger",
+   "id": "stack:menthe|50cl",
+   "title": "Menthe · 50cl : 1 lot invendable",
+   "text": "DLV dépassée : sortie (échantillon, casse, destruction) uniquement"
+  },
+  {
+   "level": "danger",
+   "id": "stack:menthe|1l",
+   "title": "Menthe · 1L : 1 lot expiré",
+   "text": "À retirer ou corriger dans le stock"
+  },
+  {
+   "level": "warning",
+   "id": "order:k2",
+   "title": "Livraison dans 2 j · #251",
+   "text": "Épicerie Bio · encore à produire"
+  },
+  {
+   "level": "warning",
+   "id": "equip:cuve-1",
+   "title": "Menthe : 26 L à produire",
+   "text": "72 bt manquantes · Cuve 1, Casserole 4 L"
+  },
+  {
+   "level": "warning",
+   "id": "equip:cuve-2",
+   "title": "Pêche : 42 L à produire",
+   "text": "72 bt manquantes · Cuve 2, Cuve 3"
+  },
+  {
+   "level": "info",
+   "id": "stack:hibiscus|25cl",
+   "title": "Hibiscus · 25cl : DLV proche",
+   "text": "1 lot à écouler en priorité"
+  },
+  {
+   "level": "info",
+   "id": "stack:menthe|25cl",
+   "title": "Menthe · 25cl : DLV proche",
+   "text": "1 lot à écouler en priorité"
+  }
+ ],
+ "kpis": {
+  "aProduireL": 68,
+  "aProduireBt": 144,
+  "postesOccupes": 4,
+  "postesTotal": 6,
+  "enAttente": 0,
+  "stockVendable": 92,
+  "lotsExpires": 1,
+  "lotsInvendables": 1,
+  "lotsWarning": 2,
+  "commandes": 5,
+  "urgentes": 1,
+  "enRetard": 1,
+  "pretes": 1,
+  "consoCritiques": 0,
+  "consoBas": 0,
+  "consoTotal": 0,
+  "presents": 1,
+  "effectif": 2
+ },
+ "items": [
+  {
+   "id": "equip:cuve-1",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 1,
+   "capacite": 25,
+   "arome": "Menthe",
+   "couleur": "#3cb371",
+   "litres": 25,
+   "fill": 1,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 25,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1250,
+     "unite": "g"
+    },
+    {
+     "nom": "Menthe",
+     "quantite": 125,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 1 · 25 L",
+   "sub": "Menthe · 25 L"
+  },
+  {
+   "id": "equip:cuve-2",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 2,
+   "capacite": 25,
+   "arome": "Pêche",
+   "couleur": "#ffa07a",
+   "litres": 21,
+   "fill": 0.84,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 21,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1155,
+     "unite": "g"
+    },
+    {
+     "nom": "Thé noir",
+     "quantite": 126,
+     "unite": "g"
+    },
+    {
+     "nom": "Arôme pêche",
+     "quantite": 21,
+     "unite": "mL"
+    },
+    {
+     "nom": "Acide citrique terroir",
+     "quantite": 42,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 2 · 25 L",
+   "sub": "Pêche · 21 L"
+  },
+  {
+   "id": "equip:cuve-3",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 3,
+   "capacite": 25,
+   "arome": "Pêche",
+   "couleur": "#ffa07a",
+   "litres": 21,
+   "fill": 0.84,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 21,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 1155,
+     "unite": "g"
+    },
+    {
+     "nom": "Thé noir",
+     "quantite": 126,
+     "unite": "g"
+    },
+    {
+     "nom": "Arôme pêche",
+     "quantite": 21,
+     "unite": "mL"
+    },
+    {
+     "nom": "Acide citrique terroir",
+     "quantite": 42,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Cuve 3 · 25 L",
+   "sub": "Pêche · 21 L"
+  },
+  {
+   "id": "equip:cuve-4",
+   "zone": "production",
+   "kind": "cuve",
+   "numero": 4,
+   "capacite": 25,
+   "arome": "",
+   "couleur": "",
+   "litres": 0,
+   "fill": 0,
+   "ingredients": [],
+   "hasRecette": true,
+   "status": "idle",
+   "label": "Cuve 4 · 25 L",
+   "sub": "Libre"
+  },
+  {
+   "id": "equip:casserole-1",
+   "zone": "production",
+   "kind": "casserole",
+   "numero": 1,
+   "capacite": 9,
+   "arome": "",
+   "couleur": "",
+   "litres": 0,
+   "fill": 0,
+   "ingredients": [],
+   "hasRecette": true,
+   "status": "idle",
+   "label": "Casserole 9 L · plaque 1",
+   "sub": "Plaque éteinte"
+  },
+  {
+   "id": "equip:casserole-2",
+   "zone": "production",
+   "kind": "casserole",
+   "numero": 2,
+   "capacite": 4,
+   "arome": "Menthe",
+   "couleur": "#3cb371",
+   "litres": 1,
+   "fill": 0.25,
+   "ingredients": [
+    {
+     "nom": "Eau",
+     "quantite": 1,
+     "unite": "L"
+    },
+    {
+     "nom": "Sucre",
+     "quantite": 50,
+     "unite": "g"
+    },
+    {
+     "nom": "Menthe",
+     "quantite": 5,
+     "unite": "g"
+    }
+   ],
+   "hasRecette": true,
+   "status": "planned",
+   "label": "Casserole 4 L · plaque 2",
+   "sub": "Menthe · 1 L"
+  },
+  {
+   "id": "stack:hibiscus|25cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 0,
+   "col": 0,
+   "arome": "Hibiscus",
+   "format": "25cl",
+   "couleur": "#b03060",
+   "contenanceCl": 25,
+   "crateSize": 50,
+   "total": 24,
+   "sellable": 24,
+   "demande": 24,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 1,
+   "lots": [
+    {
+     "id": "l2",
+     "numero": "000102",
+     "quantite": 24,
+     "dlv": "2026-06-19",
+     "dlc": "2026-07-20",
+     "dateProduction": "2026-05-20",
+     "status": "warning",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "warning",
+   "label": "Hibiscus · 25cl",
+   "sub": "24 bt vendables"
+  },
+  {
+   "id": "stack:hibiscus|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 0,
+   "col": 1,
+   "arome": "Hibiscus",
+   "format": "50cl",
+   "couleur": "#b03060",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 40,
+   "sellable": 40,
+   "demande": 40,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l1",
+     "numero": "000101",
+     "quantite": 40,
+     "dlv": "2026-09-01",
+     "dlc": "2026-10-01",
+     "dateProduction": "2026-06-01",
+     "status": "ok",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "ok",
+   "label": "Hibiscus · 50cl",
+   "sub": "40 bt vendables"
+  },
+  {
+   "id": "stack:menthe|25cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 0,
+   "arome": "Menthe",
+   "format": "25cl",
+   "couleur": "#3cb371",
+   "contenanceCl": 25,
+   "crateSize": 50,
+   "total": 10,
+   "sellable": 10,
+   "demande": 48,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 1,
+   "lots": [
+    {
+     "id": "l8",
+     "numero": "000080",
+     "quantite": 10,
+     "dlv": "",
+     "dlc": "2026-07-05",
+     "dateProduction": "2026-05-01",
+     "status": "warning",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "warning",
+   "label": "Menthe · 25cl",
+   "sub": "10 bt vendables"
+  },
+  {
+   "id": "stack:menthe|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 1,
+   "arome": "Menthe",
+   "format": "50cl",
+   "couleur": "#3cb371",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 12,
+   "sellable": 0,
+   "demande": 20,
+   "expired": 0,
+   "invendable": 1,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l3",
+     "numero": "000095",
+     "quantite": 12,
+     "dlv": "2026-06-10",
+     "dlc": "2026-07-01",
+     "dateProduction": "2026-04-01",
+     "status": "invendable",
+     "bloque": false,
+     "sellable": false
+    }
+   ],
+   "status": "invendable",
+   "label": "Menthe · 50cl",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:menthe|1l",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 1,
+   "col": 2,
+   "arome": "Menthe",
+   "format": "1L",
+   "couleur": "#3cb371",
+   "contenanceCl": 100,
+   "crateSize": 16,
+   "total": 5,
+   "sellable": 0,
+   "demande": 4,
+   "expired": 1,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l4",
+     "numero": "000090",
+     "quantite": 5,
+     "dlv": "2026-05-01",
+     "dlc": "2026-06-01",
+     "dateProduction": "2026-03-01",
+     "status": "expired",
+     "bloque": false,
+     "sellable": false
+    }
+   ],
+   "status": "expired",
+   "label": "Menthe · 1L",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:peche|50cl",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 2,
+   "col": 1,
+   "arome": "Pêche",
+   "format": "50cl",
+   "couleur": "#ffa07a",
+   "contenanceCl": 50,
+   "crateSize": 40,
+   "total": 30,
+   "sellable": 0,
+   "demande": 60,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l5",
+     "numero": "000103",
+     "quantite": 30,
+     "dlv": "2026-09-05",
+     "dlc": "2026-10-05",
+     "dateProduction": "2026-06-05",
+     "status": "ok",
+     "bloque": true,
+     "sellable": false
+    }
+   ],
+   "status": "ok",
+   "label": "Pêche · 50cl",
+   "sub": "0 bt vendables"
+  },
+  {
+   "id": "stack:peche|1l",
+   "zone": "stock",
+   "kind": "stack",
+   "row": 2,
+   "col": 2,
+   "arome": "Pêche",
+   "format": "1L",
+   "couleur": "#ffa07a",
+   "contenanceCl": 100,
+   "crateSize": 16,
+   "total": 18,
+   "sellable": 18,
+   "demande": 30,
+   "expired": 0,
+   "invendable": 0,
+   "warning": 0,
+   "lots": [
+    {
+     "id": "l6",
+     "numero": "000104",
+     "quantite": 18,
+     "dlv": "2026-09-08",
+     "dlc": "2026-10-08",
+     "dateProduction": "2026-06-08",
+     "status": "ok",
+     "bloque": false,
+     "sellable": true
+    }
+   ],
+   "status": "ok",
+   "label": "Pêche · 1L",
+   "sub": "18 bt vendables"
+  },
+  {
+   "id": "order:k1",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k1",
+   "numero": "250",
+   "client": "Café du Lac",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-12",
+   "days": -3,
+   "late": true,
+   "urgent": false,
+   "totalBt": 50,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 30,
+     "couleur": "#b03060"
+    },
+    {
+     "arome": "Menthe",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 20,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "late",
+   "label": "#250 · Café du Lac",
+   "sub": "50 bt · livraison en retard de 3 j"
+  },
+  {
+   "id": "order:k4",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k4",
+   "numero": "249",
+   "client": "Épicerie Bio",
+   "statut": "produite",
+   "dateLivraison": "2026-06-16",
+   "days": 1,
+   "late": false,
+   "urgent": false,
+   "totalBt": 10,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 10,
+     "couleur": "#b03060"
+    }
+   ],
+   "montant": null,
+   "status": "ready",
+   "label": "#249 · Épicerie Bio",
+   "sub": "10 bt · livraison demain"
+  },
+  {
+   "id": "order:k2",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k2",
+   "numero": "251",
+   "client": "Épicerie Bio",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-17",
+   "days": 2,
+   "late": false,
+   "urgent": true,
+   "totalBt": 54,
+   "items": [
+    {
+     "arome": "Hibiscus",
+     "format": "25cl",
+     "contenanceCl": 25,
+     "quantite": 24,
+     "couleur": "#b03060"
+    },
+    {
+     "arome": "Pêche",
+     "format": "1L",
+     "contenanceCl": 100,
+     "quantite": 30,
+     "couleur": "#ffa07a"
+    }
+   ],
+   "montant": null,
+   "status": "urgent",
+   "label": "#251 · Épicerie Bio",
+   "sub": "54 bt · livraison dans 2 j"
+  },
+  {
+   "id": "order:k3",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k3",
+   "numero": "252",
+   "client": "Café du Lac",
+   "statut": "en_attente",
+   "dateLivraison": "2026-06-26",
+   "days": 11,
+   "late": false,
+   "urgent": false,
+   "totalBt": 108,
+   "items": [
+    {
+     "arome": "Pêche",
+     "format": "50cl",
+     "contenanceCl": 50,
+     "quantite": 60,
+     "couleur": "#ffa07a"
+    },
+    {
+     "arome": "Menthe",
+     "format": "25cl",
+     "contenanceCl": 25,
+     "quantite": 48,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "waiting",
+   "label": "#252 · Café du Lac",
+   "sub": "108 bt · livraison dans 11 j"
+  },
+  {
+   "id": "order:k7",
+   "zone": "expedition",
+   "kind": "order",
+   "commandeId": "k7",
+   "numero": "253",
+   "client": "Épicerie Bio",
+   "statut": "en_attente",
+   "dateLivraison": "",
+   "days": null,
+   "late": false,
+   "urgent": false,
+   "totalBt": 4,
+   "items": [
+    {
+     "arome": "Menthe",
+     "format": "1L",
+     "contenanceCl": 100,
+     "quantite": 4,
+     "couleur": "#3cb371"
+    }
+   ],
+   "montant": null,
+   "status": "waiting",
+   "label": "#253 · Épicerie Bio",
+   "sub": "4 bt · livraison sans date"
+  },
+  {
+   "id": "staff:e1",
+   "zone": "equipe",
+   "kind": "staff",
+   "employeId": "e1",
+   "nom": "Alice Martin",
+   "initiales": "AM",
+   "present": true,
+   "since": "08:00",
+   "minutes": 150,
+   "couleur": "#5D7B3E",
+   "status": "present",
+   "label": "Alice Martin",
+   "sub": "Présent depuis 08:00"
+  },
+  {
+   "id": "staff:e2",
+   "zone": "equipe",
+   "kind": "staff",
+   "employeId": "e2",
+   "nom": "Bruno Rossier",
+   "initiales": "BR",
+   "present": false,
+   "since": "",
+   "minutes": 0,
+   "couleur": "#2E72B8",
+   "status": "absent",
+   "label": "Bruno Rossier",
+   "sub": "Absent"
+  }
+ ],
+ "byId": {
+  "__map": [
+   [
+    "equip:cuve-1",
+    {
+     "id": "equip:cuve-1",
+     "zone": "production",
+     "kind": "cuve",
+     "numero": 1,
+     "capacite": 25,
+     "arome": "Menthe",
+     "couleur": "#3cb371",
+     "litres": 25,
+     "fill": 1,
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 25,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 1250,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 125,
+       "unite": "g"
+      }
+     ],
+     "hasRecette": true,
+     "status": "planned",
+     "label": "Cuve 1 · 25 L",
+     "sub": "Menthe · 25 L"
+    }
+   ],
+   [
+    "equip:cuve-2",
+    {
+     "id": "equip:cuve-2",
+     "zone": "production",
+     "kind": "cuve",
+     "numero": 2,
+     "capacite": 25,
+     "arome": "Pêche",
+     "couleur": "#ffa07a",
+     "litres": 21,
+     "fill": 0.84,
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 21,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 1155,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 126,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 21,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique terroir",
+       "quantite": 42,
+       "unite": "g"
+      }
+     ],
+     "hasRecette": true,
+     "status": "planned",
+     "label": "Cuve 2 · 25 L",
+     "sub": "Pêche · 21 L"
+    }
+   ],
+   [
+    "equip:cuve-3",
+    {
+     "id": "equip:cuve-3",
+     "zone": "production",
+     "kind": "cuve",
+     "numero": 3,
+     "capacite": 25,
+     "arome": "Pêche",
+     "couleur": "#ffa07a",
+     "litres": 21,
+     "fill": 0.84,
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 21,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 1155,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 126,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 21,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique terroir",
+       "quantite": 42,
+       "unite": "g"
+      }
+     ],
+     "hasRecette": true,
+     "status": "planned",
+     "label": "Cuve 3 · 25 L",
+     "sub": "Pêche · 21 L"
+    }
+   ],
+   [
+    "equip:cuve-4",
+    {
+     "id": "equip:cuve-4",
+     "zone": "production",
+     "kind": "cuve",
+     "numero": 4,
+     "capacite": 25,
+     "arome": "",
+     "couleur": "",
+     "litres": 0,
+     "fill": 0,
+     "ingredients": [],
+     "hasRecette": true,
+     "status": "idle",
+     "label": "Cuve 4 · 25 L",
+     "sub": "Libre"
+    }
+   ],
+   [
+    "equip:casserole-1",
+    {
+     "id": "equip:casserole-1",
+     "zone": "production",
+     "kind": "casserole",
+     "numero": 1,
+     "capacite": 9,
+     "arome": "",
+     "couleur": "",
+     "litres": 0,
+     "fill": 0,
+     "ingredients": [],
+     "hasRecette": true,
+     "status": "idle",
+     "label": "Casserole 9 L · plaque 1",
+     "sub": "Plaque éteinte"
+    }
+   ],
+   [
+    "equip:casserole-2",
+    {
+     "id": "equip:casserole-2",
+     "zone": "production",
+     "kind": "casserole",
+     "numero": 2,
+     "capacite": 4,
+     "arome": "Menthe",
+     "couleur": "#3cb371",
+     "litres": 1,
+     "fill": 0.25,
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ],
+     "hasRecette": true,
+     "status": "planned",
+     "label": "Casserole 4 L · plaque 2",
+     "sub": "Menthe · 1 L"
+    }
+   ],
+   [
+    "stack:hibiscus|25cl",
+    {
+     "id": "stack:hibiscus|25cl",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 0,
+     "col": 0,
+     "arome": "Hibiscus",
+     "format": "25cl",
+     "couleur": "#b03060",
+     "contenanceCl": 25,
+     "crateSize": 50,
+     "total": 24,
+     "sellable": 24,
+     "demande": 24,
+     "expired": 0,
+     "invendable": 0,
+     "warning": 1,
+     "lots": [
+      {
+       "id": "l2",
+       "numero": "000102",
+       "quantite": 24,
+       "dlv": "2026-06-19",
+       "dlc": "2026-07-20",
+       "dateProduction": "2026-05-20",
+       "status": "warning",
+       "bloque": false,
+       "sellable": true
+      }
+     ],
+     "status": "warning",
+     "label": "Hibiscus · 25cl",
+     "sub": "24 bt vendables"
+    }
+   ],
+   [
+    "stack:hibiscus|50cl",
+    {
+     "id": "stack:hibiscus|50cl",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 0,
+     "col": 1,
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "couleur": "#b03060",
+     "contenanceCl": 50,
+     "crateSize": 40,
+     "total": 40,
+     "sellable": 40,
+     "demande": 40,
+     "expired": 0,
+     "invendable": 0,
+     "warning": 0,
+     "lots": [
+      {
+       "id": "l1",
+       "numero": "000101",
+       "quantite": 40,
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "dateProduction": "2026-06-01",
+       "status": "ok",
+       "bloque": false,
+       "sellable": true
+      }
+     ],
+     "status": "ok",
+     "label": "Hibiscus · 50cl",
+     "sub": "40 bt vendables"
+    }
+   ],
+   [
+    "stack:menthe|25cl",
+    {
+     "id": "stack:menthe|25cl",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 1,
+     "col": 0,
+     "arome": "Menthe",
+     "format": "25cl",
+     "couleur": "#3cb371",
+     "contenanceCl": 25,
+     "crateSize": 50,
+     "total": 10,
+     "sellable": 10,
+     "demande": 48,
+     "expired": 0,
+     "invendable": 0,
+     "warning": 1,
+     "lots": [
+      {
+       "id": "l8",
+       "numero": "000080",
+       "quantite": 10,
+       "dlv": "",
+       "dlc": "2026-07-05",
+       "dateProduction": "2026-05-01",
+       "status": "warning",
+       "bloque": false,
+       "sellable": true
+      }
+     ],
+     "status": "warning",
+     "label": "Menthe · 25cl",
+     "sub": "10 bt vendables"
+    }
+   ],
+   [
+    "stack:menthe|50cl",
+    {
+     "id": "stack:menthe|50cl",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 1,
+     "col": 1,
+     "arome": "Menthe",
+     "format": "50cl",
+     "couleur": "#3cb371",
+     "contenanceCl": 50,
+     "crateSize": 40,
+     "total": 12,
+     "sellable": 0,
+     "demande": 20,
+     "expired": 0,
+     "invendable": 1,
+     "warning": 0,
+     "lots": [
+      {
+       "id": "l3",
+       "numero": "000095",
+       "quantite": 12,
+       "dlv": "2026-06-10",
+       "dlc": "2026-07-01",
+       "dateProduction": "2026-04-01",
+       "status": "invendable",
+       "bloque": false,
+       "sellable": false
+      }
+     ],
+     "status": "invendable",
+     "label": "Menthe · 50cl",
+     "sub": "0 bt vendables"
+    }
+   ],
+   [
+    "stack:menthe|1l",
+    {
+     "id": "stack:menthe|1l",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 1,
+     "col": 2,
+     "arome": "Menthe",
+     "format": "1L",
+     "couleur": "#3cb371",
+     "contenanceCl": 100,
+     "crateSize": 16,
+     "total": 5,
+     "sellable": 0,
+     "demande": 4,
+     "expired": 1,
+     "invendable": 0,
+     "warning": 0,
+     "lots": [
+      {
+       "id": "l4",
+       "numero": "000090",
+       "quantite": 5,
+       "dlv": "2026-05-01",
+       "dlc": "2026-06-01",
+       "dateProduction": "2026-03-01",
+       "status": "expired",
+       "bloque": false,
+       "sellable": false
+      }
+     ],
+     "status": "expired",
+     "label": "Menthe · 1L",
+     "sub": "0 bt vendables"
+    }
+   ],
+   [
+    "stack:peche|50cl",
+    {
+     "id": "stack:peche|50cl",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 2,
+     "col": 1,
+     "arome": "Pêche",
+     "format": "50cl",
+     "couleur": "#ffa07a",
+     "contenanceCl": 50,
+     "crateSize": 40,
+     "total": 30,
+     "sellable": 0,
+     "demande": 60,
+     "expired": 0,
+     "invendable": 0,
+     "warning": 0,
+     "lots": [
+      {
+       "id": "l5",
+       "numero": "000103",
+       "quantite": 30,
+       "dlv": "2026-09-05",
+       "dlc": "2026-10-05",
+       "dateProduction": "2026-06-05",
+       "status": "ok",
+       "bloque": true,
+       "sellable": false
+      }
+     ],
+     "status": "ok",
+     "label": "Pêche · 50cl",
+     "sub": "0 bt vendables"
+    }
+   ],
+   [
+    "stack:peche|1l",
+    {
+     "id": "stack:peche|1l",
+     "zone": "stock",
+     "kind": "stack",
+     "row": 2,
+     "col": 2,
+     "arome": "Pêche",
+     "format": "1L",
+     "couleur": "#ffa07a",
+     "contenanceCl": 100,
+     "crateSize": 16,
+     "total": 18,
+     "sellable": 18,
+     "demande": 30,
+     "expired": 0,
+     "invendable": 0,
+     "warning": 0,
+     "lots": [
+      {
+       "id": "l6",
+       "numero": "000104",
+       "quantite": 18,
+       "dlv": "2026-09-08",
+       "dlc": "2026-10-08",
+       "dateProduction": "2026-06-08",
+       "status": "ok",
+       "bloque": false,
+       "sellable": true
+      }
+     ],
+     "status": "ok",
+     "label": "Pêche · 1L",
+     "sub": "18 bt vendables"
+    }
+   ],
+   [
+    "order:k1",
+    {
+     "id": "order:k1",
+     "zone": "expedition",
+     "kind": "order",
+     "commandeId": "k1",
+     "numero": "250",
+     "client": "Café du Lac",
+     "statut": "en_attente",
+     "dateLivraison": "2026-06-12",
+     "days": -3,
+     "late": true,
+     "urgent": false,
+     "totalBt": 50,
+     "items": [
+      {
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "contenanceCl": 50,
+       "quantite": 30,
+       "couleur": "#b03060"
+      },
+      {
+       "arome": "Menthe",
+       "format": "50cl",
+       "contenanceCl": 50,
+       "quantite": 20,
+       "couleur": "#3cb371"
+      }
+     ],
+     "montant": null,
+     "status": "late",
+     "label": "#250 · Café du Lac",
+     "sub": "50 bt · livraison en retard de 3 j"
+    }
+   ],
+   [
+    "order:k4",
+    {
+     "id": "order:k4",
+     "zone": "expedition",
+     "kind": "order",
+     "commandeId": "k4",
+     "numero": "249",
+     "client": "Épicerie Bio",
+     "statut": "produite",
+     "dateLivraison": "2026-06-16",
+     "days": 1,
+     "late": false,
+     "urgent": false,
+     "totalBt": 10,
+     "items": [
+      {
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "contenanceCl": 50,
+       "quantite": 10,
+       "couleur": "#b03060"
+      }
+     ],
+     "montant": null,
+     "status": "ready",
+     "label": "#249 · Épicerie Bio",
+     "sub": "10 bt · livraison demain"
+    }
+   ],
+   [
+    "order:k2",
+    {
+     "id": "order:k2",
+     "zone": "expedition",
+     "kind": "order",
+     "commandeId": "k2",
+     "numero": "251",
+     "client": "Épicerie Bio",
+     "statut": "en_attente",
+     "dateLivraison": "2026-06-17",
+     "days": 2,
+     "late": false,
+     "urgent": true,
+     "totalBt": 54,
+     "items": [
+      {
+       "arome": "Hibiscus",
+       "format": "25cl",
+       "contenanceCl": 25,
+       "quantite": 24,
+       "couleur": "#b03060"
+      },
+      {
+       "arome": "Pêche",
+       "format": "1L",
+       "contenanceCl": 100,
+       "quantite": 30,
+       "couleur": "#ffa07a"
+      }
+     ],
+     "montant": null,
+     "status": "urgent",
+     "label": "#251 · Épicerie Bio",
+     "sub": "54 bt · livraison dans 2 j"
+    }
+   ],
+   [
+    "order:k3",
+    {
+     "id": "order:k3",
+     "zone": "expedition",
+     "kind": "order",
+     "commandeId": "k3",
+     "numero": "252",
+     "client": "Café du Lac",
+     "statut": "en_attente",
+     "dateLivraison": "2026-06-26",
+     "days": 11,
+     "late": false,
+     "urgent": false,
+     "totalBt": 108,
+     "items": [
+      {
+       "arome": "Pêche",
+       "format": "50cl",
+       "contenanceCl": 50,
+       "quantite": 60,
+       "couleur": "#ffa07a"
+      },
+      {
+       "arome": "Menthe",
+       "format": "25cl",
+       "contenanceCl": 25,
+       "quantite": 48,
+       "couleur": "#3cb371"
+      }
+     ],
+     "montant": null,
+     "status": "waiting",
+     "label": "#252 · Café du Lac",
+     "sub": "108 bt · livraison dans 11 j"
+    }
+   ],
+   [
+    "order:k7",
+    {
+     "id": "order:k7",
+     "zone": "expedition",
+     "kind": "order",
+     "commandeId": "k7",
+     "numero": "253",
+     "client": "Épicerie Bio",
+     "statut": "en_attente",
+     "dateLivraison": "",
+     "days": null,
+     "late": false,
+     "urgent": false,
+     "totalBt": 4,
+     "items": [
+      {
+       "arome": "Menthe",
+       "format": "1L",
+       "contenanceCl": 100,
+       "quantite": 4,
+       "couleur": "#3cb371"
+      }
+     ],
+     "montant": null,
+     "status": "waiting",
+     "label": "#253 · Épicerie Bio",
+     "sub": "4 bt · livraison sans date"
+    }
+   ],
+   [
+    "staff:e1",
+    {
+     "id": "staff:e1",
+     "zone": "equipe",
+     "kind": "staff",
+     "employeId": "e1",
+     "nom": "Alice Martin",
+     "initiales": "AM",
+     "present": true,
+     "since": "08:00",
+     "minutes": 150,
+     "couleur": "#5D7B3E",
+     "status": "present",
+     "label": "Alice Martin",
+     "sub": "Présent depuis 08:00"
+    }
+   ],
+   [
+    "staff:e2",
+    {
+     "id": "staff:e2",
+     "zone": "equipe",
+     "kind": "staff",
+     "employeId": "e2",
+     "nom": "Bruno Rossier",
+     "initiales": "BR",
+     "present": false,
+     "since": "",
+     "minutes": 0,
+     "couleur": "#2E72B8",
+     "status": "absent",
+     "label": "Bruno Rossier",
+     "sub": "Absent"
+    }
+   ]
+  ]
+ },
+ "grid": {
+  "rows": [
+   "Hibiscus",
+   "Menthe",
+   "Pêche"
+  ],
+  "cols": [
+   "25cl",
+   "50cl",
+   "1L"
+  ]
+ }
+}

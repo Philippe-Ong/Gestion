@@ -1,0 +1,796 @@
+<title>Tableau de bord
+</title>
+<div class="dash">
+<header class="dash-head">
+<div class="dash-head-text">
+<p class="dash-date">Lundi, 15 juin 2026
+</p>
+<p class="dash-summary">
+<span class="is-danger">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+<line x1="12" y1="8" x2="12" y2="12" />
+<line x1="12" y1="16" x2="12.01" y2="16" />
+</svg>3 priorités critiques
+</span>
+<span>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+<line x1="3" y1="6" x2="21" y2="6" />
+<path d="M16 10a4 4 0 0 1-8 0" />
+</svg>3 commandes à livrer sous 7 jours
+</span>
+<span>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+</svg>68 L à produire
+</span>
+</p>
+</div>
+<div class="dash-actions">
+<button type="button" class="btn btn-primary" data-click="dash-new-commande">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="12" y1="5" x2="12" y2="19" />
+<line x1="5" y1="12" x2="19" y2="12" />
+</svg>Commande
+</button>
+<button type="button" class="btn btn-secondary" data-click="dash-new-lot">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="12" y1="5" x2="12" y2="19" />
+<line x1="5" y1="12" x2="19" y2="12" />
+</svg>Lot
+</button>
+<a href="#pointage" class="btn btn-secondary">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="12" cy="12" r="10" />
+<polyline points="12 6 12 12 16 14" />
+</svg>Pointage
+</a>
+</div>
+</header>
+<div class="dash-grid">
+<div class="dash-stack">
+<section class="card dash-panel" aria-labelledby="dashPrioTitle">
+<div class="card-header">
+<h3 class="card-title" id="dashPrioTitle">À régler
+</h3>
+<span class="dash-count is-danger">7
+</span>
+</div>
+<div class="dash-panel-body">
+<ul class="dash-prio-list">
+<li>
+<button type="button" class="dash-prio dash-prio--danger" data-click="show-commande-details" data-id="k1">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+<line x1="12" y1="8" x2="12" y2="12" />
+<line x1="12" y1="16" x2="12.01" y2="16" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Critique :
+</span>Commande #250 en retard
+</span>
+<span class="dash-prio-text">Café du Lac · prévue le 12.06.2026
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-prio dash-prio--danger" data-click="twin-goto-stock" data-arome="Menthe" data-format="50cl">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+<line x1="12" y1="8" x2="12" y2="12" />
+<line x1="12" y1="16" x2="12.01" y2="16" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Critique :
+</span>Menthe · 50cl : 1 lot invendable
+</span>
+<span class="dash-prio-text">DLV dépassée : sortie (échantillon, casse, destruction) uniquement
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-prio dash-prio--danger" data-click="twin-goto-stock" data-arome="Menthe" data-format="1L">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+<line x1="12" y1="8" x2="12" y2="12" />
+<line x1="12" y1="16" x2="12.01" y2="16" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Critique :
+</span>Menthe · 1L : 1 lot expiré
+</span>
+<span class="dash-prio-text">À retirer ou corriger dans le stock
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-prio dash-prio--warning" data-click="show-commande-details" data-id="k2">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+<line x1="12" y1="9" x2="12" y2="13" />
+<line x1="12" y1="17" x2="12.01" y2="17" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Attention :
+</span>Livraison dans 2 j · #251
+</span>
+<span class="dash-prio-text">Épicerie Bio · encore à produire
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-prio dash-prio--warning" data-click="cloturer-pointage" data-id="p4">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+<line x1="12" y1="9" x2="12" y2="13" />
+<line x1="12" y1="17" x2="12.01" y2="17" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">Attention :
+</span>Pointage resté ouvert · Bruno Rossier
+</span>
+<span class="dash-prio-text">Arrivée le 13.06.2026 à 09:00 : départ à saisir
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-prio dash-prio--info" data-click="twin-goto-stock" data-arome="Hibiscus" data-format="25cl">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="12" cy="12" r="10" />
+<line x1="12" y1="16" x2="12" y2="12" />
+<line x1="12" y1="8" x2="12.01" y2="8" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">À surveiller :
+</span>Hibiscus · 25cl : DLV proche
+</span>
+<span class="dash-prio-text">1 lot à écouler en priorité
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+</ul>
+<details class="dash-more" data-dash-key="prio">
+<summary>Voir 1 autre priorité
+</summary>
+<ul class="dash-prio-list">
+<li>
+<button type="button" class="dash-prio dash-prio--info" data-click="twin-goto-stock" data-arome="Menthe" data-format="25cl">
+<span class="dash-prio-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="12" cy="12" r="10" />
+<line x1="12" y1="16" x2="12" y2="12" />
+<line x1="12" y1="8" x2="12.01" y2="8" />
+</svg>
+</span>
+<span class="dash-prio-body">
+<span class="dash-prio-title">
+<span class="dash-sr">À surveiller :
+</span>Menthe · 25cl : DLV proche
+</span>
+<span class="dash-prio-text">1 lot à écouler en priorité
+</span>
+</span>
+<span class="dash-prio-chev">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</span>
+</button>
+</li>
+</ul>
+</details>
+</div>
+</section>
+<section class="card dash-panel" aria-labelledby="dashLivTitle">
+<div class="card-header">
+<h3 class="card-title" id="dashLivTitle">Livraisons · 7 jours
+</h3>
+<span class="dash-count is-danger">3
+</span>
+</div>
+<div class="dash-panel-body">
+<div class="dash-week" role="group" aria-label="Livraisons prévues sur les 7 prochains jours">
+<button type="button" class="dash-day is-today is-empty" data-click="dash-goto-day" data-date="2026-06-15" aria-label="Lundi 15 juin : 0 livraison">
+<span class="dash-day-name">Auj.
+</span>
+<span class="dash-day-date">15
+</span>
+<span class="dash-day-count">–
+</span>
+<span class="dash-day-bt">&#160;
+</span>
+</button>
+<button type="button" class="dash-day" data-click="dash-goto-day" data-date="2026-06-16" aria-label="Mardi 16 juin : 1 livraison, 10 bouteilles">
+<span class="dash-day-name">Dem.
+</span>
+<span class="dash-day-date">16
+</span>
+<span class="dash-day-count">1
+</span>
+<span class="dash-day-bt">10 bt
+</span>
+</button>
+<button type="button" class="dash-day" data-click="dash-goto-day" data-date="2026-06-17" aria-label="Mercredi 17 juin : 1 livraison, 54 bouteilles">
+<span class="dash-day-name">mer.
+</span>
+<span class="dash-day-date">17
+</span>
+<span class="dash-day-count">1
+</span>
+<span class="dash-day-bt">54 bt
+</span>
+</button>
+<button type="button" class="dash-day is-empty" data-click="dash-goto-day" data-date="2026-06-18" aria-label="Jeudi 18 juin : 0 livraison">
+<span class="dash-day-name">jeu.
+</span>
+<span class="dash-day-date">18
+</span>
+<span class="dash-day-count">–
+</span>
+<span class="dash-day-bt">&#160;
+</span>
+</button>
+<button type="button" class="dash-day is-empty" data-click="dash-goto-day" data-date="2026-06-19" aria-label="Vendredi 19 juin : 0 livraison">
+<span class="dash-day-name">ven.
+</span>
+<span class="dash-day-date">19
+</span>
+<span class="dash-day-count">–
+</span>
+<span class="dash-day-bt">&#160;
+</span>
+</button>
+<button type="button" class="dash-day is-empty" data-click="dash-goto-day" data-date="2026-06-20" aria-label="Samedi 20 juin : 0 livraison">
+<span class="dash-day-name">sam.
+</span>
+<span class="dash-day-date">20
+</span>
+<span class="dash-day-count">–
+</span>
+<span class="dash-day-bt">&#160;
+</span>
+</button>
+<button type="button" class="dash-day is-empty" data-click="dash-goto-day" data-date="2026-06-21" aria-label="Dimanche 21 juin : 0 livraison">
+<span class="dash-day-name">dim.
+</span>
+<span class="dash-day-date">21
+</span>
+<span class="dash-day-count">–
+</span>
+<span class="dash-day-bt">&#160;
+</span>
+</button>
+</div>
+<ul class="dash-rows">
+<li>
+<button type="button" class="dash-row" data-click="show-commande-details" data-id="k1">
+<span class="dash-row-main">
+<span class="dash-row-title">Café du Lac
+<span class="dash-row-num">#250
+</span>
+</span>
+<span class="dash-row-sub">50 bt · Hibiscus, Menthe
+</span>
+</span>
+<span class="dash-row-side">
+<span class="dash-when is-late">En retard de 3 j
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-row" data-click="show-commande-details" data-id="k4">
+<span class="dash-row-main">
+<span class="dash-row-title">Épicerie Bio
+<span class="dash-row-num">#249
+</span>
+</span>
+<span class="dash-row-sub">10 bt · Hibiscus
+</span>
+</span>
+<span class="dash-row-side">
+<span class="dash-when">Demain
+</span>
+<span class="badge badge-produite">Produite
+</span>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="dash-row" data-click="show-commande-details" data-id="k2">
+<span class="dash-row-main">
+<span class="dash-row-title">Épicerie Bio
+<span class="dash-row-num">#251
+</span>
+</span>
+<span class="dash-row-sub">54 bt · Hibiscus, Pêche
+</span>
+</span>
+<span class="dash-row-side">
+<span class="dash-when">Mer. 17.06
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+<div class="dash-panel-foot">
+<span>2 commandes prévues plus tard
+</span>
+<a href="#commandes" class="dash-link">Toutes les commandes
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</a>
+</div>
+</section>
+</div>
+<section class="card dash-panel dash-todos" aria-labelledby="dashTodoTitle">
+<div class="card-header">
+<h3 class="card-title" id="dashTodoTitle">À faire
+</h3>
+</div>
+<form class="dash-todo-form" autocomplete="off">
+<input type="text" id="todoInput" placeholder="Ajouter une tâche…" aria-label="Nouvelle tâche" maxlength="200">
+<button type="submit" class="btn btn-primary" data-click="dash-add-todo" data-prevent="">Ajouter
+</button>
+</form>
+<ul class="dash-todo-list">
+<li class="dash-todo-item">
+<button type="button" class="dash-todo-toggle" data-click="toggle-todo" data-id="t1" aria-pressed="false">
+<span class="dash-todo-check">
+</span>
+<span class="dash-todo-label">
+</span>
+</button>
+<button type="button" class="dash-todo-del" data-click="delete-todo" data-id="t1" aria-label="Supprimer la tâche « undefined »">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="18" y1="6" x2="6" y2="18" />
+<line x1="6" y1="6" x2="18" y2="18" />
+</svg>
+</button>
+</li>
+<li class="dash-todo-item">
+<button type="button" class="dash-todo-toggle" data-click="toggle-todo" data-id="t2" aria-pressed="false">
+<span class="dash-todo-check">
+</span>
+<span class="dash-todo-label">
+</span>
+</button>
+<button type="button" class="dash-todo-del" data-click="delete-todo" data-id="t2" aria-label="Supprimer la tâche « undefined »">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="18" y1="6" x2="6" y2="18" />
+<line x1="6" y1="6" x2="18" y2="18" />
+</svg>
+</button>
+</li>
+</ul>
+</section>
+</div>
+<section class="card dash-trends" aria-labelledby="dashTrendsTitle">
+<div class="card-header">
+<div>
+<h3 class="card-title" id="dashTrendsTitle">Ventes
+</h3>
+<p class="dash-muted">Commandes livrées du 30.03.2026 au 15.06.2026
+</p>
+</div>
+<div class="dash-controls">
+<div class="segmented-filter" role="group" aria-label="Période">
+<button type="button" class="segment active" data-click="set-filter" data-name="dash_periode" data-value="semaines" data-render="renderDashboard" aria-pressed="true">12 semaines
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="dash_periode" data-value="mois" data-render="renderDashboard" aria-pressed="false">12 mois
+</button>
+</div>
+<div class="segmented-filter" role="group" aria-label="Mesure">
+<button type="button" class="segment" data-click="set-filter" data-name="dash_mesure" data-value="ca" data-render="renderDashboard" aria-pressed="false" disabled title="Aucun tarif client connu pour ces livraisons">CA
+</button>
+<button type="button" class="segment active" data-click="set-filter" data-name="dash_mesure" data-value="bt" data-render="renderDashboard" aria-pressed="true">Bouteilles
+</button>
+</div>
+</div>
+</div>
+<div class="dash-stats">
+<div class="dash-stat">
+<span class="dash-stat-label">CA livré
+</span>
+<span class="dash-stat-value">—
+</span>
+<span class="dash-stat-sub">1 ligne sans tarif · 20 bt
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Bouteilles livrées
+</span>
+<span class="dash-stat-value">20
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Livraisons
+</span>
+<span class="dash-stat-value">1
+</span>
+<span class="dash-stat-sub">1 avec tarif manquant
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Panier moyen
+</span>
+<span class="dash-stat-value">—
+</span>
+<span class="dash-stat-sub">Tarifs complets uniquement
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Bouteilles produites
+</span>
+<span class="dash-stat-value">0
+</span>
+</div>
+</div>
+<div class="dash-trends-body">
+<div class="dash-trends-chart">
+<h4 class="dash-subtitle">Bouteilles livrées par semaine
+</h4>
+<div class="dash-chart" id="dashChart" role="group" aria-label="Bouteilles livrées par semaine">
+<div class="dash-chart-plot">
+<div class="dash-chart-area">
+<div class="dash-chart-line is-base" style="bottom:0.00%" aria-hidden="true">
+<span>0
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:25.00%" aria-hidden="true">
+<span>5
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:50.00%" aria-hidden="true">
+<span>10
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:75.00%" aria-hidden="true">
+<span>15
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:100.00%" aria-hidden="true">
+<span>20
+</span>
+</div>
+<div class="dash-chart-cols">
+<div class="dash-col" tabindex="-1" data-title="Semaine du 30.03 au 05.04" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 30.03 au 05.04 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 06.04 au 12.04" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 06.04 au 12.04 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 13.04 au 19.04" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 13.04 au 19.04 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 20.04 au 26.04" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 20.04 au 26.04 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 27.04 au 03.05" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 27.04 au 03.05 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 04.05 au 10.05" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 04.05 au 10.05 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 11.05 au 17.05" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 11.05 au 17.05 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 18.05 au 24.05" data-value="20 bt" data-sub="1 livraison · 1 ligne sans tarif · 20 bt" aria-label="Semaine du 18.05 au 24.05 : 20 bt, 1 livraison · 1 ligne sans tarif · 20 bt">
+<span class="dash-bar" style="height:100.00%">
+<span class="dash-bar-label">20
+</span>
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 25.05 au 31.05" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 25.05 au 31.05 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 01.06 au 07.06" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 01.06 au 07.06 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Semaine du 08.06 au 14.06" data-value="0 bt" data-sub="0 livraison" aria-label="Semaine du 08.06 au 14.06 : 0 bt, 0 livraison">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+<div class="dash-col is-current" tabindex="0" data-title="Semaine du 15.06 au 21.06" data-value="0 bt" data-sub="0 livraison · période en cours" aria-label="Semaine du 15.06 au 21.06 : 0 bt, 0 livraison · période en cours">
+<span class="dash-bar" style="height:0.00%">
+</span>
+</div>
+</div>
+</div>
+<div class="dash-tip" id="dashChartTip" aria-hidden="true" hidden>
+<span class="dash-tip-value">
+</span>
+<span class="dash-tip-label">
+</span>
+<span class="dash-tip-sub">
+</span>
+</div>
+</div>
+<div class="dash-chart-x" aria-hidden="true">
+<span>30.03
+</span>
+<span>06.04
+</span>
+<span>13.04
+</span>
+<span>20.04
+</span>
+<span>27.04
+</span>
+<span>04.05
+</span>
+<span>11.05
+</span>
+<span>18.05
+</span>
+<span>25.05
+</span>
+<span>01.06
+</span>
+<span>08.06
+</span>
+<span class="is-current">15.06
+</span>
+</div>
+<details class="dash-table" data-dash-key="table">
+<summary>Voir les données
+</summary>
+<div class="dash-table-wrap">
+<table>
+<thead>
+<tr>
+<th scope="col">Semaine
+</th>
+<th scope="col">Livraisons
+</th>
+<th scope="col">Bouteilles
+</th>
+<th scope="col">CA
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Semaine du 30.03 au 05.04
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 06.04 au 12.04
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 13.04 au 19.04
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 20.04 au 26.04
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 27.04 au 03.05
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 04.05 au 10.05
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 11.05 au 17.05
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 18.05 au 24.05
+</th>
+<td>1
+</td>
+<td>20
+</td>
+<td>—
+<br>
+<small>1 ligne sans tarif · 20 bt
+</small>
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 25.05 au 31.05
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 01.06 au 07.06
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 08.06 au 14.06
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Semaine du 15.06 au 21.06
+</th>
+<td>0
+</td>
+<td>0
+</td>
+<td>—
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+</div>
+<div class="dash-trends-side">
+<div class="dash-rank">
+<h4 class="dash-subtitle">Meilleurs clients
+</h4>
+<ol class="dash-rank-list">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name">Café du Lac
+</span>
+</span>
+<span class="dash-rank-value">20 bt
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+<div class="dash-rank">
+<h4 class="dash-subtitle">Ventes par arôme
+</h4>
+<ol class="dash-rank-list">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-dot" style="background:#b03060" aria-hidden="true">
+</span>
+<span class="dash-rank-name">Hibiscus
+</span>
+</span>
+<span class="dash-rank-value">20 bt
+<small> · 100 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+</div>

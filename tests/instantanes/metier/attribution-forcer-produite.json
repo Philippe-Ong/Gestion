@@ -1,0 +1,528 @@
+{
+ "plan": {
+  "__map": [
+   [
+    "k4",
+    {
+     "commande": {
+      "id": "k4",
+      "numero": "249",
+      "clientId": "c2",
+      "dateCommande": "2026-05-28",
+      "dateLivraison": "2026-06-16",
+      "statut": "produite",
+      "items": [
+       {
+        "aromeId": "a1",
+        "formatId": "f2",
+        "quantite": 10
+       }
+      ]
+     },
+     "client": {
+      "id": "c2",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "email": "bio@exemple.ch",
+      "telephone": "",
+      "actif": true
+     },
+     "minJours": 0,
+     "lignes": [
+      {
+       "key": "hibiscus|50cl",
+       "item": {
+        "aromeId": "a1",
+        "formatId": "f2",
+        "quantite": 10
+       },
+       "arome": {
+        "id": "a1",
+        "nom": "Hibiscus",
+        "couleur": "#b03060",
+        "actif": true
+       },
+       "format": {
+        "id": "f2",
+        "nom": "50cl",
+        "contenanceCl": 50
+       },
+       "demande": 10,
+       "lots": [
+        {
+         "lot": {
+          "id": "l1",
+          "numLot": "000101",
+          "arome": "Hibiscus",
+          "format": "50cl",
+          "quantite": 40,
+          "dateProduction": "2026-06-01",
+          "dlv": "2026-09-01",
+          "dlc": "2026-10-01"
+         },
+         "quantite": 10
+        }
+       ],
+       "manque": 0
+      }
+     ]
+    }
+   ],
+   [
+    "k2",
+    {
+     "commande": {
+      "id": "k2",
+      "numero": "251",
+      "clientId": "c2",
+      "dateCommande": "2026-06-10",
+      "dateLivraison": "2026-06-17",
+      "statut": "en_attente",
+      "items": [
+       {
+        "aromeId": "a1",
+        "formatId": "f1",
+        "quantite": 24
+       },
+       {
+        "aromeId": "a3",
+        "formatId": "f3",
+        "quantite": 30
+       }
+      ]
+     },
+     "client": {
+      "id": "c2",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "email": "bio@exemple.ch",
+      "telephone": "",
+      "actif": true
+     },
+     "minJours": 0,
+     "lignes": [
+      {
+       "key": "hibiscus|25cl",
+       "item": {
+        "aromeId": "a1",
+        "formatId": "f1",
+        "quantite": 24
+       },
+       "arome": {
+        "id": "a1",
+        "nom": "Hibiscus",
+        "couleur": "#b03060",
+        "actif": true
+       },
+       "format": {
+        "id": "f1",
+        "nom": "25cl",
+        "contenanceCl": 25
+       },
+       "demande": 24,
+       "lots": [
+        {
+         "lot": {
+          "id": "l2",
+          "numLot": "000102",
+          "arome": "Hibiscus",
+          "format": "25cl",
+          "quantite": 24,
+          "dateProduction": "2026-05-20",
+          "dlv": "2026-06-19",
+          "dlc": "2026-07-20"
+         },
+         "quantite": 24
+        }
+       ],
+       "manque": 0
+      },
+      {
+       "key": "peche|1l",
+       "item": {
+        "aromeId": "a3",
+        "formatId": "f3",
+        "quantite": 30
+       },
+       "arome": {
+        "id": "a3",
+        "nom": "Pêche",
+        "couleur": "#ffa07a",
+        "actif": true,
+        "terroirFribourg": true
+       },
+       "format": {
+        "id": "f3",
+        "nom": "1L",
+        "contenanceCl": 100
+       },
+       "demande": 30,
+       "lots": [
+        {
+         "lot": {
+          "id": "l6",
+          "numLot": "000104",
+          "arome": "Pêche",
+          "format": "1L",
+          "quantite": 18,
+          "dateProduction": "2026-06-08",
+          "dlv": "2026-09-08",
+          "dlc": "2026-10-08"
+         },
+         "quantite": 18
+        }
+       ],
+       "manque": 12
+      }
+     ]
+    }
+   ],
+   [
+    "k1",
+    {
+     "commande": {
+      "id": "k1",
+      "numero": "250",
+      "clientId": "c1",
+      "dateCommande": "2026-06-01",
+      "dateLivraison": "2026-06-12",
+      "statut": "en_attente",
+      "items": [
+       {
+        "aromeId": "a1",
+        "formatId": "f2",
+        "quantite": 30
+       },
+       {
+        "aromeId": "a2",
+        "formatId": "f2",
+        "quantite": 20
+       }
+      ]
+     },
+     "client": {
+      "id": "c1",
+      "nom": "Café du Lac",
+      "adresse": "Quai 1, 1700 Fribourg",
+      "email": "cafe@exemple.ch",
+      "telephone": "026 000 00 01",
+      "actif": true,
+      "dureeVieMinJours": 30,
+      "prix": {
+       "25cl": "2.50",
+       "50cl": "3.80",
+       "1L": "6.50"
+      }
+     },
+     "minJours": 30,
+     "lignes": [
+      {
+       "key": "hibiscus|50cl",
+       "item": {
+        "aromeId": "a1",
+        "formatId": "f2",
+        "quantite": 30
+       },
+       "arome": {
+        "id": "a1",
+        "nom": "Hibiscus",
+        "couleur": "#b03060",
+        "actif": true
+       },
+       "format": {
+        "id": "f2",
+        "nom": "50cl",
+        "contenanceCl": 50
+       },
+       "demande": 30,
+       "lots": [
+        {
+         "lot": {
+          "id": "l1",
+          "numLot": "000101",
+          "arome": "Hibiscus",
+          "format": "50cl",
+          "quantite": 40,
+          "dateProduction": "2026-06-01",
+          "dlv": "2026-09-01",
+          "dlc": "2026-10-01"
+         },
+         "quantite": 30
+        }
+       ],
+       "manque": 0
+      },
+      {
+       "key": "menthe|50cl",
+       "item": {
+        "aromeId": "a2",
+        "formatId": "f2",
+        "quantite": 20
+       },
+       "arome": {
+        "id": "a2",
+        "nom": "Menthe",
+        "couleur": "#3cb371",
+        "actif": true
+       },
+       "format": {
+        "id": "f2",
+        "nom": "50cl",
+        "contenanceCl": 50
+       },
+       "demande": 20,
+       "lots": [],
+       "manque": 20
+      }
+     ]
+    }
+   ],
+   [
+    "k3",
+    {
+     "commande": {
+      "id": "k3",
+      "numero": "252",
+      "clientId": "c1",
+      "dateCommande": "2026-06-12",
+      "dateLivraison": "2026-06-26",
+      "statut": "en_attente",
+      "items": [
+       {
+        "aromeId": "a3",
+        "formatId": "f2",
+        "quantite": 60
+       },
+       {
+        "aromeId": "a2",
+        "formatId": "f1",
+        "quantite": 48
+       }
+      ]
+     },
+     "client": {
+      "id": "c1",
+      "nom": "Café du Lac",
+      "adresse": "Quai 1, 1700 Fribourg",
+      "email": "cafe@exemple.ch",
+      "telephone": "026 000 00 01",
+      "actif": true,
+      "dureeVieMinJours": 30,
+      "prix": {
+       "25cl": "2.50",
+       "50cl": "3.80",
+       "1L": "6.50"
+      }
+     },
+     "minJours": 30,
+     "lignes": [
+      {
+       "key": "peche|50cl",
+       "item": {
+        "aromeId": "a3",
+        "formatId": "f2",
+        "quantite": 60
+       },
+       "arome": {
+        "id": "a3",
+        "nom": "Pêche",
+        "couleur": "#ffa07a",
+        "actif": true,
+        "terroirFribourg": true
+       },
+       "format": {
+        "id": "f2",
+        "nom": "50cl",
+        "contenanceCl": 50
+       },
+       "demande": 60,
+       "lots": [],
+       "manque": 60
+      },
+      {
+       "key": "menthe|25cl",
+       "item": {
+        "aromeId": "a2",
+        "formatId": "f1",
+        "quantite": 48
+       },
+       "arome": {
+        "id": "a2",
+        "nom": "Menthe",
+        "couleur": "#3cb371",
+        "actif": true
+       },
+       "format": {
+        "id": "f1",
+        "nom": "25cl",
+        "contenanceCl": 25
+       },
+       "demande": 48,
+       "lots": [],
+       "manque": 48
+      }
+     ]
+    }
+   ],
+   [
+    "k7",
+    {
+     "commande": {
+      "id": "k7",
+      "numero": "253",
+      "clientId": "c2",
+      "dateCommande": "2026-06-14",
+      "dateLivraison": "",
+      "statut": "en_attente",
+      "items": [
+       {
+        "aromeId": "a2",
+        "formatId": "f3",
+        "quantite": 4
+       }
+      ]
+     },
+     "client": {
+      "id": "c2",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "email": "bio@exemple.ch",
+      "telephone": "",
+      "actif": true
+     },
+     "minJours": 0,
+     "lignes": [
+      {
+       "key": "menthe|1l",
+       "item": {
+        "aromeId": "a2",
+        "formatId": "f3",
+        "quantite": 4
+       },
+       "arome": {
+        "id": "a2",
+        "nom": "Menthe",
+        "couleur": "#3cb371",
+        "actif": true
+       },
+       "format": {
+        "id": "f3",
+        "nom": "1L",
+        "contenanceCl": 100
+       },
+       "demande": 4,
+       "lots": [],
+       "manque": 4
+      }
+     ]
+    }
+   ]
+  ]
+ },
+ "parLot": {
+  "__map": [
+   [
+    "l1",
+    [
+     {
+      "commande": {
+       "id": "k4",
+       "numero": "249",
+       "clientId": "c2",
+       "dateCommande": "2026-05-28",
+       "dateLivraison": "2026-06-16",
+       "statut": "produite",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f2",
+         "quantite": 10
+        }
+       ]
+      },
+      "quantite": 10
+     },
+     {
+      "commande": {
+       "id": "k1",
+       "numero": "250",
+       "clientId": "c1",
+       "dateCommande": "2026-06-01",
+       "dateLivraison": "2026-06-12",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f2",
+         "quantite": 30
+        },
+        {
+         "aromeId": "a2",
+         "formatId": "f2",
+         "quantite": 20
+        }
+       ]
+      },
+      "quantite": 30
+     }
+    ]
+   ],
+   [
+    "l2",
+    [
+     {
+      "commande": {
+       "id": "k2",
+       "numero": "251",
+       "clientId": "c2",
+       "dateCommande": "2026-06-10",
+       "dateLivraison": "2026-06-17",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f1",
+         "quantite": 24
+        },
+        {
+         "aromeId": "a3",
+         "formatId": "f3",
+         "quantite": 30
+        }
+       ]
+      },
+      "quantite": 24
+     }
+    ]
+   ],
+   [
+    "l6",
+    [
+     {
+      "commande": {
+       "id": "k2",
+       "numero": "251",
+       "clientId": "c2",
+       "dateCommande": "2026-06-10",
+       "dateLivraison": "2026-06-17",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f1",
+         "quantite": 24
+        },
+        {
+         "aromeId": "a3",
+         "formatId": "f3",
+         "quantite": 30
+        }
+       ]
+      },
+      "quantite": 18
+     }
+    ]
+   ]
+  ]
+ }
+}

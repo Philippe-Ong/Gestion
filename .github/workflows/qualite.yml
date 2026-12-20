@@ -1,0 +1,30 @@
+# Vérifie chaque push et chaque pull request : ESLint, puis les tests Node
+# (règles métier, instantanés des calculs et du rendu des pages, cohérence du dépôt).
+name: Qualité
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test

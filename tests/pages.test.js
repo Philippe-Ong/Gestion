@@ -1,0 +1,79 @@
+// Rendu de chaque page, onglet et fenêtre principale dans un vrai DOM (linkedom),
+// avec le jeu de données de référence. Vérifie qu'aucun rendu ne lève d'erreur
+// ni n'en journalise, et compare le HTML produit à son instantané : un
+// refactoring sans changement visible laisse ces fichiers identiques.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chargerApp } = require('./outils/charger');
+const { instantaneHtml } = require('./outils/instantane');
+const { jeuDeDonnees } = require('./donnees');
+
+const PAGES = [
+    ['tableau-de-bord', 'dashboard'],
+    ['jumeau', 'jumeau'],
+    ['stock', 'stock'],
+    ['historique', 'historique'],
+    ['pointage-semaine', 'pointage'],
+    ['pointage-mois', 'pointage', { pointage_vue: 'mois' }],
+    ['pointage-annee', 'pointage', { pointage_vue: 'annee' }],
+    ['commandes', 'commandes'],
+    ['archives', 'archives'],
+    ['livraisons', 'livraisons'],
+    ['production-auto', 'production'],
+    ['production-manuel', 'production', { productionMode: 'manuel' }],
+    ['production-journal', 'production', { production_vue: 'journal' }],
+    ['inventaire', 'inventaire'],
+    ['inventaire-ingredients', 'inventaire', { inventaire_type: 'ingredient' }],
+    ['inventaire-emballages', 'inventaire', { inventaire_type: 'emballage' }],
+    ['hygiene-productions', 'hygiene'],
+    ['hygiene-historique', 'hygiene', { hygiene_vue: 'historique' }],
+    ['hygiene-fiches', 'hygiene', { hygiene_vue: 'fiches' }],
+    ...['journal', 'grand-livre', 'bilan', 'resultat', 'creances', 'dettes', 'plan', 'stats']
+        .map(vue => [`compta-${vue}`, 'comptabilite', { compta_vue: vue }]),
+    ['parametres', 'parametres']
+];
+
+// Fenêtres : [nom, expression qui l'ouvre]
+const FENETRES = [
+    ['commande-details', "showCommandeDetails('k2')"],
+    ['commande-nouvelle', 'showCommandeModal()'],
+    ['commande-edition', "showCommandeModal('k3')"],
+    ['lot-tracabilite', "showLotTraceModal('l1')"],
+    ['lot-rappel', "showLotRappelModal('000101')"],
+    ['lot-vente', "showVendreModal('l6')"],
+    ['livraison-details', "showLivraisonDetails('bl1')"],
+    ['facture', "showFactureModal('bl2')"],
+    ['facture-resume', "showFactureModal('bl1')"],
+    ['client-details', "showClientDetails('c1')"],
+    ['recette', "showRecetteModal('r3')"],
+    ['inventaire-article', "showInventaireModal('consommable', 'i2')"],
+    ['inventaire-lots', "showInventaireLotsModal('i2')"],
+    ['pointage-jour', "showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })"],
+    ['compta-ecriture', "showComptaEcritureModal({ id: 'ecr-2' })"],
+    ['compta-piece', "showComptaPieceModal('ecr-2')"],
+    ['production-brassin', "(navigateTo('production'), showProductionModal(productionPlannerState.brassins[0].key))"]
+];
+
+const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);
+
+for (const [nom, page, filtres = {}] of PAGES) {
+    test(`page ${nom}`, () => {
+        const app = chargerApp({ tables: jeuDeDonnees(), filtres, dom: true });
+        app.evaluer(`navigateTo(${JSON.stringify(page)})`);
+        assert.deepEqual(app.journal.erreurs, []);
+        const titre = app.evaluer("document.getElementById('pageTitle').textContent");
+        instantaneHtml(`pages/${nom}`, `<title>${titre}</title>${html(app, 'content')}`);
+    });
+}
+
+for (const [nom, ouvrir] of FENETRES) {
+    test(`fenêtre ${nom}`, () => {
+        const app = chargerApp({ tables: jeuDeDonnees(), dom: true });
+        app.evaluer(ouvrir);
+        assert.deepEqual(app.journal.erreurs, []);
+        const titre = app.evaluer("document.getElementById('modalTitle').textContent");
+        assert.ok(titre, 'la fenêtre a un titre');
+        instantaneHtml(`fenetres/${nom}`, `<title>${titre}</title>${html(app, 'modalBody')}<footer>${html(app, 'modalFooter')}</footer>`);
+    });
+}

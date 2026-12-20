@@ -1,0 +1,57 @@
+<title>Hygiène
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment active" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="productions" aria-pressed="true">Productions
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="historique" aria-pressed="false">Historique
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="fiches" aria-pressed="false">Fiches de contrôle
+</button>
+</div>
+</div>
+</div>
+<section class="stock-section hyg-section" aria-labelledby="hygPieceTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="hygPieceTitle">Pièce
+</h2>
+</div>
+<div class="hyg-par" role="group" aria-label="Contrôles saisis par">
+<span class="hyg-par-label">Par
+</span>
+<button type="button" class="hyg-chip" data-click="hyg-par" data-id="e1" aria-pressed="true">
+<span class="dash-avatar ptg-avatar is-present" style="--avatar:#5D7B3E" aria-hidden="true">AM
+</span>
+<span>Alice Martin
+</span>
+</button>
+<button type="button" class="hyg-chip" data-click="hyg-par" data-id="e2" aria-pressed="false">
+<span class="dash-avatar ptg-avatar" style="--avatar:#2E72B8" aria-hidden="true">BR
+</span>
+<span>Bruno Rossier
+</span>
+</button>
+</div>
+<div class="hyg-annexes hyg-annexes--seul">
+<article class="hyg-box" data-hyg-box="piece">
+<div class="hyg-box-head">
+<h3 class="hyg-box-title">Pièce
+</h3>
+<span class="hyg-lim">&lt; 25 °C · 1× par semaine
+</span>
+</div>
+<div class="hyg-slot">
+<span class="hyg-slot-label">Cette semaine
+</span>
+<div class="hyg-slot-body">
+<form class="hyg-form" data-no-submit="">
+<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" class="hyg-input" data-hyg-input="||piece|" aria-label="Température de la pièce" placeholder="°C">
+<button type="submit" class="btn btn-sm btn-primary" data-click="hyg-mesure" data-cle="||piece|">Enregistrer
+</button>
+</form>
+</div>
+</div>
+</article>
+</div>
+</section>

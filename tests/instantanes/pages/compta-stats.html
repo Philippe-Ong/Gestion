@@ -1,0 +1,490 @@
+<title>Comptabilité
+</title>
+<div class="cpt">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="cpt-vues">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="compta-vue" data-value="journal" aria-pressed="false">Journal
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="grand-livre" aria-pressed="false">Grand livre
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="bilan" aria-pressed="false">Bilan
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="resultat" aria-pressed="false">Résultat
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="creances" aria-pressed="false">Créances
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="dettes" aria-pressed="false">Dettes
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="plan" aria-pressed="false">Plan comptable
+</button>
+<button type="button" class="segment active" data-click="compta-vue" data-value="stats" aria-pressed="true">Statistiques
+</button>
+</div>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<span class="cpt-exercice-seul">2026
+</span>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Comptabilité">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-import">Importer Excel
+</button>
+<button type="button" data-click="compta-exercice-donnees">Données de base
+</button>
+<button type="button" data-click="compta-ouverture">Bilan d'ouverture
+</button>
+<button type="button" data-click="compta-exercice-nouveau">Nouvel exercice
+</button>
+</div>
+</details>
+<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture
+</button>
+</div>
+</div>
+<div class="dash-stats cpt-stats-cles">
+<div class="dash-stat">
+<span class="dash-stat-label">Ventes
+</span>
+<span class="dash-stat-value">921,50
+<small>CHF
+</small>
+</span>
+<span class="dash-stat-sub">moyenne 153,58 par mois
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Charges
+</span>
+<span class="dash-stat-value">5'612,40
+<small>CHF
+</small>
+</span>
+<span class="dash-stat-sub">moyenne 935,40 par mois
+</span>
+</div>
+<div class="dash-stat is-perte">
+<span class="dash-stat-label">Perte
+</span>
+<span class="dash-stat-value">4'690,90
+<small>CHF
+</small>
+</span>
+<span class="dash-stat-sub">−509,1 % des ventes
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Trésorerie
+</span>
+<span class="dash-stat-value">7'690,00
+<small>CHF
+</small>
+</span>
+<span class="dash-stat-sub">caisse et banque · 12'500,00 au 01.01.2026
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Factures ouvertes
+</span>
+<span class="dash-stat-value">421,50
+<small>CHF
+</small>
+</span>
+<span class="dash-stat-sub">2 factures · la plus ancienne du 10.02.2026
+</span>
+</div>
+<div class="dash-stat">
+<span class="dash-stat-label">Délai de paiement
+</span>
+<span class="dash-stat-value">—
+</span>
+</div>
+</div>
+<section class="stock-group cpt-carte cpt-stats-carte">
+<div class="cpt-stats-entete">
+<h3 class="cpt-stats-sous-titre">Ventes par mois
+</h3>
+<div class="segmented-filter" role="group" aria-label="Mesure">
+<button type="button" class="segment active" data-click="compta-stats-mesure" data-value="ventes" aria-pressed="true">Ventes
+</button>
+<button type="button" class="segment" data-click="compta-stats-mesure" data-value="charges" aria-pressed="false">Charges
+</button>
+<button type="button" class="segment" data-click="compta-stats-mesure" data-value="resultat" aria-pressed="false">Résultat
+</button>
+<button type="button" class="segment" data-click="compta-stats-mesure" data-value="tresorerie" aria-pressed="false">Trésorerie
+</button>
+</div>
+</div>
+<div class="dash-chart cpt-chart" id="cptStatsChart" role="group" aria-label="Ventes par mois en 2026" style="--cols:12">
+<div class="dash-chart-plot">
+<div class="dash-chart-area">
+<div class="dash-chart-line is-base" style="bottom:0.00%" aria-hidden="true">
+<span>0
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:50.00%" aria-hidden="true">
+<span>500
+</span>
+</div>
+<div class="dash-chart-line" style="bottom:100.00%" aria-hidden="true">
+<span>1 k
+</span>
+</div>
+<div class="dash-chart-cols">
+<div class="dash-col" tabindex="-1" data-title="Janvier 2026" data-value="0,00 CHF" data-sub="" aria-label="Janvier 2026 : 0,00 CHF">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Février 2026" data-value="845,50 CHF" data-sub="" aria-label="Février 2026 : 845,50 CHF">
+<span class="dash-bar" style="--b:0.00%;--h:84.55%">
+<span class="dash-bar-label">846
+</span>
+</span>
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mars 2026" data-value="0,00 CHF" data-sub="" aria-label="Mars 2026 : 0,00 CHF">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Avril 2026" data-value="0,00 CHF" data-sub="" aria-label="Avril 2026 : 0,00 CHF">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Mai 2026" data-value="76,00 CHF" data-sub="" aria-label="Mai 2026 : 76,00 CHF">
+<span class="dash-bar" style="--b:0.00%;--h:7.60%">
+</span>
+</div>
+<div class="dash-col is-current" tabindex="0" data-title="Juin 2026" data-value="0,00 CHF" data-sub="" aria-label="Juin 2026 : 0,00 CHF">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Juillet 2026" data-value="—" data-sub="" aria-label="Juillet 2026 : —">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Août 2026" data-value="—" data-sub="" aria-label="Août 2026 : —">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Septembre 2026" data-value="—" data-sub="" aria-label="Septembre 2026 : —">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Octobre 2026" data-value="—" data-sub="" aria-label="Octobre 2026 : —">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Novembre 2026" data-value="—" data-sub="" aria-label="Novembre 2026 : —">
+</div>
+<div class="dash-col" tabindex="-1" data-title="Décembre 2026" data-value="—" data-sub="" aria-label="Décembre 2026 : —">
+</div>
+</div>
+</div>
+<div class="dash-tip" aria-hidden="true" hidden>
+<span class="dash-tip-value">
+</span>
+<span class="dash-tip-label">
+</span>
+<span class="dash-tip-sub">
+</span>
+</div>
+</div>
+<div class="dash-chart-x" aria-hidden="true">
+<span>janv
+</span>
+<span data-mineur="">févr
+</span>
+<span>mars
+</span>
+<span data-mineur="">avr
+</span>
+<span>mai
+</span>
+<span class="is-current" data-mineur="">juin
+</span>
+<span>juil
+</span>
+<span data-mineur="">août
+</span>
+<span>sept
+</span>
+<span data-mineur="">oct
+</span>
+<span>nov
+</span>
+<span data-mineur="">déc
+</span>
+</div>
+</div>
+<details class="dash-table cpt-stats-table" data-dash-key="compta-stats-table">
+<summary>Voir les données
+</summary>
+<div class="dash-table-wrap">
+<table>
+<thead>
+<tr>
+<th scope="col">Mois
+</th>
+<th scope="col">Ventes
+</th>
+<th scope="col">Charges
+</th>
+<th scope="col">Résultat
+</th>
+<th scope="col">Trésorerie
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Janvier
+</th>
+<td>0,00
+</td>
+<td>1'200,00
+</td>
+<td>-1'200,00
+</td>
+<td>11'300,00
+</td>
+</tr>
+<tr>
+<th scope="row">Février
+</th>
+<td>845,50
+</td>
+<td>312,40
+</td>
+<td>533,10
+</td>
+<td>11'300,00
+</td>
+</tr>
+<tr>
+<th scope="row">Mars
+</th>
+<td>0,00
+</td>
+<td>0,00
+</td>
+<td>0,00
+</td>
+<td>11'800,00
+</td>
+</tr>
+<tr>
+<th scope="row">Avril
+</th>
+<td>0,00
+</td>
+<td>4'100,00
+</td>
+<td>-4'100,00
+</td>
+<td>7'700,00
+</td>
+</tr>
+<tr>
+<th scope="row">Mai
+</th>
+<td>76,00
+</td>
+<td>0,00
+</td>
+<td>76,00
+</td>
+<td>7'690,00
+</td>
+</tr>
+<tr>
+<th scope="row">Juin
+</th>
+<td>0,00
+</td>
+<td>0,00
+</td>
+<td>0,00
+</td>
+<td>7'690,00
+</td>
+</tr>
+<tr>
+<th scope="row">Juillet
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Août
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Septembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Octobre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Novembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+<tr>
+<th scope="row">Décembre
+</th>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+<td>—
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+</section>
+<div class="cpt-stats-grille">
+<div class="stock-group cpt-carte cpt-stats-carte">
+<h3 class="cpt-stats-sous-titre">Charges par compte
+</h3>
+<ol class="dash-rank-list cpt-rang">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="Salaires">Salaires
+</span>
+</span>
+<span class="dash-rank-value">4'100,00
+<small> · 73 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="Loyer">Loyer
+</span>
+</span>
+<span class="dash-rank-value">1'200,00
+<small> · 21 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:29.3%">
+</span>
+</span>
+</li>
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="Achats de matières">Achats de matières
+</span>
+</span>
+<span class="dash-rank-value">312,40
+<small> · 6 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:7.6%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+<div class="stock-group cpt-carte cpt-stats-carte">
+<h3 class="cpt-stats-sous-titre">Ventes par mode de paiement
+</h3>
+<ol class="dash-rank-list cpt-rang">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="Sur facture (Créances clients)">Sur facture (Créances clients)
+</span>
+</span>
+<span class="dash-rank-value">921,50
+<small> · 100 %
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+<div class="stock-group cpt-carte cpt-stats-carte">
+<h3 class="cpt-stats-sous-titre">Factures par client
+</h3>
+<ol class="dash-rank-list cpt-rang">
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="Boissons février">Boissons février
+</span>
+</span>
+<span class="dash-rank-value">845,50
+<small> · 92 % · 1 facture
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:100.0%">
+</span>
+</span>
+</li>
+<li class="dash-rank-row">
+<span class="dash-rank-label">
+<span class="dash-rank-name" title="BL 120">BL 120
+</span>
+</span>
+<span class="dash-rank-value">76,00
+<small> · 8 % · 1 facture
+</small>
+</span>
+<span class="dash-rank-track" aria-hidden="true">
+<span class="dash-rank-bar" style="width:9.0%">
+</span>
+</span>
+</li>
+</ol>
+</div>
+</div>
+<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M6 13l6 6 6-6" />
+</svg>
+</button>
+</div>

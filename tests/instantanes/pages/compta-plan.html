@@ -1,0 +1,810 @@
+<title>Comptabilité
+</title>
+<div class="cpt">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="cpt-vues">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="compta-vue" data-value="journal" aria-pressed="false">Journal
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="grand-livre" aria-pressed="false">Grand livre
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="bilan" aria-pressed="false">Bilan
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="resultat" aria-pressed="false">Résultat
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="creances" aria-pressed="false">Créances
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="dettes" aria-pressed="false">Dettes
+</button>
+<button type="button" class="segment active" data-click="compta-vue" data-value="plan" aria-pressed="true">Plan comptable
+</button>
+<button type="button" class="segment" data-click="compta-vue" data-value="stats" aria-pressed="false">Statistiques
+</button>
+</div>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<span class="cpt-exercice-seul">2026
+</span>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Comptabilité">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="compta-import">Importer Excel
+</button>
+<button type="button" data-click="compta-exercice-donnees">Données de base
+</button>
+<button type="button" data-click="compta-ouverture">Bilan d'ouverture
+</button>
+<button type="button" data-click="compta-exercice-nouveau">Nouvel exercice
+</button>
+</div>
+</details>
+<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture
+</button>
+</div>
+</div>
+<div class="cpt-deux">
+<div class="stock-group cpt-carte">
+<div class="stock-group-head">
+<span class="stock-group-title">Actifs
+</span>
+<span class="stock-group-meta">4 / 15
+</span>
+</div>
+<ul class="ptg-list cpt-plan">
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="0">
+<b class="cpt-plan-num">1000
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Caisse
+</span>
+</span>
+<strong class="cpt-plan-solde">490,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="1">
+<b class="cpt-plan-num">1001
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Banque
+<span class="stock-tag">paiements
+</span>
+</span>
+</span>
+<strong class="cpt-plan-solde">7'200,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="2">
+<b class="cpt-plan-num">1010
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Créances clients
+<span class="stock-tag">créances clients
+</span>
+</span>
+</span>
+<strong class="cpt-plan-solde">421,50
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="3">
+<b class="cpt-plan-num">1200
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Stock de marchandises
+</span>
+</span>
+<strong class="cpt-plan-solde">3'000,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="4">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="5">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="6">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="7">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="8">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="9">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="10">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="11">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="12">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="13">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="14">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+<div class="stock-group cpt-carte">
+<div class="stock-group-head">
+<span class="stock-group-title">Passifs
+</span>
+<span class="stock-group-meta">2 / 18
+</span>
+</div>
+<ul class="ptg-list cpt-plan">
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="15">
+<b class="cpt-plan-num">2010
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Dettes fournisseurs
+<span class="stock-tag">dettes
+</span>
+</span>
+</span>
+<strong class="cpt-plan-solde">312,40
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="16">
+<b class="cpt-plan-num">2800
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Capital
+</span>
+</span>
+<strong class="cpt-plan-solde">15'500,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="17">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="18">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="19">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="20">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="21">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="22">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="23">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="24">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="25">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="26">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="27">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="28">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="29">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="30">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="31">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="32">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+<div class="stock-group cpt-carte">
+<div class="stock-group-head">
+<span class="stock-group-title">Charges
+</span>
+<span class="stock-group-meta">3 / 19
+</span>
+</div>
+<ul class="ptg-list cpt-plan">
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="33">
+<b class="cpt-plan-num">4000
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Achats de matières
+</span>
+</span>
+<strong class="cpt-plan-solde">312,40
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="34">
+<b class="cpt-plan-num">6000
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Loyer
+</span>
+</span>
+<strong class="cpt-plan-solde">1'200,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="35">
+<b class="cpt-plan-num">5000
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Salaires
+</span>
+</span>
+<strong class="cpt-plan-solde">4'100,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="36">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="37">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="38">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="39">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="40">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="41">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="42">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="43">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="44">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="45">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="46">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="47">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="48">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="49">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="50">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="51">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+<div class="stock-group cpt-carte">
+<div class="stock-group-head">
+<span class="stock-group-title">Produits
+</span>
+<span class="stock-group-meta">2 / 16
+</span>
+</div>
+<ul class="ptg-list cpt-plan">
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="52">
+<b class="cpt-plan-num">3000
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Ventes de boissons
+</span>
+</span>
+<strong class="cpt-plan-solde">921,50
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="53">
+<b class="cpt-plan-num">3400
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">Autres produits
+</span>
+</span>
+<strong class="cpt-plan-solde">0,00
+</strong>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="54">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="55">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="56">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="57">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="58">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="59">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="60">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="61">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="62">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="63">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="64">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="65">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="66">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+<li class="ptg-row cpt-plan-row is-vide">
+<button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="67">
+<b class="cpt-plan-num">—
+</b>
+<span class="ptg-row-main">
+<span class="ptg-row-name">emplacement libre
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+</div>
+<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M6 13l6 6 6-6" />
+</svg>
+</button>
+</div>

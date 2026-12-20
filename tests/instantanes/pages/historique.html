@@ -1,0 +1,191 @@
+<title>Historique
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="sub-tabs" role="tablist" aria-label="Vues du stock">
+<a href="#stock" class="sub-tab" role="tab" aria-selected="false">Lots
+</a>
+<a href="#historique" class="sub-tab active" role="tab" aria-selected="true">Historique
+</a>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications
+</button>
+<button type="button" class="btn btn-primary" data-click="nouveau-lot">+ Lot
+</button>
+</div>
+</div>
+<div class="hist-summary">
+<button type="button" class="hist-summary-stat hist-summary-stat-btn" data-click="production-stats" aria-label="Voir les statistiques de production">
+<span class="hist-summary-val pos">36 L
+</span>
+<span class="hist-summary-lbl">litres produits
+</span>
+</button>
+<div class="hist-summary-stat">
+<span class="hist-summary-val neg">4
+</span>
+<span class="hist-summary-lbl">vendues (directes)
+</span>
+</div>
+<div class="hist-summary-stat">
+<span class="hist-summary-val">5
+</span>
+<span class="hist-summary-lbl">mouvements
+</span>
+</div>
+</div>
+<div class="stock-search" id="histSearch">
+<svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<circle cx="11" cy="11" r="7" />
+<line x1="21" y1="21" x2="16.65" y2="16.65" />
+</svg>
+<input type="search" id="histSearchInput" placeholder="Rechercher un lot, arôme, format…" aria-label="Rechercher dans l'historique" value="" data-live-search="histQuery">
+</div>
+<div class="stock-pills-row">
+<span class="stock-pills-label">Type :
+</span>
+<button type="button" class="status-pill active" data-click="set-hist-filter" data-key="Type" data-value="">Tout
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Type" data-value="prod">Production
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Type" data-value="vente">Ventes
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Type" data-value="sortie">Sorties
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Type" data-value="ajust">Ajustements
+</button>
+</div>
+<div class="stock-pills-row">
+<span class="stock-pills-label">Arôme :
+</span>
+<button type="button" class="status-pill active" data-click="set-hist-filter" data-key="Arome" data-value="">Tous
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Arome" data-value="Hibiscus">Hibiscus
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Arome" data-value="Menthe">Menthe
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Arome" data-value="Pêche">Pêche
+</button>
+</div>
+<div class="stock-pills-row">
+<span class="stock-pills-label">Période :
+</span>
+<button type="button" class="status-pill active" data-click="set-hist-filter" data-key="Period" data-value="">Tout
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Period" data-value="7">7 jours
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Period" data-value="30">30 jours
+</button>
+<button type="button" class="status-pill" data-click="set-hist-filter" data-key="Period" data-value="90">90 jours
+</button>
+</div>
+<div class="hist-timeline">
+<div class="hist-day">
+<div class="hist-day-head">
+<span class="hist-day-label">Date inconnue
+</span>
+<span class="hist-day-meta">+84 · −8
+</span>
+</div>
+<div class="hist-day-list">
+<div class="hist-entry is-prod">
+<span class="hist-entry-dot" style="background:#b03060">
+</span>
+<div class="hist-entry-main">
+<div class="hist-entry-title">Hibiscus
+<span class="hist-entry-format">50cl
+</span>
+</div>
+<div class="hist-entry-sub">
+<span class="hist-entry-tag tag-prod">Production
+</span>
+<button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="l1">#000101
+</button>
+</div>
+</div>
+<div class="hist-entry-qty pos">+60
+</div>
+</div>
+<div class="hist-entry is-prod">
+<span class="hist-entry-dot" style="background:#b03060">
+</span>
+<div class="hist-entry-main">
+<div class="hist-entry-title">Hibiscus
+<span class="hist-entry-format">25cl
+</span>
+</div>
+<div class="hist-entry-sub">
+<span class="hist-entry-tag tag-prod">Production
+</span>
+<button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="l2">#000102
+</button>
+</div>
+</div>
+<div class="hist-entry-qty pos">+24
+</div>
+</div>
+<div class="hist-entry is-vente">
+<span class="hist-entry-dot" style="background:#3cb371">
+</span>
+<div class="hist-entry-main">
+<div class="hist-entry-title">Menthe
+<span class="hist-entry-format">50cl
+</span>
+</div>
+<div class="hist-entry-sub">
+<span class="hist-entry-tag tag-vente">Vente directe
+</span>
+<button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="l3">#000095
+</button>
+</div>
+</div>
+<div class="hist-entry-qty neg">−4
+</div>
+<button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="VENTE-1749000000000-cd34">✕
+</button>
+</div>
+<div class="hist-entry is-sortie">
+<span class="hist-entry-dot" style="background:#3cb371">
+</span>
+<div class="hist-entry-main">
+<div class="hist-entry-title">Menthe
+<span class="hist-entry-format">1L
+</span>
+</div>
+<div class="hist-entry-sub">
+<span class="hist-entry-tag tag-sortie">Casse / perte
+</span>
+<button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="l4">#000090
+</button>
+</div>
+</div>
+<div class="hist-entry-qty neg">−2
+</div>
+<button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="SORTIE-1749100000000-ef56">✕
+</button>
+</div>
+<div class="hist-entry is-ajust">
+<span class="hist-entry-dot" style="background:#ffa07a">
+</span>
+<div class="hist-entry-main">
+<div class="hist-entry-title">Pêche
+<span class="hist-entry-format">1L
+</span>
+</div>
+<div class="hist-entry-sub">
+<span class="hist-entry-tag tag-ajust">Ajustement
+</span>
+<button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="l6">#000104
+</button>
+</div>
+</div>
+<div class="hist-entry-qty neg">−2
+</div>
+<button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="AJUST-1749200000000-gh78">✕
+</button>
+</div>
+</div>
+</div>
+</div>

@@ -1,0 +1,119 @@
+<title>Modifier recette
+</title>
+<form id="recetteForm">
+<div class="form-group">
+<label for="recetteArome">Arôme
+</label>
+<select id="recetteArome" name="aromeId" required disabled>
+<option value="a3">Pêche
+</option>
+</select>
+</div>
+<fieldset class="form-group recette-ingredients">
+<legend>Ingrédients pour 1 litre
+</legend>
+<datalist id="ingredientSuggestions">
+<option value="Eau">
+</option>
+<option value="Sucre">
+</option>
+<option value="Hibiscus">
+</option>
+<option value="Menthe">
+</option>
+<option value="Acide citrique">
+</option>
+<option value="Acide citrique terroir">
+</option>
+<option value="Thé noir">
+</option>
+<option value="Arôme pêche">
+</option>
+</datalist>
+<datalist id="ingredientUnites">
+<option value="g">
+</option>
+<option value="kg">
+</option>
+<option value="mL">
+</option>
+<option value="L">
+</option>
+<option value="pcs">
+</option>
+<option value="m">
+</option>
+<option value="caisse(s)">
+</option>
+<option value="bâton">
+</option>
+<option value="rouleau">
+</option>
+<option value="paquet">
+</option>
+<option value="boîte">
+</option>
+<option value="sachet">
+</option>
+<option value="carton">
+</option>
+<option value="bidon">
+</option>
+<option value="flacon">
+</option>
+<option value="bouteille">
+</option>
+<option value="feuille">
+</option>
+<option value="paire">
+</option>
+<option value="ensemble">
+</option>
+</datalist>
+<div class="recette-ingredient-rows">
+<div class="ingredient-row">
+<input type="text" name="ingredientNom" value="Eau" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+<input type="number" name="ingredientQuantite" value="1" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+<input type="text" name="ingredientUnite" value="L" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×
+</button>
+</div>
+<div class="ingredient-row">
+<input type="text" name="ingredientNom" value="Sucre" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+<input type="number" name="ingredientQuantite" value="55" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+<input type="text" name="ingredientUnite" value="g" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×
+</button>
+</div>
+<div class="ingredient-row">
+<input type="text" name="ingredientNom" value="Thé noir" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+<input type="number" name="ingredientQuantite" value="6" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+<input type="text" name="ingredientUnite" value="g" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×
+</button>
+</div>
+<div class="ingredient-row">
+<input type="text" name="ingredientNom" value="Arôme pêche" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+<input type="number" name="ingredientQuantite" value="1" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+<input type="text" name="ingredientUnite" value="mL" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×
+</button>
+</div>
+<div class="ingredient-row">
+<input type="text" name="ingredientNom" value="Acide citrique terroir" placeholder="Ingrédient" aria-label="Ingrédient" list="ingredientSuggestions">
+<input type="number" name="ingredientQuantite" value="2" placeholder="Qté" aria-label="Quantité par litre" min="0" step="any" inputmode="decimal">
+<input type="text" name="ingredientUnite" value="g" placeholder="Unité" aria-label="Unité" list="ingredientUnites">
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="retirer-ingredient" aria-label="Retirer cet ingrédient">×
+</button>
+</div>
+</div>
+<button type="button" class="btn btn-sm btn-secondary mt-4" data-click="ajouter-ingredient">+ Ajouter un ingrédient
+</button>
+</fieldset>
+</form>
+<footer>
+<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button type="button" class="btn btn-primary" data-click="save-recette" data-id="r3">Enregistrer
+</button>
+</footer>

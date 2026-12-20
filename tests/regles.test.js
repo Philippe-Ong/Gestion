@@ -1,0 +1,134 @@
+// Règles métier vérifiées à la main : chaque valeur attendue se recalcule sur papier.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chargerApp } = require('./outils/charger');
+const { jeuDeDonnees } = require('./donnees');
+
+const app = chargerApp({ tables: jeuDeDonnees() });
+const { evaluer, json } = app;
+const appel = (expression) => json(evaluer(expression));
+
+test('le chargement des scripts ne journalise aucune erreur', () => {
+    assert.deepEqual(app.journal.erreurs, []);
+});
+
+test('parseHHMM lit « HH:MM » et refuse le reste', () => {
+    assert.equal(evaluer("parseHHMM('08:30')"), 510);
+    assert.equal(evaluer("parseHHMM(' 7:05 ')"), 425);
+    assert.equal(evaluer("parseHHMM('23:59')"), 1439);
+    assert.equal(evaluer("parseHHMM('24:00')"), null);
+    assert.equal(evaluer("parseHHMM('12:60')"), null);
+    assert.equal(evaluer("parseHHMM('8h30')"), null);
+    assert.equal(evaluer('parseHHMM(830)'), null);
+});
+
+test('computePointageMinutes : nuit résolue avant la pause', () => {
+    assert.equal(evaluer('computePointageMinutes(22 * 60, 2 * 60, 0)'), 240);
+    assert.equal(evaluer('computePointageMinutes(9 * 60, 9 * 60 + 15, 30)'), null);
+    assert.equal(evaluer('computePointageMinutes(null, 600, 0)'), null);
+});
+
+test('pointageDuree : pause déduite, plage en cours jusqu’à maintenant, départ oublié à 0', () => {
+    // Maintenant : lundi 15.06.2026 10:30
+    assert.deepEqual(appel("DB.get('pointages').map(p => [p.id, pointageDuree(p)])"), [
+        ['p1', 150], // 08:00 → maintenant
+        ['p2', 510], // 07:30 → 16:45 − 45 min
+        ['p3', 240], // 22:00 → 02:30 (nuit) − 30 min
+        ['p4', 0], // ouvert depuis samedi 09:00 : départ oublié
+        ['p5', 240],
+        ['p6', 240] // 13:00 → 17:15 − 15 min
+    ]);
+});
+
+test('départs oubliés et plage en cours', () => {
+    assert.deepEqual(appel("pointagesAClore(DB.get('pointages')).map(p => p.id)"), ['p4']);
+    assert.equal(evaluer("findPointageEnCours(DB.get('pointages'), 'e1', '2026-06-15')?.id"), 'p1');
+    assert.equal(evaluer("findPointageEnCours(DB.get('pointages'), 'e2', '2026-06-15')"), null);
+});
+
+test('pointageIntervalle : une plage de nuit déborde sur le lendemain', () => {
+    const p3 = "DB.get('pointages').find(p => p.id === 'p3')";
+    assert.deepEqual(appel(`pointageIntervalle(${p3}, '2026-06-11')`), [1320, 1590]);
+    assert.deepEqual(appel(`pointageIntervalle(${p3}, '2026-06-12')`), [-120, 150]);
+});
+
+test('escapeHtml et safeColor neutralisent les saisies', () => {
+    assert.equal(evaluer(`escapeHtml('<a href="x">l\\'été & co</a>')`), '&lt;a href=&quot;x&quot;&gt;l&#39;été &amp; co&lt;/a&gt;');
+    assert.equal(evaluer('escapeHtml(null)'), '');
+    assert.equal(evaluer("safeColor('b03060')"), '#b03060');
+    assert.equal(evaluer("safeColor('#abc')"), '#abc');
+    assert.equal(evaluer("safeColor('red;background:url(x)')"), '#cccccc');
+    assert.equal(evaluer("safeColor('')"), '#cccccc');
+});
+
+test('unités : alias, familles et conversions', () => {
+    assert.equal(evaluer("normalizeUnit('Litres')"), 'L');
+    assert.equal(evaluer("normalizeUnit('batons')"), 'bâton');
+    assert.equal(evaluer("areUnitsCompatible('g', 'kg')"), true);
+    assert.equal(evaluer("areUnitsCompatible('g', 'L')"), false);
+    assert.equal(evaluer("convertQuantity(1500, 'g', 'kg')"), 1.5);
+    assert.equal(evaluer("convertQuantity(0.25, 'L', 'mL')"), 250);
+    assert.equal(evaluer("convertQuantity(3, 'rouleau', 'paquet')"), null);
+});
+
+test('statut des lots : DLV d’abord, repli DLC pour les anciens lots', () => {
+    assert.deepEqual(appel("DB.get('lots').map(l => [l.id, getLotStatus(l), isLotSellable(l)])"), [
+        ['l1', 'ok', true],
+        ['l2', 'warning', true], // DLV 19.06 : moins de 7 jours
+        ['l3', 'invendable', false], // DLV 10.06 passée, DLC 01.07 valide
+        ['l4', 'expired', false], // DLC 01.06 passée
+        ['l5', 'ok', false], // bloqué : statut de date OK mais jamais vendable
+        ['l6', 'ok', true],
+        ['l7', 'ok', true], // épuisé : la quantité n'entre pas dans le statut
+        ['l8', 'warning', true] // sans DLV, DLC 05.07 : moins de 30 jours
+    ]);
+});
+
+test('createStockPool sert la DLV la plus proche et respecte la durée de vie exigée', () => {
+    // Hibiscus 25cl : seul l2 (DLV 19.06) ; livré le 18.06 il est encore vendable, le 20.06 non
+    assert.equal(evaluer("createStockPool(DB.get('lots')).available('Hibiscus-25cl', '2026-06-18')"), 24);
+    assert.equal(evaluer("createStockPool(DB.get('lots')).available('Hibiscus-25cl', '2026-06-20')"), 0);
+    // Exiger 30 jours de vente après le 16.06 écarte l2 mais pas l1 (DLV 01.09)
+    assert.equal(evaluer("createStockPool(DB.get('lots')).available('Hibiscus-25cl', '2026-06-16', 30)"), 0);
+    assert.equal(evaluer("createStockPool(DB.get('lots')).available('Hibiscus-50cl', '2026-06-16', 30)"), 40);
+    // Le lot bloqué l5 ne compte jamais
+    assert.equal(evaluer("createStockPool(DB.get('lots')).available('Pêche-50cl', '2026-06-16')"), 0);
+    const pris = appel("(() => { const p = createStockPool(DB.get('lots')); return [p.take('Hibiscus-50cl', 25, '2026-06-16'), p.take('Hibiscus-50cl', 25, '2026-06-16')]; })()");
+    assert.deepEqual(pris, [25, 15]);
+});
+
+test('récipients de production : cuves de 25 L, casserole pour un petit reste', () => {
+    const recipients = (litres) => appel(`getProductionRecipients(${litres}).map(r => [r.type, r.capacite, r.litres])`);
+    assert.deepEqual(recipients(0), []);
+    assert.deepEqual(recipients(12.3), [['cuve', 25, 12.5]]);
+    assert.deepEqual(recipients(28), [['cuve', 25, 25], ['casserole', 4, 3]]);
+    assert.deepEqual(recipients(60), [['cuve', 25, 20], ['cuve', 25, 20], ['cuve', 25, 20]]);
+});
+
+test('comptabilité : soldes, résultat et écritures sur un compte inconnu', () => {
+    const r = appel("comptaCalcul(DB.get('compta_exercices')[0], DB.get('compta_ecritures'))");
+    const solde = (numero) => r.comptes.find(c => c.numero === numero).solde;
+    assert.equal(solde('1001'), 12000 - 1200 + 500 - 4100); // banque
+    assert.equal(solde('1010'), 845.5 - 500 + 76); // créances
+    assert.equal(solde('1000'), 490); // caisse créditée par l'écriture inconnue
+    assert.equal(r.produits, 921.5);
+    assert.equal(r.charges, 5612.4);
+    assert.equal(r.resultat, -4690.9);
+    assert.deepEqual(r.inconnues.map(e => e.id), ['ecr-7']);
+});
+
+test('comptabilité : solde d’une pièce avec acompte', () => {
+    const solde = appel("comptaSoldePiece(DB.get('compta_ecritures')[1], DB.get('compta_ecritures'))");
+    assert.equal(solde.verse, 500);
+    assert.equal(solde.solde, 345.5);
+    assert.equal(solde.manuel, false);
+});
+
+test('inventaire : affichage au dixième, précision complète pour les dosages', () => {
+    assert.equal(evaluer('invFmtNombre(12.46)'), '12,5');
+    assert.equal(evaluer('invFmtNombre(0.04)'), '0,04');
+    assert.equal(evaluer('invFmtNombre(-0.04)'), '-0,04');
+    assert.equal(evaluer('invFmtPrecis(0.123456)'), '0,1235');
+    assert.equal(evaluer('arrondiInv(0.1 + 0.2)'), 0.3);
+});

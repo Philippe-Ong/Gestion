@@ -1,0 +1,670 @@
+{
+ "rows": [
+  {
+   "key": "hibiscus",
+   "nom": "Hibiscus",
+   "couleur": "#b03060",
+   "inconnu": false,
+   "inactif": false
+  },
+  {
+   "key": "menthe",
+   "nom": "Menthe",
+   "couleur": "#3cb371",
+   "inconnu": false,
+   "inactif": false
+  },
+  {
+   "key": "peche",
+   "nom": "Pêche",
+   "couleur": "#ffa07a",
+   "inconnu": false,
+   "inactif": false
+  }
+ ],
+ "cols": [
+  {
+   "key": "25cl",
+   "nom": "25cl",
+   "contenanceCl": 25,
+   "inconnu": false,
+   "inactif": false
+  },
+  {
+   "key": "50cl",
+   "nom": "50cl",
+   "contenanceCl": 50,
+   "inconnu": false,
+   "inactif": false
+  },
+  {
+   "key": "1l",
+   "nom": "1L",
+   "contenanceCl": 100,
+   "inconnu": false,
+   "inactif": false
+  }
+ ],
+ "cells": {
+  "__map": [
+   [
+    "hibiscus|50cl",
+    {
+     "key": "hibiscus|50cl",
+     "vendable": 40,
+     "reserve": 40,
+     "aProduire": 0,
+     "dlvProche": 0,
+     "lots": [
+      {
+       "id": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "quantite": 40,
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01"
+      }
+     ],
+     "horsVente": [],
+     "commandes": {
+      "__map": [
+       [
+        "k4",
+        {
+         "commande": {
+          "id": "k4",
+          "numero": "249",
+          "clientId": "c2",
+          "dateCommande": "2026-05-28",
+          "dateLivraison": "2026-06-16",
+          "statut": "produite",
+          "items": [
+           {
+            "aromeId": "a1",
+            "formatId": "f2",
+            "quantite": 10
+           }
+          ]
+         },
+         "numero": "249",
+         "client": "Épicerie Bio",
+         "reserve": 10,
+         "aProduire": 0
+        }
+       ],
+       [
+        "k1",
+        {
+         "commande": {
+          "id": "k1",
+          "numero": "250",
+          "clientId": "c1",
+          "dateCommande": "2026-06-01",
+          "dateLivraison": "2026-06-12",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a1",
+            "formatId": "f2",
+            "quantite": 30
+           },
+           {
+            "aromeId": "a2",
+            "formatId": "f2",
+            "quantite": 20
+           }
+          ]
+         },
+         "numero": "250",
+         "client": "Café du Lac",
+         "reserve": 30,
+         "aProduire": 0
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "hibiscus|25cl",
+    {
+     "key": "hibiscus|25cl",
+     "vendable": 24,
+     "reserve": 24,
+     "aProduire": 0,
+     "dlvProche": 24,
+     "lots": [
+      {
+       "id": "l2",
+       "numLot": "000102",
+       "arome": "Hibiscus",
+       "format": "25cl",
+       "quantite": 24,
+       "dateProduction": "2026-05-20",
+       "dlv": "2026-06-19",
+       "dlc": "2026-07-20"
+      }
+     ],
+     "horsVente": [],
+     "commandes": {
+      "__map": [
+       [
+        "k2",
+        {
+         "commande": {
+          "id": "k2",
+          "numero": "251",
+          "clientId": "c2",
+          "dateCommande": "2026-06-10",
+          "dateLivraison": "2026-06-17",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a1",
+            "formatId": "f1",
+            "quantite": 24
+           },
+           {
+            "aromeId": "a3",
+            "formatId": "f3",
+            "quantite": 30
+           }
+          ]
+         },
+         "numero": "251",
+         "client": "Épicerie Bio",
+         "reserve": 24,
+         "aProduire": 0
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "menthe|50cl",
+    {
+     "key": "menthe|50cl",
+     "vendable": 0,
+     "reserve": 0,
+     "aProduire": 20,
+     "dlvProche": 0,
+     "lots": [],
+     "horsVente": [
+      {
+       "id": "l3",
+       "numLot": "000095",
+       "arome": "Menthe",
+       "format": "50cl",
+       "quantite": 12,
+       "dateProduction": "2026-04-01",
+       "dlv": "2026-06-10",
+       "dlc": "2026-07-01"
+      }
+     ],
+     "commandes": {
+      "__map": [
+       [
+        "k1",
+        {
+         "commande": {
+          "id": "k1",
+          "numero": "250",
+          "clientId": "c1",
+          "dateCommande": "2026-06-01",
+          "dateLivraison": "2026-06-12",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a1",
+            "formatId": "f2",
+            "quantite": 30
+           },
+           {
+            "aromeId": "a2",
+            "formatId": "f2",
+            "quantite": 20
+           }
+          ]
+         },
+         "numero": "250",
+         "client": "Café du Lac",
+         "reserve": 0,
+         "aProduire": 20
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "menthe|1l",
+    {
+     "key": "menthe|1l",
+     "vendable": 0,
+     "reserve": 0,
+     "aProduire": 4,
+     "dlvProche": 0,
+     "lots": [],
+     "horsVente": [
+      {
+       "id": "l4",
+       "numLot": "000090",
+       "arome": "Menthe",
+       "format": "1L",
+       "quantite": 5,
+       "dateProduction": "2026-03-01",
+       "dlv": "2026-05-01",
+       "dlc": "2026-06-01"
+      }
+     ],
+     "commandes": {
+      "__map": [
+       [
+        "k7",
+        {
+         "commande": {
+          "id": "k7",
+          "numero": "253",
+          "clientId": "c2",
+          "dateCommande": "2026-06-14",
+          "dateLivraison": "",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a2",
+            "formatId": "f3",
+            "quantite": 4
+           }
+          ]
+         },
+         "numero": "253",
+         "client": "Épicerie Bio",
+         "reserve": 0,
+         "aProduire": 4
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "peche|50cl",
+    {
+     "key": "peche|50cl",
+     "vendable": 0,
+     "reserve": 0,
+     "aProduire": 60,
+     "dlvProche": 0,
+     "lots": [],
+     "horsVente": [
+      {
+       "id": "l5",
+       "numLot": "000103",
+       "arome": "Pêche",
+       "format": "50cl",
+       "quantite": 30,
+       "dateProduction": "2026-06-05",
+       "dlv": "2026-09-05",
+       "dlc": "2026-10-05",
+       "bloque": true,
+       "motifBlocage": "Goût anormal",
+       "dateBlocage": "2026-06-12T09:00:00.000Z"
+      }
+     ],
+     "commandes": {
+      "__map": [
+       [
+        "k3",
+        {
+         "commande": {
+          "id": "k3",
+          "numero": "252",
+          "clientId": "c1",
+          "dateCommande": "2026-06-12",
+          "dateLivraison": "2026-06-26",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a3",
+            "formatId": "f2",
+            "quantite": 60
+           },
+           {
+            "aromeId": "a2",
+            "formatId": "f1",
+            "quantite": 48
+           }
+          ]
+         },
+         "numero": "252",
+         "client": "Café du Lac",
+         "reserve": 0,
+         "aProduire": 60
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "peche|1l",
+    {
+     "key": "peche|1l",
+     "vendable": 18,
+     "reserve": 18,
+     "aProduire": 12,
+     "dlvProche": 0,
+     "lots": [
+      {
+       "id": "l6",
+       "numLot": "000104",
+       "arome": "Pêche",
+       "format": "1L",
+       "quantite": 18,
+       "dateProduction": "2026-06-08",
+       "dlv": "2026-09-08",
+       "dlc": "2026-10-08"
+      }
+     ],
+     "horsVente": [],
+     "commandes": {
+      "__map": [
+       [
+        "k2",
+        {
+         "commande": {
+          "id": "k2",
+          "numero": "251",
+          "clientId": "c2",
+          "dateCommande": "2026-06-10",
+          "dateLivraison": "2026-06-17",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a1",
+            "formatId": "f1",
+            "quantite": 24
+           },
+           {
+            "aromeId": "a3",
+            "formatId": "f3",
+            "quantite": 30
+           }
+          ]
+         },
+         "numero": "251",
+         "client": "Épicerie Bio",
+         "reserve": 18,
+         "aProduire": 12
+        }
+       ]
+      ]
+     }
+    }
+   ],
+   [
+    "hibiscus|1l",
+    {
+     "key": "hibiscus|1l",
+     "vendable": 0,
+     "reserve": 0,
+     "aProduire": 0,
+     "dlvProche": 0,
+     "lots": [],
+     "horsVente": [
+      {
+       "id": "l7",
+       "numLot": "000100",
+       "arome": "Hibiscus",
+       "format": "1L",
+       "quantite": 0,
+       "dateProduction": "2026-05-25",
+       "dlv": "2026-08-25",
+       "dlc": "2026-09-25"
+      }
+     ],
+     "commandes": {
+      "__map": []
+     }
+    }
+   ],
+   [
+    "menthe|25cl",
+    {
+     "key": "menthe|25cl",
+     "vendable": 10,
+     "reserve": 0,
+     "aProduire": 48,
+     "dlvProche": 10,
+     "lots": [
+      {
+       "id": "l8",
+       "numLot": "000080",
+       "arome": "Menthe",
+       "format": "25cl",
+       "quantite": 10,
+       "dateProduction": "2026-05-01",
+       "dlc": "2026-07-05"
+      }
+     ],
+     "horsVente": [],
+     "commandes": {
+      "__map": [
+       [
+        "k3",
+        {
+         "commande": {
+          "id": "k3",
+          "numero": "252",
+          "clientId": "c1",
+          "dateCommande": "2026-06-12",
+          "dateLivraison": "2026-06-26",
+          "statut": "en_attente",
+          "items": [
+           {
+            "aromeId": "a3",
+            "formatId": "f2",
+            "quantite": 60
+           },
+           {
+            "aromeId": "a2",
+            "formatId": "f1",
+            "quantite": 48
+           }
+          ]
+         },
+         "numero": "252",
+         "client": "Café du Lac",
+         "reserve": 0,
+         "aProduire": 48
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  ]
+ },
+ "horsVente": [
+  {
+   "id": "l3",
+   "numLot": "000095",
+   "arome": "Menthe",
+   "format": "50cl",
+   "quantite": 12,
+   "dateProduction": "2026-04-01",
+   "dlv": "2026-06-10",
+   "dlc": "2026-07-01"
+  },
+  {
+   "id": "l4",
+   "numLot": "000090",
+   "arome": "Menthe",
+   "format": "1L",
+   "quantite": 5,
+   "dateProduction": "2026-03-01",
+   "dlv": "2026-05-01",
+   "dlc": "2026-06-01"
+  },
+  {
+   "id": "l5",
+   "numLot": "000103",
+   "arome": "Pêche",
+   "format": "50cl",
+   "quantite": 30,
+   "dateProduction": "2026-06-05",
+   "dlv": "2026-09-05",
+   "dlc": "2026-10-05",
+   "bloque": true,
+   "motifBlocage": "Goût anormal",
+   "dateBlocage": "2026-06-12T09:00:00.000Z"
+  },
+  {
+   "id": "l7",
+   "numLot": "000100",
+   "arome": "Hibiscus",
+   "format": "1L",
+   "quantite": 0,
+   "dateProduction": "2026-05-25",
+   "dlv": "2026-08-25",
+   "dlc": "2026-09-25"
+  }
+ ],
+ "ecouler": [
+  {
+   "id": "l2",
+   "numLot": "000102",
+   "arome": "Hibiscus",
+   "format": "25cl",
+   "quantite": 24,
+   "dateProduction": "2026-05-20",
+   "dlv": "2026-06-19",
+   "dlc": "2026-07-20"
+  },
+  {
+   "id": "l8",
+   "numLot": "000080",
+   "arome": "Menthe",
+   "format": "25cl",
+   "quantite": 10,
+   "dateProduction": "2026-05-01",
+   "dlc": "2026-07-05"
+  }
+ ],
+ "inconnus": [],
+ "totals": {
+  "libre": 10,
+  "reserve": 82,
+  "aProduire": 144,
+  "commandesEnManque": 4
+ },
+ "parLot": {
+  "__map": [
+   [
+    "l1",
+    [
+     {
+      "commande": {
+       "id": "k4",
+       "numero": "249",
+       "clientId": "c2",
+       "dateCommande": "2026-05-28",
+       "dateLivraison": "2026-06-16",
+       "statut": "produite",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f2",
+         "quantite": 10
+        }
+       ]
+      },
+      "quantite": 10
+     },
+     {
+      "commande": {
+       "id": "k1",
+       "numero": "250",
+       "clientId": "c1",
+       "dateCommande": "2026-06-01",
+       "dateLivraison": "2026-06-12",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f2",
+         "quantite": 30
+        },
+        {
+         "aromeId": "a2",
+         "formatId": "f2",
+         "quantite": 20
+        }
+       ]
+      },
+      "quantite": 30
+     }
+    ]
+   ],
+   [
+    "l2",
+    [
+     {
+      "commande": {
+       "id": "k2",
+       "numero": "251",
+       "clientId": "c2",
+       "dateCommande": "2026-06-10",
+       "dateLivraison": "2026-06-17",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f1",
+         "quantite": 24
+        },
+        {
+         "aromeId": "a3",
+         "formatId": "f3",
+         "quantite": 30
+        }
+       ]
+      },
+      "quantite": 24
+     }
+    ]
+   ],
+   [
+    "l6",
+    [
+     {
+      "commande": {
+       "id": "k2",
+       "numero": "251",
+       "clientId": "c2",
+       "dateCommande": "2026-06-10",
+       "dateLivraison": "2026-06-17",
+       "statut": "en_attente",
+       "items": [
+        {
+         "aromeId": "a1",
+         "formatId": "f1",
+         "quantite": 24
+        },
+        {
+         "aromeId": "a3",
+         "formatId": "f3",
+         "quantite": 30
+        }
+       ]
+      },
+      "quantite": 18
+     }
+    ]
+   ]
+  ]
+ }
+}

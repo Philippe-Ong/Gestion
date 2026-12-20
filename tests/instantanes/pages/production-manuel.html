@@ -1,0 +1,119 @@
+<title>Production
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="production-mode" data-value="auto" aria-pressed="false">Commandes
+</button>
+<button type="button" class="segment active" data-click="production-mode" data-value="manuel" aria-pressed="true">Manuel
+</button>
+<button type="button" class="segment" data-click="production-mode" data-value="journal" aria-pressed="false">Journal
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="production-stats">Statistiques
+</button>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="prodManualTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="prodManualTitle">Bouteilles à produire
+</h2>
+<span class="stock-section-meta">Pour le stock, sans lien avec les commandes
+</span>
+<button type="button" class="btn btn-sm btn-secondary stock-section-action" data-click="production-manual-reset">Tout remettre à zéro
+</button>
+</div>
+<div class="stock-group prod-manual" id="productionManual">
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f1" data-format-cl="25" aria-label="Hibiscus 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f2" data-format-cl="50" aria-label="Hibiscus 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f3" data-format-cl="100" aria-label="Hibiscus 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Hibiscus">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>Menthe
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f1" data-format-cl="25" aria-label="Menthe 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f2" data-format-cl="50" aria-label="Menthe 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f3" data-format-cl="100" aria-label="Menthe 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Menthe">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>Pêche
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f1" data-format-cl="25" aria-label="Pêche 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f2" data-format-cl="50" aria-label="Pêche 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f3" data-format-cl="100" aria-label="Pêche 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Pêche">0,0 L
+</output>
+</div>
+</div>
+</div>
+</section>
+<div id="productionResults">
+</div>

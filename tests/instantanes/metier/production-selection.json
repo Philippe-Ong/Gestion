@@ -1,0 +1,716 @@
+{
+ "mode": "auto",
+ "brassins": [
+  {
+   "key": "peche",
+   "arome": {
+    "id": "a3",
+    "nom": "Pêche",
+    "couleur": "#ffa07a",
+    "actif": true,
+    "terroirFribourg": true
+   },
+   "aromeNom": "Pêche",
+   "couleur": "#ffa07a",
+   "recette": {
+    "id": "r3",
+    "aromeId": "a3",
+    "nom": "Pêche",
+    "ingredients": [
+     {
+      "nom": "Eau",
+      "quantite": 1,
+      "unite": "L"
+     },
+     {
+      "nom": "Sucre",
+      "quantite": 55,
+      "unite": "g"
+     },
+     {
+      "nom": "Thé noir",
+      "quantite": 6,
+      "unite": "g"
+     },
+     {
+      "nom": "Arôme pêche",
+      "quantite": 1,
+      "unite": "mL"
+     },
+     {
+      "nom": "Acide citrique terroir",
+      "quantite": 2,
+      "unite": "g"
+     }
+    ]
+   },
+   "besoins": [
+    {
+     "key": "peche|1l",
+     "arome": {
+      "id": "a3",
+      "nom": "Pêche",
+      "couleur": "#ffa07a",
+      "actif": true,
+      "terroirFribourg": true
+     },
+     "format": {
+      "id": "f3",
+      "nom": "1L",
+      "contenanceCl": 100
+     },
+     "aromeNom": "Pêche",
+     "formatNom": "1L",
+     "contenanceCl": 100,
+     "demande": 30,
+     "aProduire": 12,
+     "commandes": [
+      {
+       "commande": {
+        "id": "k2",
+        "numero": "251",
+        "clientId": "c2",
+        "dateCommande": "2026-06-10",
+        "dateLivraison": "2026-06-17",
+        "statut": "en_attente",
+        "items": [
+         {
+          "aromeId": "a1",
+          "formatId": "f1",
+          "quantite": 24
+         },
+         {
+          "aromeId": "a3",
+          "formatId": "f3",
+          "quantite": 30
+         }
+        ]
+       },
+       "client": {
+        "id": "c2",
+        "nom": "Épicerie Bio",
+        "adresse": "Rue 2, 1630 Bulle",
+        "email": "bio@exemple.ch",
+        "telephone": "",
+        "actif": true
+       },
+       "quantite": 12
+      }
+     ]
+    }
+   ],
+   "litres": 12,
+   "volume": 12,
+   "bouteilles": 12,
+   "commandes": [
+    {
+     "commande": {
+      "id": "k2",
+      "numero": "251",
+      "clientId": "c2",
+      "dateCommande": "2026-06-10",
+      "dateLivraison": "2026-06-17",
+      "statut": "en_attente",
+      "items": [
+       {
+        "aromeId": "a1",
+        "formatId": "f1",
+        "quantite": 24
+       },
+       {
+        "aromeId": "a3",
+        "formatId": "f3",
+        "quantite": 30
+       }
+      ]
+     },
+     "client": {
+      "id": "c2",
+      "nom": "Épicerie Bio",
+      "adresse": "Rue 2, 1630 Bulle",
+      "email": "bio@exemple.ch",
+      "telephone": "",
+      "actif": true
+     },
+     "lignes": [
+      {
+       "formatNom": "1L",
+       "quantite": 12
+      }
+     ]
+    }
+   ],
+   "dateEcheance": "2026-06-17",
+   "echeance": 2,
+   "recipients": [
+    {
+     "type": "cuve",
+     "nom": "Cuve 25L",
+     "capacite": 25,
+     "litres": 12,
+     "numero": 1,
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 12,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 660,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 72,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 12,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique terroir",
+       "quantite": 24,
+       "unite": "g"
+      }
+     ],
+     "fournee": 1,
+     "posteId": "1-cuve-1",
+     "posteKind": "cuve",
+     "posteNumero": 1,
+     "poste": "Cuve 1",
+     "bouteilles": {
+      "f3": 12
+     }
+    }
+   ],
+   "manques": [],
+   "alertes": []
+  }
+ ],
+ "fournees": [
+  {
+   "numero": 1,
+   "cuves": [
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 1,
+     "capacite": 25,
+     "recipient": {
+      "type": "cuve",
+      "nom": "Cuve 25L",
+      "capacite": 25,
+      "litres": 12,
+      "numero": 1,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 12,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 660,
+        "unite": "g"
+       },
+       {
+        "nom": "Thé noir",
+        "quantite": 72,
+        "unite": "g"
+       },
+       {
+        "nom": "Arôme pêche",
+        "quantite": 12,
+        "unite": "mL"
+       },
+       {
+        "nom": "Acide citrique terroir",
+        "quantite": 24,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-cuve-1",
+      "posteKind": "cuve",
+      "posteNumero": 1,
+      "poste": "Cuve 1",
+      "bouteilles": {
+       "f3": 12
+      }
+     }
+    },
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 2,
+     "capacite": 25,
+     "recipient": null
+    },
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 3,
+     "capacite": 25,
+     "recipient": null
+    },
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 4,
+     "capacite": 25,
+     "recipient": null
+    }
+   ],
+   "casseroles": [
+    {
+     "kind": "casserole",
+     "fournee": 1,
+     "numero": 1,
+     "capacite": 9,
+     "recipient": null
+    },
+    {
+     "kind": "casserole",
+     "fournee": 1,
+     "numero": 2,
+     "capacite": 4,
+     "recipient": null
+    }
+   ]
+  }
+ ],
+ "commandes": [
+  {
+   "commande": {
+    "id": "k1",
+    "numero": "250",
+    "clientId": "c1",
+    "dateCommande": "2026-06-01",
+    "dateLivraison": "2026-06-12",
+    "statut": "en_attente",
+    "items": [
+     {
+      "aromeId": "a1",
+      "formatId": "f2",
+      "quantite": 30
+     },
+     {
+      "aromeId": "a2",
+      "formatId": "f2",
+      "quantite": 20
+     }
+    ]
+   },
+   "client": {
+    "id": "c1",
+    "nom": "Café du Lac",
+    "adresse": "Quai 1, 1700 Fribourg",
+    "email": "cafe@exemple.ch",
+    "telephone": "026 000 00 01",
+    "actif": true,
+    "dureeVieMinJours": 30,
+    "prix": {
+     "25cl": "2.50",
+     "50cl": "3.80",
+     "1L": "6.50"
+    }
+   },
+   "retenue": false,
+   "aProduire": 20,
+   "lignes": [
+    {
+     "aromeNom": "Menthe",
+     "couleur": "#3cb371",
+     "formatNom": "50cl",
+     "quantite": 20
+    }
+   ]
+  },
+  {
+   "commande": {
+    "id": "k4",
+    "numero": "249",
+    "clientId": "c2",
+    "dateCommande": "2026-05-28",
+    "dateLivraison": "2026-06-16",
+    "statut": "produite",
+    "items": [
+     {
+      "aromeId": "a1",
+      "formatId": "f2",
+      "quantite": 10
+     }
+    ]
+   },
+   "client": {
+    "id": "c2",
+    "nom": "Épicerie Bio",
+    "adresse": "Rue 2, 1630 Bulle",
+    "email": "bio@exemple.ch",
+    "telephone": "",
+    "actif": true
+   },
+   "retenue": false,
+   "aProduire": 0,
+   "lignes": []
+  },
+  {
+   "commande": {
+    "id": "k2",
+    "numero": "251",
+    "clientId": "c2",
+    "dateCommande": "2026-06-10",
+    "dateLivraison": "2026-06-17",
+    "statut": "en_attente",
+    "items": [
+     {
+      "aromeId": "a1",
+      "formatId": "f1",
+      "quantite": 24
+     },
+     {
+      "aromeId": "a3",
+      "formatId": "f3",
+      "quantite": 30
+     }
+    ]
+   },
+   "client": {
+    "id": "c2",
+    "nom": "Épicerie Bio",
+    "adresse": "Rue 2, 1630 Bulle",
+    "email": "bio@exemple.ch",
+    "telephone": "",
+    "actif": true
+   },
+   "retenue": true,
+   "aProduire": 12,
+   "lignes": [
+    {
+     "aromeNom": "Pêche",
+     "couleur": "#ffa07a",
+     "formatNom": "1L",
+     "quantite": 12
+    }
+   ]
+  },
+  {
+   "commande": {
+    "id": "k3",
+    "numero": "252",
+    "clientId": "c1",
+    "dateCommande": "2026-06-12",
+    "dateLivraison": "2026-06-26",
+    "statut": "en_attente",
+    "items": [
+     {
+      "aromeId": "a3",
+      "formatId": "f2",
+      "quantite": 60
+     },
+     {
+      "aromeId": "a2",
+      "formatId": "f1",
+      "quantite": 48
+     }
+    ]
+   },
+   "client": {
+    "id": "c1",
+    "nom": "Café du Lac",
+    "adresse": "Quai 1, 1700 Fribourg",
+    "email": "cafe@exemple.ch",
+    "telephone": "026 000 00 01",
+    "actif": true,
+    "dureeVieMinJours": 30,
+    "prix": {
+     "25cl": "2.50",
+     "50cl": "3.80",
+     "1L": "6.50"
+    }
+   },
+   "retenue": false,
+   "aProduire": 108,
+   "lignes": [
+    {
+     "aromeNom": "Pêche",
+     "couleur": "#ffa07a",
+     "formatNom": "50cl",
+     "quantite": 60
+    },
+    {
+     "aromeNom": "Menthe",
+     "couleur": "#3cb371",
+     "formatNom": "25cl",
+     "quantite": 48
+    }
+   ]
+  },
+  {
+   "commande": {
+    "id": "k7",
+    "numero": "253",
+    "clientId": "c2",
+    "dateCommande": "2026-06-14",
+    "dateLivraison": "",
+    "statut": "en_attente",
+    "items": [
+     {
+      "aromeId": "a2",
+      "formatId": "f3",
+      "quantite": 4
+     }
+    ]
+   },
+   "client": {
+    "id": "c2",
+    "nom": "Épicerie Bio",
+    "adresse": "Rue 2, 1630 Bulle",
+    "email": "bio@exemple.ch",
+    "telephone": "",
+    "actif": true
+   },
+   "retenue": false,
+   "aProduire": 4,
+   "lignes": [
+    {
+     "aromeNom": "Menthe",
+     "couleur": "#3cb371",
+     "formatNom": "1L",
+     "quantite": 4
+    }
+   ]
+  }
+ ],
+ "matieres": {
+  "lignes": [
+   {
+    "item": {
+     "id": "i6",
+     "nom": "Acide citrique terroir",
+     "unite": "kg",
+     "quantite": 0.4,
+     "seuilAlerte": 0.1,
+     "type": "ingredient",
+     "prixAchat": 14
+    },
+    "besoin": 0.0244,
+    "stock": 0.4,
+    "apres": 0.3756,
+    "manque": false
+   },
+   {
+    "item": {
+     "id": "i8",
+     "nom": "Arôme pêche",
+     "unite": "L",
+     "quantite": 0.05,
+     "seuilAlerte": 0.1,
+     "type": "ingredient",
+     "prixAchat": 90
+    },
+    "besoin": 0.0122,
+    "stock": 0.05,
+    "apres": 0.0378,
+    "manque": false
+   },
+   {
+    "item": {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 90,
+     "seuilAlerte": 100,
+     "type": "emballage",
+     "prixAchat": 0.05
+    },
+    "besoin": 13,
+    "stock": 90,
+    "apres": 77,
+    "manque": false
+   },
+   {
+    "item": {
+     "id": "i11",
+     "nom": "Bouteilles vides 1L",
+     "unite": "pcs",
+     "quantite": 25,
+     "seuilAlerte": 20,
+     "type": "emballage",
+     "prixAchat": 0.7
+    },
+    "besoin": 12,
+    "stock": 25,
+    "apres": 13,
+    "manque": false
+   },
+   {
+    "item": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "besoin": 0.6699,
+    "stock": 12.5,
+    "apres": 11.8301,
+    "manque": false
+   },
+   {
+    "item": {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "g",
+     "quantite": 900,
+     "seuilAlerte": 200,
+     "type": "ingredient",
+     "prixAchat": 0.05
+    },
+    "besoin": 73.08,
+    "stock": 900,
+    "apres": 826.92,
+    "manque": false
+   }
+  ],
+  "erreurs": []
+ },
+ "postes": {
+  "__map": [
+   [
+    "1-cuve-1",
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 1,
+     "capacite": 25,
+     "recipient": {
+      "type": "cuve",
+      "nom": "Cuve 25L",
+      "capacite": 25,
+      "litres": 12,
+      "numero": 1,
+      "ingredients": [
+       {
+        "nom": "Eau",
+        "quantite": 12,
+        "unite": "L"
+       },
+       {
+        "nom": "Sucre",
+        "quantite": 660,
+        "unite": "g"
+       },
+       {
+        "nom": "Thé noir",
+        "quantite": 72,
+        "unite": "g"
+       },
+       {
+        "nom": "Arôme pêche",
+        "quantite": 12,
+        "unite": "mL"
+       },
+       {
+        "nom": "Acide citrique terroir",
+        "quantite": 24,
+        "unite": "g"
+       }
+      ],
+      "fournee": 1,
+      "posteId": "1-cuve-1",
+      "posteKind": "cuve",
+      "posteNumero": 1,
+      "poste": "Cuve 1",
+      "bouteilles": {
+       "f3": 12
+      }
+     }
+    }
+   ],
+   [
+    "1-cuve-2",
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 2,
+     "capacite": 25,
+     "recipient": null
+    }
+   ],
+   [
+    "1-cuve-3",
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 3,
+     "capacite": 25,
+     "recipient": null
+    }
+   ],
+   [
+    "1-cuve-4",
+    {
+     "kind": "cuve",
+     "fournee": 1,
+     "numero": 4,
+     "capacite": 25,
+     "recipient": null
+    }
+   ],
+   [
+    "1-casserole-1",
+    {
+     "kind": "casserole",
+     "fournee": 1,
+     "numero": 1,
+     "capacite": 9,
+     "recipient": null
+    }
+   ],
+   [
+    "1-casserole-2",
+    {
+     "kind": "casserole",
+     "fournee": 1,
+     "numero": 2,
+     "capacite": 4,
+     "recipient": null
+    }
+   ]
+  ]
+ },
+ "cleAffectations": "[[\"peche\",12,1]]",
+ "totaux": {
+  "litres": 12,
+  "volume": 12,
+  "bouteilles": 12,
+  "recipients": 1,
+  "commandes": 1
+ }
+}
