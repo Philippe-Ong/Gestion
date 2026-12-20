@@ -20,7 +20,7 @@ if (process.argv.includes('--spm-paths')) {
 const FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'app-core.js', 'app-sync-local.js', 'app-db.js', 'app-sync-envoi.js', 'app-sync.js', 'app-ui.js', 'app-dashboard.js', 'app-jumeau-modele.js', 'app-jumeau-moteur.js', 'app-jumeau-atelier.js', 'app-jumeau.js',
-  'app-stock.js', 'app-pointage.js', 'app-commandes.js', 'app-livraisons.js', 'app-factures.js',
+  'app-recherche.js', 'app-stock.js', 'app-historique.js', 'app-tracabilite.js', 'app-pointage.js', 'app-commandes.js', 'app-livraisons.js', 'app-factures.js',
   'app-production.js', 'app-hygiene.js', 'app-inventaire.js', 'app-parametres.js', 'app-sauvegardes.js', 'app-compta.js', 'app-compta-excel.js', 'app.js'
 ];
 const DIRS = ['templates', 'icons', 'vendor'];
