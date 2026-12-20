@@ -43,6 +43,20 @@ const PAGES = [
     ['production-auto', 'production'],
     ['production-manuel', 'production', { productionMode: 'manuel' }],
     ['production-journal', 'production', { production_vue: 'journal' }],
+    ['production-recipients-deplaces', 'production', {}, {}, `(() => {
+        navigateTo('production');
+        const postes = [...productionPlannerState.postes.entries()];
+        const [plein, source] = postes.find(([, p]) => p.recipient);
+        const [vide] = postes.find(([, p]) => !p.recipient && p.capacite >= source.recipient.litres);
+        choisirPosteProduction(plein);
+        choisirPosteProduction(vide);
+    })()`],
+    ['production-volumes-regles', 'production', {}, {}, `(() => {
+        navigateTo('production');
+        const b = productionPlannerState.brassins.find(x => x.recipients.length > 1);
+        if (!b) throw new Error('aucun brassin à plusieurs récipients');
+        productionVolumes[b.key] = b.recipients.map((r, i) => i === 0 ? Math.max(0.5, r.litres - 1) : i === 1 ? r.litres + 1 : r.litres);
+    })()`],
     ['inventaire', 'inventaire'],
     ['inventaire-ingredients', 'inventaire', { inventaire_type: 'ingredient' }],
     ['inventaire-emballages', 'inventaire', { inventaire_type: 'emballage' }],
@@ -79,6 +93,9 @@ const FENETRES = [
     ['inventaire-lots', "showInventaireLotsModal('i2')"],
     ['pointage-jour', "showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })"],
     ['compta-ecriture', "showComptaEcritureModal({ id: 'ecr-2' })"],
+    ['compta-ecriture-nouvelle', 'showComptaEcritureModal()'],
+    ['compta-ecriture-duplication', "showComptaEcritureModal({ id: 'ecr-3', dupliquer: true })"],
+    ['compta-ecriture-dette', "showComptaEcritureModal({ id: 'ecr-3' })"],
     ['compta-piece', "showComptaPieceModal('ecr-2')"],
     ['production-brassin', "(navigateTo('production'), showProductionModal(productionPlannerState.brassins[0].key))"],
     ['commande-details-produite', "showCommandeDetails('k4')"],

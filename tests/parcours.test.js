@@ -170,6 +170,18 @@ const PARCOURS = {
     'production-validation': async (s) => {
         await produire(s);
     },
+    'production-deux-fois': async (s) => {
+        await produire(s);
+        await produire(s);
+    },
+    'production-lot-du-jour-bloque-pendant-la-saisie': async (s) => {
+        s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+        s.evaluer(`DB.set('lots', [...DB.get('lots'), { id: 'lb', numLot: '000105', arome: productionPlannerState.brassins[0].aromeNom,
+            format: '50cl', quantite: 6, dateProduction: getLocalDateISOString(), dlv: '2026-09-15', dlc: '2026-10-15', bloque: true, motifBlocage: 'Test' }])`);
+        await s.cliquer('[data-click="production-valider"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     'production-annulation': async (s) => {
         await produire(s);
         const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");

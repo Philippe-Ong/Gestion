@@ -15,6 +15,43 @@ const comptaOptionsComptes = (ex, choisi, { vide = true, classes = null } = {}) 
     return `${vide ? '<option value="">Choisir un compte</option>' : ''}${num && !connu ? `<option value="${escapeHtml(num)}" selected>${escapeHtml(`${num} (compte inconnu)`)}</option>` : ''}${groupes}`;
 };
 
+// Écriture de départ de la fenêtre : la source (copie), une copie sans pièce ni
+// règlement pour une duplication, ou une écriture vide. Une écriture nouvelle ou
+// dupliquée reprend la dernière date saisie si elle est dans l'exercice, sinon
+// aujourd'hui, sinon la fin de l'exercice.
+const comptaEcritureDepart = (ex, source, dupliquer) => {
+    const today = getLocalDateISOString();
+    const dateDefaut = comptaDerniereDate && comptaDerniereDate >= ex.debut && comptaDerniereDate <= ex.fin
+        ? comptaDerniereDate : (today >= ex.debut && today <= ex.fin ? today : ex.fin);
+    const e = source ? { ...source } : { date: dateDefaut, debit: '', credit: '', libelle: '', montant: '', montantEur: '' };
+    if (dupliquer) { e.date = dateDefaut; delete e.regle; delete e.reglements; delete e.piece; }
+    return e;
+};
+
+// Changer de date recharge les comptes de l'exercice de cette date ; Entrée enregistre ;
+// les montants sont remis au format suisse en quittant le champ
+const brancherComptaEcritureForm = (form, edition) => {
+    form.elements.date.addEventListener('change', () => {
+        const exercice = comptaExercicePourDate(form.elements.date.value);
+        if (!exercice) return;
+        for (const champ of ['debit', 'credit']) {
+            const select = form.elements[champ];
+            select.innerHTML = comptaOptionsComptes(exercice, select.value);
+        }
+        majComptaEcriturePiece();
+    });
+    form.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches?.('input')) return;
+        ev.preventDefault();
+        enregistrerComptaEcriture({ suite: !edition });
+    });
+    form.addEventListener('focusout', (ev) => {
+        if (!ev.target.matches?.('#cptEcrMontant, #cptEcrEur')) return;
+        const v = comptaLireMontant(ev.target.value);
+        if (v !== null && ev.target.value.trim()) ev.target.value = comptaFmt(v);
+    });
+};
+
 const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
     const ex = comptaExerciceCourant();
     if (!ex) return;
@@ -27,11 +64,7 @@ const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
     }
     const edition = !!source && !dupliquer;
     const exE = edition ? (comptaExercices().find(x => x.annee === source.annee) || ex) : ex;
-    const today = getLocalDateISOString();
-    const dateDefaut = comptaDerniereDate && comptaDerniereDate >= ex.debut && comptaDerniereDate <= ex.fin
-        ? comptaDerniereDate : (today >= ex.debut && today <= ex.fin ? today : ex.fin);
-    const e = source ? { ...source } : { date: dateDefaut, debit: '', credit: '', libelle: '', montant: '', montantEur: '' };
-    if (dupliquer) { e.date = dateDefaut; delete e.regle; delete e.reglements; delete e.piece; }
+    const e = comptaEcritureDepart(ex, source, dupliquer);
     const titre = edition ? `Écriture · ${comptaNumeroAffiche(source, exE.annee)}` : 'Nouvelle écriture';
     const libelles = [...new Set(comptaEcrituresDe(ex.annee, toutes).sort((a, b) => b.ligne - a.ligne).map(x => String(x.libelle || '').trim()).filter(Boolean))].slice(0, 300);
     modal.show(titre, `
@@ -78,27 +111,8 @@ const showComptaEcritureModal = ({ id = '', dupliquer = false } = {}) => {
     if (form) {
         form.__piece = e.piece || null;
         form.__initiale = edition ? source : null;
-        form.elements.date.addEventListener('change', () => {
-            const exercice = comptaExercicePourDate(form.elements.date.value);
-            if (!exercice) return;
-            for (const champ of ['debit', 'credit']) {
-                const select = form.elements[champ];
-                select.innerHTML = comptaOptionsComptes(exercice, select.value);
-            }
-            majComptaEcriturePiece();
-        });
         form.__regle = edition ? toutes.find(x => comptaLieeAuPaiement(x, source.id))?.id || '' : '';
-        form.addEventListener('keydown', (ev) => {
-            if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches?.('input')) return;
-            ev.preventDefault();
-            enregistrerComptaEcriture({ suite: !edition });
-        });
-        // Montants remis au format suisse en quittant le champ
-        form.addEventListener('focusout', (ev) => {
-            if (!ev.target.matches?.('#cptEcrMontant, #cptEcrEur')) return;
-            const v = comptaLireMontant(ev.target.value);
-            if (v !== null && ev.target.value.trim()) ev.target.value = comptaFmt(v);
-        });
+        brancherComptaEcritureForm(form, edition);
     }
     majComptaEcriturePiece();
     if (!edition) setTimeout(() => document.getElementById(e.date ? (e.debit ? 'cptEcrMontant' : 'cptEcrDebit') : 'cptEcrDate')?.focus(), 30);
