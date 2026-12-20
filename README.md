@@ -4,7 +4,15 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v14.9**
+**v15.0**
+
+### Nouveautés v15.0
+
+Version de qualité du code : l’app est la même qu’en v14.9, écran par écran.
+
+- **✅ Tests automatiques** — 75 tests vérifient les règles métier (stock, lots, production, pointage, inventaire, comptabilité), le rendu de chaque page et onglet et des fenêtres principales, et la cohérence du dépôt. GitHub les lance à chaque modification, avec ESLint.
+- **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 31 scripts, aucun au-delà de 1 900 lignes.
+- **🧹 Nettoyage** — Corrections signalées par ESLint (dont la migration V11, qui rendait la main depuis un `finally`), 70 règles CSS et 2 variables jamais utilisées retirées, `npm run revisions` pour mettre à jour les versions des fichiers dans `index.html`.
 
 ### Nouveautés v14.9
 
@@ -243,11 +251,17 @@ L’application web est emballée via **Capacitor 8**. Le code source reste à l
 | Fichier | Rôle |
 |---------|------|
 | `index.html` | Structure HTML, conteneurs modals/toasts, écran de connexion, initialisation de Firebase (App + Auth + Firestore) |
-| `app.js` | Comptabilité, démarrage et cycle de vie de la session |
-| `app-core.js`, `app-sync.js`, `app-ui.js` | Règles et utilitaires communs, stockage et synchronisation V11, navigation et composants partagés |
-| `app-dashboard.js`, `app-jumeau.js` | Tableau de bord et Atelier 3D |
-| `app-stock.js`, `app-commandes.js`, `app-livraisons.js`, `app-production.js`, `app-inventaire.js` | Stock, commandes, livraisons et BL, production, inventaire |
-| `app-pointage.js`, `app-hygiene.js`, `app-parametres.js`, `app-sauvegardes.js` | Pointage, hygiène, paramètres, sauvegarde et restauration |
+| `app-core.js`, `app-ui.js` | Règles et utilitaires communs ; navigation, fenêtres, raccourcis et composants partagés |
+| `app-sync-local.js`, `app-db.js`, `app-sync-envoi.js`, `app-sync.js` | Configuration Firebase et file hors ligne ; stockage local et numérotation ; envoi et réception de la synchronisation V11 |
+| `app-dashboard.js`, `app-jumeau-*.js`, `app-jumeau.js` | Tableau de bord ; Atelier 3D (modèle, moteur, atelier, interface) |
+| `app-recherche.js`, `app-stock.js`, `app-historique.js`, `app-tracabilite.js` | Recherche et suggestions ; stock ; historique des mouvements ; traçabilité et rappel |
+| `app-commandes.js`, `app-commandes-livraison.js`, `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Commandes ; livraison d’une commande ; BL ; export PDF et Excel des BL ; factures |
+| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production ; hygiène ; inventaire ; inventaire comptable Excel |
+| `app-pointage.js`, `app-pointage-import.js`, `app-parametres.js`, `app-sauvegardes.js` | Pointage ; import Excel des heures ; paramètres ; sauvegarde et restauration |
+| `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité : vues ; saisie et exercices ; import et export Excel |
+| `app.js` | Démarrage, authentification et cycle de vie de la session (chargé en dernier) |
+| `tests/` | Tests Node et instantanés (`npm test`) |
+| `eslint.config.mjs` | Configuration ESLint (`npm run lint`) |
 | `styles.css` | Styles, variables de thème, responsive, écran de connexion |
 | `firestore.rules` | Modèle des règles Firestore à publier dans la console |
 | `templates/` | Modèles Excel du BL (`bl_template.xlsx`) et de la comptabilité (`compta_template.xlsx`) |
@@ -287,7 +301,14 @@ Si un conflit de synchronisation est signalé, ouvrez-le dans **Paramètres** �
 
 ## Validation
 
-Le dépôt dispose d’un workflow GitHub Actions pour les versions Android et la validation Web se fait manuellement. Après une modification du chargement des scripts, vérifiez dans le navigateur la connexion, la navigation, l’ouverture des modales et le retour au jumeau 3D. Pour contrôler les fichiers destinés à Capacitor, exécutez `npm run copy:web` et vérifiez la présence dans `www/` des scripts listés dans `index.html`.
+```bash
+npm install
+npm run verifier     # ESLint puis tous les tests
+npm run test:maj     # régénère les instantanés après un changement visible voulu
+npm run revisions    # met à jour ?v= et rev= des scripts et de styles.css dans index.html
+```
+
+Les tests chargent les vrais scripts de l’app dans Node avec un jeu de données de référence (`tests/donnees.js`) et l’heure figée au 15.06.2026. Ils comparent les calculs, chaque page et les fenêtres principales à leurs instantanés (`tests/instantanes/`) : un refactoring les laisse identiques, un changement voulu se relit dans leur diff. GitHub Actions lance ESLint et les tests à chaque push et pull request (`.github/workflows/qualite.yml`), et compile l’APK à chaque tag. Les transactions Firestore (livraison, envoi de la file, migration) ne sont pas couvertes : vérifiez-les à la main, avec la connexion, la navigation et l’Atelier 3D.
 
 ## Historique des versions
 
