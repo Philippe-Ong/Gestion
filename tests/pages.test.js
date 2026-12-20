@@ -29,6 +29,7 @@ const PAGES = [
     ['pointage-semaine', 'pointage'],
     ['pointage-mois', 'pointage', { pointage_vue: 'mois' }],
     ['pointage-annee', 'pointage', { pointage_vue: 'annee' }],
+    ['pointage-annee-sans-heure', 'pointage', { pointage_vue: 'annee' }, {}, 'pointageAnneeAffiche = 2025'],
     ['commandes', 'commandes'],
     ['commandes-en-attente', 'commandes', { statut: 'en_attente' }],
     ['commandes-client', 'commandes', { commandeClient: 'c1' }],

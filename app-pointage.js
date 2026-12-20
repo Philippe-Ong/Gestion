@@ -744,6 +744,111 @@ const pointageTableAnneeHtml = (cle, entete, colonnes) => `
     </details>`;
 
 // Vue Année : chiffres clés, personnes, mois, jours de la semaine, heures de la journée, activités, repères
+// Part d'une quantité dans un total, en pour cent (« < 1 % » plutôt que 0 %)
+const pointagePart = (minutes, sur) => {
+    const pct = Math.round(minutes / sur * 100);
+    return pct === 0 && minutes > 0 ? '< 1 %' : `${pct} %`;
+};
+
+const pointageTitreSection = (id, titre) => `<div class="stock-section-head"><h2 class="stock-section-title" id="${id}">${escapeHtml(titre)}</h2></div>`;
+
+// Chiffres clés de l'année, avec l'écart à l'année précédente (à la même date si en cours)
+const pointageAnneeStatsHtml = (a, annee) => {
+    const ecart = a.precedente > 0 ? Math.round((a.minutes - a.precedente) / a.precedente * 100) : null;
+    const ecartTexte = ecart === null ? ''
+        : `${ecart > 0 ? '+' : ecart < 0 ? '−' : '±'}${Math.abs(ecart)} % vs ${annee - 1}${a.enCours ? ' à la même date' : ''}`;
+    return [
+        dashStatHtml('Heures', twinFmtDuration(a.minutes), ecartTexte),
+        dashStatHtml('Journées travaillées', twinFmtInt(a.journees), dashPlural(a.joursActivite, "jour d'activité", "jours d'activité")),
+        dashStatHtml('Moyenne par journée', twinFmtDuration(a.minutes / a.journees)),
+        dashStatHtml('Moyenne par semaine', twinFmtDuration(a.minutes / a.semaines), dashPlural(Math.round(a.semaines), 'semaine')),
+        dashStatHtml('Plages', twinFmtInt(a.plages), `moyenne ${twinFmtDuration(a.minutes / a.plages)}`)
+    ].join('');
+};
+
+// Par personne : total, journées, moyenne, part, bande des douze mois
+const pointageAnneePersonneHtml = (x, a, annee, maxMois) => {
+    const sub = x.minutes > 0
+        ? [dashPlural(x.journees, 'journée'), `moyenne ${twinFmtDuration(x.minutes / x.journees)}`, pointagePart(x.minutes, a.minutes)].join(' · ')
+        : 'Aucune heure cette année';
+    const barre = (v, i) => `<span class="ptg-strip-day${i === a.moisCourant ? ' is-today' : ''}" title="${escapeHtml(`${dashCapitalize(pointageMoisNom(annee, i))} : ${v > 0 ? twinFmtDuration(v) : '—'}`)}"><span class="ptg-strip-bar" style="--h:${v > 0 ? Math.max(0.06, v / maxMois).toFixed(3) : 0}"></span></span>`;
+    return `
+            <li class="ptg-month-row">
+                <div class="ptg-row">
+                    ${pointageAvatarHtml(x.membre)}
+                    <span class="ptg-row-main">
+                        <span class="ptg-row-name">${escapeHtml(x.membre.nom)}${x.membre.actif ? '' : '<span class="stock-tag">inactif</span>'}</span>
+                        <span class="ptg-row-sub">${escapeHtml(sub)}</span>
+                    </span>
+                    <strong class="ptg-month-total">${x.minutes > 0 ? escapeHtml(twinFmtDuration(x.minutes)) : '—'}</strong>
+                </div>
+                ${x.minutes > 0 ? `
+                    <div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">${x.parMois.map(barre).join('')}</div>
+                    <div class="ptg-year-strip-x" aria-hidden="true">${a.moisCles.map((_, i) => `<span>${escapeHtml(pointageMoisNom(annee, i, 'narrow'))}</span>`).join('')}</div>` : ''}
+            </li>`;
+};
+
+// Par mois : histogramme de l'équipe (détail par personne dans l'infobulle) et tableau
+// des heures par personne, chaque mois passé ouvrant la vue Mois
+const pointageAnneeMoisHtml = (a, annee, avecHeures, today) => {
+    const qui = (i) => avecHeures.filter(x => x.parMois[i] > 0).sort((p, q) => q.parMois[i] - p.parMois[i])
+        .map(x => `${x.membre.nom.split(' ')[0]} ${twinFmtDuration(x.parMois[i])}`).join(' · ');
+    const colonnesMois = a.moisCles.map((m, i) => ({
+        label: pointageMoisNom(annee, i, 'short').replace('.', ''),
+        titre: dashCapitalize(`${pointageMoisNom(annee, i)} ${annee}`),
+        minutes: a.parMois[i],
+        sub: [qui(i), i === a.moisCourant ? 'mois en cours' : ''].filter(Boolean).join(' · '),
+        current: i === a.moisCourant
+    }));
+    const moisLien = (m, i) => {
+        const nom = escapeHtml(dashCapitalize(pointageMoisNom(annee, i)));
+        return m <= today.slice(0, 7) ? `<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="${m}">${nom}</button>` : nom;
+    };
+    const duree = (minutes) => (minutes > 0 ? escapeHtml(twinFmtDuration(minutes)) : '—');
+    return `
+                ${pointageChartHtml('ptgChartMois', `Heures par mois en ${annee}`, colonnesMois, 'ptg-chart--mois')}
+        <details class="dash-table" data-dash-key="ptg-annee-mois"${dashOpenAttr('ptg-annee-mois')}>
+            <summary>Voir les données</summary>
+            <div class="dash-table-wrap">
+                <table>
+                    <thead><tr><th scope="col">Mois</th>${avecHeures.map(x => `<th scope="col">${escapeHtml(x.membre.nom)}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+                    <tbody>${a.moisCles.map((m, i) => `<tr><th scope="row">${moisLien(m, i)}</th>${avecHeures.map(x => `<td>${duree(x.parMois[i])}</td>`).join('')}<td><strong>${duree(a.parMois[i])}</strong></td></tr>`).join('')}</tbody>
+                    <tfoot><tr><th scope="row">Total</th>${avecHeures.map(x => `<td>${duree(x.minutes)}</td>`).join('')}<td>${duree(a.minutes)}</td></tr></tfoot>
+                </table>
+            </div>
+        </details>`;
+};
+
+// Activités citées dans les notes (les dix plus fréquentes)
+const pointageAnneeActivitesHtml = (a) => {
+    const top = a.activites.slice(0, 10);
+    const autres = a.activites.length - top.length;
+    return top.length ? `
+        <section class="stock-section" aria-labelledby="ptgAnneeActTitle">
+            ${pointageTitreSection('ptgAnneeActTitle', 'Activités')}
+            <div class="stock-group ptg-year-card">
+                <ol class="dash-rank-list">${top.map(x => `
+                    <li class="dash-rank-row">
+                        <span class="dash-rank-label"><span class="dash-rank-name">${escapeHtml(x.libelle)}</span></span>
+                        <span class="dash-rank-value">${escapeHtml(dashPlural(x.plages, 'plage'))}<small> · ${escapeHtml(pointagePart(x.plages, a.plages))}</small></span>
+                        <span class="dash-rank-track" aria-hidden="true"><span class="dash-rank-bar" style="width:${(x.plages / top[0].plages * 100).toFixed(1)}%"></span></span>
+                    </li>`).join('')}
+                </ol>
+                ${autres > 0 ? `<p class="dash-muted dash-rank-more">${escapeHtml(`+ ${dashPlural(autres, 'autre activité', 'autres activités')}`)}</p>` : ''}
+            </div>
+        </section>` : '';
+};
+
+// Repères : mois et semaine les plus chargés, plus longue journée
+const pointageAnneeReperes = (a, annee) => {
+    const jourCourt = (date) => dashDayShort(new Date(`${date}T12:00:00`));
+    return [
+        a.moisMax ? ['Mois le plus chargé', `${dashCapitalize(pointageMoisNom(annee, a.moisMax.i))} · ${twinFmtDuration(a.moisMax.minutes)}`] : null,
+        a.semaineMax ? ['Semaine la plus chargée', `${jourCourt(a.semaineMax.lundi)} – ${jourCourt(pointageJourDecale(a.semaineMax.lundi, 6))} · ${twinFmtDuration(a.semaineMax.minutes)}`] : null,
+        a.journeeMax ? ['Plus longue journée', `${a.journeeMax.membre.nom} · ${pointageJourCourt(a.journeeMax.date)} · ${twinFmtDuration(a.journeeMax.minutes)}`] : null
+    ].filter(Boolean);
+};
+
 const pointageAnneeHtml = (now) => {
     const today = toLocalDayKey(now.getTime());
     const anneeCourante = Number(today.slice(0, 4));
@@ -759,74 +864,8 @@ const pointageAnneeHtml = (now) => {
                 <div class="commande-empty">Aucune heure saisie en ${annee}.</div>
             </section>`;
     }
-    const part = (minutes, sur = a.minutes) => {
-        const pct = Math.round(minutes / sur * 100);
-        return pct === 0 && minutes > 0 ? '< 1 %' : `${pct} %`;
-    };
-    const titreSection =(id, titre) => `<div class="stock-section-head"><h2 class="stock-section-title" id="${id}">${escapeHtml(titre)}</h2></div>`;
-
-    // Chiffres clés
-    const ecart = a.precedente > 0 ? Math.round((a.minutes - a.precedente) / a.precedente * 100) : null;
-    const ecartTexte = ecart === null ? ''
-        : `${ecart > 0 ? '+' : ecart < 0 ? '−' : '±'}${Math.abs(ecart)} % vs ${annee - 1}${a.enCours ? ' à la même date' : ''}`;
-    const stats = [
-        dashStatHtml('Heures', twinFmtDuration(a.minutes), ecartTexte),
-        dashStatHtml('Journées travaillées', twinFmtInt(a.journees), dashPlural(a.joursActivite, "jour d'activité", "jours d'activité")),
-        dashStatHtml('Moyenne par journée', twinFmtDuration(a.minutes / a.journees)),
-        dashStatHtml('Moyenne par semaine', twinFmtDuration(a.minutes / a.semaines), dashPlural(Math.round(a.semaines), 'semaine')),
-        dashStatHtml('Plages', twinFmtInt(a.plages), `moyenne ${twinFmtDuration(a.minutes / a.plages)}`)
-    ].join('');
-
-    // Par personne : total, journées, moyenne, part, bande des douze mois
+    const part = (minutes) => pointagePart(minutes, a.minutes);
     const maxMois = Math.max(1, ...a.membres.flatMap(x => x.parMois));
-    const personne = (x) => {
-        const sub = x.minutes > 0
-            ? [dashPlural(x.journees, 'journée'), `moyenne ${twinFmtDuration(x.minutes / x.journees)}`, part(x.minutes)].join(' · ')
-            : 'Aucune heure cette année';
-        const barre = (v, i) => `<span class="ptg-strip-day${i === a.moisCourant ? ' is-today' : ''}" title="${escapeHtml(`${dashCapitalize(pointageMoisNom(annee, i))} : ${v > 0 ? twinFmtDuration(v) : '—'}`)}"><span class="ptg-strip-bar" style="--h:${v > 0 ? Math.max(0.06, v / maxMois).toFixed(3) : 0}"></span></span>`;
-        return `
-            <li class="ptg-month-row">
-                <div class="ptg-row">
-                    ${pointageAvatarHtml(x.membre)}
-                    <span class="ptg-row-main">
-                        <span class="ptg-row-name">${escapeHtml(x.membre.nom)}${x.membre.actif ? '' : '<span class="stock-tag">inactif</span>'}</span>
-                        <span class="ptg-row-sub">${escapeHtml(sub)}</span>
-                    </span>
-                    <strong class="ptg-month-total">${x.minutes > 0 ? escapeHtml(twinFmtDuration(x.minutes)) : '—'}</strong>
-                </div>
-                ${x.minutes > 0 ? `
-                    <div class="ptg-strip" style="--ptg-jours:12" aria-hidden="true">${x.parMois.map(barre).join('')}</div>
-                    <div class="ptg-year-strip-x" aria-hidden="true">${a.moisCles.map((_, i) => `<span>${escapeHtml(pointageMoisNom(annee, i, 'narrow'))}</span>`).join('')}</div>` : ''}
-            </li>`;
-    };
-
-    // Par mois : histogramme de l'équipe, détail par personne dans l'infobulle et le tableau
-    const qui = (i) => avecHeures.filter(x => x.parMois[i] > 0).sort((p, q) => q.parMois[i] - p.parMois[i])
-        .map(x => `${x.membre.nom.split(' ')[0]} ${twinFmtDuration(x.parMois[i])}`).join(' · ');
-    const colonnesMois = a.moisCles.map((m, i) => ({
-        label: pointageMoisNom(annee, i, 'short').replace('.', ''),
-        titre: dashCapitalize(`${pointageMoisNom(annee, i)} ${annee}`),
-        minutes: a.parMois[i],
-        sub: [qui(i), i === a.moisCourant ? 'mois en cours' : ''].filter(Boolean).join(' · '),
-        current: i === a.moisCourant
-    }));
-    const moisLien = (m, i) => {
-        const nom = escapeHtml(dashCapitalize(pointageMoisNom(annee, i)));
-        return m <= today.slice(0, 7) ? `<button type="button" class="ptg-year-link" data-click="pointage-voir-mois" data-mois="${m}">${nom}</button>` : nom;
-    };
-    const duree = (minutes) => (minutes > 0 ? escapeHtml(twinFmtDuration(minutes)) : '—');
-    const tableMois = `
-        <details class="dash-table" data-dash-key="ptg-annee-mois"${dashOpenAttr('ptg-annee-mois')}>
-            <summary>Voir les données</summary>
-            <div class="dash-table-wrap">
-                <table>
-                    <thead><tr><th scope="col">Mois</th>${avecHeures.map(x => `<th scope="col">${escapeHtml(x.membre.nom)}</th>`).join('')}<th scope="col">Total</th></tr></thead>
-                    <tbody>${a.moisCles.map((m, i) => `<tr><th scope="row">${moisLien(m, i)}</th>${avecHeures.map(x => `<td>${duree(x.parMois[i])}</td>`).join('')}<td><strong>${duree(a.parMois[i])}</strong></td></tr>`).join('')}</tbody>
-                    <tfoot><tr><th scope="row">Total</th>${avecHeures.map(x => `<td>${duree(x.minutes)}</td>`).join('')}<td>${duree(a.minutes)}</td></tr></tfoot>
-                </table>
-            </div>
-        </details>`;
-
     const colonnesJours = a.parJourSemaine.map((x, i) => ({
         label: POINTAGE_JOURS_SEMAINE[i].slice(0, 3).toLowerCase(),
         titre: POINTAGE_JOURS_SEMAINE[i],
@@ -843,56 +882,30 @@ const pointageAnneeHtml = (now) => {
         sub: minutes > 0 ? part(minutes) : ''
     }));
 
-    // Activités citées dans les notes, puis repères de l'année
-    const top = a.activites.slice(0, 10);
-    const autres = a.activites.length - top.length;
-    const activitesHtml = top.length ? `
-        <section class="stock-section" aria-labelledby="ptgAnneeActTitle">
-            ${titreSection('ptgAnneeActTitle', 'Activités')}
-            <div class="stock-group ptg-year-card">
-                <ol class="dash-rank-list">${top.map(x => `
-                    <li class="dash-rank-row">
-                        <span class="dash-rank-label"><span class="dash-rank-name">${escapeHtml(x.libelle)}</span></span>
-                        <span class="dash-rank-value">${escapeHtml(dashPlural(x.plages, 'plage'))}<small> · ${escapeHtml(part(x.plages, a.plages))}</small></span>
-                        <span class="dash-rank-track" aria-hidden="true"><span class="dash-rank-bar" style="width:${(x.plages / top[0].plages * 100).toFixed(1)}%"></span></span>
-                    </li>`).join('')}
-                </ol>
-                ${autres > 0 ? `<p class="dash-muted dash-rank-more">${escapeHtml(`+ ${dashPlural(autres, 'autre activité', 'autres activités')}`)}</p>` : ''}
-            </div>
-        </section>` : '';
-    const jourCourt = (date) => dashDayShort(new Date(`${date}T12:00:00`));
-    const reperes = [
-        a.moisMax ? ['Mois le plus chargé', `${dashCapitalize(pointageMoisNom(annee, a.moisMax.i))} · ${twinFmtDuration(a.moisMax.minutes)}`] : null,
-        a.semaineMax ? ['Semaine la plus chargée', `${jourCourt(a.semaineMax.lundi)} – ${jourCourt(pointageJourDecale(a.semaineMax.lundi, 6))} · ${twinFmtDuration(a.semaineMax.minutes)}`] : null,
-        a.journeeMax ? ['Plus longue journée', `${a.journeeMax.membre.nom} · ${pointageJourCourt(a.journeeMax.date)} · ${twinFmtDuration(a.journeeMax.minutes)}`] : null
-    ].filter(Boolean);
-
     return `
         <section class="stock-section" aria-labelledby="ptgPeriodeTitle">
             ${nav}
-            <div class="stock-group ptg-year-card"><div class="dash-stats ptg-year-stats">${stats}</div></div>
+            <div class="stock-group ptg-year-card"><div class="dash-stats ptg-year-stats">${pointageAnneeStatsHtml(a, annee)}</div></div>
         </section>
         <section class="stock-section" aria-labelledby="ptgAnneePersTitle">
-            ${titreSection('ptgAnneePersTitle', 'Par personne')}
-            <div class="stock-group"><ul class="ptg-month-list">${a.membres.map(personne).join('')}</ul></div>
+            ${pointageTitreSection('ptgAnneePersTitle', 'Par personne')}
+            <div class="stock-group"><ul class="ptg-month-list">${a.membres.map(x => pointageAnneePersonneHtml(x, a, annee, maxMois)).join('')}</ul></div>
         </section>
         <section class="stock-section" aria-labelledby="ptgAnneeMoisTitle">
-            ${titreSection('ptgAnneeMoisTitle', 'Par mois')}
-            <div class="stock-group ptg-year-card">
-                ${pointageChartHtml('ptgChartMois', `Heures par mois en ${annee}`, colonnesMois, 'ptg-chart--mois')}
-                ${tableMois}
+            ${pointageTitreSection('ptgAnneeMoisTitle', 'Par mois')}
+            <div class="stock-group ptg-year-card">${pointageAnneeMoisHtml(a, annee, avecHeures, today)}
             </div>
         </section>
         <div class="ptg-year-grid">
             <section class="stock-section" aria-labelledby="ptgAnneeJoursTitle">
-                ${titreSection('ptgAnneeJoursTitle', 'Jours de la semaine')}
+                ${pointageTitreSection('ptgAnneeJoursTitle', 'Jours de la semaine')}
                 <div class="stock-group ptg-year-card">
                     ${pointageChartHtml('ptgChartJours', `Heures par jour de la semaine en ${annee}`, colonnesJours)}
                     ${pointageTableAnneeHtml('ptg-annee-jours', 'Jour', colonnesJours)}
                 </div>
             </section>
             <section class="stock-section" aria-labelledby="ptgAnneeHeuresTitle">
-                ${titreSection('ptgAnneeHeuresTitle', 'Heures de la journée')}
+                ${pointageTitreSection('ptgAnneeHeuresTitle', 'Heures de la journée')}
                 <div class="stock-group ptg-year-card">
                     ${pointageChartHtml('ptgChartHeures', `Heures travaillées selon l'heure de la journée en ${annee}`, colonnesHeures)}
                     ${pointageTableAnneeHtml('ptg-annee-heures', 'Heure', colonnesHeures)}
@@ -900,11 +913,11 @@ const pointageAnneeHtml = (now) => {
             </section>
         </div>
         <div class="ptg-year-grid">
-            ${activitesHtml}
+            ${pointageAnneeActivitesHtml(a)}
             <section class="stock-section" aria-labelledby="ptgAnneeRepTitle">
-                ${titreSection('ptgAnneeRepTitle', 'Repères')}
+                ${pointageTitreSection('ptgAnneeRepTitle', 'Repères')}
                 <div class="stock-group ptg-year-card">
-                    <dl class="ptg-year-records">${reperes.map(([dt, dd]) => `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>`).join('')}</dl>
+                    <dl class="ptg-year-records">${pointageAnneeReperes(a, annee).map(([dt, dd]) => `<div><dt>${escapeHtml(dt)}</dt><dd>${escapeHtml(dd)}</dd></div>`).join('')}</dl>
                 </div>
             </section>
         </div>`;

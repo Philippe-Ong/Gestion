@@ -651,117 +651,134 @@ const twinStatusChip = (item) => {
     return `<span class="badge badge-${cls}">${escapeHtml(label)}</span>`;
 };
 
-const twinInspectorBody = (item) => {
-    if (item.kind === 'cuve' || item.kind === 'casserole') {
-        const prod = Twin.model?.production;
-        const pa = prod?.aromes.find(p => p.arome === item.arome);
-        const planned = item.status === 'planned';
-        return `
-            <div class="twin-insp-hero">
-                <div class="twin-gauge" aria-hidden="true"><div class="twin-gauge-fill" style="height:${Math.round(item.fill * 100)}%; background:${safeColor(item.couleur)}"></div></div>
-                <div>
-                    <div class="twin-insp-big">${planned ? `${escapeHtml(twinFmtLitres(item.litres))} <small>/ ${item.capacite} L</small>` : 'Libre'}</div>
-                    <div class="twin-insp-sub">${planned ? `${escapeHtml(item.arome)} · ${Math.round(item.fill * 100)} % de la capacité` : (item.kind === 'cuve' ? 'Cuve vide, couvercle fermé' : 'Plaque à induction éteinte')}</div>
-                </div>
+// Cuve ou casserole : remplissage, ingrédients, brassin de l'arôme et prochaine fournée
+const twinInspecteurPoste = (item) => {
+    const prod = Twin.model?.production;
+    const pa = prod?.aromes.find(p => p.arome === item.arome);
+    const planned = item.status === 'planned';
+    return `
+        <div class="twin-insp-hero">
+            <div class="twin-gauge" aria-hidden="true"><div class="twin-gauge-fill" style="height:${Math.round(item.fill * 100)}%; background:${safeColor(item.couleur)}"></div></div>
+            <div>
+                <div class="twin-insp-big">${planned ? `${escapeHtml(twinFmtLitres(item.litres))} <small>/ ${item.capacite} L</small>` : 'Libre'}</div>
+                <div class="twin-insp-sub">${planned ? `${escapeHtml(item.arome)} · ${Math.round(item.fill * 100)} % de la capacité` : (item.kind === 'cuve' ? 'Cuve vide, couvercle fermé' : 'Plaque à induction éteinte')}</div>
             </div>
-            ${planned && item.ingredients.length ? `<h4 class="twin-insp-h">Ingrédients pour ce contenant</h4>
-                <ul class="twin-rows twin-rows--compact">${item.ingredients.map(i => `<li><span>${escapeHtml(i.nom)}</span><strong>${escapeHtml(String(i.quantite))} ${escapeHtml(displayUnit(i.unite))}</strong></li>`).join('')}</ul>` : ''}
-            ${planned && !item.hasRecette ? '<p class="twin-note">Aucune recette définie pour cet arôme.</p>' : ''}
-            ${pa ? `<h4 class="twin-insp-h">${escapeHtml(pa.arome)} · ${escapeHtml(twinFmtLitres(pa.litres))} au total</h4>
-                <ul class="twin-rows">${pa.besoins.map(b => `<li><span>${escapeHtml(b.format)}</span><strong>${twinFmtInt(b.bouteilles)} bt</strong></li>`).join('')}</ul>
-                <h4 class="twin-insp-h">Répartition</h4>
-                <ul class="twin-rows twin-rows--compact">${pa.recipients.map(r => `<li><span>${escapeHtml(r.poste || `Fournée ${r.fournee}`)}</span><strong>${escapeHtml(twinFmtLitres(r.litres))} / ${r.capacite} L</strong></li>`).join('')}</ul>` : ''}
-            ${prod?.enAttente.length ? `<h4 class="twin-insp-h">Prochaine fournée (${prod.enAttente.length})</h4>
-                <ul class="twin-rows twin-rows--compact">${prod.enAttente.map(r => `<li><span><span class="twin-item-swatch" style="background:${safeColor(r.couleur)}"></span>${escapeHtml(r.arome)} · F${r.fournee} ${r.type === 'cuve' ? 'cuve' : 'casserole'} ${r.capacite} L</span><strong>${escapeHtml(twinFmtLitres(r.litres))}</strong></li>`).join('')}</ul>` : ''}
-            ${!planned && !prod?.aromes.length ? '<p class="twin-empty">Aucune production requise : le stock couvre les commandes actives.</p>' : ''}
-            <div class="twin-insp-actions">
-                <a href="#production" class="btn btn-primary btn-sm">Planifier la production</a>
-                ${item.arome ? `<button type="button" class="btn btn-secondary btn-sm" data-click="twin-goto-stock" data-arome="${escapeHtml(item.arome)}">Voir le stock</button>` : ''}
-            </div>`;
-    }
-    if (item.kind === 'stack') {
-        return `
-            <div class="twin-insp-stats">
-                <div><span class="twin-stat-val">${twinFmtInt(item.sellable)}</span><span class="twin-stat-lbl">vendables</span></div>
-                <div><span class="twin-stat-val">${twinFmtInt(item.total)}</span><span class="twin-stat-lbl">en stock</span></div>
-                <div><span class="twin-stat-val">${twinFmtInt(item.demande)}</span><span class="twin-stat-lbl">commandées</span></div>
-            </div>
-            <h4 class="twin-insp-h">Lots (${item.lots.length})</h4>
-            ${item.lots.length === 0 ? '<p class="twin-empty">Aucun lot en stock.</p>' : `
-            <ul class="twin-lots">${item.lots.map(l => `
-                <li class="twin-lot">
-                    <div class="twin-lot-main">
-                        <strong>Lot ${escapeHtml(l.numero)}</strong>
-                        <span>${twinFmtInt(l.quantite)} bt${l.dlv ? ` · DLV ${escapeHtml(formatDate(l.dlv))}` : ''} · DLC ${l.dlc ? escapeHtml(formatDate(l.dlc)) : '—'}</span>
-                    </div>
-                    ${l.bloque ? '<span class="badge badge-danger">Bloqué</span>' : ''}
-                    <span class="badge badge-${l.status === 'expired' || l.status === 'invendable' ? 'danger' : l.status === 'warning' ? 'warning' : 'success'}">${escapeHtml(getLotStatusLabel(l.status, l))}</span>
-                    ${lotShelfLifeHtml(l)}
-                    <div class="twin-lot-actions">
-                        <button type="button" class="btn btn-sm btn-primary" data-click="sell-lot" data-id="${escapeHtml(l.id)}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
-                        <button type="button" class="btn btn-sm btn-secondary" data-click="edit-lot" data-id="${escapeHtml(l.id)}">Modifier</button>
-                        <button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Traçabilité</button>
-                    </div>
-                </li>`).join('')}
-            </ul>`}
-            <div class="twin-insp-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-click="twin-goto-stock" data-arome="${escapeHtml(item.arome)}" data-format="${escapeHtml(item.format)}">Ouvrir dans Stock</button>
-            </div>`;
-    }
-    if (item.kind === 'order') {
-        return `
-            <div class="twin-insp-meta">${escapeHtml(item.client)}</div>
-            <div class="twin-insp-stats">
-                <div><span class="twin-stat-val">${item.dateLivraison ? escapeHtml(formatDate(item.dateLivraison)) : '—'}</span><span class="twin-stat-lbl">${escapeHtml(twinRelativeDay(item.days))}</span></div>
-                <div><span class="twin-stat-val">${twinFmtInt(item.totalBt)}</span><span class="twin-stat-lbl">bouteilles</span></div>
-                ${item.montant !== null ? `<div><span class="twin-stat-val">${escapeHtml(formatChf(item.montant))}</span><span class="twin-stat-lbl">montant</span></div>` : ''}
-            </div>
-            ${renderStepTracker(item.statut)}
-            <h4 class="twin-insp-h">Articles</h4>
-            <ul class="twin-rows">${item.items.map(i => `<li><span><span class="twin-item-swatch" style="background:${safeColor(i.couleur)}"></span>${escapeHtml(i.arome)} · ${escapeHtml(i.format)}</span><strong>${twinFmtInt(i.quantite)}</strong></li>`).join('')}</ul>
-            <div class="twin-insp-actions">
-                ${item.statut === 'en_attente' ? `<button type="button" class="btn btn-primary btn-sm" data-click="marquer-commande-produite" data-id="${escapeHtml(item.commandeId)}">Marquer produite</button>` : ''}
-                ${item.statut === 'produite' ? `<button type="button" class="btn btn-primary btn-sm" data-click="livrer-commande" data-id="${escapeHtml(item.commandeId)}">Livrer</button>` : ''}
-                <button type="button" class="btn btn-secondary btn-sm" data-click="show-commande-details" data-id="${escapeHtml(item.commandeId)}">Détails</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-click="edit-commande" data-id="${escapeHtml(item.commandeId)}">Modifier</button>
-            </div>`;
-    }
-    if (item.kind === 'bin') {
-        const unit = escapeHtml(displayUnit(item.unite));
-        return `
-            <div class="twin-insp-hero">
-                <div class="twin-gauge" aria-hidden="true"><div class="twin-gauge-fill twin-gauge-fill--${escapeHtml(item.state)}" style="height:${Math.round(item.level * 100)}%"></div></div>
-                <div>
-                    <div class="twin-insp-big">${escapeHtml(String(item.quantite))} <small>${unit}</small></div>
-                    <div class="twin-insp-sub">${item.seuil > 0 ? `Seuil d'alerte : ${escapeHtml(String(item.seuil))} ${unit}` : 'Aucun seuil défini'}</div>
-                </div>
-            </div>
-            <div class="twin-stepper" role="group" aria-label="Ajuster la quantité">
-                ${[-10, -1, 1, 10].map(d => `<button type="button" class="btn btn-secondary btn-sm" data-click="update-inventaire-qty" data-id="${escapeHtml(item.itemId)}" data-delta="${d}" aria-label="${d > 0 ? 'Ajouter' : 'Retirer'} ${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}
-            </div>
-            <div class="twin-insp-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-click="show-inventaire-modal" data-type="consommable" data-id="${escapeHtml(item.itemId)}">Modifier l'article</button>
-                <a href="#inventaire" class="btn btn-secondary btn-sm">Inventaire complet</a>
-            </div>`;
-    }
-    if (item.kind === 'staff') {
-        return `
-            <div class="twin-insp-hero">
-                <div class="twin-avatar" style="background:${item.present ? safeColor(item.couleur) : 'var(--text-lighter)'}">${escapeHtml(item.initiales)}</div>
-                <div>
-                    <div class="twin-insp-big">${item.present ? 'Présent' : 'Absent'}</div>
-                    <div class="twin-insp-sub">${item.present ? `Arrivé à ${escapeHtml(item.since)} · ` : ''}${escapeHtml(twinFmtDuration(item.minutes))} aujourd'hui</div>
-                </div>
-            </div>
-            <div class="twin-insp-actions">
-                ${item.present
-                    ? `<button type="button" class="btn btn-depart btn-sm" data-click="twin-clock-out" data-id="${escapeHtml(item.employeId)}">Pointer le départ</button>`
-                    : `<button type="button" class="btn btn-arrivee btn-sm" data-click="twin-clock-in" data-id="${escapeHtml(item.employeId)}">Pointer l'arrivée</button>`}
-                <a href="#pointage" class="btn btn-secondary btn-sm">Ouvrir le pointage</a>
-            </div>`;
-    }
-    return '';
+        </div>
+        ${planned && item.ingredients.length ? `<h4 class="twin-insp-h">Ingrédients pour ce contenant</h4>
+            <ul class="twin-rows twin-rows--compact">${item.ingredients.map(i => `<li><span>${escapeHtml(i.nom)}</span><strong>${escapeHtml(String(i.quantite))} ${escapeHtml(displayUnit(i.unite))}</strong></li>`).join('')}</ul>` : ''}
+        ${planned && !item.hasRecette ? '<p class="twin-note">Aucune recette définie pour cet arôme.</p>' : ''}
+        ${pa ? `<h4 class="twin-insp-h">${escapeHtml(pa.arome)} · ${escapeHtml(twinFmtLitres(pa.litres))} au total</h4>
+            <ul class="twin-rows">${pa.besoins.map(b => `<li><span>${escapeHtml(b.format)}</span><strong>${twinFmtInt(b.bouteilles)} bt</strong></li>`).join('')}</ul>
+            <h4 class="twin-insp-h">Répartition</h4>
+            <ul class="twin-rows twin-rows--compact">${pa.recipients.map(r => `<li><span>${escapeHtml(r.poste || `Fournée ${r.fournee}`)}</span><strong>${escapeHtml(twinFmtLitres(r.litres))} / ${r.capacite} L</strong></li>`).join('')}</ul>` : ''}
+        ${prod?.enAttente.length ? `<h4 class="twin-insp-h">Prochaine fournée (${prod.enAttente.length})</h4>
+            <ul class="twin-rows twin-rows--compact">${prod.enAttente.map(r => `<li><span><span class="twin-item-swatch" style="background:${safeColor(r.couleur)}"></span>${escapeHtml(r.arome)} · F${r.fournee} ${r.type === 'cuve' ? 'cuve' : 'casserole'} ${r.capacite} L</span><strong>${escapeHtml(twinFmtLitres(r.litres))}</strong></li>`).join('')}</ul>` : ''}
+        ${!planned && !prod?.aromes.length ? '<p class="twin-empty">Aucune production requise : le stock couvre les commandes actives.</p>' : ''}
+        <div class="twin-insp-actions">
+            <a href="#production" class="btn btn-primary btn-sm">Planifier la production</a>
+            ${item.arome ? `<button type="button" class="btn btn-secondary btn-sm" data-click="twin-goto-stock" data-arome="${escapeHtml(item.arome)}">Voir le stock</button>` : ''}
+        </div>`;
 };
+
+// Pile de bouteilles d'un arôme × format : chiffres et lots
+const twinInspecteurStock = (item) => {
+    return `
+        <div class="twin-insp-stats">
+            <div><span class="twin-stat-val">${twinFmtInt(item.sellable)}</span><span class="twin-stat-lbl">vendables</span></div>
+            <div><span class="twin-stat-val">${twinFmtInt(item.total)}</span><span class="twin-stat-lbl">en stock</span></div>
+            <div><span class="twin-stat-val">${twinFmtInt(item.demande)}</span><span class="twin-stat-lbl">commandées</span></div>
+        </div>
+        <h4 class="twin-insp-h">Lots (${item.lots.length})</h4>
+        ${item.lots.length === 0 ? '<p class="twin-empty">Aucun lot en stock.</p>' : `
+        <ul class="twin-lots">${item.lots.map(l => `
+            <li class="twin-lot">
+                <div class="twin-lot-main">
+                    <strong>Lot ${escapeHtml(l.numero)}</strong>
+                    <span>${twinFmtInt(l.quantite)} bt${l.dlv ? ` · DLV ${escapeHtml(formatDate(l.dlv))}` : ''} · DLC ${l.dlc ? escapeHtml(formatDate(l.dlc)) : '—'}</span>
+                </div>
+                ${l.bloque ? '<span class="badge badge-danger">Bloqué</span>' : ''}
+                <span class="badge badge-${l.status === 'expired' || l.status === 'invendable' ? 'danger' : l.status === 'warning' ? 'warning' : 'success'}">${escapeHtml(getLotStatusLabel(l.status, l))}</span>
+                ${lotShelfLifeHtml(l)}
+                <div class="twin-lot-actions">
+                    <button type="button" class="btn btn-sm btn-primary" data-click="sell-lot" data-id="${escapeHtml(l.id)}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-click="edit-lot" data-id="${escapeHtml(l.id)}">Modifier</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Traçabilité</button>
+                </div>
+            </li>`).join('')}
+        </ul>`}
+        <div class="twin-insp-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-click="twin-goto-stock" data-arome="${escapeHtml(item.arome)}" data-format="${escapeHtml(item.format)}">Ouvrir dans Stock</button>
+        </div>`;
+};
+
+// Commande en préparation : livraison, bouteilles, montant, étapes et articles
+const twinInspecteurCommande = (item) => {
+    return `
+        <div class="twin-insp-meta">${escapeHtml(item.client)}</div>
+        <div class="twin-insp-stats">
+            <div><span class="twin-stat-val">${item.dateLivraison ? escapeHtml(formatDate(item.dateLivraison)) : '—'}</span><span class="twin-stat-lbl">${escapeHtml(twinRelativeDay(item.days))}</span></div>
+            <div><span class="twin-stat-val">${twinFmtInt(item.totalBt)}</span><span class="twin-stat-lbl">bouteilles</span></div>
+            ${item.montant !== null ? `<div><span class="twin-stat-val">${escapeHtml(formatChf(item.montant))}</span><span class="twin-stat-lbl">montant</span></div>` : ''}
+        </div>
+        ${renderStepTracker(item.statut)}
+        <h4 class="twin-insp-h">Articles</h4>
+        <ul class="twin-rows">${item.items.map(i => `<li><span><span class="twin-item-swatch" style="background:${safeColor(i.couleur)}"></span>${escapeHtml(i.arome)} · ${escapeHtml(i.format)}</span><strong>${twinFmtInt(i.quantite)}</strong></li>`).join('')}</ul>
+        <div class="twin-insp-actions">
+            ${item.statut === 'en_attente' ? `<button type="button" class="btn btn-primary btn-sm" data-click="marquer-commande-produite" data-id="${escapeHtml(item.commandeId)}">Marquer produite</button>` : ''}
+            ${item.statut === 'produite' ? `<button type="button" class="btn btn-primary btn-sm" data-click="livrer-commande" data-id="${escapeHtml(item.commandeId)}">Livrer</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-click="show-commande-details" data-id="${escapeHtml(item.commandeId)}">Détails</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-click="edit-commande" data-id="${escapeHtml(item.commandeId)}">Modifier</button>
+        </div>`;
+};
+
+// Bac de consommables : niveau, seuil et ajustement rapide
+const twinInspecteurBac = (item) => {
+    const unit = escapeHtml(displayUnit(item.unite));
+    return `
+        <div class="twin-insp-hero">
+            <div class="twin-gauge" aria-hidden="true"><div class="twin-gauge-fill twin-gauge-fill--${escapeHtml(item.state)}" style="height:${Math.round(item.level * 100)}%"></div></div>
+            <div>
+                <div class="twin-insp-big">${escapeHtml(String(item.quantite))} <small>${unit}</small></div>
+                <div class="twin-insp-sub">${item.seuil > 0 ? `Seuil d'alerte : ${escapeHtml(String(item.seuil))} ${unit}` : 'Aucun seuil défini'}</div>
+            </div>
+        </div>
+        <div class="twin-stepper" role="group" aria-label="Ajuster la quantité">
+            ${[-10, -1, 1, 10].map(d => `<button type="button" class="btn btn-secondary btn-sm" data-click="update-inventaire-qty" data-id="${escapeHtml(item.itemId)}" data-delta="${d}" aria-label="${d > 0 ? 'Ajouter' : 'Retirer'} ${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}
+        </div>
+        <div class="twin-insp-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-click="show-inventaire-modal" data-type="consommable" data-id="${escapeHtml(item.itemId)}">Modifier l'article</button>
+            <a href="#inventaire" class="btn btn-secondary btn-sm">Inventaire complet</a>
+        </div>`;
+};
+
+// Personne de l'équipe : présence du jour et pointage
+const twinInspecteurPersonne = (item) => {
+    return `
+        <div class="twin-insp-hero">
+            <div class="twin-avatar" style="background:${item.present ? safeColor(item.couleur) : 'var(--text-lighter)'}">${escapeHtml(item.initiales)}</div>
+            <div>
+                <div class="twin-insp-big">${item.present ? 'Présent' : 'Absent'}</div>
+                <div class="twin-insp-sub">${item.present ? `Arrivé à ${escapeHtml(item.since)} · ` : ''}${escapeHtml(twinFmtDuration(item.minutes))} aujourd'hui</div>
+            </div>
+        </div>
+        <div class="twin-insp-actions">
+            ${item.present
+                ? `<button type="button" class="btn btn-depart btn-sm" data-click="twin-clock-out" data-id="${escapeHtml(item.employeId)}">Pointer le départ</button>`
+                : `<button type="button" class="btn btn-arrivee btn-sm" data-click="twin-clock-in" data-id="${escapeHtml(item.employeId)}">Pointer l'arrivée</button>`}
+            <a href="#pointage" class="btn btn-secondary btn-sm">Ouvrir le pointage</a>
+        </div>`;
+};
+
+const TWIN_INSPECTEURS = {
+    cuve: twinInspecteurPoste,
+    casserole: twinInspecteurPoste,
+    stack: twinInspecteurStock,
+    order: twinInspecteurCommande,
+    bin: twinInspecteurBac,
+    staff: twinInspecteurPersonne
+};
+
+const twinInspectorBody = (item) => TWIN_INSPECTEURS[item.kind]?.(item) ?? '';
 
 const twinRenderInspector = ({ focus = false } = {}) => {
     const el = document.getElementById('twinInspector');

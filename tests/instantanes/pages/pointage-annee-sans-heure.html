@@ -1,0 +1,65 @@
+<title>Pointage
+</title>
+<div class="ptg">
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Période affichée">
+<button type="button" class="segment" data-click="pointage-vue" data-value="semaine" aria-pressed="false">Semaine
+</button>
+<button type="button" class="segment" data-click="pointage-vue" data-value="mois" aria-pressed="false">Mois
+</button>
+<button type="button" class="segment active" data-click="pointage-vue" data-value="annee" aria-pressed="true">Année
+</button>
+</div>
+</div>
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="btn btn-secondary seulement-bureau" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" class="btn btn-primary" data-click="pointage-saisir">+ Saisir des heures
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pointage">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" class="seulement-mobile" data-click="pointage-import">Importer Excel
+</button>
+<button type="button" class="seulement-mobile" data-click="pointage-export">Exporter Excel
+</button>
+<button type="button" data-click="ouvrir-journal-audit" data-scope="pointages">Journal des corrections
+</button>
+</div>
+</details>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="ptgPeriodeTitle">
+<div class="stock-section-head ptg-nav">
+<h2 class="stock-section-title" id="ptgPeriodeTitle">2025
+</h2>
+<span class="stock-section-meta">aucune heure saisie
+</span>
+<span class="ptg-nav-btns">
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn ptg-nav-prev" data-click="pointage-nav" data-dir="-1" aria-label="Année précédente">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+<button type="button" class="btn btn-sm btn-secondary" data-click="pointage-nav" data-dir="0">Cette année
+</button>
+<button type="button" class="btn btn-sm btn-secondary ptg-nav-btn" data-click="pointage-nav" data-dir="1" aria-label="Année suivante">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6" />
+</svg>
+</button>
+</span>
+</div>
+<div class="commande-empty">Aucune heure saisie en 2025.
+</div>
+</section>
+</div>
