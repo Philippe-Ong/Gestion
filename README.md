@@ -11,7 +11,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 Version de qualité du code : l’app est la même qu’en v14.9, écran par écran.
 
 - **✅ Tests automatiques** — 75 tests vérifient les règles métier (stock, lots, production, pointage, inventaire, comptabilité), le rendu de chaque page et onglet et des fenêtres principales, et la cohérence du dépôt. GitHub les lance à chaque modification, avec ESLint.
-- **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 31 scripts, aucun au-delà de 1 900 lignes.
+- **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 32 scripts, le plus long fait 1 700 lignes (contre 4 028 avant).
 - **🧹 Nettoyage** — Corrections signalées par ESLint (dont la migration V11, qui rendait la main depuis un `finally`), 70 règles CSS et 2 variables jamais utilisées retirées, `npm run revisions` pour mettre à jour les versions des fichiers dans `index.html`.
 
 ### Nouveautés v14.9
