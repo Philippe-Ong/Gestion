@@ -1,6 +1,12 @@
 <title>Livraisons
 </title>
 <div class="livraisons-page">
+<div class="page-toolbar">
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="livraisons-archives">Archives
+</button>
+</div>
+</div>
 <div class="filters">
 <input type="search" id="filterLivraisonSearch" placeholder="Rechercher BL, client, commande, n° de lot..." value="" aria-label="Rechercher un bulletin de livraison" data-live-search="livraison_search">
 <select id="filterLivraisonYear" data-change="filtre-page" data-filtre="livraison_year" data-rendu="livraisons">
@@ -52,6 +58,8 @@
 </svg>
 </summary>
 <div class="row-menu-list">
+<button type="button" data-click="archiver-livraison" data-id="bl2" data-archive="oui">Archiver
+</button>
 <button type="button" class="is-danger" data-click="delete-livraison" data-id="bl2">Supprimer
 </button>
 </div>
@@ -91,6 +99,8 @@
 </svg>
 </summary>
 <div class="row-menu-list">
+<button type="button" data-click="archiver-livraison" data-id="bl1" data-archive="oui">Archiver
+</button>
 <button type="button" class="is-danger" data-click="delete-livraison" data-id="bl1">Supprimer
 </button>
 </div>

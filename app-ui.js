@@ -230,6 +230,8 @@ CLICK_HANDLERS['nouveau-lot'] = () => showNouveauLotModal();
 CLICK_HANDLERS['nouvelle-commande'] = () => showCommandeModal();
 CLICK_HANDLERS['save-lot'] = (el, e) => saveLot(e);
 CLICK_HANDLERS['reset-livraison-filters'] = () => resetLivraisonFilters();
+CLICK_HANDLERS['livraisons-archives'] = () => basculerArchivesLivraisons();
+CLICK_HANDLERS['archiver-livraison'] = (el) => archiverLivraison(el.getAttribute('data-id'), el.getAttribute('data-archive') === 'oui');
 CLICK_HANDLERS['export-archives'] = (el) => exportArchivesExcel(el.getAttribute('data-filtres') !== 'false');
 CLICK_HANDLERS['export-all-data'] = () => exportAllData();
 CLICK_HANDLERS['import-data-choisir'] = () => document.getElementById('importDataFile')?.click();

@@ -45,6 +45,30 @@ const getBLLastExportDate = (livraison) => {
     return livraison.dateDernierExport || null;
 };
 
+// Archives des BL (v15.0, choix de l'utilisateur) : un BL n'y passe que par « Archiver »
+// dans son menu « ⋯ » (champ archive) et en revient par « Désarchiver ». Le bouton
+// « Archives » de la page bascule entre les BL en cours et les BL archivés, mêmes filtres.
+const livraisonsArchivesAffichees = () => DB.getFilter('livraison_archives') === 'oui';
+const blArchive = (l) => l.archive === true;
+
+const basculerArchivesLivraisons = () => {
+    DB.setFilter('livraison_archives', livraisonsArchivesAffichees() ? '' : 'oui');
+    renderLivraisons();
+};
+
+const archiverLivraison = (id, archive) => {
+    const livraisons = DB.get('livraisons') || [];
+    const index = livraisons.findIndex(l => l.id === id);
+    if (index === -1) return;
+    const bl = { ...livraisons[index] };
+    if (archive) bl.archive = true;
+    else delete bl.archive;
+    livraisons[index] = bl;
+    if (!DB.set('livraisons', livraisons)) return;
+    showToast(`BL-${getBLNumero(bl)} ${archive ? 'archivé' : 'désarchivé'}`);
+    renderLivraisons();
+};
+
 const resetLivraisonFilters = () => {
     DB.setFilter('livraison_year', '');
     DB.setFilter('livraison_client', '');
@@ -99,7 +123,8 @@ const blCarteHtml = (liv, { commandes, clients, aromes, formats, ecrituresCompta
                                 <button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(liv.id)}">Préparer / Exporter</button>
                                 <button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(liv.id)}">${ecritureFacture ? 'Facture' : 'Facturer'}</button>
                                 <button class="btn btn-sm btn-secondary" data-click="show-livraison-details" data-id="${escapeHtml(liv.id)}">Détails</button>
-                                ${rowMenuHtml(`BL-${getBLNumero(liv)}`, `<button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`)}
+                                ${rowMenuHtml(`BL-${getBLNumero(liv)}`, `<button type="button" data-click="archiver-livraison" data-id="${escapeHtml(liv.id)}" data-archive="${blArchive(liv) ? 'non' : 'oui'}">${blArchive(liv) ? 'Désarchiver' : 'Archiver'}</button>
+                                    <button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`)}
                             </div>
                         </div>`;
 };
@@ -121,8 +146,15 @@ const blFiltresHtml = (livraisons, clients, f) => {
             </div>`;
 };
 
+const livraisonsBarreHtml = archives => pageToolbar(`
+            <button type="button" class="btn btn-secondary" data-click="livraisons-archives">${archives ? '← Livraisons' : 'Archives'}</button>`);
+
 const renderLivraisons = () => {
-    const livraisons = DB.get('livraisons') || [];
+    const archives = livraisonsArchivesAffichees();
+    // Le titre de la barre du haut suit le mode (BL en cours ou archivés)
+    const titre = document.getElementById('pageTitle');
+    if (titre) titre.textContent = archives ? 'BL archivés' : 'Livraisons';
+    const livraisons = (DB.get('livraisons') || []).filter(l => blArchive(l) === archives);
     const donnees = {
         commandes: DB.get('commandes') || [],
         clients: DB.get('clients') || [],
@@ -147,10 +179,11 @@ const renderLivraisons = () => {
 
     const html = `
         <div class="livraisons-page">
+            ${livraisonsBarreHtml(archives)}
             ${blFiltresHtml(livraisons, donnees.clients, f)}
 
             <div class="livraisons-list">
-                ${filteredLivraisons.length === 0 ? '<div class="commande-empty">Aucun bulletin de livraison</div>'
+                ${filteredLivraisons.length === 0 ? `<div class="commande-empty">${archives ? 'Aucun BL archivé' : 'Aucun bulletin de livraison'}</div>`
         : filteredLivraisons.sort((a, b) => new Date(b.dateBL) - new Date(a.dateBL)).map(liv => blCarteHtml(liv, donnees)).join('')}
             </div>
         </div>

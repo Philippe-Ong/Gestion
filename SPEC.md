@@ -344,12 +344,15 @@ renuméroté automatiquement.
   "facturationMode": "'' | 'email' | 'poste' | 'autre' (case cochée « Facturation » du BL)",
   "facturationDestinataire": "string (optionnel — ligne « À » du BL : adresse e-mail ou autre destination ; vide sans mode)",
   "notes": "string (optionnel, interne)",
+  "archive": "boolean (optionnel, v15.0 — true : BL rangé dans les archives de la page Livraisons par « Archiver » ; retiré par « Désarchiver »)",
   "dateDernierExport": "datetime (optionnel, legacy — v11.7: remplacé par la clé locale non synchronisée thecol_bl_export_dates)",
   "lotsTraces": [
     { "lotId": "uuid", "numLot": "string", "arome": "string", "format": "string", "dlv": "date (v11.12)", "dlc": "date", "quantite": "number", "forceStockInsuffisant": "boolean (legacy, plus écrit)" }
   ]
 }
 ```
+
+**Archives des BL (v15.0).** La page Livraisons montre les BL sans `archive` ; son bouton « Archives » (filtre local `livraison_archives`) montre les BL archivés, avec les mêmes filtres d'année, de client et de recherche. Un BL n'est archivé qu'à la main, depuis son menu « ⋯ » (choix de l'utilisateur) : rien n'est supprimé, et l'archivage ne change ni la facture, ni la traçabilité, ni les exports.
 
 `buildLotsTracesForCommande` prépare `lotsTraces` à partir des allocations de quantité positive
 de `commande.lotsUtilises`. Pour les modales Détails et Préparer BL, `buildBLTraceSummary` retient

@@ -87,7 +87,8 @@ const SUGGESTIONS_SOURCES = {
     stockQuery: () => [...suggAromesFormats(), ...suggLots()],
     histQuery: () => [...suggAromesFormats(), ...suggLots(), ...suggClients()],
     livraison_search: () => [
-        ...(DB.get('livraisons') || []).map(l => ({ label: `BL-${getBLNumero(l)}`, sub: l.dateBL ? formatDate(l.dateBL) : '' })),
+        ...(DB.get('livraisons') || []).filter(l => blArchive(l) === livraisonsArchivesAffichees())
+            .map(l => ({ label: `BL-${getBLNumero(l)}`, sub: l.dateBL ? formatDate(l.dateBL) : '' })),
         ...suggClients(),
         ...suggAromesFormats()
     ],
