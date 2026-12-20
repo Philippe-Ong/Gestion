@@ -13,7 +13,7 @@ ThéCol Gestion is a single-page business management app for a cold tea company.
 The web app has no build step: the browser loads the source files as they are. The checks run in Node (v22):
 
 ```bash
-npm install          # devDependencies: ESLint, linkedom (tests), Capacitor CLI
+npm install          # devDependencies: ESLint, linkedom and JSZip (tests), Capacitor CLI
 npm run verifier     # ESLint, then all tests
 npm test             # node --test "tests/*.test.js"
 node --test tests/regles.test.js            # one test file
@@ -30,7 +30,7 @@ npx http-server
 python -m http.server 8000
 ```
 
-**Tests (v15.0):** `tests/outils/charger.js` loads the real scripts of `index.html` in a Node `vm` context (in-memory `localStorage`, clock frozen on 15.06.2026 Europe/Zurich, reproducible ids, linkedom DOM). `tests/donnees.js` is the reference data set. `regles.test.js`: hand-checked business rules. `metier.test.js` / `pages.test.js`: snapshots (`tests/instantanes/`) of business outputs, every page and tab and the main modals — a refactoring must leave them unchanged; a wanted change is reviewed in their diff. `structure.test.js`: script order in `scripts/copy-web.js`, `?v=` / `rev=` of `index.html`, no inline code, a handler for every `data-click` / `data-change` / `data-input` / `data-toggle`. GitHub Actions (`qualite.yml`) runs lint and tests on every push and pull request. Firestore transactions (`deliverCommandeTransaction`, `v11FlushQueue`, migration) are not covered: test them by hand.
+**Tests (v15.0):** `tests/outils/charger.js` loads the real scripts of `index.html` in a Node `vm` context (in-memory `localStorage`, clock frozen on 15.06.2026 Europe/Zurich, reproducible ids, linkedom DOM). `tests/donnees.js` is the reference data set. `regles.test.js`: hand-checked business rules. `metier.test.js` / `pages.test.js`: snapshots (`tests/instantanes/`) of business outputs, every page and tab and the main modals — a refactoring must leave them unchanged; a wanted change is reviewed in their diff. `parcours.test.js`: user flows on an in-memory Firestore (`tests/outils/firestore.js`, `tests/outils/session.js`) — writes, local changes, queue and messages compared with snapshots. `exports.test.js`: Excel and PDF exports through recorders (`tests/outils/fichiers.js`). `structure.test.js`: script order in `scripts/copy-web.js`, `?v=` / `rev=` of `index.html`, no inline code, a handler for every `data-click` / `data-change` / `data-input` / `data-toggle`. GitHub Actions (`qualite.yml`) runs lint and tests on every push and pull request. New snapshots for a refactoring are generated with the previous version's code, then reproduced unchanged by the branch. Not covered: Firebase boot, live listeners, the V11 migration and the accounting workbook import (test them by hand); check exports in real Excel.
 
 ## 2. File Structure
 
