@@ -139,11 +139,11 @@ const jeuDeDonnees = () => ({
             facturationMode: '', lotsTraces: [] }
     ],
     history: [
-        { id: 'PROD-1748736000000-ab12', lotId: 'l1', numLot: '000101', arome: 'Hibiscus', format: '50cl', quantity: 60, date: '2026-06-01T09:00:00.000Z', type: 'production', productionId: 'prod-1', litres: 30, employe: 'Alice Martin' },
-        { id: 'PROD-1748736000001-ab13', lotId: 'l2', numLot: '000102', arome: 'Hibiscus', format: '25cl', quantity: 24, date: '2026-05-20T09:00:00.000Z', type: 'production', productionId: 'prod-0', litres: 6 },
-        { id: 'VENTE-1749000000000-cd34', lotId: 'l3', numLot: '000095', arome: 'Menthe', format: '50cl', quantity: 4, date: '2026-06-04T14:00:00.000Z', type: 'vente', client: 'Café du Lac' },
-        { id: 'SORTIE-1749100000000-ef56', lotId: 'l4', numLot: '000090', arome: 'Menthe', format: '1L', quantity: 2, date: '2026-06-05T10:00:00.000Z', type: 'sortie', motif: 'casse' },
-        { id: 'AJUST-1749200000000-gh78', lotId: 'l6', numLot: '000104', arome: 'Pêche', format: '1L', quantity: -2, date: '2026-06-09T10:00:00.000Z', type: 'ajustement', motif: 'comptage' }
+        { id: 'PROD-1748736000000-ab12', lotId: 'l1', numLot: '000101', arome: 'Hibiscus', format: '50cl', quantity: 60, productionDate: '2026-06-01', dateAdded: '2026-06-01T09:00:00.000Z', type: 'production', productionId: 'prod-1', litres: 30, employe: 'Alice Martin' },
+        { id: 'PROD-1748736000001-ab13', lotId: 'l2', numLot: '000102', arome: 'Hibiscus', format: '25cl', quantity: 24, productionDate: '2026-05-20', dateAdded: '2026-05-20T09:00:00.000Z', type: 'production', productionId: 'prod-0', litres: 6 },
+        { id: 'VENTE-1749000000000-cd34', lotId: 'l3', numLot: '000095', arome: 'Menthe', format: '50cl', quantity: 4, productionDate: '2026-04-01', dateAdded: '2026-06-04T14:00:00.000Z', type: 'vente', client: 'Café du Lac' },
+        { id: 'SORTIE-1749100000000-ef56', lotId: 'l4', numLot: '000090', arome: 'Menthe', format: '1L', quantity: 2, productionDate: '2026-03-01', dateAdded: '2026-06-05T10:00:00.000Z', type: 'sortie', motif: 'casse' },
+        { id: 'AJUST-1749200000000-gh78', lotId: 'l6', numLot: '000104', arome: 'Pêche', format: '1L', quantity: -2, productionDate: '2026-06-08', dateAdded: '2026-06-09T10:00:00.000Z', type: 'ajustement', motif: 'comptage' }
     ],
     todos: [
         { id: 't1', texte: 'Commander des bouteilles 50cl', fait: false, date: '2026-06-14' },

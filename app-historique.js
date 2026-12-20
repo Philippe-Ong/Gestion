@@ -41,45 +41,43 @@ const calcProductionLitres = (quantity, formatName, formats) => {
     return cl > 0 ? qty * cl / 100 : 0;
 };
 
-// Page dédiée : Historique de production (timeline groupée par jour + filtres)
-const renderHistorique = () => {
-    const history = DB.get('history') || [];
-    const aromes  = DB.get('aromes')  || [];
-    const formats = DB.get('formats') || [];
+// --- Page Historique de production : mouvements groupés par jour, filtres ---
 
-    // Cumul production non filtré (pour la carte « litres produits »)
-    const totalAllProductionLitres = (() => {
-        let sum = 0;
-        for (const r of history) {
-            if (getHistoryType(r) !== 'prod') continue;
-            sum += calcProductionLitres(r.quantity, r.format, formats);
-        }
-        return sum;
+const historiqueTypeLibelle = (e) => {
+    if (e.type === 'vente')  return 'Vente directe';
+    if (e.type === 'sortie') return SORTIE_MOTIFS[e.motif] || 'Sortie';
+    if (e.type === 'ajust')  return 'Ajustement';
+    return 'Production';
+};
+
+const historiqueJourLibelle = (key) => {
+    const todayKey = getLocalDateISOString();
+    const yesterdayKey = (() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 10);
     })();
+    if (key === todayKey) return "Aujourd'hui";
+    if (key === yesterdayKey) return 'Hier';
+    if (key === 'na') return 'Date inconnue';
+    const lbl = dateOnly(key).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+    return lbl.charAt(0).toUpperCase() + lbl.slice(1);
+};
 
-    const rawQuery    = (DB.getFilter('histQuery') || '').toString();
-    const savedQuery  = rawQuery.trim();
-    const savedType   = DB.getFilter('histType')   || ''; // '', 'prod', 'vente', 'sortie', 'ajust'
-    const savedArome  = DB.getFilter('histArome')  || '';
-    const savedFormat = DB.getFilter('histFormat') || '';
-    const savedPeriod = DB.getFilter('histPeriod') || ''; // '', '7', '30', '90'
-
-    const aromeColor = {};
-    aromes.forEach(a => { aromeColor[a.nom] = a.couleur || '#ccc'; });
-
-    const periodDays = parseInt(savedPeriod, 10);
-    const cutoff = !isNaN(periodDays) ? Date.now() - periodDays * 86400000 : null;
-
+// Mouvements affichés, du plus récent au plus ancien. Les retours (RESTAURE-)
+// restent hors de la timeline : les livraisons n'y figurent pas non plus. Ils
+// sont visibles dans la traçabilité du lot.
+const historiqueEntrees = (history, f) => {
     const clients = DB.get('clients') || [];
     const clientNomEntree = (e) => {
         if (!e.clientId && !e.clientNom) return '';
         const client = clients.find(c => c.id === e.clientId);
         return client ? getClientLabel(client) : (e.clientNom || '');
     };
-
-    // Les retours (RESTAURE-) restent hors de la timeline : les livraisons n'y
-    // figurent pas non plus. Ils sont visibles dans la traçabilité du lot.
-    const entries = history.map(r => {
+    const periodDays = parseInt(f.period, 10);
+    const cutoff = !isNaN(periodDays) ? Date.now() - periodDays * 86400000 : null;
+    return history.map(r => {
         const type = getHistoryType(r);
         const delta = getHistoryDelta(r);
         const isVente = type === 'vente';
@@ -88,87 +86,33 @@ const renderHistorique = () => {
         return { ...r, type, delta, isVente, when, clientLabel: clientNomEntree(r) };
     }).filter(e => {
         if (e.type === 'retour') return false;
-        if (savedType && e.type !== savedType)       return false;
-        if (savedArome  && e.arome  !== savedArome)  return false;
-        if (savedFormat && e.format !== savedFormat) return false;
+        if (f.type && e.type !== f.type)       return false;
+        if (f.arome  && e.arome  !== f.arome)  return false;
+        if (f.format && e.format !== f.format) return false;
         if (cutoff !== null && e.when < cutoff)      return false;
-        if (savedQuery) {
+        if (f.query) {
             const hay = `${formatLotNumero(e.numLot || e.lotId)} ${e.numLot || ''} ${e.lotId || ''} ${e.arome || ''} ${e.format || ''} ${e.quantity || ''} ${SORTIE_MOTIFS[e.motif] || ''} ${e.clientLabel} ${e.note || ''}`;
-            if (!includesText(hay, savedQuery)) return false;
+            if (!includesText(hay, f.query)) return false;
         }
         return true;
     }).sort((a, b) => b.when - a.when);
+};
 
-    const totalVente = entries.filter(e =>  e.isVente).reduce((s, e) => s + (e.quantity || 0), 0);
-
-    const typeLabel = (e) => {
-        if (e.type === 'vente')  return 'Vente directe';
-        if (e.type === 'sortie') return SORTIE_MOTIFS[e.motif] || 'Sortie';
-        if (e.type === 'ajust')  return 'Ajustement';
-        return 'Production';
-    };
-
-    // Regroupement par jour (entrées déjà triées du plus récent au plus ancien)
-    const dayKeys = [];
-    const byDay = {};
-    entries.forEach(e => {
-        const key = e.when ? toLocalDayKey(e.when) : 'na';
-        if (!byDay[key]) { byDay[key] = []; dayKeys.push(key); }
-        byDay[key].push(e);
-    });
-
-    const todayKey = getLocalDateISOString();
-    const yesterdayKey = (() => {
-        const d = new Date();
-        d.setDate(d.getDate() - 1);
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 10);
-    })();
-    const dayLabel = (key) => {
-        if (key === todayKey) return "Aujourd'hui";
-        if (key === yesterdayKey) return 'Hier';
-        if (key === 'na') return 'Date inconnue';
-        const lbl = dateOnly(key).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
-        return lbl.charAt(0).toUpperCase() + lbl.slice(1);
-    };
-
-    const typePill   = (val, label) => `<button type="button" class="status-pill ${savedType   === val ? 'active' : ''}" data-click="set-hist-filter" data-key="Type" data-value="${escapeHtml(val)}">${label}</button>`;
-    const aromePill  = (val)        => `<button type="button" class="status-pill ${savedArome  === val ? 'active' : ''}" data-click="set-hist-filter" data-key="Arome" data-value="${escapeHtml(val)}">${escapeHtml(val)}</button>`;
-    const formatPill = (val)        => `<button type="button" class="status-pill ${savedFormat === val ? 'active' : ''}" data-click="set-hist-filter" data-key="Format" data-value="${escapeHtml(val)}">${escapeHtml(val)}</button>`;
-    const periodPill = (val, label) => `<button type="button" class="status-pill ${savedPeriod === val ? 'active' : ''}" data-click="set-hist-filter" data-key="Period" data-value="${escapeHtml(val)}">${label}</button>`;
-
-    const aromesActifs  = aromes.filter(a => a.actif);
-    const formatsActifs = formats.filter(f => f.actif);
-
-    const listHtml = entries.length === 0
-        ? `<div class="commande-empty">${history.length === 0 ? "Aucun mouvement de production pour l'instant." : 'Aucun mouvement ne correspond aux filtres.'}</div>`
-        : dayKeys.map(key => {
-            const dayEntries = byDay[key];
-            const dPlus  = dayEntries.filter(e => e.delta > 0).reduce((s, e) => s + e.delta, 0);
-            const dMoins = dayEntries.filter(e => e.delta < 0).reduce((s, e) => s - e.delta, 0);
-            const meta = [dPlus ? `+${dPlus}` : '', dMoins ? `−${dMoins}` : ''].filter(Boolean).join('  ·  ');
-            return `
-            <div class="hist-day">
-                <div class="hist-day-head">
-                    <span class="hist-day-label">${dayLabel(key)}</span>
-                    <span class="hist-day-meta">${meta}</span>
-                </div>
-                <div class="hist-day-list">
-                    ${dayEntries.map(e => {
-                        const lotNum = e.lotId ? '#' + escapeHtml(formatLotNumero(e.numLot || e.lotId)) : 'Lot ?';
-                        const color = safeColor(aromeColor[e.arome]);
-                        const notes = [
-                            e.type !== 'prod' && e.productionDate ? `prod. ${formatDate(e.productionDate)}` : '',
-                            e.clientLabel ? escapeHtml(e.clientLabel) : '',
-                            e.note ? escapeHtml(e.note) : ''
-                        ].filter(Boolean);
-                        return `
+const historiqueEntreeHtml = (e, aromeColor) => {
+    const lotNum = e.lotId ? '#' + escapeHtml(formatLotNumero(e.numLot || e.lotId)) : 'Lot ?';
+    const color = safeColor(aromeColor[e.arome]);
+    const notes = [
+        e.type !== 'prod' && e.productionDate ? `prod. ${formatDate(e.productionDate)}` : '',
+        e.clientLabel ? escapeHtml(e.clientLabel) : '',
+        e.note ? escapeHtml(e.note) : ''
+    ].filter(Boolean);
+    return `
                         <div class="hist-entry is-${e.type}">
                             <span class="hist-entry-dot" style="background:${color}"></span>
                             <div class="hist-entry-main">
                                 <div class="hist-entry-title">${escapeHtml(e.arome || '?')} <span class="hist-entry-format">${escapeHtml(e.format || '')}</span></div>
                                 <div class="hist-entry-sub">
-                                    <span class="hist-entry-tag tag-${e.type}">${escapeHtml(typeLabel(e))}</span>
+                                    <span class="hist-entry-tag tag-${e.type}">${escapeHtml(historiqueTypeLibelle(e))}</span>
                                     <button type="button" class="hist-entry-lot" data-click="show-lot-trace" data-id="${escapeHtml(String(e.lotId))}">${lotNum}</button>
                                     ${notes.map(n => `<span class="hist-entry-note">${n}</span>`).join('')}
                                 </div>
@@ -176,10 +120,98 @@ const renderHistorique = () => {
                             <div class="hist-entry-qty ${e.delta < 0 ? 'neg' : 'pos'}">${e.delta < 0 ? '−' : '+'}${Math.abs(e.delta)}</div>
                             ${e.type === 'prod' || e.productionId ? '' : `<button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="${escapeHtml(e.id)}">✕</button>`}
                         </div>`;
-                    }).join('')}
+};
+
+// Un bloc par jour, avec le total des entrées et des sorties
+const historiqueJoursHtml = (entries, aromeColor) => {
+    const dayKeys = [];
+    const byDay = {};
+    entries.forEach(e => {
+        const key = e.when ? toLocalDayKey(e.when) : 'na';
+        if (!byDay[key]) { byDay[key] = []; dayKeys.push(key); }
+        byDay[key].push(e);
+    });
+    return dayKeys.map(key => {
+        const dayEntries = byDay[key];
+        const dPlus  = dayEntries.filter(e => e.delta > 0).reduce((s, e) => s + e.delta, 0);
+        const dMoins = dayEntries.filter(e => e.delta < 0).reduce((s, e) => s - e.delta, 0);
+        const meta = [dPlus ? `+${dPlus}` : '', dMoins ? `−${dMoins}` : ''].filter(Boolean).join('  ·  ');
+        return `
+            <div class="hist-day">
+                <div class="hist-day-head">
+                    <span class="hist-day-label">${historiqueJourLibelle(key)}</span>
+                    <span class="hist-day-meta">${meta}</span>
+                </div>
+                <div class="hist-day-list">
+                    ${dayEntries.map(e => historiqueEntreeHtml(e, aromeColor)).join('')}
                 </div>
             </div>`;
-        }).join('');
+    }).join('');
+};
+
+// Filtres par type, arôme, format et période
+const historiqueFiltresHtml = (f, aromes, formats) => {
+    const pill = (cle, actif, val, label) => `<button type="button" class="status-pill ${actif === val ? 'active' : ''}" data-click="set-hist-filter" data-key="${cle}" data-value="${escapeHtml(val)}">${label}</button>`;
+    const aromesActifs  = aromes.filter(a => a.actif);
+    const formatsActifs = formats.filter(x => x.actif);
+    return `
+        <div class="stock-pills-row">
+            <span class="stock-pills-label">Type :</span>
+            <button type="button" class="status-pill ${!f.type ? 'active' : ''}" data-click="set-hist-filter" data-key="Type" data-value="">Tout</button>
+            ${pill('Type', f.type, 'prod', 'Production')}
+            ${pill('Type', f.type, 'vente', 'Ventes')}
+            ${pill('Type', f.type, 'sortie', 'Sorties')}
+            ${pill('Type', f.type, 'ajust', 'Ajustements')}
+        </div>
+
+        ${aromesActifs.length > 0 ? `
+        <div class="stock-pills-row">
+            <span class="stock-pills-label">Arôme :</span>
+            <button type="button" class="status-pill ${!f.arome ? 'active' : ''}" data-click="set-hist-filter" data-key="Arome" data-value="">Tous</button>
+            ${aromesActifs.map(a => pill('Arome', f.arome, a.nom, escapeHtml(a.nom))).join('')}
+        </div>` : ''}
+
+        ${formatsActifs.length > 0 ? `
+        <div class="stock-pills-row">
+            <span class="stock-pills-label">Format :</span>
+            <button type="button" class="status-pill ${!f.format ? 'active' : ''}" data-click="set-hist-filter" data-key="Format" data-value="">Tous</button>
+            ${formatsActifs.map(x => pill('Format', f.format, x.nom, escapeHtml(x.nom))).join('')}
+        </div>` : ''}
+
+        <div class="stock-pills-row">
+            <span class="stock-pills-label">Période :</span>
+            <button type="button" class="status-pill ${!f.period ? 'active' : ''}" data-click="set-hist-filter" data-key="Period" data-value="">Tout</button>
+            ${pill('Period', f.period, '7', '7 jours')}
+            ${pill('Period', f.period, '30', '30 jours')}
+            ${pill('Period', f.period, '90', '90 jours')}
+        </div>`;
+};
+
+const renderHistorique = () => {
+    const history = DB.get('history') || [];
+    const aromes  = DB.get('aromes')  || [];
+    const formats = DB.get('formats') || [];
+
+    // Cumul production non filtré (pour la carte « litres produits »)
+    const totalAllProductionLitres = history.filter(r => getHistoryType(r) === 'prod')
+        .reduce((sum, r) => sum + calcProductionLitres(r.quantity, r.format, formats), 0);
+
+    const rawQuery = (DB.getFilter('histQuery') || '').toString();
+    const f = {
+        query: rawQuery.trim(),
+        type: DB.getFilter('histType') || '',   // '', 'prod', 'vente', 'sortie', 'ajust'
+        arome: DB.getFilter('histArome') || '',
+        format: DB.getFilter('histFormat') || '',
+        period: DB.getFilter('histPeriod') || '' // '', '7', '30', '90'
+    };
+    const aromeColor = {};
+    aromes.forEach(a => { aromeColor[a.nom] = a.couleur || '#ccc'; });
+
+    const entries = historiqueEntrees(history, f);
+    const totalVente = entries.filter(e =>  e.isVente).reduce((s, e) => s + (e.quantity || 0), 0);
+    const listHtml = entries.length === 0
+        ? `<div class="commande-empty">${history.length === 0 ? "Aucun mouvement de production pour l'instant." : 'Aucun mouvement ne correspond aux filtres.'}</div>`
+        : historiqueJoursHtml(entries, aromeColor);
 
     const html = `
         ${pageToolbar(actionsStockHtml, stockSubTabs('historique'))}
@@ -207,37 +239,7 @@ const renderHistorique = () => {
                    value="${escapeHtml(rawQuery)}"
                    data-live-search="histQuery">
         </div>
-
-        <div class="stock-pills-row">
-            <span class="stock-pills-label">Type :</span>
-            <button type="button" class="status-pill ${!savedType ? 'active' : ''}" data-click="set-hist-filter" data-key="Type" data-value="">Tout</button>
-            ${typePill('prod', 'Production')}
-            ${typePill('vente', 'Ventes')}
-            ${typePill('sortie', 'Sorties')}
-            ${typePill('ajust', 'Ajustements')}
-        </div>
-
-        ${aromesActifs.length > 0 ? `
-        <div class="stock-pills-row">
-            <span class="stock-pills-label">Arôme :</span>
-            <button type="button" class="status-pill ${!savedArome ? 'active' : ''}" data-click="set-hist-filter" data-key="Arome" data-value="">Tous</button>
-            ${aromesActifs.map(a => aromePill(a.nom)).join('')}
-        </div>` : ''}
-
-        ${formatsActifs.length > 0 ? `
-        <div class="stock-pills-row">
-            <span class="stock-pills-label">Format :</span>
-            <button type="button" class="status-pill ${!savedFormat ? 'active' : ''}" data-click="set-hist-filter" data-key="Format" data-value="">Tous</button>
-            ${formatsActifs.map(f => formatPill(f.nom)).join('')}
-        </div>` : ''}
-
-        <div class="stock-pills-row">
-            <span class="stock-pills-label">Période :</span>
-            <button type="button" class="status-pill ${!savedPeriod ? 'active' : ''}" data-click="set-hist-filter" data-key="Period" data-value="">Tout</button>
-            ${periodPill('7', '7 jours')}
-            ${periodPill('30', '30 jours')}
-            ${periodPill('90', '90 jours')}
-        </div>
+${historiqueFiltresHtml(f, aromes, formats)}
 
         <div class="hist-timeline">
             ${listHtml}
