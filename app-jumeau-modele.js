@@ -39,38 +39,34 @@ const twinRelativeDay = (days) => {
 const twinCrateSize = (contenanceCl) => (contenanceCl <= 30 ? 50 : contenanceCl <= 60 ? 40 : 16);
 
 // --- Modèle : projection des tables métier vers les objets de l'atelier ---
-const buildTwinModel = () => {
-    const now = new Date();
-    const todayKey = getLocalDateISOString();
-    const lots = lotsAvecBlocages(DB.get('lots'));
-    const commandes = DB.get('commandes') || [];
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const clients = DB.get('clients') || [];
-    const inventaire = DB.get('inventaire') || [];
-    const employees = DB.get('employees') || [];
-    const pointages = DB.get('pointages') || [];
+// buildTwinModel assemble les zones ci-dessous ; chacune lit les tables déjà
+// chargées (contexte `t`) et ne modifie rien.
 
-    const findArome = (nom) => aromes.find(a => normalizeName(a.nom) === normalizeName(nom));
-    const aromeColor = (nom) => safeColor(findArome(nom)?.couleur || DEFAULT_COULEURS[String(nom || '').toLowerCase()]);
+// Noms d'arômes et de formats affichés, indexés par nom normalisé (arômes actifs,
+// formats par contenance croissante, puis ceux des lots)
+const twinNoms = (aromes, formats) => {
     const aromeNames = new Map();
     const formatNames = new Map();
-    const addName = (map, nom) => {
-        const k = normalizeName(nom);
-        if (k && !map.has(k)) map.set(k, nom);
-    };
-    aromes.filter(a => a.actif !== false).forEach(a => addName(aromeNames, a.nom));
+    aromes.filter(a => a.actif !== false).forEach(a => twinAjouterNom(aromeNames, a.nom));
     [...formats]
         .sort((a, b) => (Number(a.contenanceCl) || 0) - (Number(b.contenanceCl) || 0))
-        .forEach(f => addName(formatNames, f.nom));
+        .forEach(f => twinAjouterNom(formatNames, f.nom));
+    return { aromeNames, formatNames };
+};
+const twinAjouterNom = (map, nom) => {
+    const k = normalizeName(nom);
+    if (k && !map.has(k)) map.set(k, nom);
+};
 
-    const activeCommandes = commandes.filter(c => c.statut !== 'annulee' && c.statut !== 'livrée');
-    const demand = new Map();
+// Entrepôt : une pile par arôme × format en stock (l'entrepôt ne montre que ce
+// qui est en stock ; ce qui manque pour les commandes se lit en Production)
+const twinModeleStock = (t) => {
+    const { lots, formats, aromeNames, formatNames, now } = t;
     // Demande des commandes actives : la règle d'attribution commune (commandes
     // « produites » d'abord, puis par date de livraison, durée de vie client),
     // comme la page Stock et le plan de production
-    const attribution = planAttributionCommandes(now);
-    attribution.plan.forEach(({ lignes }) => lignes.forEach(l => {
+    const demand = new Map();
+    t.attribution.plan.forEach(({ lignes }) => lignes.forEach(l => {
         const key = `${normalizeName(l.arome.nom)}|${normalizeName(l.format.nom)}`;
         demand.set(key, (demand.get(key) || 0) + l.demande);
     }));
@@ -78,14 +74,13 @@ const buildTwinModel = () => {
     const groups = new Map();
     lots.forEach(lot => {
         if ((Number(lot.quantite) || 0) <= 0) return;
-        addName(aromeNames, lot.arome);
-        addName(formatNames, lot.format);
+        twinAjouterNom(aromeNames, lot.arome);
+        twinAjouterNom(formatNames, lot.format);
         const key = `${normalizeName(lot.arome)}|${normalizeName(lot.format)}`;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(lot);
     });
 
-    // L'entrepôt ne montre que ce qui est en stock : ce qui manque pour les commandes se lit en Production
     const slotKeys = new Set(groups.keys());
     const slotList = [...slotKeys];
     const rowKeys = [...aromeNames.keys()].filter(ak => slotList.some(k => k.startsWith(`${ak}|`)));
@@ -120,18 +115,22 @@ const buildTwinModel = () => {
         const demande = demand.get(key) || 0;
         stacks.push({
             id: `stack:${key}`, zone: 'stock', kind: 'stack', row, col,
-            arome, format, couleur: aromeColor(arome), contenanceCl, crateSize: twinCrateSize(contenanceCl),
+            arome, format, couleur: t.aromeColor(arome), contenanceCl, crateSize: twinCrateSize(contenanceCl),
             total, sellable, demande, expired, invendable, warning, lots: lotsInfo,
             status: expired ? 'expired' : invendable ? 'invendable' : warning ? 'warning' : 'ok',
             label: `${arome} · ${format}`,
             sub: `${twinFmtInt(sellable)} bt vendables`
         });
     }));
+    return { stacks, grid: { rows: rowKeys.map(k => aromeNames.get(k)), cols: colKeys.map(k => formatNames.get(k)) } };
+};
 
-    // Plan de production commun (page Production) : brassins par échéance,
-    // récipients placés sur les postes de l'atelier fournée après fournée ; la
-    // 1re fournée occupe l'atelier, les suivantes sont « en attente »
-    const plan = buildProductionPlan({ referenceDate: now, attribution });
+// Production : plan de production commun (page Production) — brassins par
+// échéance, récipients placés sur les postes de l'atelier fournée après fournée ;
+// la 1re fournée occupe l'atelier, les suivantes sont « en attente »
+const twinModeleProduction = (t) => {
+    const { aromeColor } = t;
+    const plan = buildProductionPlan({ referenceDate: t.now, attribution: t.attribution });
     const productionAromes = plan.brassins.map(b => {
         const couleur = aromeColor(b.aromeNom);
         return {
@@ -169,74 +168,81 @@ const buildTwinModel = () => {
         bouteilles: productionAromes.reduce((sum, p) => sum + p.bouteilles, 0),
         postesOccupes: equipement.filter(e => e.status === 'planned').length
     };
+    return { plan, productionAromes, enAttente, equipement, production };
+};
 
-    const orders = activeCommandes
-        .filter(c => c.statut === 'en_attente' || c.statut === 'produite')
-        .map(cmd => {
-            const client = clients.find(c => c.id === cmd.clientId);
-            const days = twinDaysUntil(cmd.dateLivraison);
-            const items = getItems(cmd).map(item => {
-                const arome = aromes.find(a => a.id === item.aromeId);
-                const format = resolveCommandeFormat(item, formats)?.format;
-                return {
-                    arome: arome?.nom || '—',
-                    format: format?.nom || '—',
-                    contenanceCl: format ? (Number(format.contenanceCl) || resolveFormatContenance(format.nom, formats) || 50) : 50,
-                    quantite: Number(item.quantite) || 0,
-                    couleur: safeColor(arome?.couleur)
-                };
-            });
-            const totalBt = items.reduce((s, i) => s + i.quantite, 0);
-            const late = days !== null && days < 0;
-            const urgent = !late && cmd.statut === 'en_attente' && days !== null && days <= 3;
-            let montant;
-            try { montant = getCommandeMontant(cmd, clients, formats); } catch (_) { montant = null; }
-            const numero = getCommandeNumero(cmd);
+// Expédition : commandes en attente ou produites, la plus proche d'abord
+const twinModeleCommandes = ({ commandes, clients, aromes, formats }) => commandes
+    .filter(c => c.statut === 'en_attente' || c.statut === 'produite')
+    .map(cmd => {
+        const client = clients.find(c => c.id === cmd.clientId);
+        const days = twinDaysUntil(cmd.dateLivraison);
+        const items = getItems(cmd).map(item => {
+            const arome = aromes.find(a => a.id === item.aromeId);
+            const format = resolveCommandeFormat(item, formats)?.format;
             return {
-                id: `order:${cmd.id}`, zone: 'expedition', kind: 'order', commandeId: cmd.id,
-                numero, client: getClientLabel(client), statut: cmd.statut,
-                dateLivraison: cmd.dateLivraison || '', days, late, urgent, totalBt, items, montant,
-                status: late ? 'late' : urgent ? 'urgent' : cmd.statut === 'produite' ? 'ready' : 'waiting',
-                label: `#${numero} · ${getClientLabel(client)}`,
-                sub: `${twinFmtInt(totalBt)} bt · livraison ${twinRelativeDay(days)}`
-            };
-        })
-        .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999));
-
-    const bins = inventaire
-        .filter(i => i.categorie === 'consommable')
-        .sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'))
-        .map(i => {
-            const quantite = Number(i.quantite) || 0;
-            const seuil = Number(i.seuilAlerte) || 0;
-            const state = seuil > 0
-                ? (quantite <= seuil ? 'critical' : quantite <= seuil * 2 ? 'low' : 'ok')
-                : (quantite <= 0 ? 'empty' : 'unknown');
-            return {
-                id: `bin:${i.id}`, zone: 'magasin', kind: 'bin', itemId: i.id,
-                nom: i.nom || 'Article', quantite, unite: i.unite, seuil, state, bouteilleCl: Number(i.bouteilleCl) || 0,
-                level: seuil > 0 ? twinClamp(quantite / (seuil * 4), 0.06, 1) : (quantite > 0 ? 0.55 : 0),
-                label: i.nom || 'Article',
-                sub: `${quantite} ${displayUnit(i.unite)}${seuil > 0 ? ` · seuil ${seuil}` : ''}`
+                arome: arome?.nom || '—',
+                format: format?.nom || '—',
+                contenanceCl: format ? (Number(format.contenanceCl) || resolveFormatContenance(format.nom, formats) || 50) : 50,
+                quantite: Number(item.quantite) || 0,
+                couleur: safeColor(arome?.couleur)
             };
         });
-
-    const staff = employees.filter(e => e.actif).map((emp, index) => {
-        const todays = pointages.filter(p => p.employeId === emp.id && p.date === todayKey);
-        const open = findPointageEnCours(pointages, emp.id, todayKey);
-        const minutes = todays.reduce((s, p) => s + pointageDuree(p, now), 0);
-        const nom = `${emp.prenom || ''} ${emp.nom || ''}`.trim() || 'Employé';
+        const totalBt = items.reduce((s, i) => s + i.quantite, 0);
+        const late = days !== null && days < 0;
+        const urgent = !late && cmd.statut === 'en_attente' && days !== null && days <= 3;
+        let montant;
+        try { montant = getCommandeMontant(cmd, clients, formats); } catch (_) { montant = null; }
+        const numero = getCommandeNumero(cmd);
         return {
-            id: `staff:${emp.id}`, zone: 'equipe', kind: 'staff', employeId: emp.id, nom,
-            initiales: nom.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase(),
-            present: !!open, since: open?.heureDebut || '', minutes,
-            couleur: TWIN_STAFF_COLORS[index % TWIN_STAFF_COLORS.length],
-            status: open ? 'present' : 'absent',
-            label: nom,
-            sub: open ? `Présent depuis ${open.heureDebut}` : (minutes > 0 ? `Parti · ${twinFmtDuration(minutes)} aujourd'hui` : 'Absent')
+            id: `order:${cmd.id}`, zone: 'expedition', kind: 'order', commandeId: cmd.id,
+            numero, client: getClientLabel(client), statut: cmd.statut,
+            dateLivraison: cmd.dateLivraison || '', days, late, urgent, totalBt, items, montant,
+            status: late ? 'late' : urgent ? 'urgent' : cmd.statut === 'produite' ? 'ready' : 'waiting',
+            label: `#${numero} · ${getClientLabel(client)}`,
+            sub: `${twinFmtInt(totalBt)} bt · livraison ${twinRelativeDay(days)}`
+        };
+    })
+    .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999));
+
+// Réserve : consommables avec leur niveau par rapport au seuil d'alerte
+const twinModeleConsommables = ({ inventaire }) => inventaire
+    .filter(i => i.categorie === 'consommable')
+    .sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'))
+    .map(i => {
+        const quantite = Number(i.quantite) || 0;
+        const seuil = Number(i.seuilAlerte) || 0;
+        const state = seuil > 0
+            ? (quantite <= seuil ? 'critical' : quantite <= seuil * 2 ? 'low' : 'ok')
+            : (quantite <= 0 ? 'empty' : 'unknown');
+        return {
+            id: `bin:${i.id}`, zone: 'magasin', kind: 'bin', itemId: i.id,
+            nom: i.nom || 'Article', quantite, unite: i.unite, seuil, state, bouteilleCl: Number(i.bouteilleCl) || 0,
+            level: seuil > 0 ? twinClamp(quantite / (seuil * 4), 0.06, 1) : (quantite > 0 ? 0.55 : 0),
+            label: i.nom || 'Article',
+            sub: `${quantite} ${displayUnit(i.unite)}${seuil > 0 ? ` · seuil ${seuil}` : ''}`
         };
     });
 
+// Équipe : employés actifs, présents si une plage est en cours aujourd'hui
+const twinModeleEquipe = ({ employees, pointages, todayKey, now }) => employees.filter(e => e.actif).map((emp, index) => {
+    const todays = pointages.filter(p => p.employeId === emp.id && p.date === todayKey);
+    const open = findPointageEnCours(pointages, emp.id, todayKey);
+    const minutes = todays.reduce((s, p) => s + pointageDuree(p, now), 0);
+    const nom = `${emp.prenom || ''} ${emp.nom || ''}`.trim() || 'Employé';
+    return {
+        id: `staff:${emp.id}`, zone: 'equipe', kind: 'staff', employeId: emp.id, nom,
+        initiales: nom.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase(),
+        present: !!open, since: open?.heureDebut || '', minutes,
+        couleur: TWIN_STAFF_COLORS[index % TWIN_STAFF_COLORS.length],
+        status: open ? 'present' : 'absent',
+        label: nom,
+        sub: open ? `Présent depuis ${open.heureDebut}` : (minutes > 0 ? `Parti · ${twinFmtDuration(minutes)} aujourd'hui` : 'Absent')
+    };
+});
+
+// Alertes de l'atelier, de la plus grave à la moins grave
+const twinModeleAlertes = ({ orders, stacks, productionAromes, equipement, enAttente, plan, bins }) => {
     const alerts = [];
     orders.forEach(o => {
         if (o.late) alerts.push({ level: 'danger', id: o.id, title: `Commande #${o.numero} en retard`, text: `${o.client} · prévue le ${formatDate(o.dateLivraison)}` });
@@ -261,32 +267,60 @@ const buildTwinModel = () => {
     });
     const levelOrder = { danger: 0, warning: 1, info: 2 };
     alerts.sort((a, b) => levelOrder[a.level] - levelOrder[b.level]);
+    return alerts;
+};
 
-    const kpis = {
-        aProduireL: production.litres,
-        aProduireBt: production.bouteilles,
-        postesOccupes: production.postesOccupes,
-        postesTotal: equipement.length,
-        enAttente: enAttente.length,
-        stockVendable: stacks.reduce((s, x) => s + x.sellable, 0),
-        lotsExpires: stacks.reduce((s, x) => s + x.expired, 0),
-        lotsInvendables: stacks.reduce((s, x) => s + x.invendable, 0),
-        lotsWarning: stacks.reduce((s, x) => s + x.warning, 0),
-        commandes: orders.length,
-        urgentes: orders.filter(o => o.urgent).length,
-        enRetard: orders.filter(o => o.late).length,
-        pretes: orders.filter(o => o.statut === 'produite').length,
-        consoCritiques: bins.filter(b => b.state === 'critical').length,
-        consoBas: bins.filter(b => b.state === 'low').length,
-        consoTotal: bins.length,
-        presents: staff.filter(s => s.present).length,
-        effectif: staff.length
+const twinModeleIndicateurs = ({ production, equipement, enAttente, stacks, orders, bins, staff }) => ({
+    aProduireL: production.litres,
+    aProduireBt: production.bouteilles,
+    postesOccupes: production.postesOccupes,
+    postesTotal: equipement.length,
+    enAttente: enAttente.length,
+    stockVendable: stacks.reduce((s, x) => s + x.sellable, 0),
+    lotsExpires: stacks.reduce((s, x) => s + x.expired, 0),
+    lotsInvendables: stacks.reduce((s, x) => s + x.invendable, 0),
+    lotsWarning: stacks.reduce((s, x) => s + x.warning, 0),
+    commandes: orders.length,
+    urgentes: orders.filter(o => o.urgent).length,
+    enRetard: orders.filter(o => o.late).length,
+    pretes: orders.filter(o => o.statut === 'produite').length,
+    consoCritiques: bins.filter(b => b.state === 'critical').length,
+    consoBas: bins.filter(b => b.state === 'low').length,
+    consoTotal: bins.length,
+    presents: staff.filter(s => s.present).length,
+    effectif: staff.length
+});
+
+const buildTwinModel = () => {
+    const now = new Date();
+    const aromes = DB.get('aromes') || [];
+    const formats = DB.get('formats') || [];
+    const findArome = (nom) => aromes.find(a => normalizeName(a.nom) === normalizeName(nom));
+    const t = {
+        now,
+        todayKey: getLocalDateISOString(),
+        lots: lotsAvecBlocages(DB.get('lots')),
+        commandes: (DB.get('commandes') || []).filter(c => c.statut !== 'annulee' && c.statut !== 'livrée'),
+        aromes, formats,
+        clients: DB.get('clients') || [],
+        inventaire: DB.get('inventaire') || [],
+        employees: DB.get('employees') || [],
+        pointages: DB.get('pointages') || [],
+        aromeColor: (nom) => safeColor(findArome(nom)?.couleur || DEFAULT_COULEURS[String(nom || '').toLowerCase()]),
+        attribution: planAttributionCommandes(now),
+        ...twinNoms(aromes, formats)
     };
-
+    const { stacks, grid } = twinModeleStock(t);
+    const { plan, productionAromes, enAttente, equipement, production } = twinModeleProduction(t);
+    const orders = twinModeleCommandes(t);
+    const bins = twinModeleConsommables(t);
+    const staff = twinModeleEquipe(t);
+    const alerts = twinModeleAlertes({ orders, stacks, productionAromes, equipement, enAttente, plan, bins });
+    const kpis = twinModeleIndicateurs({ production, equipement, enAttente, stacks, orders, bins, staff });
     const items = [...equipement, ...stacks, ...orders, ...bins, ...staff];
     return {
         builtAt: now, equipement, production, stacks, orders, bins, staff, alerts, kpis, items,
         byId: new Map(items.map(i => [i.id, i])),
-        grid: { rows: rowKeys.map(k => aromeNames.get(k)), cols: colKeys.map(k => formatNames.get(k)) }
+        grid
     };
 };
