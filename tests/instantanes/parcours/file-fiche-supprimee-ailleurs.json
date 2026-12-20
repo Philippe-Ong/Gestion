@@ -1,0 +1,45 @@
+{
+ "firestore": [],
+ "local": {
+  "clients": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "c3"
+   ]
+  }
+ },
+ "file": [
+  {
+   "table": "clients",
+   "recordId": "c3",
+   "type": "upsert",
+   "record": {
+    "id": "c3",
+    "nom": "Hôtel du Parc",
+    "adresse": "Route 3, 1637 Charmey",
+    "email": "",
+    "telephone": "026 000 00 03",
+    "actif": false
+   },
+   "base": {
+    "id": "c3",
+    "nom": "Hôtel des Alpes",
+    "adresse": "Route 3, 1637 Charmey",
+    "email": "",
+    "telephone": "026 000 00 03",
+    "actif": false
+   },
+   "id": "_000000020000",
+   "timestamp": 1781512200000,
+   "knownVersion": 1,
+   "baseCaptured": true,
+   "blockedReason": "remote-deleted",
+   "blockedAt": "2026-06-15T08:30:00.000Z"
+  }
+ ],
+ "messages": [
+  "warning : Conflit sur « clients » : l'enregistrement a été supprimé sur un autre appareil. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud."
+ ],
+ "erreurs": []
+}

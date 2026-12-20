@@ -537,6 +537,216 @@ const v11SettleGroup = (op, result) => {
     }
 };
 
+// --- Suite d'une opération envoyée : file, base de fusion et versions locales ---
+
+// Conflit de champ : l'opération en attente reste dans la file, bloquée
+const v11ApresConflitChamps = (op, result) => {
+    const queue = v11GetQueue();
+    const pending = queue.find(item => item.type === 'upsert' && item.table === op.table
+        && item.recordId === op.recordId && !item.blockedReason);
+    if (pending?.base) {
+        const { conflicts } = v11MergeQueuedRecord(pending, result.remote);
+        if (conflicts.length) v11BlockFieldConflict(queue, pending, conflicts, result.remote);
+    }
+};
+
+// Modification refusée par le serveur : bloquée dans la file, la fiche locale
+// reprend l'état distant (ou disparaît s'il n'existe plus)
+const v11ApresUpsertBloque = (op, result) => {
+    const latestQueue = v11GetQueue();
+    const pending = latestQueue.find(item => item.table === op.table && item.recordId === op.recordId);
+    if (!pending || pending.type !== 'upsert') return;
+    pending.blockedReason = result.reason;
+    pending.blockedAt = new Date().toISOString();
+    if (result.message) pending.message = result.message;
+    if (!v11SetQueue(latestQueue)) {
+        v11ProtectTable(op.table);
+        showToast(`Le conflit sur « ${op.table} » n'a pas pu être sauvegardé. Exportez vos données avant de recharger la page.`, 'error');
+        return;
+    }
+    const current = DB.get(op.table).filter(record => record.id !== op.recordId);
+    if (result.merged) current.push(v11Clone(result.merged));
+    DB._applyRemoteSnapshot(op.table, current);
+    v11SetBase(op.table, op.recordId, result.merged);
+    if (!result.merged) delete V11._versions[op.table]?.[op.recordId];
+    V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: [result.reason], at: pending.blockedAt });
+    v11NotifyBlockedOp(pending);
+};
+
+// Suppression refusée (fiche modifiée ailleurs) : la fiche locale est rétablie
+const v11ApresSuppressionBloquee = (op, result) => {
+    const conflictKey = `${op.table}/${op.recordId}`;
+    v11SetBase(op.table, op.recordId, result.merged);
+    V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: ['(suppression)'], at: new Date().toISOString() });
+    if (!V11._conflictNotified.has(conflictKey)) {
+        V11._conflictNotified.add(conflictKey);
+        showToast(`Suppression annulée sur « ${op.table} » : l'enregistrement a été modifié sur un autre appareil.`, 'warning');
+    }
+    // Rétablir l'enregistrement local (il avait été retiré par DB.set).
+    const cur = DB.get(op.table);
+    if (!cur.some(r => r && r.id === op.recordId)) {
+        cur.push(v11Clone(result.merged));
+        DB._applyRemoteSnapshot(op.table, cur);
+    }
+};
+
+// Une modification plus récente de la même fiche attend dans la file : elle
+// repart de l'état écrit. Renvoie false si elle entre alors en conflit.
+const v11RebaserOperationSuivante = (op, result, pendingQueue, pending) => {
+    const localBefore = v11Clone(pending.record);
+    if (result.merged) {
+        if (op.type === 'upsert') {
+            const rebased = v11MergeQueuedRecord({ ...pending, base: op.record }, result.merged);
+            if (rebased.conflicts.length) {
+                pending.base = v11Clone(op.record);
+                pending.baseCaptured = true;
+                v11BlockFieldConflict(pendingQueue, pending, rebased.conflicts, result.merged);
+                return false;
+            }
+            pending.record = rebased.record;
+        }
+        pending.base = v11Clone(result.merged);
+        pending.knownVersion = result.confirmedVersion ?? null;
+    } else {
+        pending.base = null;
+        pending.knownVersion = null;
+    }
+    pending.baseCaptured = true;
+    if (v11SetQueue(pendingQueue)) {
+        v11ApplyMergedLocal(op.table, op.recordId, localBefore, pending.record);
+    } else {
+        v11ProtectTable(op.table);
+        showToast(`Les modifications récentes de « ${op.table} » n'ont pas pu être préparées pour la synchronisation. Exportez vos données avant de recharger la page.`, 'error');
+    }
+    return true;
+};
+
+// Écriture faite : la base devient l'état réellement écrit sur le serveur.
+// Renvoie false si l'opération suivante de la même fiche entre en conflit.
+const v11ApresEcriture = (op, result) => {
+    const pendingQueue = v11GetQueue();
+    const pending = pendingQueue.find(item => item.table === op.table && item.recordId === op.recordId && item.id !== op.id);
+    if (pending && pending.type === 'upsert' && !pending.blockedReason
+        && !v11RebaserOperationSuivante(op, result, pendingQueue, pending)) return false;
+
+    if (result.action === 'audit-replayed' && !pending) {
+        const current = DB.get(op.table);
+        const local = current.find(record => record.id === op.recordId) ?? null;
+        if (v11Equal(local, op.record ?? null) && !v11Equal(local, result.merged)) {
+            const records = current.filter(record => record.id !== op.recordId);
+            if (result.merged) records.push(v11Clone(result.merged));
+            DB._applyRemoteSnapshot(op.table, records);
+        }
+    }
+    if (result.action === 'deleted' || (result.action === 'audit-replayed' && !result.merged)) {
+        v11SetBase(op.table, op.recordId, null);
+    } else if (result.merged) {
+        v11SetBase(op.table, op.recordId, result.merged);
+        if (op.type === 'upsert') v11ApplyMergedLocal(op.table, op.recordId, op.record, result.merged);
+    }
+
+    // Versions locales
+    if (result.confirmedVersion !== undefined) {
+        if (!V11._versions[op.table]) V11._versions[op.table] = {};
+        V11._versions[op.table][op.recordId] = result.confirmedVersion;
+    } else if (op.type === 'delete' || result.action === 'audit-replayed') {
+        delete V11._versions[op.table]?.[op.recordId];
+    }
+    return true;
+};
+
+// Renvoie true quand l'opération est terminée et peut quitter la file
+const v11ApresOperation = (op, result) => {
+    switch (result.action) {
+        case 'field-conflict':
+            v11ApresConflitChamps(op, result);
+            return false;
+        case 'blocked-upsert':
+            v11ApresUpsertBloque(op, result);
+            return false;
+        case 'blocked-delete':
+            v11ApresSuppressionBloquee(op, result);
+            return true;
+        default:
+            if (result.action === 'noop' && !result.merged) return true;
+            return v11ApresEcriture(op, result);
+    }
+};
+
+// Transaction d'une opération simple (upsert ou delete d'un enregistrement) :
+// fusion à trois voies avec l'état distant ; refus quand l'écriture écraserait
+// le travail d'un autre appareil (suppression d'une fiche modifiée, fiche
+// supprimée ou créée ailleurs, statut de commande, numéro d'écriture changé).
+const v11TransactionOperation = (op, session, { ref, traceRef, sourceJournal, newVersion, updatedAt }) => async (transaction) => {
+    const [snap, trace] = await Promise.all([
+        transaction.get(ref), traceRef && transaction.get(traceRef)
+    ]);
+    if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
+    const remoteRecord = snap.exists() && snap.data().record ? snap.data().record : null;
+    if (trace?.exists()) {
+        const record = trace.data().record;
+        if (record?.operationId !== op.id || record.table !== op.table || record.recordId !== op.recordId) {
+            throw new Error('Trace d’audit incohérente.');
+        }
+        return { action: 'audit-replayed', merged: remoteRecord, confirmedVersion: snap.data()?._version };
+    }
+    const base = op.base || null;
+    const hasCapturedBase = op.baseCaptured === true || !!base;
+
+    if (op.type === 'delete') {
+        if (!snap.exists()) return { action: 'noop', conflicts: [] };
+        if (!base || (remoteRecord && !v11Equal(remoteRecord, base))) {
+            // Modifié ailleurs depuis notre base : ne pas détruire ces modifications.
+            return { action: 'blocked-delete', conflicts: [], merged: remoteRecord };
+        }
+        transaction.delete(ref);
+        if (traceRef) v11EcrireTracesAudit(transaction, op.id, [{
+            table: op.table, recordId: op.recordId, before: remoteRecord, after: null
+        }], updatedAt);
+        return { action: 'deleted', conflicts: [] };
+    }
+
+    if (!op.record) return { action: 'noop', conflicts: [] };
+
+    let merge;
+    if (!snap.exists()) {
+        if (base || !hasCapturedBase) {
+            return { action: 'blocked-upsert', reason: base ? 'remote-deleted' : 'base-unknown', merged: null };
+        }
+        merge = { record: v11Clone(op.record), conflicts: [] };
+    } else {
+        if (!base) {
+            if (v11Equal(op.record, remoteRecord)) return { action: 'noop', conflicts: [] };
+            return { action: 'blocked-upsert', reason: hasCapturedBase ? 'id-collision' : 'base-unknown', merged: remoteRecord };
+        }
+        if (v11CommandeStatutEnConflit(op, remoteRecord)) {
+            return { action: 'blocked-upsert', reason: 'order-status', merged: remoteRecord };
+        }
+        if (sourceJournal && (base.annee !== remoteRecord.annee || base.ligne !== remoteRecord.ligne)) {
+            return { action: 'blocked-upsert', reason: 'journal-number', message: 'Le numéro de cette écriture a changé sur un autre appareil.', merged: remoteRecord };
+        }
+        merge = v11MergeQueuedRecord(op, remoteRecord);
+        if (merge.conflicts.length) return { action: 'field-conflict', remote: remoteRecord };
+        if (v11Equal(merge.record, remoteRecord)) {
+            return { action: 'noop', merged: remoteRecord, confirmedVersion: snap.data()._version };
+        }
+    }
+    if (sourceJournal && v11JournalChangeDeNumero({ table: op.table, base: remoteRecord, record: merge.record })) {
+        const journal = await v11LireJournal(transaction, sourceJournal);
+        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
+        const erreur = v11ReserverLigneJournal(journal, merge.record, false);
+        if (erreur) return { action: 'blocked-upsert', reason: 'journal-number', message: erreur, merged: remoteRecord };
+        transaction.set(journal.ref, journal.index);
+    }
+    transaction.set(ref, { record: merge.record, updatedAt: v11Maj(), _version: newVersion });
+    if (traceRef && v11ModificationStockTracee(op.table, '', remoteRecord, merge.record)) {
+        v11EcrireTracesAudit(transaction, op.id, [{
+            table: op.table, recordId: op.recordId, before: remoteRecord, after: merge.record
+        }], updatedAt);
+    }
+    return { action: snap.exists() ? 'merged' : 'created', merged: merge.record, confirmedVersion: newVersion };
+};
+
 const v11FlushQueue = async () => {
     if (!window.firebaseReady || !window.firebaseDb || !window.firebaseApi) return;
     // Hors ligne : la file attend l'événement « online »
@@ -596,192 +806,12 @@ const v11FlushQueue = async () => {
                 }
                 const newVersion = Date.now();
                 const updatedAt = new Date(newVersion).toISOString();
-                const result = await runTransaction(window.firebaseDb, async (transaction) => {
-                    const [snap, trace] = await Promise.all([
-                        transaction.get(ref), traceRef && transaction.get(traceRef)
-                    ]);
-                    if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
-                    const remoteRecord = snap.exists() && snap.data().record ? snap.data().record : null;
-                    if (trace?.exists()) {
-                        const record = trace.data().record;
-                        if (record?.operationId !== op.id || record.table !== op.table || record.recordId !== op.recordId) {
-                            throw new Error('Trace d’audit incohérente.');
-                        }
-                        return { action: 'audit-replayed', merged: remoteRecord, confirmedVersion: snap.data()?._version };
-                    }
-                    const base = op.base || null;
-                    const hasCapturedBase = op.baseCaptured === true || !!base;
-
-                    if (op.type === 'delete') {
-                        if (!snap.exists()) return { action: 'noop', conflicts: [] };
-                        if (!base || (remoteRecord && !v11Equal(remoteRecord, base))) {
-                            // Modifié ailleurs depuis notre base : ne pas détruire ces modifications.
-                            return { action: 'blocked-delete', conflicts: [], merged: remoteRecord };
-                        }
-                        transaction.delete(ref);
-                        if (traceRef) v11EcrireTracesAudit(transaction, op.id, [{
-                            table: op.table, recordId: op.recordId, before: remoteRecord, after: null
-                        }], updatedAt);
-                        return { action: 'deleted', conflicts: [] };
-                    }
-
-                    if (!op.record) return { action: 'noop', conflicts: [] };
-
-                    let merge;
-                    if (!snap.exists()) {
-                        if (base || !hasCapturedBase) {
-                            return { action: 'blocked-upsert', reason: base ? 'remote-deleted' : 'base-unknown', merged: null };
-                        }
-                        merge = { record: v11Clone(op.record), conflicts: [] };
-                    } else {
-                        if (!base) {
-                            if (v11Equal(op.record, remoteRecord)) return { action: 'noop', conflicts: [] };
-                            return { action: 'blocked-upsert', reason: hasCapturedBase ? 'id-collision' : 'base-unknown', merged: remoteRecord };
-                        }
-                        if (v11CommandeStatutEnConflit(op, remoteRecord)) {
-                            return { action: 'blocked-upsert', reason: 'order-status', merged: remoteRecord };
-                        }
-                        if (sourceJournal && (base.annee !== remoteRecord.annee || base.ligne !== remoteRecord.ligne)) {
-                            return { action: 'blocked-upsert', reason: 'journal-number', message: 'Le numéro de cette écriture a changé sur un autre appareil.', merged: remoteRecord };
-                        }
-                        merge = v11MergeQueuedRecord(op, remoteRecord);
-                        if (merge.conflicts.length) return { action: 'field-conflict', remote: remoteRecord };
-                        if (v11Equal(merge.record, remoteRecord)) {
-                            return { action: 'noop', merged: remoteRecord, confirmedVersion: snap.data()._version };
-                        }
-                    }
-                    if (sourceJournal && v11JournalChangeDeNumero({ table: op.table, base: remoteRecord, record: merge.record })) {
-                        const journal = await v11LireJournal(transaction, sourceJournal);
-                        if (session !== _appSessionGen || !window.firebaseReady || v11OpProtected(op)) return { action: 'suspended' };
-                        const erreur = v11ReserverLigneJournal(journal, merge.record, false);
-                        if (erreur) return { action: 'blocked-upsert', reason: 'journal-number', message: erreur, merged: remoteRecord };
-                        transaction.set(journal.ref, journal.index);
-                    }
-                    transaction.set(ref, { record: merge.record, updatedAt: v11Maj(), _version: newVersion });
-                    if (traceRef && v11ModificationStockTracee(op.table, '', remoteRecord, merge.record)) {
-                        v11EcrireTracesAudit(transaction, op.id, [{
-                            table: op.table, recordId: op.recordId, before: remoteRecord, after: merge.record
-                        }], updatedAt);
-                    }
-                    return { action: snap.exists() ? 'merged' : 'created', merged: merge.record, confirmedVersion: newVersion };
-                });
+                const result = await runTransaction(window.firebaseDb,
+                    v11TransactionOperation(op, session, { ref, traceRef, sourceJournal, newVersion, updatedAt }));
 
                 if (session !== _appSessionGen || !window.firebaseReady) return;
                 if (result.action === 'suspended' || V11._memoryProtectedTables.has(op.table)) continue;
-                const conflictKey = `${op.table}/${op.recordId}`;
-
-                if (result.action === 'field-conflict') {
-                    const queue = v11GetQueue();
-                    const pending = queue.find(item => item.type === 'upsert' && item.table === op.table
-                        && item.recordId === op.recordId && !item.blockedReason);
-                    if (pending?.base) {
-                        const { conflicts } = v11MergeQueuedRecord(pending, result.remote);
-                        if (conflicts.length) v11BlockFieldConflict(queue, pending, conflicts, result.remote);
-                    }
-                    continue;
-                }
-
-                if (result.action === 'blocked-upsert') {
-                    const latestQueue = v11GetQueue();
-                    const pending = latestQueue.find(item => item.table === op.table && item.recordId === op.recordId);
-                    if (pending && pending.type === 'upsert') {
-                        pending.blockedReason = result.reason;
-                        pending.blockedAt = new Date().toISOString();
-                        if (result.message) pending.message = result.message;
-                        if (!v11SetQueue(latestQueue)) {
-                            v11ProtectTable(op.table);
-                            showToast(`Le conflit sur « ${op.table} » n'a pas pu être sauvegardé. Exportez vos données avant de recharger la page.`, 'error');
-                            continue;
-                        }
-                        const current = DB.get(op.table).filter(record => record.id !== op.recordId);
-                        if (result.merged) current.push(v11Clone(result.merged));
-                        DB._applyRemoteSnapshot(op.table, current);
-                        v11SetBase(op.table, op.recordId, result.merged);
-                        if (!result.merged) delete V11._versions[op.table]?.[op.recordId];
-                        V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: [result.reason], at: pending.blockedAt });
-                        v11NotifyBlockedOp(pending);
-                    }
-                    continue;
-                }
-
-                if (result.action === 'blocked-delete') {
-                    v11SetBase(op.table, op.recordId, result.merged);
-                    V11._conflicts.push({ table: op.table, recordId: op.recordId, fields: ['(suppression)'], at: new Date().toISOString() });
-                    if (!V11._conflictNotified.has(conflictKey)) {
-                        V11._conflictNotified.add(conflictKey);
-                        showToast(`Suppression annulée sur « ${op.table} » : l'enregistrement a été modifié sur un autre appareil.`, 'warning');
-                    }
-                    // Rétablir l'enregistrement local (il avait été retiré par DB.set).
-                    const cur = DB.get(op.table);
-                    if (!cur.some(r => r && r.id === op.recordId)) {
-                        cur.push(v11Clone(result.merged));
-                        DB._applyRemoteSnapshot(op.table, cur);
-                    }
-                    successfulIds.add(op.id);
-                    continue;
-                }
-
-                if (result.action === 'noop' && !result.merged) {
-                    successfulIds.add(op.id);
-                    continue;
-                }
-
-                const pendingQueue = v11GetQueue();
-                const pending = pendingQueue.find(item => item.table === op.table && item.recordId === op.recordId && item.id !== op.id);
-                if (pending && pending.type === 'upsert' && !pending.blockedReason) {
-                    const localBefore = v11Clone(pending.record);
-                    if (result.merged) {
-                        if (op.type === 'upsert') {
-                            const rebased = v11MergeQueuedRecord({ ...pending, base: op.record }, result.merged);
-                            if (rebased.conflicts.length) {
-                                pending.base = v11Clone(op.record);
-                                pending.baseCaptured = true;
-                                v11BlockFieldConflict(pendingQueue, pending, rebased.conflicts, result.merged);
-                                continue;
-                            }
-                            pending.record = rebased.record;
-                        }
-                        pending.base = v11Clone(result.merged);
-                        pending.knownVersion = result.confirmedVersion ?? null;
-                    } else {
-                        pending.base = null;
-                        pending.knownVersion = null;
-                    }
-                    pending.baseCaptured = true;
-                    if (v11SetQueue(pendingQueue)) {
-                        v11ApplyMergedLocal(op.table, op.recordId, localBefore, pending.record);
-                    } else {
-                        v11ProtectTable(op.table);
-                        showToast(`Les modifications récentes de « ${op.table} » n'ont pas pu être préparées pour la synchronisation. Exportez vos données avant de recharger la page.`, 'error');
-                    }
-                }
-
-                // La base devient l'état réellement écrit sur le serveur.
-                if (result.action === 'audit-replayed' && !pending) {
-                    const current = DB.get(op.table);
-                    const local = current.find(record => record.id === op.recordId) ?? null;
-                    if (v11Equal(local, op.record ?? null) && !v11Equal(local, result.merged)) {
-                        const records = current.filter(record => record.id !== op.recordId);
-                        if (result.merged) records.push(v11Clone(result.merged));
-                        DB._applyRemoteSnapshot(op.table, records);
-                    }
-                }
-                if (result.action === 'deleted' || (result.action === 'audit-replayed' && !result.merged)) {
-                    v11SetBase(op.table, op.recordId, null);
-                } else if (result.merged) {
-                    v11SetBase(op.table, op.recordId, result.merged);
-                    if (op.type === 'upsert') v11ApplyMergedLocal(op.table, op.recordId, op.record, result.merged);
-                }
-
-                // Update local version map
-                if (result.confirmedVersion !== undefined) {
-                    if (!V11._versions[op.table]) V11._versions[op.table] = {};
-                    V11._versions[op.table][op.recordId] = result.confirmedVersion;
-                } else if (op.type === 'delete' || result.action === 'audit-replayed') {
-                    delete V11._versions[op.table]?.[op.recordId];
-                }
-
-                successfulIds.add(op.id);
+                if (v11ApresOperation(op, result)) successfulIds.add(op.id);
             } catch (e) {
                 v11ClesSerialisation(op).forEach(key => deferred.add(key));
                 console.error('[V11] Transaction error for', op.table, op.recordId, e);

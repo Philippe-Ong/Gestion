@@ -1,0 +1,53 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/clients/records/c1",
+   "donnees": {
+    "record": {
+     "id": "c1",
+     "nom": "Café du Lac",
+     "adresse": "Place 3, 1700 Fribourg",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "clients": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "c1",
+     "nom": "Café du Lac",
+     "adresse": "Place 3, 1700 Fribourg",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [],
+ "erreurs": []
+}

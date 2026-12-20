@@ -214,6 +214,26 @@ const PARCOURS = {
         await s.cliquer('[data-click="compta-ecriture-enregistrer"]');
         await s.attendre(20);
     },
+    'file-suppression-refusee': async (s) => {
+        modifierDistant(s, 'clients', 'c3', { email: 'nouveau@exemple.ch' });
+        s.evaluer("DB.set('clients', DB.get('clients').filter(c => c.id !== 'c3'))");
+        await envoyer(s);
+    },
+    'file-fiche-supprimee-ailleurs': async (s) => {
+        s.firestore.documents.delete('tables/clients/records/c3');
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c3' ? { ...c, nom: 'Hôtel du Parc' } : c)))");
+        await envoyer(s);
+    },
+    'file-statut-commande-change': async (s) => {
+        modifierDistant(s, 'commandes', 'k2', { statut: 'annulee' });
+        s.evaluer("DB.set('commandes', DB.get('commandes').map(c => (c.id === 'k2' ? { ...c, statut: 'produite' } : c)))");
+        await envoyer(s);
+    },
+    'file-champs-differents': async (s) => {
+        modifierDistant(s, 'clients', 'c1', { email: 'cafe@exemple.ch' });
+        s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c1' ? { ...c, adresse: 'Place 3, 1700 Fribourg' } : c)))");
+        await envoyer(s);
+    },
     'facture-creation': async (s) => {
         await facturer(s, 'bl2');
     },
