@@ -352,39 +352,76 @@ const checkNumberingContext = (table, candidate, recordId, session) => {
     }
 };
 
+// Fiches du serveur qui fixent le plancher de la numérotation. Une table suivie en
+// direct a déjà sa copie du serveur sur l'appareil : on ne relit que les autres (quota
+// de lectures). Le compteur, lu dans la transaction, garantit l'unicité du numéro ;
+// ces fiches ne servent qu'au plancher et au BL existant.
+const numerotationFichesServeur = async (sources) => {
+    const { collection, getDocs } = window.firebaseApi;
+    const aLire = sources.filter(source => !V11._liveTables.has(source) || V11._syncIssues.has(source));
+    const snapshots = await Promise.all(aLire.map(source => getDocs(collection(window.firebaseDb, V11.TABLES_COLLECTION, source, V11.RECORDS_SUBCOLLECTION))));
+    const remote = {};
+    sources.forEach(source => {
+        const index = aLire.indexOf(source);
+        if (index === -1) {
+            remote[source] = DB.get(source);
+            return;
+        }
+        const docs = [];
+        snapshots[index].forEach(entry => docs.push(entry));
+        const validation = v11ValidateSnapshotBuffer(docs, source);
+        if (!validation.valid) throw new Error(validation.reason);
+        remote[source] = validation.records;
+    });
+    return remote;
+};
+
+// Plus grand numéro déjà utilisé (« 00123 » ou « 00123-2 » comptent pour 123)
+const numerotationPlancher = (records, field) => records.reduce((max, record) => {
+    const match = /^(\d+)(?:-\d+)*$/.exec(String(record[field] || ''));
+    const number = match ? Number(match[1]) : 0;
+    return Number.isSafeInteger(number) && number > max ? number : max;
+}, 0);
+
+// Fiche numérotée par le serveur (et la commande liée d'un BL) reprise sur l'appareil
+// comme référence de synchronisation ; la commande locale n'est remplacée que si elle
+// n'a pas de modification en attente
+const appliquerNumerotation = (table, result) => {
+    const current = DB.get(table);
+    const index = current.findIndex(record => record.id === result.record.id);
+    if (index === -1) current.push(result.record);
+    else current[index] = result.record;
+    v11SetBase(table, result.record.id, result.record);
+    if (!V11._versions[table]) V11._versions[table] = {};
+    V11._versions[table][result.record.id] = result.version;
+    if (result.linked) {
+        const linked = result.linked;
+        v11SetBase('commandes', linked.record.id, linked.record);
+        if (!V11._versions.commandes) V11._versions.commandes = {};
+        V11._versions.commandes[linked.record.id] = linked.version;
+        if (!v11PendingRecords().some(op => op.table === 'commandes' && op.recordId === linked.record.id)) {
+            const commandes = DB.get('commandes');
+            const i = commandes.findIndex(record => record.id === linked.record.id);
+            if (i === -1) commandes.push(linked.record);
+            else commandes[i] = linked.record;
+            DB._applyRemoteSnapshot('commandes', commandes);
+        }
+    }
+    v11SaveVersions();
+    DB._applyRemoteSnapshot(table, current);
+};
+
 const createNumberedRecord = async (table, candidate, commandeAttendue = null) => {
     if (!['commandes', 'livraisons'].includes(table)) throw new Error('Type de document invalide.');
     requireNumberingConnection();
     const session = _appSessionGen;
     try {
         checkNumberingContext(table, candidate, candidate.id, session);
-        const { doc, collection, getDocs, runTransaction } = window.firebaseApi;
+        const { doc, runTransaction } = window.firebaseApi;
         const sources = table === 'livraisons' ? ['livraisons', 'commandes', 'history'] : ['commandes'];
-        // Une table suivie en direct a déjà sa copie du serveur sur l'appareil : on ne relit
-        // que les autres (quota de lectures). Le compteur, lu dans la transaction, garantit
-        // l'unicité du numéro ; ces fiches ne servent qu'au plancher et au BL existant.
-        const aLire = sources.filter(source => !V11._liveTables.has(source) || V11._syncIssues.has(source));
-        const snapshots = await Promise.all(aLire.map(source => getDocs(collection(window.firebaseDb, V11.TABLES_COLLECTION, source, V11.RECORDS_SUBCOLLECTION))));
-        const remote = {};
-        sources.forEach(source => {
-            const index = aLire.indexOf(source);
-            if (index === -1) {
-                remote[source] = DB.get(source);
-                return;
-            }
-            const docs = [];
-            snapshots[index].forEach(entry => docs.push(entry));
-            const validation = v11ValidateSnapshotBuffer(docs, source);
-            if (!validation.valid) throw new Error(validation.reason);
-            remote[source] = validation.records;
-        });
+        const remote = await numerotationFichesServeur(sources);
         const field = table === 'commandes' ? 'numero' : 'numeroBL';
-        const records = sources.flatMap(source => [...remote[source], ...DB.get(source)]);
-        const maximum = records.reduce((max, record) => {
-            const match = /^(\d+)(?:-\d+)*$/.exec(String(record[field] || ''));
-            const number = match ? Number(match[1]) : 0;
-            return Number.isSafeInteger(number) && number > max ? number : max;
-        }, 0);
+        const maximum = numerotationPlancher(sources.flatMap(source => [...remote[source], ...DB.get(source)]), field);
         const existing = table === 'livraisons' ? remote.livraisons.find(record => record.commandeId === candidate.commandeId) : null;
         checkNumberingContext(table, candidate, existing?.id || candidate.id, session);
         const counterRef = doc(window.firebaseDb, V11.SYNC_META_COLLECTION, `numbering-${table}`);
@@ -439,28 +476,7 @@ const createNumberedRecord = async (table, candidate, commandeAttendue = null) =
         });
         if (session !== _appSessionGen || !window.firebaseReady) return null;
         checkNumberingContext(table, candidate, result.record.id, session);
-        const current = DB.get(table);
-        const index = current.findIndex(record => record.id === result.record.id);
-        if (index === -1) current.push(result.record);
-        else current[index] = result.record;
-        v11SetBase(table, result.record.id, result.record);
-        if (!V11._versions[table]) V11._versions[table] = {};
-        V11._versions[table][result.record.id] = result.version;
-        if (result.linked) {
-            const linked = result.linked;
-            v11SetBase('commandes', linked.record.id, linked.record);
-            if (!V11._versions.commandes) V11._versions.commandes = {};
-            V11._versions.commandes[linked.record.id] = linked.version;
-            if (!v11PendingRecords().some(op => op.table === 'commandes' && op.recordId === linked.record.id)) {
-                const commandes = DB.get('commandes');
-                const index = commandes.findIndex(record => record.id === linked.record.id);
-                if (index === -1) commandes.push(linked.record);
-                else commandes[index] = linked.record;
-                DB._applyRemoteSnapshot('commandes', commandes);
-            }
-        }
-        v11SaveVersions();
-        DB._applyRemoteSnapshot(table, current);
+        appliquerNumerotation(table, result);
         return result.record;
     } catch (e) {
         console.error('Attribution du numéro impossible :', e);

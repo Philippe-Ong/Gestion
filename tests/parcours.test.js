@@ -6,6 +6,7 @@
 'use strict';
 const test = require('node:test');
 const { ouvrirSession } = require('./outils/session');
+const { jeuDeDonnees } = require('./donnees');
 const { instantaneJson } = require('./outils/instantane');
 
 const bilan = (s) => ({
@@ -249,6 +250,27 @@ const PARCOURS = {
     'lot-production-bloquee': async (s) => {
         await creerLot(s, { arome: 'Pêche', format: '25cl', quantite: 12, dateProduction: '2026-06-05' });
     },
+    // BL d'une commande livrée sans BL : n° gardé dans la commande, ou suivant du compteur
+    'bl-creation-numero-de-la-commande': {
+        donnees: (t) => ({ ...t, livraisons: t.livraisons.filter(l => l.id !== 'bl1'), compta_ecritures: t.compta_ecritures.filter(e => e.id !== 'ecr-6') }),
+        parcours: async (s) => {
+            await s.evaluer("getOrCreateBL('k5')");
+            await envoyer(s);
+        }
+    },
+    'bl-creation-nouveau-numero': {
+        donnees: (t) => ({
+            ...t,
+            livraisons: t.livraisons.filter(l => l.id !== 'bl1'),
+            compta_ecritures: t.compta_ecritures.filter(e => e.id !== 'ecr-6'),
+            commandes: t.commandes.map(c => (c.id === 'k5' ? { ...c, numeroBL: '' } : c))
+        }),
+        parcours: async (s) => {
+            s.firestore.ecrire('syncMeta/numbering-livraisons', { lastNumber: 130 });
+            await s.evaluer("getOrCreateBL('k5')");
+            await envoyer(s);
+        }
+    },
     'vente-lot': async (s) => {
         s.evaluer("showVendreModal('l1')");
         await s.saisir('#sortieQuantite', 5);
@@ -431,9 +453,11 @@ const PARCOURS = {
     }
 };
 
-for (const [nom, parcours] of Object.entries(PARCOURS)) {
+// Un parcours est une fonction, ou { donnees: jeu de départ modifié, parcours }
+for (const [nom, definition] of Object.entries(PARCOURS)) {
+    const { donnees = t => t, parcours } = typeof definition === 'function' ? { parcours: definition } : definition;
     test(`parcours : ${nom}`, async () => {
-        const s = ouvrirSession();
+        const s = ouvrirSession({ tables: donnees(jeuDeDonnees()) });
         await parcours(s);
         instantaneJson(`parcours/${nom}`, { ...bilan(s), erreurs: s.journal.erreurs });
     });

@@ -1,0 +1,167 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/numbering-livraisons",
+   "donnees": {
+    "lastNumber": 121
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/number-livraisons-k5-2026-05-20T080000000Z",
+   "donnees": {
+    "recordId": "_000000020000",
+    "numero": "120"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "destinataire": {
+      "societe": "",
+      "nom": "Café du Lac",
+      "adresse": "Quai 1, 1700 Fribourg",
+      "npa": "",
+      "localite": "",
+      "email": "cafe@exemple.ch",
+      "coord": ""
+     },
+     "dateBL": "2026-06-15",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 20,
+       "aromeNom": "Hibiscus",
+       "formatNom": "50 cl"
+      }
+     ],
+     "retours": [],
+     "facturationMode": "",
+     "notes": "",
+     "signatureNom": "",
+     "caissesVertesLivrees": 0,
+     "caissesNoiresLivrees": 0,
+     "dateDernierExport": "",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20,
+       "forceStockInsuffisant": false
+      }
+     ],
+     "numeroBL": "120"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/commandes/records/k5",
+   "donnees": {
+    "record": {
+     "id": "k5",
+     "numero": "240",
+     "clientId": "c1",
+     "dateCommande": "2026-05-10",
+     "dateLivraison": "2026-05-20",
+     "statut": "livrée",
+     "items": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 20
+      }
+     ],
+     "lotsUtilises": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dateProduction": "2026-06-01",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20
+      }
+     ],
+     "dateLivraisonEffective": "2026-05-20T08:00:00.000Z",
+     "numeroBL": "120"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "livraisons": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "commandeId": "k5",
+     "clientId": "c1",
+     "destinataire": {
+      "societe": "",
+      "nom": "Café du Lac",
+      "adresse": "Quai 1, 1700 Fribourg",
+      "npa": "",
+      "localite": "",
+      "email": "cafe@exemple.ch",
+      "coord": ""
+     },
+     "dateBL": "2026-06-15",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 20,
+       "aromeNom": "Hibiscus",
+       "formatNom": "50 cl"
+      }
+     ],
+     "retours": [],
+     "facturationMode": "",
+     "notes": "",
+     "signatureNom": "",
+     "caissesVertesLivrees": 0,
+     "caissesNoiresLivrees": 0,
+     "dateDernierExport": "",
+     "lotsTraces": [
+      {
+       "lotId": "l1",
+       "numLot": "000101",
+       "arome": "Hibiscus",
+       "format": "50cl",
+       "dlv": "2026-09-01",
+       "dlc": "2026-10-01",
+       "quantite": 20,
+       "forceStockInsuffisant": false
+      }
+     ],
+     "numeroBL": "120"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [],
+ "erreurs": []
+}
