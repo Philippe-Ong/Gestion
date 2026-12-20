@@ -1,0 +1,9 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "warning : Ce BL est facturé. Supprimez d’abord la facture."
+ ],
+ "erreurs": []
+}

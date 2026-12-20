@@ -123,6 +123,17 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    'commande-client-ponctuel': async (s) => {
+        s.evaluer('showCommandeModal()');
+        await s.saisir('#commandeForm select[name="clientId"]', '__ponctuel__');
+        await s.saisir('#commandeForm input[name="ponctuelNom"]', 'Marché de Noël');
+        await s.saisir('#commandeForm input[name="ponctuelAdresse"]', 'Place 1, 1630 Bulle');
+        await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-28');
+        await s.saisir(s.ctx.document.querySelectorAll('[data-input="commande-matrice"]')[2], 18);
+        await s.cliquer('[data-click="save-commande"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     'commande-modification': async (s) => {
         s.evaluer("showCommandeModal('k2')");
         await s.saisir('#commandeForm input[name="dateLivraison"]', '2026-06-19');
@@ -165,6 +176,24 @@ const PARCOURS = {
         if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
         await s.attendre(20);
         await envoyer(s);
+    },
+    'commande-restauration-livree': async (s) => {
+        s.evaluer("showLivraisonBouteillesModal('k4')");
+        await s.cliquer('#confirm-livraison-btn');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        s.evaluer("restaurerCommande('k4')");
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    'commande-restauration-facturee': async (s) => {
+        s.evaluer("restaurerCommande('k5')");
+        await s.attendre(20);
+        if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+        await s.attendre(20);
     },
     'vente-lot': async (s) => {
         s.evaluer("showVendreModal('l1')");

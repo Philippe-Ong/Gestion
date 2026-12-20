@@ -9,6 +9,7 @@ const { chargerApp } = require('./outils/charger');
 const { instantaneHtml } = require('./outils/instantane');
 const { jeuDeDonnees, fileAvecConflits } = require('./donnees');
 
+// Pages : [nom, page, filtres, autres clés du stockage local, expression évaluée avant]
 const PAGES = [
     ['tableau-de-bord', 'dashboard'],
     ['jumeau', 'jumeau'],
@@ -22,6 +23,11 @@ const PAGES = [
     ['pointage-mois', 'pointage', { pointage_vue: 'mois' }],
     ['pointage-annee', 'pointage', { pointage_vue: 'annee' }],
     ['commandes', 'commandes'],
+    ['commandes-en-attente', 'commandes', { statut: 'en_attente' }],
+    ['commandes-client', 'commandes', { commandeClient: 'c1' }],
+    ['commandes-jour', 'commandes', {}, {}, "weekCalendarSelectedDate = '2026-06-17'"],
+    ['commandes-sans-resultat', 'commandes', { statut: 'produite', commandeClient: 'c1' }],
+    ['commandes-mode-archives', 'commandes', {}, { thecol_show_archives: true }],
     ['archives', 'archives'],
     ['livraisons', 'livraisons'],
     ['production-auto', 'production'],
@@ -65,14 +71,16 @@ const FENETRES = [
     ['client-edition', "showClientModal('c1')"],
     ['client-nouveau', 'showClientModal()'],
     ['production-statistiques', 'showProductionStatsModal()'],
-    ['bl-preparation', "showPrepareBLExportModal('bl2')"]
+    ['bl-preparation', "showPrepareBLExportModal('bl2')"],
+    ['commande-duplication', "duplicateCommande('k3')"]
 ];
 
 const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);
 
-for (const [nom, page, filtres = {}, stockage = {}] of PAGES) {
+for (const [nom, page, filtres = {}, stockage = {}, avant = ''] of PAGES) {
     test(`page ${nom}`, () => {
         const app = chargerApp({ tables: jeuDeDonnees(), filtres, stockage, dom: true });
+        if (avant) app.evaluer(avant);
         app.evaluer(`navigateTo(${JSON.stringify(page)})`);
         assert.deepEqual(app.journal.erreurs, []);
         const titre = app.evaluer("document.getElementById('pageTitle').textContent");

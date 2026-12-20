@@ -1,0 +1,128 @@
+<title>Commandes
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-actions">
+<button type="button" class="btn btn-secondary" data-click="toggle-archives" title="Voir archives"> Archives
+</button>
+<button type="button" class="btn btn-secondary" data-click="attribuer-stock" title="Marquer produites les commandes en attente réalisables avec le stock libre (hors bouteilles réservées aux commandes déjà produites)">Attribuer le stock
+</button>
+<button type="button" class="btn btn-primary" data-click="nouvelle-commande">+ Créer
+</button>
+</div>
+</div>
+<div class="week-calendar-wrap">
+<div class="week-calendar-header">
+<button type="button" class="btn-bare" data-click="week-calendar" data-delta="-1" aria-label="Semaine précédente">‹
+</button>
+<span class="week-month">juin 2026
+</span>
+<button type="button" class="btn-bare" data-click="week-calendar" data-delta="1" aria-label="Semaine suivante">›
+</button>
+</div>
+<div class="week-calendar">
+<button type="button" class="week-day today" data-click="select-week-day" data-date="2026-06-15">
+<span class="week-day-name">L
+</span>
+<span class="week-day-num">15
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-16">
+<span class="week-day-name">M
+</span>
+<span class="week-day-num">16
+</span>
+<span class="week-day-dot">
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-17">
+<span class="week-day-name">M
+</span>
+<span class="week-day-num">17
+</span>
+<span class="week-day-dot">
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-18">
+<span class="week-day-name">J
+</span>
+<span class="week-day-num">18
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-19">
+<span class="week-day-name">V
+</span>
+<span class="week-day-num">19
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-20">
+<span class="week-day-name">S
+</span>
+<span class="week-day-num">20
+</span>
+</button>
+<button type="button" class="week-day" data-click="select-week-day" data-date="2026-06-21">
+<span class="week-day-name">D
+</span>
+<span class="week-day-num">21
+</span>
+</button>
+</div>
+</div>
+<div class="status-pills">
+<button type="button" class="status-pill active" data-click="toggle-pill-statut" data-value=""> Toutes
+<span class="pill-count">5
+</span>
+</button>
+<button type="button" class="status-pill" data-click="toggle-pill-statut" data-value="en_attente"> En attente
+<span class="pill-count">4
+</span>
+</button>
+<button type="button" class="status-pill" data-click="toggle-pill-statut" data-value="produite"> Produite
+<span class="pill-count">1
+</span>
+</button>
+</div>
+<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background: var(--bg-secondary); border-radius: var(--radius-md); margin-bottom: 12px; font-size: 12px;">
+<span>👤 Filtre : Café du Lac
+</span>
+<button type="button" class="btn-bare" style="color: var(--primary); font-size: 12px; padding: 0;" data-click="effacer-filtre-client-commandes">Effacer ✕
+</button>
+</div>
+<div class="commandes-list">
+<a href="#commandes" class="commande-card statut-en_attente" data-click="show-commande-details" data-id="k3" data-prevent="">
+<div class="commande-card-header">
+<span class="commande-card-numero">#252
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</div>
+<div class="commande-card-name">Café du Lac
+</div>
+<div class="commande-card-items">60× Pêche 50cl • 48× Menthe 25cl • 108 bt
+</div>
+<div class="commande-card-footer">
+<span class="commande-card-date">Livraison 26.06.2026
+</span>
+<span class="commande-card-amount muted">CHF —
+</span>
+</div>
+</a>
+<a href="#commandes" class="commande-card statut-en_attente" data-click="show-commande-details" data-id="k1" data-prevent="">
+<div class="commande-card-header">
+<span class="commande-card-numero">#250
+</span>
+<span class="badge badge-en-attente">En attente
+</span>
+</div>
+<div class="commande-card-name">Café du Lac
+</div>
+<div class="commande-card-items">30× Hibiscus 50cl • 20× Menthe 50cl • 50 bt
+</div>
+<div class="commande-card-footer">
+<span class="commande-card-date">Livraison 12.06.2026
+</span>
+<span class="commande-card-amount muted">CHF —
+</span>
+</div>
+</a>
+</div>
