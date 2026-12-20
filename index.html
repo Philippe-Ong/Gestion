@@ -251,9 +251,12 @@
     <!-- jsPDF : utilisé par exportBLPDF (export PDF des bulletins de livraison) -->
     <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js" integrity="sha384-GwHhSt8QjC7J+v0zZ0Flfho/T76YHEcCL9w4rvjTIUHauh6gWJeBSIi3vWXxNhtA" crossorigin="anonymous"></script>
     <!-- Firebase SDK (v12.16.0) — App, Firestore, Auth : embarqué dans vendor/firebase/, configuré en
-         tête de app-sync.js et chargé à la fin de app.js. Aucun script en ligne : la CSP les interdit. -->
+         tête de app-sync-local.js et chargé à la fin de app.js. Aucun script en ligne : la CSP les interdit. -->
     <script src="app-core.js?v=14.9&amp;rev=e964a050"></script>
-    <script src="app-sync.js?v=14.9&amp;rev=ea835f2b"></script>
+    <script src="app-sync-local.js?v=14.9&amp;rev=824daf76"></script>
+    <script src="app-db.js?v=14.9&amp;rev=b0e28266"></script>
+    <script src="app-sync-envoi.js?v=14.9&amp;rev=b8a03ba4"></script>
+    <script src="app-sync.js?v=14.9&amp;rev=135b7447"></script>
     <script src="app-ui.js?v=14.9&amp;rev=cc0d9a01"></script>
     <script src="app-dashboard.js?v=14.9&amp;rev=96966c9b"></script>
     <script src="app-jumeau.js?v=14.9&amp;rev=fbf61cbf"></script>
