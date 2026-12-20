@@ -12,7 +12,7 @@ Version de qualité du code : l’app est la même qu’en v14.9, écran par éc
 
 - **✅ Tests automatiques** — 200 tests vérifient les règles métier (stock, lots, production, pointage, inventaire, comptabilité), le rendu de chaque page, onglet, filtre et fenêtre principale, 53 parcours complets (commande, livraison, facture, production, réception, création de lot, confirmation d’hygiène, conflits de synchronisation) sur un Firebase simulé, les 15 exports Excel et PDF, et la cohérence du dépôt. GitHub les lance à chaque modification, avec ESLint.
 - **✂️ Fonctions simplifiées** — Les fonctions les plus longues et les plus complexes (livraison, envoi de la file, numérotation, exports des BL et des factures, commandes, inventaire, production, traçabilité, fiches client et BL…) sont découpées en étapes nommées : 19 fonctions dépassent encore 100 lignes, contre 45 au départ, surtout des modèles HTML et le démarrage de la synchronisation.
-- **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 32 scripts, le plus long fait 1 700 lignes (contre 4 028 avant).
+- **🗂️ Code réparti par sujet** — Les quatre plus gros fichiers (comptabilité et démarrage, synchronisation, Atelier 3D, stock) et les exports et imports Excel ou PDF ont leurs propres fichiers : 32 scripts, le plus long fait 1 750 lignes (contre 4 028 avant).
 - **🧹 Nettoyage** — Corrections signalées par ESLint (dont la migration V11, qui rendait la main depuis un `finally`), 70 règles CSS et 2 variables jamais utilisées retirées, `npm run revisions` pour mettre à jour les versions des fichiers dans `index.html`.
 
 ### Nouveautés v14.9
