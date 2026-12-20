@@ -3,7 +3,6 @@
 // numérotation des commandes et BL, état de la synchronisation et Sync manuel.
 // =============================================================================
 
-// Data Storage with Firebase sync
 // Tableau rendu par DB.get → contenu brut de la table au moment de la lecture (v14.9).
 // Si la table a changé avant DB.set (instantané du serveur, autre onglet, autre écriture),
 // seules les fiches que l'appelant a modifiées, ajoutées ou retirées sont appliquées à la
