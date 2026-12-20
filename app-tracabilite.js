@@ -204,23 +204,13 @@ const traceJourneyItems = (t) => {
     return items.sort((a, b) => temps(a.date) - temps(b.date));
 };
 
-const showLotTraceModal = (lotId) => {
-    const t = getLotTraceData(lotId);
-    if (!t.arome && t.livraisonsClients.length === 0 && t.totalProduit === 0) {
-        showToast('Aucune donnée de traçabilité pour ce lot', 'error');
-        return;
-    }
+const traceBt = (n) => `${twinFmtInt(n)} bt`;
 
-    const ecart = getLotTraceEcart(t);
-    const numLotAffiche = formatLotNumero(t.numLot || t.lotId);
-    const arome = (DB.get('aromes') || []).find(a => normalizeName(a.nom) === normalizeName(t.arome));
-    const fmtBt = (n) => `${twinFmtInt(n)} bt`;
-
-    // Frise Prod. → DLV → DLC (lot encore en stock) et dates avec leur échéance
-    const datesLot = { dateProduction: t.dateProduction, dlv: t.dlv, dlc: t.dlc };
+// Dates du lot (production, DLV, DLC) avec leur échéance
+const traceDatesHtml = (t) => {
     const dates = [['Production', t.dateProduction], ['DLV', t.dlv], ['DLC', t.dlc]]
         .filter(([, d]) => d && isValidDateOnly(d));
-    const datesHtml = dates.length === 0 ? '' : `
+    return dates.length === 0 ? '' : `
         <div class="trace-dates">${dates.map(([label, d]) => `
             <div class="trace-date">
                 <span class="trace-date-label">${escapeHtml(label)}</span>
@@ -228,9 +218,10 @@ const showLotTraceModal = (lotId) => {
                 <span class="trace-date-rel">${escapeHtml(traceRelativeDay(d))}</span>
             </div>`).join('')}
         </div>`;
+};
 
-    // Où sont passées les bouteilles : livré, vendu, sorti, en stock
-    const sorti = t.totalVenteDirecte + t.totalSorties;
+// Où sont passées les bouteilles : livré, vendu, sorti, en stock
+const traceFluxHtml = (t) => {
     const parts = [
         { cls: 'livre', label: 'Livré aux clients', n: t.totalLivre },
         { cls: 'vente', label: 'Ventes directes', n: t.totalVenteDirecte },
@@ -238,29 +229,22 @@ const showLotTraceModal = (lotId) => {
         { cls: 'stock', label: 'En stock', n: t.enStock }
     ].filter(p => p.n > 0);
     const base = parts.reduce((s, p) => s + p.n, 0);
-    const fluxHtml = base === 0 ? '' : `
-        <div class="trace-flow-bar" role="img" aria-label="${escapeHtml(parts.map(p => `${p.label} ${fmtBt(p.n)}`).join(', '))}">
+    return base === 0 ? '' : `
+        <div class="trace-flow-bar" role="img" aria-label="${escapeHtml(parts.map(p => `${p.label} ${traceBt(p.n)}`).join(', '))}">
             ${parts.map(p => `<span class="trace-flow-seg trace-flow-seg--${p.cls}" style="flex-grow:${safeNumAttr(p.n)}"></span>`).join('')}
         </div>
         <ul class="trace-flow-legend">
-            ${parts.map(p => `<li><span class="trace-flow-dot trace-flow-seg--${p.cls}"></span>${escapeHtml(p.label)} <strong>${escapeHtml(fmtBt(p.n))}</strong></li>`).join('')}
+            ${parts.map(p => `<li><span class="trace-flow-dot trace-flow-seg--${p.cls}"></span>${escapeHtml(p.label)} <strong>${escapeHtml(traceBt(p.n))}</strong></li>`).join('')}
         </ul>`;
+};
 
-    const kpi = (label, value, extra = '') => `
-        <div class="trace-kpi${extra}">
-            <span class="trace-kpi-value">${value}</span>
-            <span class="trace-kpi-label">${escapeHtml(label)}</span>
-        </div>`;
-
-    const parcours = traceJourneyItems(t);
-    const parcoursHtml = parcours.length === 0
-        ? '<p class="text-muted">Aucun mouvement enregistré pour ce lot.</p>'
-        : `<ol class="trace-journey">${parcours.map(it => {
-            const qte = `${it.delta < 0 ? '−' : '+'}${twinFmtInt(Math.abs(it.delta))} bt`;
-            const titre = it.commandeId
-                ? `<button type="button" class="trace-journey-link" data-click="show-commande-details" data-id="${escapeHtml(it.commandeId)}">${escapeHtml(it.titre)}</button>`
-                : escapeHtml(it.titre);
-            return `
+// Mouvement de la frise : production, livraison, vente, sortie, ajustement, retour
+const traceEtapeHtml = (it) => {
+    const qte = `${it.delta < 0 ? '−' : '+'}${twinFmtInt(Math.abs(it.delta))} bt`;
+    const titre = it.commandeId
+        ? `<button type="button" class="trace-journey-link" data-click="show-commande-details" data-id="${escapeHtml(it.commandeId)}">${escapeHtml(it.titre)}</button>`
+        : escapeHtml(it.titre);
+    return `
                 <li class="trace-journey-item trace-journey-item--${escapeHtml(it.kind)}">
                     <span class="trace-journey-dot" aria-hidden="true"></span>
                     <div class="trace-journey-main">
@@ -269,8 +253,47 @@ const showLotTraceModal = (lotId) => {
                     </div>
                     <span class="trace-journey-qty${it.delta < 0 ? ' is-out' : ''}">${escapeHtml(qte)}</span>
                 </li>`;
-        }).join('')}</ol>`;
+};
 
+const traceParcoursHtml = (t) => {
+    const parcours = traceJourneyItems(t);
+    return parcours.length === 0
+        ? '<p class="text-muted">Aucun mouvement enregistré pour ce lot.</p>'
+        : `<ol class="trace-journey">${parcours.map(traceEtapeHtml).join('')}</ol>`;
+};
+
+// Indicateurs (produit, livré, vendu ou sorti, stock), ajustements et écart inexpliqué
+const traceBilanHtml = (t) => {
+    const ecart = getLotTraceEcart(t);
+    const sorti = t.totalVenteDirecte + t.totalSorties;
+    const kpi = (label, value, extra = '') => `
+        <div class="trace-kpi${extra}">
+            <span class="trace-kpi-value">${value}</span>
+            <span class="trace-kpi-label">${escapeHtml(label)}</span>
+        </div>`;
+    return `
+            <div class="trace-kpis">
+                ${t.totalProduit > 0 ? kpi('Produit', escapeHtml(traceBt(t.totalProduit))) : ''}
+                ${kpi('Livré', escapeHtml(traceBt(t.totalLivre)))}
+                ${kpi('Vendu / sorti', escapeHtml(traceBt(sorti)))}
+                ${kpi('En stock', t.lot ? escapeHtml(traceBt(t.enStock)) : 'Épuisé', ' trace-kpi--stock')}
+            </div>
+            ${traceFluxHtml(t)}
+            ${t.totalAjustements !== 0 ? `<p class="trace-note">Ajustements de quantité : ${t.totalAjustements > 0 ? '+' : '−'}${escapeHtml(traceBt(Math.abs(t.totalAjustements)))}</p>` : ''}
+            ${ecart !== null && ecart !== 0 ? `<p class="trace-alert">Écart non expliqué : <strong>${escapeHtml(traceBt(ecart))}</strong> (produit + ajustements − livré − vendu − sorti − stock)</p>` : ''}`;
+};
+
+const showLotTraceModal = (lotId) => {
+    const t = getLotTraceData(lotId);
+    if (!t.arome && t.livraisonsClients.length === 0 && t.totalProduit === 0) {
+        showToast('Aucune donnée de traçabilité pour ce lot', 'error');
+        return;
+    }
+
+    const numLotAffiche = formatLotNumero(t.numLot || t.lotId);
+    const arome = (DB.get('aromes') || []).find(a => normalizeName(a.nom) === normalizeName(t.arome));
+    // Frise Prod. → DLV → DLC (lot encore en stock)
+    const datesLot = { dateProduction: t.dateProduction, dlv: t.dlv, dlc: t.dlc };
     const ingredientsHtml = t.ingredients.length || t.totalProduit > 0
         ? `<section class="trace-section"><h4 class="trace-section-title">Ingrédients utilisés</h4>${ingredientsTraceHtml(t.ingredients, t.totalProduit)}</section>`
         : '';
@@ -291,22 +314,13 @@ const showLotTraceModal = (lotId) => {
 
             <div class="trace-life">
                 ${t.lot ? lotShelfLifeHtml(datesLot) : ''}
-                ${datesHtml}
+                ${traceDatesHtml(t)}
             </div>
-
-            <div class="trace-kpis">
-                ${t.totalProduit > 0 ? kpi('Produit', escapeHtml(fmtBt(t.totalProduit))) : ''}
-                ${kpi('Livré', escapeHtml(fmtBt(t.totalLivre)))}
-                ${kpi('Vendu / sorti', escapeHtml(fmtBt(sorti)))}
-                ${kpi('En stock', t.lot ? escapeHtml(fmtBt(t.enStock)) : 'Épuisé', ' trace-kpi--stock')}
-            </div>
-            ${fluxHtml}
-            ${t.totalAjustements !== 0 ? `<p class="trace-note">Ajustements de quantité : ${t.totalAjustements > 0 ? '+' : '−'}${escapeHtml(fmtBt(Math.abs(t.totalAjustements)))}</p>` : ''}
-            ${ecart !== null && ecart !== 0 ? `<p class="trace-alert">Écart non expliqué : <strong>${escapeHtml(fmtBt(ecart))}</strong> (produit + ajustements − livré − vendu − sorti − stock)</p>` : ''}
+${traceBilanHtml(t)}
 
             <section class="trace-section">
                 <h4 class="trace-section-title">Parcours du lot</h4>
-                ${parcoursHtml}
+                ${traceParcoursHtml(t)}
             </section>
             ${ingredientsHtml}
         </div>
@@ -444,6 +458,114 @@ const rappelDestinataires = (r) => {
     return [...groupes.values()].sort((a, b) => b.total - a.total || String(a.clientNom).localeCompare(String(b.clientNom), 'fr'));
 };
 
+// Étape du plan de rappel : bloquer le stock, prévenir les destinataires, archiver
+const rappelEtapeHtml = (etat, titre, texte, action = '') => `
+        <li class="rappel-step rappel-step--${etat}">
+            <span class="rappel-step-dot" aria-hidden="true">${etat === 'done' ? '✓' : ''}</span>
+            <div class="rappel-step-main">
+                <div class="rappel-step-title">${escapeHtml(titre)}</div>
+                <div class="rappel-step-text">${escapeHtml(texte)}</div>
+            </div>
+            ${action}
+        </li>`;
+
+const rappelPlanHtml = (r, stock, destinataires, anonymes) => {
+    const { lotsBloques, btBloques, btLibres } = stock;
+    const numAttr = escapeHtml(r.numLot);
+    const etape = rappelEtapeHtml;
+    return `
+        <ol class="rappel-plan">
+            ${btLibres > 0
+        ? etape('todo', 'Bloquer le stock restant', `${traceBt(btLibres)} encore vendables ou livrables${btBloques > 0 ? ` (${traceBt(btBloques)} déjà bloquées)` : ''}.`,
+            `<button type="button" class="btn btn-sm btn-primary" data-click="bloquer-lot" data-num="${numAttr}">Bloquer ${escapeHtml(traceBt(btLibres))}</button>`)
+        : btBloques > 0
+            ? etape('done', 'Stock bloqué', `${traceBt(btBloques)} bloquées${lotsBloques[0].motifBlocage ? ` : ${lotsBloques[0].motifBlocage}` : ''}.`,
+                `<button type="button" class="btn btn-sm btn-ghost" data-click="debloquer-lot" data-num="${numAttr}">Débloquer</button>`)
+            : etape('done', 'Aucun stock restant', 'Toutes les bouteilles de ce lot sont sorties du stock.')}
+            ${destinataires.length > 0
+        ? etape('todo', 'Prévenir les destinataires', `${dashPlural(destinataires.length, 'client')} à contacter (${traceBt(destinataires.reduce((s, d) => s + d.total, 0))}), coordonnées ci-dessous.${anonymes > 0 ? ` ${traceBt(anonymes)} vendues sans client connu.` : ''}`)
+        : etape('done', 'Aucun destinataire connu', anonymes > 0 ? `${traceBt(anonymes)} sorties sans client enregistré.` : 'Aucune bouteille de ce lot n\'a quitté l\'atelier.')}
+            ${etape('todo', 'Archiver le dossier', 'Export Excel : synthèse, formats, ingrédients, clients et sorties.',
+        `<button type="button" class="btn btn-sm btn-secondary" data-click="export-lot-rappel" data-num="${numAttr}">Exporter Excel</button>`)}
+        </ol>`;
+};
+
+const rappelDestinataireHtml = (d) => `
+                <article class="rappel-client">
+                    <div class="rappel-client-head">
+                        <span class="rappel-client-name">${escapeHtml(d.clientNom || 'Client')}</span>
+                        <span class="cmd-line-qty">${escapeHtml(traceBt(d.total))}</span>
+                    </div>
+                    ${d.adresse ? `<div class="rappel-client-info">${escapeHtml(d.adresse)}</div>` : ''}
+                    <div class="rappel-client-info">${d.coord ? linkifyContact(d.coord) : '<span class="text-muted">Pas de coordonnées enregistrées</span>'}</div>
+                    <ul class="rappel-client-envois">${d.envois.map(e => `
+                        <li>
+                            <span>${escapeHtml(e.date ? formatJourTrace(e.date) : '—')}</span>
+                            ${e.commandeId
+        ? `<button type="button" class="trace-journey-link" data-click="show-commande-details" data-id="${escapeHtml(e.commandeId)}">${escapeHtml(e.libelle)}</button>`
+        : `<span>${escapeHtml(e.libelle)}</span>`}
+                            <span class="rappel-client-envoi-qty">${escapeHtml(e.parFormat.map(f => `${f.format || '?'} · ${traceBt(f.quantite)}`).join(', '))}</span>
+                        </li>`).join('')}
+                    </ul>
+                </article>`;
+
+const rappelDestinatairesHtml = (destinataires) => (destinataires.length === 0 ? '' : `
+        <section class="trace-section">
+            <h4 class="trace-section-title">Destinataires à contacter</h4>
+            <div class="rappel-clients">${destinataires.map(rappelDestinataireHtml).join('')}
+            </div>
+        </section>`);
+
+const rappelFormatsHtml = (r, couleurDe) => `
+        <section class="trace-section">
+            <h4 class="trace-section-title">Par format</h4>
+            <ul class="cmd-lots">${r.traces.map(t => `
+                <li>
+                    <button type="button" class="cmd-lot rappel-format" data-click="show-lot-trace" data-id="${escapeHtml(t.lotId)}" aria-label="${escapeHtml(`Traçabilité ${t.arome || ''} ${t.format || ''}`)}">
+                        <span class="cmd-lot-name"><span class="aroma-tile-dot" style="background:${couleurDe(t.arome)}"></span>${escapeHtml(t.format || '?')}${r.aromes.length > 1 ? ` <span class="stock-group-format">· ${escapeHtml(t.arome || '')}</span>` : ''}</span>
+                        <span class="rappel-format-stats">${escapeHtml(`produit ${twinFmtInt(t.totalProduit)} · livré ${twinFmtInt(t.totalLivre)} · sorti ${twinFmtInt(t.totalVenteDirecte + t.totalSorties)}`)}</span>
+                        ${!t.lot ? '<span class="trace-status trace-status--neutral">Épuisé</span>'
+        : t.bloque ? `<span class="trace-status trace-status--danger">${escapeHtml(traceBt(t.enStock))} bloquées</span>`
+            : `<span class="trace-status trace-status--warning">${escapeHtml(traceBt(t.enStock))} en stock</span>`}
+                        ${dashIcon('chevron')}
+                    </button>
+                </li>`).join('')}
+            </ul>
+        </section>`;
+
+// Ventes directes, sorties, ajustements et livraisons annulées, dans l'ordre chronologique
+const rappelMouvements = (r) => [
+    ...r.sorties.map(s => ({
+        kind: s.type,
+        date: s.dateAdded,
+        titre: s.type === 'vente' ? 'Vente directe' : s.type === 'ajust' ? 'Ajustement' : (SORTIE_MOTIFS[s.motif] || 'Sortie'),
+        detail: [s.format, s.clientNom || (s.type === 'ajust' ? '' : 'client inconnu'), s.note].filter(Boolean).join(' · '),
+        delta: getHistoryDelta(s)
+    })),
+    ...r.retours.map(x => ({
+        kind: 'retour',
+        date: x.dateAdded,
+        titre: `Livraison annulée${x.clientNom ? ` — ${x.clientNom}` : ''}`,
+        detail: [x.format, x.commandeNumero ? `Cmd #${x.commandeNumero}` : '', x.numeroBL ? `BL ${x.numeroBL}` : ''].filter(Boolean).join(' · '),
+        delta: Number(x.quantity) || 0
+    }))
+].sort((a, b) => (Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0));
+
+const rappelMouvementsHtml = (mouvements) => (mouvements.length === 0 ? '' : `
+        <section class="trace-section">
+            <h4 class="trace-section-title">Ventes directes, sorties et annulations</h4>
+            <ol class="trace-journey">${mouvements.map(m => `
+                <li class="trace-journey-item trace-journey-item--${escapeHtml(m.kind)}">
+                    <span class="trace-journey-dot" aria-hidden="true"></span>
+                    <div class="trace-journey-main">
+                        <div class="trace-journey-title">${escapeHtml(m.titre)}</div>
+                        <div class="trace-journey-meta">${escapeHtml([m.date ? formatJourTrace(m.date) : 'date inconnue', m.detail].filter(Boolean).join(' · '))}</div>
+                    </div>
+                    <span class="trace-journey-qty${m.delta < 0 ? ' is-out' : ''}">${escapeHtml(`${m.delta < 0 ? '−' : '+'}${traceBt(Math.abs(m.delta))}`)}</span>
+                </li>`).join('')}
+            </ol>
+        </section>`);
+
 const showLotRappelModal = (numLot) => {
     const r = getLotRappelData(numLot);
     if (r.traces.length === 0) {
@@ -451,13 +573,16 @@ const showLotRappelModal = (numLot) => {
         return;
     }
 
-    const fmtBt = (n) => `${twinFmtInt(n)} bt`;
     const listeDates = (list) => list.length ? list.map(d => formatDate(d)).join(', ') : '—';
     const ambigu = r.aromes.length > 1 || r.datesProduction.length > 1;
     const lotsBloques = r.lotsEnStock.filter(l => l.bloque);
     const lotsLibres = r.lotsEnStock.filter(l => !l.bloque && Number(l.quantite) > 0);
-    const btBloques = lotsBloques.reduce((s, l) => s + (Number(l.quantite) || 0), 0);
-    const btLibres = lotsLibres.reduce((s, l) => s + (Number(l.quantite) || 0), 0);
+    const stock = {
+        lotsBloques,
+        btBloques: lotsBloques.reduce((s, l) => s + (Number(l.quantite) || 0), 0),
+        btLibres: lotsLibres.reduce((s, l) => s + (Number(l.quantite) || 0), 0)
+    };
+    const { btBloques, btLibres } = stock;
     const numAttr = escapeHtml(r.numLot);
     const couleurs = DB.get('aromes') || [];
     const couleurDe = (nom) => safeColor(couleurs.find(a => normalizeName(a.nom) === normalizeName(nom))?.couleur);
@@ -468,105 +593,7 @@ const showLotRappelModal = (numLot) => {
     const badge = btLibres > 0
         ? '<span class="trace-status trace-status--warning">Stock non bloqué</span>'
         : btBloques > 0 ? '<span class="trace-status trace-status--danger">Stock bloqué</span>'
-        : '<span class="trace-status trace-status--neutral">Plus de stock</span>';
-
-    // Plan de rappel : bloquer, prévenir, exporter
-    const etape = (etat, titre, texte, action = '') => `
-        <li class="rappel-step rappel-step--${etat}">
-            <span class="rappel-step-dot" aria-hidden="true">${etat === 'done' ? '✓' : ''}</span>
-            <div class="rappel-step-main">
-                <div class="rappel-step-title">${escapeHtml(titre)}</div>
-                <div class="rappel-step-text">${escapeHtml(texte)}</div>
-            </div>
-            ${action}
-        </li>`;
-    const planHtml = `
-        <ol class="rappel-plan">
-            ${btLibres > 0
-                ? etape('todo', 'Bloquer le stock restant', `${fmtBt(btLibres)} encore vendables ou livrables${btBloques > 0 ? ` (${fmtBt(btBloques)} déjà bloquées)` : ''}.`,
-                    `<button type="button" class="btn btn-sm btn-primary" data-click="bloquer-lot" data-num="${numAttr}">Bloquer ${escapeHtml(fmtBt(btLibres))}</button>`)
-                : btBloques > 0
-                    ? etape('done', 'Stock bloqué', `${fmtBt(btBloques)} bloquées${lotsBloques[0].motifBlocage ? ` : ${lotsBloques[0].motifBlocage}` : ''}.`,
-                        `<button type="button" class="btn btn-sm btn-ghost" data-click="debloquer-lot" data-num="${numAttr}">Débloquer</button>`)
-                    : etape('done', 'Aucun stock restant', 'Toutes les bouteilles de ce lot sont sorties du stock.')}
-            ${destinataires.length > 0
-                ? etape('todo', 'Prévenir les destinataires', `${dashPlural(destinataires.length, 'client')} à contacter (${fmtBt(destinataires.reduce((s, d) => s + d.total, 0))}), coordonnées ci-dessous.${anonymes > 0 ? ` ${fmtBt(anonymes)} vendues sans client connu.` : ''}`)
-                : etape('done', 'Aucun destinataire connu', anonymes > 0 ? `${fmtBt(anonymes)} sorties sans client enregistré.` : 'Aucune bouteille de ce lot n\'a quitté l\'atelier.')}
-            ${etape('todo', 'Archiver le dossier', 'Export Excel : synthèse, formats, ingrédients, clients et sorties.',
-                `<button type="button" class="btn btn-sm btn-secondary" data-click="export-lot-rappel" data-num="${numAttr}">Exporter Excel</button>`)}
-        </ol>`;
-
-    const destinatairesHtml = destinataires.length === 0 ? '' : `
-        <section class="trace-section">
-            <h4 class="trace-section-title">Destinataires à contacter</h4>
-            <div class="rappel-clients">${destinataires.map(d => `
-                <article class="rappel-client">
-                    <div class="rappel-client-head">
-                        <span class="rappel-client-name">${escapeHtml(d.clientNom || 'Client')}</span>
-                        <span class="cmd-line-qty">${escapeHtml(fmtBt(d.total))}</span>
-                    </div>
-                    ${d.adresse ? `<div class="rappel-client-info">${escapeHtml(d.adresse)}</div>` : ''}
-                    <div class="rappel-client-info">${d.coord ? linkifyContact(d.coord) : '<span class="text-muted">Pas de coordonnées enregistrées</span>'}</div>
-                    <ul class="rappel-client-envois">${d.envois.map(e => `
-                        <li>
-                            <span>${escapeHtml(e.date ? formatJourTrace(e.date) : '—')}</span>
-                            ${e.commandeId
-                                ? `<button type="button" class="trace-journey-link" data-click="show-commande-details" data-id="${escapeHtml(e.commandeId)}">${escapeHtml(e.libelle)}</button>`
-                                : `<span>${escapeHtml(e.libelle)}</span>`}
-                            <span class="rappel-client-envoi-qty">${escapeHtml(e.parFormat.map(f => `${f.format || '?'} · ${fmtBt(f.quantite)}`).join(', '))}</span>
-                        </li>`).join('')}
-                    </ul>
-                </article>`).join('')}
-            </div>
-        </section>`;
-
-    const formatsHtml = `
-        <section class="trace-section">
-            <h4 class="trace-section-title">Par format</h4>
-            <ul class="cmd-lots">${r.traces.map(t => `
-                <li>
-                    <button type="button" class="cmd-lot rappel-format" data-click="show-lot-trace" data-id="${escapeHtml(t.lotId)}" aria-label="${escapeHtml(`Traçabilité ${t.arome || ''} ${t.format || ''}`)}">
-                        <span class="cmd-lot-name"><span class="aroma-tile-dot" style="background:${couleurDe(t.arome)}"></span>${escapeHtml(t.format || '?')}${r.aromes.length > 1 ? ` <span class="stock-group-format">· ${escapeHtml(t.arome || '')}</span>` : ''}</span>
-                        <span class="rappel-format-stats">${escapeHtml(`produit ${twinFmtInt(t.totalProduit)} · livré ${twinFmtInt(t.totalLivre)} · sorti ${twinFmtInt(t.totalVenteDirecte + t.totalSorties)}`)}</span>
-                        ${!t.lot ? '<span class="trace-status trace-status--neutral">Épuisé</span>'
-                            : t.bloque ? `<span class="trace-status trace-status--danger">${escapeHtml(fmtBt(t.enStock))} bloquées</span>`
-                            : `<span class="trace-status trace-status--warning">${escapeHtml(fmtBt(t.enStock))} en stock</span>`}
-                        ${dashIcon('chevron')}
-                    </button>
-                </li>`).join('')}
-            </ul>
-        </section>`;
-
-    const mouvements = [
-        ...r.sorties.map(s => ({
-            kind: s.type,
-            date: s.dateAdded,
-            titre: s.type === 'vente' ? 'Vente directe' : s.type === 'ajust' ? 'Ajustement' : (SORTIE_MOTIFS[s.motif] || 'Sortie'),
-            detail: [s.format, s.clientNom || (s.type === 'ajust' ? '' : 'client inconnu'), s.note].filter(Boolean).join(' · '),
-            delta: getHistoryDelta(s)
-        })),
-        ...r.retours.map(x => ({
-            kind: 'retour',
-            date: x.dateAdded,
-            titre: `Livraison annulée${x.clientNom ? ` — ${x.clientNom}` : ''}`,
-            detail: [x.format, x.commandeNumero ? `Cmd #${x.commandeNumero}` : '', x.numeroBL ? `BL ${x.numeroBL}` : ''].filter(Boolean).join(' · '),
-            delta: Number(x.quantity) || 0
-        }))
-    ].sort((a, b) => (Date.parse(a.date || '') || 0) - (Date.parse(b.date || '') || 0));
-    const mouvementsHtml = mouvements.length === 0 ? '' : `
-        <section class="trace-section">
-            <h4 class="trace-section-title">Ventes directes, sorties et annulations</h4>
-            <ol class="trace-journey">${mouvements.map(m => `
-                <li class="trace-journey-item trace-journey-item--${escapeHtml(m.kind)}">
-                    <span class="trace-journey-dot" aria-hidden="true"></span>
-                    <div class="trace-journey-main">
-                        <div class="trace-journey-title">${escapeHtml(m.titre)}</div>
-                        <div class="trace-journey-meta">${escapeHtml([m.date ? formatJourTrace(m.date) : 'date inconnue', m.detail].filter(Boolean).join(' · '))}</div>
-                    </div>
-                    <span class="trace-journey-qty${m.delta < 0 ? ' is-out' : ''}">${escapeHtml(`${m.delta < 0 ? '−' : '+'}${fmtBt(Math.abs(m.delta))}`)}</span>
-                </li>`).join('')}
-            </ol>
-        </section>`;
+            : '<span class="trace-status trace-status--neutral">Plus de stock</span>';
 
     const sorti = r.totalVenteDirecte + r.totalSorties;
     const kpi = (label, value, extra = '') => `<div class="trace-kpi${extra}"><span class="trace-kpi-value">${escapeHtml(value)}</span><span class="trace-kpi-label">${escapeHtml(label)}</span></div>`;
@@ -593,21 +620,21 @@ const showLotRappelModal = (numLot) => {
             </div>
 
             <div class="trace-kpis rappel-kpis">
-                ${kpi('Produit', fmtBt(r.totalProduit))}
-                ${kpi('Livré', fmtBt(r.totalLivre))}
-                ${kpi('Vendu / sorti', fmtBt(sorti))}
-                ${kpi(btBloques > 0 && btLibres === 0 ? 'En stock (bloqué)' : 'En stock', fmtBt(r.enStock))}
+                ${kpi('Produit', traceBt(r.totalProduit))}
+                ${kpi('Livré', traceBt(r.totalLivre))}
+                ${kpi('Vendu / sorti', traceBt(sorti))}
+                ${kpi(btBloques > 0 && btLibres === 0 ? 'En stock (bloqué)' : 'En stock', traceBt(r.enStock))}
                 ${kpi('Destinataires', twinFmtInt(r.nbDestinataires), ' trace-kpi--stock')}
             </div>
 
             <section class="trace-section">
                 <h4 class="trace-section-title">Plan de rappel</h4>
-                ${planHtml}
+                ${rappelPlanHtml(r, stock, destinataires, anonymes)}
             </section>
-            ${destinatairesHtml}
-            ${formatsHtml}
+            ${rappelDestinatairesHtml(destinataires)}
+            ${rappelFormatsHtml(r, couleurDe)}
             ${r.ingredients.length || r.totalProduit > 0 ? `<section class="trace-section"><h4 class="trace-section-title">Ingrédients utilisés</h4>${ingredientsTraceHtml(r.ingredients, r.totalProduit)}</section>` : ''}
-            ${mouvementsHtml}
+            ${rappelMouvementsHtml(rappelMouvements(r))}
         </div>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Fermer</button>

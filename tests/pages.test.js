@@ -82,7 +82,9 @@ const FENETRES = [
     ['client-details-commandes-ouvertes', "showClientDetails('c2')"],
     ['client-details-inactif', "showClientDetails('c3')"],
     ['client-details-ponctuel', "(DB.set('clients', [...DB.get('clients'), { id: 'c4', societe: 'Fête du village', nom: 'Jean Dupont', ponctuel: true, actif: false, tarifs: 'prive', coord: 'jean@exemple.ch 079 000 00 00', modeFact: 'email', npa: '1630', localite: 'Bulle' }]), showClientDetails('c4'))"],
-    ['client-edition-inactif', "showClientModal('c3')"]
+    ['client-edition-inactif', "showClientModal('c3')"],
+    ...['l3', 'l4', 'l5', 'l6', 'l7', 'l8'].map(id => [`lot-tracabilite-${id}`, `showLotTraceModal('${id}')`]),
+    ...['000095', '000090', '000103', '000104', '000100'].map(num => [`lot-rappel-${num}`, `showLotRappelModal('${num}')`])
 ];
 
 const html = (app, id) => app.evaluer(`document.getElementById(${JSON.stringify(id)})?.innerHTML ?? ''`);
