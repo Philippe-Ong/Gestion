@@ -1,0 +1,78 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 18,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/ecr-5",
+   "donnees": {
+    "record": {
+     "id": "ecr-5",
+     "annee": 2026,
+     "ligne": 16,
+     "date": "2026-04-30",
+     "debit": "5000",
+     "credit": "1001",
+     "libelle": "Salaires avril (corrigé)",
+     "montant": 4100
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "compta_ecritures": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "ecr-5",
+     "annee": 2026,
+     "ligne": 16,
+     "date": "2026-04-30",
+     "debit": "5000",
+     "credit": "1001",
+     "libelle": "Salaires avril (corrigé)",
+     "montant": 4100
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Conflit sur « compta_ecritures » : l'enregistrement a été supprimé sur un autre appareil. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud.",
+  "success : 1 fiche en cours d’envoi"
+ ],
+ "erreurs": []
+}

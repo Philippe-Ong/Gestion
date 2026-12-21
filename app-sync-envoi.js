@@ -731,7 +731,7 @@ const v11TransactionOperation = (op, session, { ref, traceRef, sourceJournal, ne
 
     let merge;
     if (!snap.exists()) {
-        if (base || !hasCapturedBase) {
+        if ((base && !op.recreation) || !hasCapturedBase) {
             return { action: 'blocked-upsert', reason: base ? 'remote-deleted' : 'base-unknown', merged: null };
         }
         merge = { record: v11Clone(op.record), conflicts: [] };

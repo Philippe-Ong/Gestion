@@ -173,6 +173,9 @@ const v11MergeOp = (queue, newOp, positions, baseLocale = null) => {
             newOp.knownVersion = existing.knownVersion;
             newOp.base = originalBase;
             newOp.baseCaptured = baseCaptured;
+            // Recréation (v15.1) : si la suppression en attente a déjà été appliquée par le
+            // serveur sans que l'appareil le sache, la fiche absente est créée, pas refusée
+            newOp.recreation = true;
             queue[idx] = newOp;
             return;
         }
@@ -197,6 +200,7 @@ const v11MergeOp = (queue, newOp, positions, baseLocale = null) => {
             newOp.knownVersion = oldestKnownVersion;
             newOp.baseCaptured = baseCaptured;
             if (existing.resolvedFields) newOp.resolvedFields = existing.resolvedFields;
+            if (existing.recreation) newOp.recreation = true;
             queue[idx] = newOp;
             return;
         }
@@ -408,8 +412,8 @@ const v11ContexteComptable = (ex, changements) => {
     };
 };
 
-const v11JournalChangeDeNumero = ({ table, base, record }) => table === 'compta_ecritures' && record
-    && (!base || base.annee !== record.annee || base.ligne !== record.ligne);
+const v11JournalChangeDeNumero = ({ table, base, record, recreation }) => table === 'compta_ecritures' && record
+    && (!!recreation || !base || base.annee !== record.annee || base.ligne !== record.ligne);
 
 const v11JournalLigneValide = ligne => Number.isSafeInteger(ligne)
     && ligne >= COMPTA_XLSX.journal[0] && ligne <= COMPTA_XLSX.journal[1];

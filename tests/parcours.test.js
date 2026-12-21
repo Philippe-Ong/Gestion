@@ -422,6 +422,37 @@ const PARCOURS = {
         s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c3' ? { ...c, nom: 'Hôtel du Parc' } : c)))");
         await envoyer(s);
     },
+    // Écriture supprimée ailleurs puis modifiée ici : « Recréer sur le serveur » (Paramètres)
+    'file-fiche-supprimee-recreee': async (s) => {
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').map(e => (e.id === 'ecr-5' ? { ...e, libelle: 'Salaires avril (corrigé)' } : e)))");
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="conflits-fiche-recreer"]');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Exercice supprimé ici, suppressions appliquées par le serveur mais pas confirmées à
+    // l'appareil (réseau coupé), puis écriture réimportée : elle est recréée, pas refusée
+    'compta-suppression-non-confirmee-puis-recreation': async (s) => {
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').filter(e => e.id !== 'ecr-5'))");
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', [...DB.get('compta_ecritures'), { id: 'ecr-5', annee: 2026, ligne: 16, date: '2026-04-30', debit: '5000', credit: '1001', libelle: 'Salaires avril', montant: 4100 }])");
+        await envoyer(s);
+    },
+    // Même conflit, abandonné : copie JSON puis retrait de la file
+    'file-fiche-supprimee-abandonnee': async (s) => {
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').map(e => (e.id === 'ecr-5' ? { ...e, libelle: 'Salaires avril (corrigé)' } : e)))");
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="conflits-fiche-abandonner"]');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+    },
     'file-statut-commande-change': async (s) => {
         modifierDistant(s, 'commandes', 'k2', { statut: 'annulee' });
         s.evaluer("DB.set('commandes', DB.get('commandes').map(c => (c.id === 'k2' ? { ...c, statut: 'produite' } : c)))");
