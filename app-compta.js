@@ -276,7 +276,8 @@ const renderComptabilite = () => {
         <button type="button" data-click="compta-import">Importer Excel</button>
         <button type="button" data-click="compta-exercice-donnees">Données de base</button>
         <button type="button" data-click="compta-ouverture">Bilan d'ouverture</button>
-        <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>`);
+        <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>
+        <button type="button" class="is-danger" data-click="compta-exercice-supprimer">Supprimer l'exercice ${ex.annee}</button>`);
     const fleche = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
     const bas = `<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">${fleche}</button>`;
     const actions = `${choixExercice}${menu}<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel</button><button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture</button>`;
@@ -1127,6 +1128,7 @@ CLICK_HANDLERS['compta-ouverture'] = () => ouvrirComptaOuverture();
 CLICK_HANDLERS['compta-ouverture-annuler'] = () => { fermerComptaOuverture(); renderComptabilite(); };
 CLICK_HANDLERS['compta-ouverture-enregistrer'] = () => enregistrerComptaOuverture();
 CLICK_HANDLERS['compta-exercice-nouveau'] = () => creerComptaExercice();
+CLICK_HANDLERS['compta-exercice-supprimer'] = () => supprimerComptaExercice();
 CLICK_HANDLERS['compta-import'] = () => ouvrirImportCompta();
 CHANGE_HANDLERS['compta-import-fichier'] = (el) => lireComptaExcel(el);
 CHANGE_HANDLERS['compta-import-option'] = () => majComptaImport();

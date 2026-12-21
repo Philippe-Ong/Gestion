@@ -688,6 +688,8 @@ const v11ApresOperation = (op, result) => {
     }
 };
 
+const v11SuppressionExercice = op => op.type === 'delete' && op.table === 'compta_exercices' && Number.isSafeInteger(op.base?.annee);
+
 // Transaction d'une opération simple (upsert ou delete d'un enregistrement) :
 // fusion à trois voies avec l'état distant ; refus quand l'écriture écraserait
 // le travail d'un autre appareil (suppression d'une fiche modifiée, fiche
@@ -714,7 +716,11 @@ const v11TransactionOperation = (op, session, { ref, traceRef, sourceJournal, ne
             // Modifié ailleurs depuis notre base : ne pas détruire ces modifications.
             return { action: 'blocked-delete', conflicts: [], merged: remoteRecord };
         }
+        // Exercice supprimé : l'index de son journal ne garde que les écritures restées sur le
+        // serveur, pour qu'un exercice recréé numérote de nouveau depuis la première ligne
+        const journal = v11SuppressionExercice(op) && sourceJournal ? await transaction.get(sourceJournal.ref) : null;
         transaction.delete(ref);
+        if (journal?.exists()) transaction.set(sourceJournal.ref, sourceJournal.initial);
         if (traceRef) v11EcrireTracesAudit(transaction, op.id, [{
             table: op.table, recordId: op.recordId, before: remoteRecord, after: null
         }], updatedAt);
@@ -813,7 +819,8 @@ const v11FlushQueue = async () => {
                 const ref = doc(window.firebaseDb, V11.TABLES_COLLECTION, op.table, V11.RECORDS_SUBCOLLECTION, op.recordId);
                 const traceRef = op.base && v11ModificationStockTracee(op.table, '', op.base, op.record ?? null)
                     ? v11RefTraceAudit(op.table, op.id + ':0') : null;
-                const sourceJournal = v11JournalChangeDeNumero(op) ? await v11PreparerJournal(op.record.annee) : null;
+                const sourceJournal = v11JournalChangeDeNumero(op) ? await v11PreparerJournal(op.record.annee)
+                    : v11SuppressionExercice(op) ? { ref: v11RefJournal(op.base.annee), initial: await v11IndexJournalServeur(op.base.annee) } : null;
                 if (session !== _appSessionGen || !window.firebaseReady) return;
                 if (op.type === 'delete') {
                     await v11SignalerSuppressions([ref]);

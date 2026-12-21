@@ -414,13 +414,23 @@ const v11JournalChangeDeNumero = ({ table, base, record }) => table === 'compta_
 const v11JournalLigneValide = ligne => Number.isSafeInteger(ligne)
     && ligne >= COMPTA_XLSX.journal[0] && ligne <= COMPTA_XLSX.journal[1];
 
-const v11PreparerJournal = async annee => {
+const v11RefJournal = annee => {
     if (!Number.isSafeInteger(annee) || annee <= 0) throw new Error('Exercice du journal invalide');
-    const { doc, getDoc, getDocsFromServer, query, where } = window.firebaseApi;
-    const ref = doc(window.firebaseDb, V11.SYNC_META_COLLECTION, 'journal-' + annee);
-    const snap = await getDoc(ref);
+    const { doc } = window.firebaseApi;
+    return doc(window.firebaseDb, V11.SYNC_META_COLLECTION, 'journal-' + annee);
+};
+
+const v11PreparerJournal = async annee => {
+    const ref = v11RefJournal(annee);
+    const snap = await window.firebaseApi.getDoc(ref);
     if (!v11ServerSnapshot(snap)) throw new Error('Index du journal non confirmé');
     if (snap.exists()) return { ref };
+    return { ref, initial: await v11IndexJournalServeur(annee) };
+};
+
+// Index des numéros du journal d'un exercice, recalculé depuis les écritures du serveur
+const v11IndexJournalServeur = async annee => {
+    const { getDocsFromServer, query, where } = window.firebaseApi;
     const existantes = await getDocsFromServer(query(v11GetRecordsCollRef('compta_ecritures'), where('record.annee', '==', annee)));
     if (!v11ServerSnapshot(existantes)) throw new Error('Numéros du journal non confirmés');
     const docs = [];
@@ -434,7 +444,7 @@ const v11PreparerJournal = async annee => {
         (lignes[e.ligne] ??= []).push(e.id);
         derniere = Math.max(derniere, e.ligne);
     }
-    return { ref, initial: { derniere, lignes } };
+    return { derniere, lignes };
 };
 
 const v11LireJournal = async (transaction, { ref, initial }) => {

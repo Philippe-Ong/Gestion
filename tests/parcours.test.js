@@ -483,6 +483,36 @@ const PARCOURS = {
         await s.cliquer('[data-click="facture-enregistrer"]');
         await s.attendre(20);
     },
+    // Exercice 2026 retiré après une facture : écritures supprimées, facture retirée de son BL,
+    // lien de la pièce d'inventaire enlevé, index du journal 2026 recalculé (vide)
+    'compta-exercice-suppression': {
+        donnees: (t) => ({ ...t, inventaire: t.inventaire.map(i => (i.id === 'i2' ? { ...i, ecritureId: 'ecr-3' } : i)) }),
+        parcours: async (s) => {
+            await facturer(s, 'bl2');
+            s.evaluer("navigateTo('comptabilite')");
+            await s.cliquer('[data-click="compta-exercice-supprimer"]');
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    // Un paiement de 2027 règle une facture de 2026 : la suppression de 2026 est refusée
+    'compta-exercice-suppression-refusee': {
+        donnees: (t) => ({
+            ...t,
+            compta_exercices: [...t.compta_exercices, { ...t.compta_exercices[0], id: 'exercice-2027', annee: 2027, debut: '2027-01-01', fin: '2027-12-31' }],
+            compta_ecritures: [
+                ...t.compta_ecritures.map(e => (e.id === 'ecr-3' ? { ...e, reglements: [{ date: '2027-01-15', ecritureId: 'ecr-20', montant: 312.4 }] } : e)),
+                { id: 'ecr-20', annee: 2027, ligne: 12, date: '2027-01-15', debit: '2010', credit: '1001', libelle: 'Paiement Herboristerie', montant: 312.4 }
+            ]
+        }),
+        parcours: async (s) => {
+            s.evaluer("DB.setFilter('compta_annee', '2026'); navigateTo('comptabilite')");
+            await s.cliquer('[data-click="compta-exercice-supprimer"]');
+            await s.attendre(20);
+        }
+    },
     'facture-suppression': async (s) => {
         await facturer(s, 'bl2');
         s.evaluer("supprimerFacture('bl2')");

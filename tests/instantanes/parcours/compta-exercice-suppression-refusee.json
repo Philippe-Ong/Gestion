@@ -1,0 +1,9 @@
+{
+ "firestore": [],
+ "local": {},
+ "file": [],
+ "messages": [
+  "error : Un paiement relie cet exercice à l'écriture n° 2027-12. Supprimez d'abord ce paiement."
+ ],
+ "erreurs": []
+}

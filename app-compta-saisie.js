@@ -757,3 +757,62 @@ const creerComptaExercice = async () => {
     showToast(`Exercice ${annee} créé`);
     renderCurrentView();
 };
+
+// Suppression de l'exercice affiché avec ses écritures : les factures de ces écritures
+// sont retirées de leurs BL et les pièces de l'inventaire perdent leur lien. Refusée
+// quand un paiement relie une de ses écritures à une écriture d'un autre exercice.
+const comptaLiensSuppressionExercice = (annee, ecritures, livraisons, inventaire) => {
+    const ids = new Set(ecritures.filter(e => e.annee === annee).map(e => e.id));
+    const autresAnnees = ecritures.filter(e => e.annee !== annee && (comptaVersements(e, ecritures).some(v => ids.has(v.ecritureId))
+        || [...ids].some(id => comptaLieeAuPaiement(ecritures.find(x => x.id === id), e.id))));
+    return {
+        ids,
+        autresAnnees,
+        factures: livraisons.filter(l => ids.has(l.facture?.ecritureId) || ecritures.some(e => ids.has(e.id) && e.livraisonId === l.id)),
+        pieces: inventaire.filter(i => ids.has(i.ecritureId))
+    };
+};
+
+const supprimerComptaExercice = async () => {
+    const session = _appSessionGen;
+    const ex = comptaExerciceCourant();
+    if (!ex) return;
+    const annee = ex.annee;
+    const avant = comptaLiensSuppressionExercice(annee, DB.get('compta_ecritures') || [], DB.get('livraisons') || [], DB.get('inventaire') || []);
+    if (avant.autresAnnees.length) {
+        const n = avant.autresAnnees[0];
+        showToast(`Un paiement relie cet exercice à l'écriture n° ${comptaNumeroPiece(n, annee)}. Supprimez d'abord ce paiement.`, 'error');
+        return;
+    }
+    const nb = avant.ids.size;
+    const message = `Supprimer l'exercice ${annee}${nb ? ` et ${nb === 1 ? 'son écriture' : `ses ${nb} écritures`}` : ''} ?`
+        + (avant.factures.length ? ` ${avant.factures.length === 1 ? 'La facture est retirée de son BL' : `Les ${avant.factures.length} factures sont retirées de leurs BL`}.` : '');
+    const ok = await confirmDialog(message, { danger: true, confirmLabel: 'Supprimer' });
+    if (!ok || session !== _appSessionGen) return;
+    // Relecture au moment d'écrire
+    const exercices = DB.get('compta_exercices') || [];
+    const ecritures = DB.get('compta_ecritures') || [];
+    const livraisons = DB.get('livraisons') || [];
+    const inventaire = DB.get('inventaire') || [];
+    const liens = comptaLiensSuppressionExercice(annee, ecritures, livraisons, inventaire);
+    if (!exercices.some(x => x.annee === annee) || liens.autresAnnees.length || liens.ids.size !== nb || liens.factures.length !== avant.factures.length) {
+        showToast('Cet exercice a changé. Rouvrez la comptabilité avant de le supprimer.', 'warning');
+        renderCurrentView();
+        return;
+    }
+    const factures = new Set(liens.factures.map(l => l.id));
+    const pieces = new Set(liens.pieces.map(i => i.id));
+    const changements = {};
+    if (liens.ids.size) changements.compta_ecritures = ecritures.filter(e => !liens.ids.has(e.id));
+    if (factures.size) changements.livraisons = livraisons.map(l => { if (!factures.has(l.id)) return l; const { facture, ...reste } = l; return reste; });
+    if (pieces.size) changements.inventaire = inventaire.map(i => { if (!pieces.has(i.id)) return i; const { ecritureId, ...reste } = i; return reste; });
+    // L'exercice en dernier : le serveur recalcule alors l'index des numéros de son journal
+    changements.compta_exercices = exercices.filter(x => x.annee !== annee);
+    if (!DB.setMany(changements)) return;
+    const restants = comptaExercices();
+    DB.setFilter('compta_annee', restants.length ? String(restants[restants.length - 1].annee) : '');
+    comptaJournalTout = false;
+    fermerComptaOuverture();
+    showToast(`Exercice ${annee} supprimé`);
+    renderCurrentView();
+};

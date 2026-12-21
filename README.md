@@ -4,7 +4,11 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.0**
+**v15.1**
+
+### Nouveautés v15.1
+
+- **🗑️ Supprimer un exercice comptable** — Le menu « ⋯ » de la Comptabilité propose « Supprimer l’exercice » pour l’exercice affiché, après confirmation : ses écritures sont supprimées avec lui, ses factures sont retirées de leurs BL (qui redeviennent facturables) et les articles d’inventaire liés à une de ses écritures perdent ce lien. La suppression est refusée tant qu’un paiement relie une de ses écritures à un autre exercice. Un exercice recréé ensuite numérote de nouveau son journal depuis la ligne 12.
 
 ### Nouveautés v15.0
 
