@@ -172,6 +172,90 @@ const examinerRefusStock = async id => {
     }
 };
 
+// Modifications simples refusées (fiche supprimée ailleurs, état d'origine inconnu,
+// identifiant pris) : regroupées par table et motif, à recréer ou à abandonner en bloc
+const CONFLITS_FICHE_MOTIFS = {
+    'remote-deleted': 'fiche(s) supprimée(s) sur un autre appareil',
+    'base-unknown': "état d'origine inconnu",
+    'id-collision': 'identifiant déjà pris par une autre fiche'
+};
+const conflitFicheExaminable = op => !v11Groupe(op) && op.type === 'upsert' && !!op.record
+    && Object.hasOwn(CONFLITS_FICHE_MOTIFS, op.blockedReason);
+
+const conflitsFicheGroupes = (ops) => {
+    const groupes = new Map();
+    ops.filter(conflitFicheExaminable).forEach(op => {
+        const cle = `${op.table}|${op.blockedReason}`;
+        if (!groupes.has(cle)) groupes.set(cle, { table: op.table, motif: op.blockedReason, ops: [] });
+        groupes.get(cle).ops.push(op);
+    });
+    return [...groupes.values()];
+};
+
+const parametresConflitsFicheHtml = (ops) => conflitsFicheGroupes(ops).map(g => `
+                    <div class="settings-item">
+                        <div class="settings-item-info">
+                            <strong>« ${escapeHtml(g.table)} » · ${escapeHtml(dashPlural(g.ops.length, 'modification'))} en attente</strong>
+                            <div class="text-warning">${escapeHtml(CONFLITS_FICHE_MOTIFS[g.motif])}</div>
+                        </div>
+                        <div class="settings-item-actions">
+                            ${g.motif === 'remote-deleted' ? `<button type="button" class="btn btn-sm btn-secondary" data-click="conflits-fiche-recreer" data-table="${escapeHtml(g.table)}">Recréer sur le serveur</button>` : ''}
+                            <button type="button" class="btn btn-sm btn-secondary" data-click="conflits-fiche-abandonner" data-table="${escapeHtml(g.table)}" data-motif="${escapeHtml(g.motif)}">Abandonner</button>
+                        </div>
+                    </div>`).join('');
+
+// Recréer : chaque fiche repart comme une création (sans état d'origine) et reprend
+// sa place dans la table locale ; le serveur la refuse encore si l'identifiant est pris
+const recreerConflitsFiche = async (table) => {
+    const session = _appSessionGen;
+    const avant = v11GetQueue().filter(op => op.table === table && op.blockedReason === 'remote-deleted' && conflitFicheExaminable(op));
+    if (!avant.length) return;
+    const ok = await confirmDialog(`Recréer sur le serveur ${dashPlural(avant.length, 'fiche')} de « ${table} » supprimée(s) sur un autre appareil, avec la version de cet appareil ?`, { confirmLabel: 'Recréer' });
+    if (!ok || session !== _appSessionGen) return;
+    const queue = v11GetQueue();
+    const ids = new Set(avant.map(op => op.id));
+    const cibles = queue.filter(op => ids.has(op.id) && op.blockedReason === 'remote-deleted');
+    if (cibles.length !== avant.length) { showToast('La file a changé. Vérifiez à nouveau les conflits.', 'warning'); renderCurrentView(); return; }
+    cibles.forEach(op => {
+        op.base = null;
+        op.baseCaptured = true;
+        delete op.blockedReason;
+        delete op.blockedAt;
+        delete op.message;
+    });
+    if (!v11SetQueue(queue)) { showToast('La file locale n’a pas pu être mise à jour.', 'error'); return; }
+    const parId = new Map(cibles.map(op => [op.recordId, op.record]));
+    const locale = DB.get(table).filter(r => !parId.has(r.id));
+    DB._applyRemoteSnapshot(table, [...locale, ...[...parId.values()].map(v11Clone)]);
+    cibles.forEach(op => V11._conflictNotified.delete('blocked/' + op.id));
+    showToast(`${dashPlural(cibles.length, 'fiche')} en cours d’envoi`);
+    renderCurrentView();
+    await v11FlushQueue();
+    if (session === _appSessionGen) renderCurrentView();
+};
+
+// Abandonner : copie JSON des modifications, puis retrait de la file (le serveur garde son état)
+const abandonnerConflitsFiche = async (table, motif) => {
+    const session = _appSessionGen;
+    const avant = v11GetQueue().filter(op => op.table === table && op.blockedReason === motif && conflitFicheExaminable(op));
+    if (!avant.length) return;
+    const ok = await confirmDialog(`Abandonner ${dashPlural(avant.length, 'modification')} de « ${table} » (${CONFLITS_FICHE_MOTIFS[motif]}) ? Une copie JSON est enregistrée d'abord ; les données du serveur sont conservées.`,
+        { title: 'Abandonner les modifications', confirmLabel: 'Exporter et abandonner', cancelLabel: 'Garder dans la file', danger: true });
+    if (!ok || session !== _appSessionGen) return;
+    const blob = new Blob([JSON.stringify(avant, null, 2)], { type: 'application/json' });
+    if (!await downloadBlob(blob, `modifications-abandonnees-${table}.json`, session)) return;
+    const ids = new Set(avant.map(op => op.id));
+    const queue = v11GetQueue();
+    const reste = queue.filter(op => !(ids.has(op.id) && op.blockedReason === motif));
+    if (queue.length - reste.length !== avant.length) { showToast('La file a changé pendant l’export. Vérifiez à nouveau les conflits.', 'warning'); renderCurrentView(); return; }
+    if (!v11SetQueue(reste)) { showToast('Les modifications sont toujours dans la file. Vérifiez le stockage local.', 'error'); return; }
+    showToast(`${dashPlural(avant.length, 'modification')} abandonnée(s)`);
+    renderCurrentView();
+};
+
+CLICK_HANDLERS['conflits-fiche-recreer'] = el => recreerConflitsFiche(el.dataset.table);
+CLICK_HANDLERS['conflits-fiche-abandonner'] = el => abandonnerConflitsFiche(el.dataset.table, el.dataset.motif);
+
 // Settings
 // --- Page Paramètres : une carte par sujet ---
 const parametresCarteEmployes = (employes) => `
@@ -309,6 +393,7 @@ const parametresCarteSauvegarde = (syncConflicts) => `
                     </div>
                 `).join('')}
                 ${syncConflicts.filter(conflitExaminable).map(parametresConflitHtml).join('')}
+                ${parametresConflitsFicheHtml(syncConflicts)}
             </div>`;
 
 const parametresCarteCompte = () => `

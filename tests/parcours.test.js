@@ -422,6 +422,37 @@ const PARCOURS = {
         s.evaluer("DB.set('clients', DB.get('clients').map(c => (c.id === 'c3' ? { ...c, nom: 'Hôtel du Parc' } : c)))");
         await envoyer(s);
     },
+    // Écriture supprimée ailleurs puis modifiée ici : « Recréer sur le serveur » (Paramètres)
+    'file-fiche-supprimee-recreee': async (s) => {
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').map(e => (e.id === 'ecr-5' ? { ...e, libelle: 'Salaires avril (corrigé)' } : e)))");
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="conflits-fiche-recreer"]');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Exercice supprimé ici, suppressions appliquées par le serveur mais pas confirmées à
+    // l'appareil (réseau coupé), puis écriture réimportée : elle est recréée, pas refusée
+    'compta-suppression-non-confirmee-puis-recreation': async (s) => {
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').filter(e => e.id !== 'ecr-5'))");
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', [...DB.get('compta_ecritures'), { id: 'ecr-5', annee: 2026, ligne: 16, date: '2026-04-30', debit: '5000', credit: '1001', libelle: 'Salaires avril', montant: 4100 }])");
+        await envoyer(s);
+    },
+    // Même conflit, abandonné : copie JSON puis retrait de la file
+    'file-fiche-supprimee-abandonnee': async (s) => {
+        s.firestore.documents.delete('tables/compta_ecritures/records/ecr-5');
+        s.evaluer("DB.set('compta_ecritures', DB.get('compta_ecritures').map(e => (e.id === 'ecr-5' ? { ...e, libelle: 'Salaires avril (corrigé)' } : e)))");
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="conflits-fiche-abandonner"]');
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+    },
     'file-statut-commande-change': async (s) => {
         modifierDistant(s, 'commandes', 'k2', { statut: 'annulee' });
         s.evaluer("DB.set('commandes', DB.get('commandes').map(c => (c.id === 'k2' ? { ...c, statut: 'produite' } : c)))");
@@ -482,6 +513,36 @@ const PARCOURS = {
         await s.saisir('#factureDate', '2030-01-10');
         await s.cliquer('[data-click="facture-enregistrer"]');
         await s.attendre(20);
+    },
+    // Exercice 2026 retiré après une facture : écritures supprimées, facture retirée de son BL,
+    // lien de la pièce d'inventaire enlevé, index du journal 2026 recalculé (vide)
+    'compta-exercice-suppression': {
+        donnees: (t) => ({ ...t, inventaire: t.inventaire.map(i => (i.id === 'i2' ? { ...i, ecritureId: 'ecr-3' } : i)) }),
+        parcours: async (s) => {
+            await facturer(s, 'bl2');
+            s.evaluer("navigateTo('comptabilite')");
+            await s.cliquer('[data-click="compta-exercice-supprimer"]');
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    // Un paiement de 2027 règle une facture de 2026 : la suppression de 2026 est refusée
+    'compta-exercice-suppression-refusee': {
+        donnees: (t) => ({
+            ...t,
+            compta_exercices: [...t.compta_exercices, { ...t.compta_exercices[0], id: 'exercice-2027', annee: 2027, debut: '2027-01-01', fin: '2027-12-31' }],
+            compta_ecritures: [
+                ...t.compta_ecritures.map(e => (e.id === 'ecr-3' ? { ...e, reglements: [{ date: '2027-01-15', ecritureId: 'ecr-20', montant: 312.4 }] } : e)),
+                { id: 'ecr-20', annee: 2027, ligne: 12, date: '2027-01-15', debit: '2010', credit: '1001', libelle: 'Paiement Herboristerie', montant: 312.4 }
+            ]
+        }),
+        parcours: async (s) => {
+            s.evaluer("DB.setFilter('compta_annee', '2026'); navigateTo('comptabilite')");
+            await s.cliquer('[data-click="compta-exercice-supprimer"]');
+            await s.attendre(20);
+        }
     },
     'facture-suppression': async (s) => {
         await facturer(s, 'bl2');

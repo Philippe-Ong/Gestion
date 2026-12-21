@@ -214,6 +214,8 @@ const comptaPieces = (ex, type, toutes = DB.get('compta_ecritures') || [], exerc
     return toutes.filter(e => {
         const exE = parAnnee.get(e.annee);
         if (!exE || e.annee > ex.annee) return false;
+        // Exercice clôturé : ses pièces ne passent plus dans les exercices suivants
+        if (exE.cloture && e.annee !== ex.annee) return false;
         return type === 'creance' ? comptaEstFacture(e, exE) : comptaEstDette(e, exE);
     });
 };
@@ -270,13 +272,15 @@ const renderComptabilite = () => {
 
     const segment = ([v, label]) => `<button type="button" class="segment${vue === v ? ' active' : ''}" data-click="compta-vue" data-value="${v}" aria-pressed="${vue === v}">${escapeHtml(label)}</button>`;
     const choixExercice = exercices.length > 1
-        ? `<select class="cpt-exercice" data-change="compta-exercice-choix" aria-label="Exercice">${exercices.map(x => `<option value="${x.annee}"${x.annee === ex.annee ? ' selected' : ''}>${x.annee}</option>`).join('')}</select>`
-        : `<span class="cpt-exercice-seul">${ex.annee}</span>`;
+        ? `<select class="cpt-exercice" data-change="compta-exercice-choix" aria-label="Exercice">${exercices.map(x => `<option value="${x.annee}"${x.annee === ex.annee ? ' selected' : ''}>${x.annee}${x.cloture ? ' (clôturé)' : ''}</option>`).join('')}</select>`
+        : `<span class="cpt-exercice-seul">${ex.annee}${ex.cloture ? ' (clôturé)' : ''}</span>`;
     const menu = rowMenuHtml('Comptabilité', `
         <button type="button" data-click="compta-import">Importer Excel</button>
         <button type="button" data-click="compta-exercice-donnees">Données de base</button>
         <button type="button" data-click="compta-ouverture">Bilan d'ouverture</button>
-        <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>`);
+        <button type="button" data-click="compta-exercice-nouveau">Nouvel exercice</button>
+        <button type="button" data-click="compta-exercice-cloture">${ex.cloture ? 'Rouvrir' : 'Clôturer'} l'exercice ${ex.annee}</button>
+        <button type="button" class="is-danger" data-click="compta-exercice-supprimer">Supprimer l'exercice ${ex.annee}</button>`);
     const fleche = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
     const bas = `<button type="button" class="cpt-bas" id="cptBas" data-click="compta-bas" aria-label="Aller tout en bas" title="Aller tout en bas">${fleche}</button>`;
     const actions = `${choixExercice}${menu}<button type="button" class="btn btn-secondary" data-click="compta-export">Exporter Excel</button><button type="button" class="btn btn-primary" data-click="compta-ecriture-nouvelle">+ Écriture</button>`;
@@ -881,8 +885,12 @@ const comptaDetailEcart = (ex, type, toutes, exercices, calc) => {
     const estC = type === 'creance';
     const compte = comptaNum(estC ? ex.compteCreances : ex.compteDettes);
     const lie = new Map();
+    // Paiements de pièces d'exercices clôturés : ils soldent le solde d'ouverture
+    const lieClos = new Map();
+    const clos = new Set(exercices.filter(x => x.cloture && x.annee < ex.annee).map(x => x.annee));
     toutes.forEach(p => comptaVersements(p, toutes).forEach(v => {
         lie.set(v.ecritureId, (lie.get(v.ecritureId) || 0) + comptaCentimes(v.montant));
+        if (clos.has(p.annee)) lieClos.set(v.ecritureId, (lieClos.get(v.ecritureId) || 0) + comptaCentimes(v.montant));
     }));
     const paiements = toutes
         .filter(e => e.annee === ex.annee && comptaNum(estC ? e.credit : e.debit) === compte && comptaNum(e.debit) !== comptaNum(e.credit))
@@ -903,20 +911,31 @@ const comptaDetailEcart = (ex, type, toutes, exercices, calc) => {
         if (!etat.manuel) return false;
         return p.regle.date ? p.regle.date >= ex.debut : p.annee === ex.annee;
     });
-    const manuel = comptaRound(manuelles.reduce((s, p) => s + Number(p.montant || 0), 0));
+    const manuellesIgnorees = manuelles.filter(p => p.ecartIgnore);
+    const manuellesVisibles = manuelles.filter(p => !p.ecartIgnore);
+    const manuel = comptaRound(manuellesVisibles.reduce((s, p) => s + Number(p.montant || 0), 0));
+    const manuelIgnore = comptaRound(manuellesIgnorees.reduce((s, p) => s + Number(p.montant || 0), 0));
     // Paiements de pièces d'exercices précédents absents de l'app (« facture 2025-557 ») :
     // ils soldent le solde d'ouverture, pas une pièce de l'app
     const anterieur = (x) => {
         const refs = comptaReferencesAnterieures(x.e.libelle).filter(r => r.annee < ex.annee);
-        return refs.length > 0 && refs.every(r => !exercices.some(y => y.annee === r.annee));
+        return refs.length > 0 && refs.every(r => !exercices.some(y => y.annee === r.annee && !y.cloture));
     };
     const paiementsAnterieurs = paiements.filter(anterieur);
-    const sansPieceListe = paiements.filter(x => !anterieur(x));
-    const encaisseAnterieur = comptaRound(paiementsAnterieurs.reduce((s, x) => s + x.reste, 0));
+    // « Ignorer » (v15.1) : écart accepté, sorti de la liste (`ecartIgnore` sur l'écriture)
+    const ignores = paiements.filter(x => !anterieur(x) && x.e.ecartIgnore);
+    const sansPieceListe = paiements.filter(x => !anterieur(x) && !x.e.ecartIgnore);
+    const versesClos = toutes
+        .filter(e => e.annee === ex.annee && comptaNum(estC ? e.credit : e.debit) === compte && comptaNum(e.debit) !== comptaNum(e.credit))
+        .reduce((s, e) => s + (lieClos.get(e.id) || 0), 0) / 100;
+    const encaisseAnterieur = comptaRound(paiementsAnterieurs.reduce((s, x) => s + x.reste, 0) + versesClos);
     const sansPiece = comptaRound(sansPieceListe.reduce((s, x) => s + x.reste, 0));
     return {
         paiements: sansPieceListe, sansPiece, ouverture, report, paiementsAnterieurs, encaisseAnterieur,
-        ecartOuverture: comptaRound(ouverture - report - encaisseAnterieur), manuelles, manuel
+        ecartOuverture: comptaRound(ouverture - report - encaisseAnterieur), manuelles: manuellesVisibles, manuel,
+        ignores: [...ignores.map(x => x.e), ...manuellesIgnorees],
+        // Effet des écarts ignorés sur l'écart (paiements : −reste ; pièces réglées à la main : +montant)
+        ignore: comptaRound(manuelIgnore - ignores.reduce((s, x) => s + x.reste, 0))
     };
 };
 
@@ -924,13 +943,14 @@ const comptaEcartHtml = (ctx, type, solde, total) => {
     const estC = type === 'creance';
     const compte = comptaNum(estC ? ctx.ex.compteCreances : ctx.ex.compteDettes);
     const d = comptaDetailEcart(ctx.ex, type, ctx.toutes, ctx.exercices, ctx.calc);
-    const reste = comptaRound(solde - total - d.ecartOuverture + d.sansPiece - d.manuel);
+    const reste = comptaRound(solde - total - d.ecartOuverture + d.sansPiece - d.manuel - d.ignore);
     const lignes = [];
     if (d.paiements.length) {
         lignes.push(`<li><strong>${escapeHtml(dashPlural(d.paiements.length, estC ? 'encaissement' : 'paiement'))} sans ${estC ? 'facture' : 'dette'} · ${escapeHtml(comptaFmt(-d.sansPiece))} CHF</strong>
             <ul class="cpt-ecart-paiements">${d.paiements.slice(0, 30).map(({ e, reste: r }) => `
                 <li><span>${escapeHtml(comptaDate(e.date))} · ${escapeHtml(e.libelle || '(sans libellé)')} · ${escapeHtml(comptaFmt(r))} CHF${r !== Number(e.montant) ? ` sur ${escapeHtml(comptaFmt(e.montant))}` : ''}</span>
-                <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">Rattacher</button></li>`).join('')}
+                <span class="cpt-ecart-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecriture-modifier" data-id="${escapeHtml(e.id)}">Rattacher</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecart-ignorer" data-ids="${escapeHtml(e.id)}">Ignorer</button></span></li>`).join('')}
             </ul></li>`);
     }
     if (d.ecartOuverture) {
@@ -938,9 +958,16 @@ const comptaEcartHtml = (ctx, type, solde, total) => {
             <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture">Bilan d'ouverture</button></li>`);
     }
     if (d.manuelles.length) {
-        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.manuelles.length, estC ? 'facture marquée payée' : 'dette marquée réglée'))} sans paiement au journal · ${escapeHtml(comptaFmt(d.manuel))} CHF</strong></li>`);
+        lignes.push(`<li><strong>${escapeHtml(dashPlural(d.manuelles.length, estC ? 'facture marquée payée' : 'dette marquée réglée', estC ? 'factures marquées payées' : 'dettes marquées réglées'))} sans paiement au journal · ${escapeHtml(comptaFmt(d.manuel))} CHF</strong>
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecart-ignorer" data-ids="${escapeHtml(d.manuelles.map(p => p.id).join(' '))}">Ignorer</button></li>`);
     }
     if (reste) lignes.push(`<li><strong>Autre · ${escapeHtml(comptaFmt(reste))} CHF</strong></li>`);
+    // Rien d'autre que des écarts ignorés : pas d'avertissement
+    if (!lignes.length) return '';
+    if (d.ignores.length) {
+        lignes.push(`<li>${escapeHtml(dashPlural(d.ignores.length, 'écart ignoré', 'écarts ignorés'))} · ${escapeHtml(comptaFmt(d.ignore))} CHF
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ecart-retablir" data-ids="${escapeHtml(d.ignores.map(e => e.id).join(' '))}">Rétablir</button></li>`);
+    }
     return `
         <div class="cpt-avert cpt-ecart">
             <p>Écart de ${escapeHtml(comptaFmt(solde - total))} CHF avec le solde du compte ${escapeHtml(compte)}</p>
@@ -1127,6 +1154,10 @@ CLICK_HANDLERS['compta-ouverture'] = () => ouvrirComptaOuverture();
 CLICK_HANDLERS['compta-ouverture-annuler'] = () => { fermerComptaOuverture(); renderComptabilite(); };
 CLICK_HANDLERS['compta-ouverture-enregistrer'] = () => enregistrerComptaOuverture();
 CLICK_HANDLERS['compta-exercice-nouveau'] = () => creerComptaExercice();
+CLICK_HANDLERS['compta-exercice-supprimer'] = () => supprimerComptaExercice();
+CLICK_HANDLERS['compta-exercice-cloture'] = () => basculerClotureComptaExercice();
+CLICK_HANDLERS['compta-ecart-ignorer'] = (el) => ignorerComptaEcarts(String(el.dataset.ids || '').split(' ').filter(Boolean), true);
+CLICK_HANDLERS['compta-ecart-retablir'] = (el) => ignorerComptaEcarts(String(el.dataset.ids || '').split(' ').filter(Boolean), false);
 CLICK_HANDLERS['compta-import'] = () => ouvrirImportCompta();
 CHANGE_HANDLERS['compta-import-fichier'] = (el) => lireComptaExcel(el);
 CHANGE_HANDLERS['compta-import-option'] = () => majComptaImport();

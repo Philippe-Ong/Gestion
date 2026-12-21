@@ -6287,6 +6287,7 @@ button.bottom-sheet-item {
 .cpt-ecart-paiements { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .cpt-ecart-paiements li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cpt-ecart-paiements .btn { margin-left: 0; }
+.cpt-ecart-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .cpt-avert {
     margin: 0 0 12px;
     padding: 10px 12px;

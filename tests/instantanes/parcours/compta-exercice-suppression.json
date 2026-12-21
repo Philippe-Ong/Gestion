@@ -1,0 +1,1038 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [],
+     "facture": {
+      "ecritureId": "_000000020000",
+      "date": "2026-06-15",
+      "livreLe": "2026-06-16",
+      "articles": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "offert": true,
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0
+       }
+      ],
+      "autres": [],
+      "choix": {
+       "livraison": "offerte",
+       "caissesVertesRendues": 0,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0,
+        "offert": true
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison offerte",
+        "prix": 0
+       }
+      ],
+      "total": 45,
+      "destinataire": {
+       "societe": "",
+       "nom": "Épicerie Bio",
+       "adresse": "Rue 2, 1630 Bulle",
+       "localite": ""
+      },
+      "prive": false
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-15",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2026-07-15"
+     },
+     "livraisonId": "bl2"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "création de facture",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null,
+    "numerosJournal": [
+     {
+      "id": "_000000020000",
+      "annee": 2026,
+      "avant": 19,
+      "ligne": 19
+     }
+    ]
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-1",
+   "donnees": {
+    "record": {
+     "id": "ecr-1",
+     "annee": 2026,
+     "ligne": 12,
+     "date": "2026-01-31",
+     "debit": "6000",
+     "credit": "1001",
+     "libelle": "Loyer janvier",
+     "montant": 1200
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-1"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-2",
+   "donnees": {
+    "record": {
+     "id": "ecr-2",
+     "annee": 2026,
+     "ligne": 13,
+     "date": "2026-02-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac",
+     "montant": 845.5,
+     "piece": {
+      "texte": "Boissons février",
+      "tiers": "Café du Lac",
+      "echeance": "2026-03-12"
+     },
+     "reglements": [
+      {
+       "date": "2026-03-01",
+       "ecritureId": "ecr-4",
+       "montant": 500
+      }
+     ]
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-2"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-3",
+   "donnees": {
+    "record": {
+     "id": "ecr-3",
+     "annee": 2026,
+     "ligne": 14,
+     "date": "2026-02-15",
+     "debit": "4000",
+     "credit": "2010",
+     "libelle": "Sucre et hibiscus",
+     "montant": 312.4,
+     "piece": {
+      "texte": "Facture 88",
+      "tiers": "Herboristerie",
+      "echeance": "2026-03-15"
+     }
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-3"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-4",
+   "donnees": {
+    "record": {
+     "id": "ecr-4",
+     "annee": 2026,
+     "ligne": 15,
+     "date": "2026-03-01",
+     "debit": "1001",
+     "credit": "1010",
+     "libelle": "Acompte Café du Lac",
+     "montant": 500
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-4"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-5",
+   "donnees": {
+    "record": {
+     "id": "ecr-5",
+     "annee": 2026,
+     "ligne": 16,
+     "date": "2026-04-30",
+     "debit": "5000",
+     "credit": "1001",
+     "libelle": "Salaires avril",
+     "montant": 4100
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-5"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-6",
+   "donnees": {
+    "record": {
+     "id": "ecr-6",
+     "annee": 2026,
+     "ligne": 17,
+     "date": "2026-05-20",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture BL 120",
+     "montant": 76,
+     "livraisonId": "bl1",
+     "piece": {
+      "texte": "BL 120",
+      "tiers": "Café du Lac",
+      "echeance": "2026-06-19"
+     }
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-6"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-7",
+   "donnees": {
+    "record": {
+     "id": "ecr-7",
+     "annee": 2026,
+     "ligne": 18,
+     "date": "2026-05-25",
+     "debit": "9999",
+     "credit": "1000",
+     "libelle": "Compte inconnu",
+     "montant": 10
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-7"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-15",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2026-07-15"
+     },
+     "livraisonId": "bl2"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/_000000020000"
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": []
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_exercices/records/exercice-2026",
+   "donnees": {
+    "record": {
+     "id": "exercice-2026",
+     "annee": 2026,
+     "entreprise": "ThéCol Sàrl",
+     "siege": "Fribourg",
+     "debut": "2026-01-01",
+     "fin": "2026-12-31",
+     "comptes": [
+      {
+       "classe": "actif",
+       "numero": "1000",
+       "nom": "Caisse",
+       "remarque": "",
+       "ouverture": 500
+      },
+      {
+       "classe": "actif",
+       "numero": "1001",
+       "nom": "Banque",
+       "remarque": "",
+       "ouverture": 12000
+      },
+      {
+       "classe": "actif",
+       "numero": "1010",
+       "nom": "Créances clients",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "1200",
+       "nom": "Stock de marchandises",
+       "remarque": "",
+       "ouverture": 3000
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "2010",
+       "nom": "Dettes fournisseurs",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "2800",
+       "nom": "Capital",
+       "remarque": "",
+       "ouverture": 15500
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "4000",
+       "nom": "Achats de matières",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "6000",
+       "nom": "Loyer",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "5000",
+       "nom": "Salaires",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3000",
+       "nom": "Ventes de boissons",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3400",
+       "nom": "Autres produits",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      }
+     ],
+     "compteCreances": "1010",
+     "compteDettes": "2010",
+     "compteBanque": "1001"
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_exercices/records/exercice-2026"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 11,
+    "lignes": {}
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "compta_exercices": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "exercice-2026"
+   ]
+  },
+  "compta_ecritures": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "ecr-1",
+    "ecr-2",
+    "ecr-3",
+    "ecr-4",
+    "ecr-5",
+    "ecr-6",
+    "ecr-7"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Facture créée. Son numéro sera attribué à la synchronisation.",
+  "success : Exercice 2026 supprimé"
+ ],
+ "erreurs": []
+}

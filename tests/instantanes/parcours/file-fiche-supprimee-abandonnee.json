@@ -1,0 +1,18 @@
+{
+ "firestore": [],
+ "local": {
+  "compta_ecritures": {
+   "ajoutees": [],
+   "modifiees": [],
+   "retirees": [
+    "ecr-5"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Conflit sur « compta_ecritures » : l'enregistrement a été supprimé sur un autre appareil. Vos modifications restent conservées dans la file d'attente, sans modifier les données cloud.",
+  "success : 1 modification abandonnée(s)"
+ ],
+ "erreurs": []
+}
