@@ -9,6 +9,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 ### Nouveautés v15.1
 
 - **🗑️ Supprimer un exercice comptable** — Le menu « ⋯ » de la Comptabilité propose « Supprimer l’exercice » pour l’exercice affiché, après confirmation : ses écritures sont supprimées avec lui, ses factures sont retirées de leurs BL (qui redeviennent facturables) et les articles d’inventaire liés à une de ses écritures perdent ce lien. La suppression est refusée tant qu’un paiement relie une de ses écritures à un autre exercice. Un exercice recréé ensuite numérote de nouveau son journal depuis la ligne 12.
+- **🔒 Clôturer un exercice** — « Clôturer l’exercice » dans le menu « ⋯ » de la Comptabilité : les exercices suivants ne reprennent plus ses factures et dettes ouvertes ni leurs écarts ; seul le bilan d’ouverture compte, soldé par les paiements qui citent ou règlent ses pièces. « Rouvrir l’exercice » annule la clôture. Le sélecteur affiche « (clôturé) ».
 - **🔁 Conflits « supprimé ailleurs » réglables** — Dans Paramètres, les modifications refusées parce que la fiche a été supprimée sur un autre appareil (ou d’origine inconnue) sont regroupées par table, avec « Recréer sur le serveur » ou « Abandonner » (copie JSON d’abord). Une fiche supprimée puis remise sur le même appareil (réimport) est désormais recréée même si le serveur avait déjà appliqué la suppression sans que l’appareil le sache.
 
 ### Nouveautés v15.0

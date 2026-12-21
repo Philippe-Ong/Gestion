@@ -816,3 +816,25 @@ const supprimerComptaExercice = async () => {
     showToast(`Exercice ${annee} supprimé`);
     renderCurrentView();
 };
+
+// Clôture (v15.1) : un exercice clôturé ne fait plus passer ses pièces ouvertes, ses écarts
+// ni ses paiements dans les exercices suivants (traité comme un exercice hors de l'app)
+const basculerClotureComptaExercice = async () => {
+    const session = _appSessionGen;
+    const ex = comptaExerciceCourant();
+    if (!ex) return;
+    const annee = ex.annee;
+    const fermer = !ex.cloture;
+    const ok = await confirmDialog(fermer
+        ? `Clôturer l'exercice ${annee} ? Les exercices suivants ne reprennent plus ses factures et dettes ouvertes ni leurs écarts : seul leur bilan d'ouverture compte.`
+        : `Rouvrir l'exercice ${annee} ? Ses factures et dettes ouvertes reviennent dans les exercices suivants.`,
+    { confirmLabel: fermer ? 'Clôturer' : 'Rouvrir' });
+    if (!ok || session !== _appSessionGen) return;
+    if (!comptaEnregistrerExercice(annee, x => {
+        if (fermer) return { ...x, cloture: getLocalDateISOString() };
+        const { cloture, ...reste } = x;
+        return reste;
+    })) return;
+    showToast(fermer ? `Exercice ${annee} clôturé` : `Exercice ${annee} rouvert`);
+    renderCurrentView();
+};

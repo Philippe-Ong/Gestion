@@ -146,3 +146,24 @@ test('inventaire : affichage au dixième, précision complète pour les dosages'
     assert.equal(evaluer('invFmtPrecis(0.123456)'), '0,1235');
     assert.equal(evaluer('arrondiInv(0.1 + 0.2)'), 0.3);
 });
+
+test('comptabilité : un exercice clôturé ne reporte plus ses pièces ni ses écarts', () => {
+    const detail = (cloture) => appel(`(() => {
+        const base = DB.get('compta_exercices')[0];
+        const ex25 = { ...base, id: 'exercice-2025', annee: 2025, debut: '2025-01-01', fin: '2025-12-31', ${cloture ? "cloture: '2026-02-01'," : ''} comptes: base.comptes.map(c => ({ ...c, ouverture: 0 })) };
+        const ex26 = { ...base, comptes: base.comptes.map(c => ({ ...c, ouverture: c.numero === '1010' ? 300 : 0 })) };
+        const ecritures = [
+            { id: 'a', annee: 2025, ligne: 12, date: '2025-12-10', debit: '1010', credit: '3000', libelle: 'Facture X', montant: 300 },
+            { id: 'b', annee: 2026, ligne: 12, date: '2026-01-10', debit: '1001', credit: '1010', libelle: 'X paye la facture 2025-12', montant: 200 },
+            { id: 'c', annee: 2026, ligne: 13, date: '2026-01-20', debit: '1001', credit: '1010', libelle: 'X paye le solde', montant: 100 }
+        ];
+        ecritures[0].reglements = [{ date: '2026-01-20', ecritureId: 'c', montant: 100 }];
+        const d = comptaDetailEcart(ex26, 'creance', ecritures, [ex25, ex26], comptaCalcul(ex26, ecritures.filter(e => e.annee === 2026)));
+        return { sansPiece: d.sansPiece, report: d.report, encaisseAnterieur: d.encaisseAnterieur, ecartOuverture: d.ecartOuverture,
+            ouvertes: comptaPiecesOuvertes(ex26, 'creance', ecritures, [ex25, ex26]).map(e => e.id) };
+    })()`);
+    // Ouvert : la facture 2025 reste à 300 au 31.12.2025, le paiement de 200 n'y est pas rattaché
+    assert.deepEqual(detail(false), { sansPiece: 200, report: 300, encaisseAnterieur: 0, ecartOuverture: 0, ouvertes: ['a'] });
+    // Clôturé : l'ouverture (300) est soldée par les deux paiements (200 cité, 100 rattaché)
+    assert.deepEqual(detail(true), { sansPiece: 0, report: 0, encaisseAnterieur: 300, ecartOuverture: 0, ouvertes: [] });
+});
