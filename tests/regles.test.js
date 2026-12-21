@@ -167,3 +167,16 @@ test('comptabilité : un exercice clôturé ne reporte plus ses pièces ni ses �
     // Clôturé : l'ouverture (300) est soldée par les deux paiements (200 cité, 100 rattaché)
     assert.deepEqual(detail(true), { sansPiece: 0, report: 0, encaisseAnterieur: 300, ecartOuverture: 0, ouvertes: [] });
 });
+
+test('comptabilité : un écart ignoré sort de la liste et de l’avertissement', () => {
+    const r = appel(`(() => {
+        const ex = DB.get('compta_exercices')[0];
+        const ecritures = [
+            { id: 'p', annee: 2026, ligne: 12, date: '2026-03-01', debit: '2010', credit: '1001', libelle: 'Remboursement Noah', montant: 50, ecartIgnore: true },
+            { id: 'q', annee: 2026, ligne: 13, date: '2026-03-02', debit: '2010', credit: '1001', libelle: 'Autre paiement', montant: 20 }
+        ];
+        const d = comptaDetailEcart(ex, 'dette', ecritures, [ex], comptaCalcul(ex, ecritures));
+        return { liste: d.paiements.map(x => x.e.id), sansPiece: d.sansPiece, ignores: d.ignores.map(e => e.id), ignore: d.ignore };
+    })()`);
+    assert.deepEqual(r, { liste: ['q'], sansPiece: 20, ignores: ['p'], ignore: -50 });
+});

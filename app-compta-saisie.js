@@ -838,3 +838,18 @@ const basculerClotureComptaExercice = async () => {
     showToast(fermer ? `Exercice ${annee} clôturé` : `Exercice ${annee} rouvert`);
     renderCurrentView();
 };
+
+// Écarts ignorés (v15.1) : paiement sans pièce ou pièce réglée à la main, accepté tel quel
+const ignorerComptaEcarts = (ids, ignorer) => {
+    if (!ids.length) return;
+    const cibles = new Set(ids);
+    const toutes = DB.get('compta_ecritures') || [];
+    if (!DB.set('compta_ecritures', toutes.map(e => {
+        if (!cibles.has(e.id)) return e;
+        if (ignorer) return { ...e, ecartIgnore: true };
+        const { ecartIgnore, ...reste } = e;
+        return reste;
+    }))) return;
+    showToast(ignorer ? (ids.length > 1 ? `${ids.length} écarts ignorés` : 'Écart ignoré') : 'Écarts rétablis');
+    renderCurrentView();
+};
