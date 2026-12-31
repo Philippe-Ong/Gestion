@@ -284,8 +284,8 @@
 </button>
 </div>
 </div>
-<div class="stock-group">
-<div class="stock-group-head">
+<div class="stock-group stock-group--vendable">
+<div class="stock-group-head seulement-bureau">
 <span class="aroma-tile-dot" style="background:#3cb371">
 </span>
 <span class="stock-group-title">Menthe
@@ -295,7 +295,7 @@
 <span class="stock-group-meta">10 vendables · 10 libres
 </span>
 </div>
-<div class="stock-resas">
+<div class="stock-resas seulement-bureau">
 <button type="button" class="stock-resa" data-click="show-commande-details" data-id="k3">
 <span class="stock-resa-main">#252 · Café du Lac · liv. ven. 26.06
 </span>
@@ -306,7 +306,24 @@
 </button>
 </div>
 <ul class="stock-lot-list">
-<li class="stock-lot">
+<li class="glisse">
+<button type="button" class="carte-tel seulement-mobile" data-click="fiche-lot" data-id="l8">
+<span class="carte-tel-titre">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>Menthe 25cl
+</span>
+<span class="carte-tel-valeur">10 bt
+</span>
+<span class="carte-tel-sous">#000080
+</span>
+<span class="carte-tel-etat is-alerte">encore 20 j
+</span>
+<span class="carte-tel-barre is-alerte" aria-hidden="true">
+<i style="width:31%">
+</i>
+</span>
+</button>
+<div class="stock-lot seulement-bureau">
 <div class="stock-lot-id">
 <span class="stock-lot-num">#000080
 </span>
@@ -333,7 +350,7 @@
 </span>
 </div>
 </div>
-<div class="stock-lot-actions">
+<div class="stock-lot-actions seulement-bureau">
 <button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="l8" title="Vente directe, dégustation, casse ou destruction">Sortie
 </button>
 <details class="row-menu">
@@ -354,6 +371,38 @@
 </div>
 </details>
 </div>
+</div>
+<div class="glisse-actions seulement-mobile">
+<button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="l8" title="Vente directe, dégustation, casse ou destruction">Sortie
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : lot #000080">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="show-lot-trace" data-id="l8">Tracer
+</button>
+<button type="button" data-click="edit-lot" data-id="l8">Modifier
+</button>
+<button type="button" class="is-danger" data-click="delete-lot" data-id="l8">Supprimer
+</button>
+</div>
+</details>
+</div>
+</li>
+<li class="seulement-mobile">
+<button type="button" class="carte-tel seulement-mobile" data-click="fiche-manque" data-id="menthe|25cl">
+<span class="carte-tel-titre">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>Menthe 25cl
+</span>
+<span class="carte-tel-valeur is-danger">48 à produire
+</span>
+</button>
 </li>
 </ul>
 </div>

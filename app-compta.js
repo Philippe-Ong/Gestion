@@ -433,7 +433,7 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
         const numero = comptaNumeroAffiche(e, ex.annee, attentes);
         const label = provisoires.has(e.id) ? 'Écriture en attente de numéro' : `Écriture n° ${numero}`;
         return `
-            <tr data-pos-id="${escapeHtml(e.id)}">
+            <tr class="glisse" data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(numero)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.debit)}</td>
@@ -1007,7 +1007,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 ? `<button type="button" data-click="compta-marquer-regle" data-id="${escapeHtml(e.id)}">Marquer comme ${estC ? 'payée' : 'réglée'}</button>`
                 : `<button type="button" data-click="compta-rouvrir" data-id="${escapeHtml(e.id)}">Rouvrir</button>`}`);
         return `
-            <tr data-pos-id="${escapeHtml(e.id)}">
+            <tr class="glisse" data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(num)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-lib">
@@ -1053,16 +1053,19 @@ const comptaPlanHtml = ({ ex, calc }) => {
     const roles = new Map([[comptaNum(ex.compteCreances), 'créances clients'], [comptaNum(ex.compteDettes), 'dettes'], [comptaNum(ex.compteBanque), 'paiements']]);
     const groupe = (cl) => {
         const places = calc.comptes.filter(c => c.classe === cl.id);
+        // Les emplacements libres du classeur ne sont pas listés : « + Compte » prend le premier
+        const occupe = (c) => c.actif || c.numero || c.nom || c.remarque;
+        const libre = places.find(c => !occupe(c));
         return `
             <div class="stock-group cpt-carte">
-                <div class="stock-group-head"><span class="stock-group-title">${escapeHtml(cl.label)}</span><span class="stock-group-meta">${escapeHtml(`${places.filter(c => c.actif).length} / ${cl.places}`)}</span></div>
+                <div class="stock-group-head"><span class="stock-group-title">${escapeHtml(cl.label)}</span><span class="stock-group-meta">${escapeHtml(`${places.filter(c => c.actif).length} / ${cl.places}`)}</span>${libre ? `<button type="button" class="btn btn-sm btn-secondary cpt-plan-ajout" data-click="compta-compte-modifier" data-place="${libre.place}" aria-label="${escapeHtml(`Ajouter un compte : ${cl.label}`)}">+ Compte</button>` : ''}</div>
                 <ul class="ptg-list cpt-plan">
-                    ${places.map(c => `
+                    ${places.filter(occupe).map(c => `
                         <li class="ptg-row cpt-plan-row${c.actif ? '' : ' is-vide'}">
                             <button type="button" class="cpt-plan-btn" data-click="compta-compte-modifier" data-place="${c.place}">
                                 <b class="cpt-plan-num">${escapeHtml(c.numero || '—')}</b>
                                 <span class="ptg-row-main">
-                                    <span class="ptg-row-name">${escapeHtml(c.nom || (c.numero ? 'sans nom' : 'emplacement libre'))}${roles.has(c.numero) && c.numero ? `<span class="stock-tag">${escapeHtml(roles.get(c.numero))}</span>` : ''}</span>
+                                    <span class="ptg-row-name">${escapeHtml(c.nom || 'sans nom')}${roles.has(c.numero) && c.numero ? `<span class="stock-tag">${escapeHtml(roles.get(c.numero))}</span>` : ''}</span>
                                     ${c.remarque ? `<span class="ptg-row-sub">${escapeHtml(c.remarque)}</span>` : ''}
                                 </span>
                                 ${c.actif ? `<strong class="cpt-plan-solde">${escapeHtml(comptaFmt(c.solde))}</strong>` : ''}

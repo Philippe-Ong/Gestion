@@ -126,7 +126,20 @@ const blCarteHtml = (liv, { commandes, clients, aromes, formats, ecrituresCompta
     const ecritureFacture = factureEcriture(liv, ecrituresCompta);
     const etatFacture = factureEtat(ecritureFacture, ecrituresCompta);
 
-    return `<div class="commande-card">
+    const exporter = (libelle) => `<button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(liv.id)}">${libelle}</button>`;
+    const facturer = `<button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(liv.id)}">${ecritureFacture ? 'Facture' : 'Facturer'}</button>`;
+    const menu = (avantHtml = '') => rowMenuHtml(`BL-${getBLNumero(liv)}`, `${avantHtml}<button type="button" data-click="archiver-livraison" data-id="${escapeHtml(liv.id)}" data-archive="${blArchive(liv) ? 'non' : 'oui'}">${blArchive(liv) ? 'Désarchiver' : 'Archiver'}</button>
+                                    <button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`);
+    const details = `<button type="button" data-click="show-livraison-details" data-id="${escapeHtml(liv.id)}">Détails</button>`;
+
+    return `<div class="glisse">
+                        ${carteTelHtml({
+        click: 'show-livraison-details', id: liv.id, titre: client?.societe || client?.nom || 'N/A', valeur: `${totalItems} bt`,
+        sous: `BL-${getBLNumero(liv)} · ${formatDate(liv.dateBL)}`,
+        etat: etatFacture ? `facture ${etatFacture.texte.toLowerCase()}` : 'à facturer',
+        ton: !etatFacture ? '' : etatFacture.regle ? 'ok' : etatFacture.echue ? 'danger' : 'alerte'
+    })}
+                        <div class="commande-card seulement-bureau">
                             <div class="commande-card-header">
                                 <span class="commande-card-numero">BL-${escapeHtml(String(getBLNumero(liv)))}</span>
                                 <span class="commande-card-date">${formatDate(liv.dateBL)}</span>
@@ -138,14 +151,15 @@ const blCarteHtml = (liv, { commandes, clients, aromes, formats, ecrituresCompta
                                 ${etatFacture ? `<span class="facture-etat${etatFacture.regle ? ' is-regle' : etatFacture.echue ? ' is-echue' : ''}">${escapeHtml(`Facture ${factureNumero(ecritureFacture)} · ${etatFacture.texte.toLowerCase()}`)}</span>` : ''}
                                 <span class="text-muted" style="font-size: 11px;">${escapeHtml(lastExport)}</span>
                             </div>
-                            <div class="lot-card-actions" style="margin-top: 10px;">
-                                <button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="${escapeHtml(liv.id)}">Préparer / Exporter</button>
-                                <button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="${escapeHtml(liv.id)}">${ecritureFacture ? 'Facture' : 'Facturer'}</button>
+                            <div class="lot-card-actions seulement-bureau" style="margin-top: 10px;">
+                                ${exporter('Préparer / Exporter')}
+                                ${facturer}
                                 <button class="btn btn-sm btn-secondary" data-click="show-livraison-details" data-id="${escapeHtml(liv.id)}">Détails</button>
-                                ${rowMenuHtml(`BL-${getBLNumero(liv)}`, `<button type="button" data-click="archiver-livraison" data-id="${escapeHtml(liv.id)}" data-archive="${blArchive(liv) ? 'non' : 'oui'}">${blArchive(liv) ? 'Désarchiver' : 'Archiver'}</button>
-                                    <button type="button" class="is-danger" data-click="delete-livraison" data-id="${escapeHtml(liv.id)}">Supprimer</button>`)}
+                                ${menu()}
                             </div>
-                        </div>`;
+                        </div>
+                        ${glisseActionsHtml(exporter('Exporter') + facturer + menu(details))}
+                    </div>`;
 };
 
 const blFiltresHtml = (livraisons, clients, f) => {

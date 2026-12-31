@@ -21,6 +21,7 @@ const generateId = () => {
     return '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 };
 const formatDate = (date) => new Date(date).toLocaleDateString('fr-CH');
+const formatDateLivraison = (cmd) => cmd.dateLivraison ? formatDate(cmd.dateLivraison) : 'sans date';
 const formatDateTime = (date) => new Date(date).toLocaleString('fr-CH');
 
 const EXPORTS_MOBILES = 'thecol-exports';

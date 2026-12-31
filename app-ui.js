@@ -70,6 +70,7 @@ const initEventDelegation = () => {
     document.addEventListener('submit', _onSubmit);
     document.addEventListener('toggle', _onToggle, true);
     initRowMenus();
+    initLignesGlissees();
     initLiveSearch();
     initSearchSuggestions();
     suivreHauteurEntete();
@@ -138,6 +139,10 @@ CHANGE_HANDLERS['update-lot-dates'] = (el) => {
     form.elements.dlc.value = dates.dlc;
 };
 CLICK_HANDLERS['show-lot-trace'] = (el) => showLotTraceModal(el.getAttribute('data-id'));
+CLICK_HANDLERS['fiche-lot'] = (el) => showLotFiche(el.getAttribute('data-id'));
+CLICK_HANDLERS['fiche-manque'] = (el) => showManqueFiche(el.getAttribute('data-id'));
+CLICK_HANDLERS['fiche-production'] = (el) => showProductionFiche(el.getAttribute('data-id'));
+CLICK_HANDLERS['fiche-article'] = (el) => showArticleFiche(el.getAttribute('data-id'));
 CLICK_HANDLERS['sell-lot'] = (el) => showVendreModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['edit-lot'] = (el) => showEditLotModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['edit-lot-save'] = (el, e) => saveEditLot(e, el.getAttribute('data-id'));
@@ -149,6 +154,8 @@ CLICK_HANDLERS['bloquer-lot'] = (el) => showBloquerLotModal(el.getAttribute('dat
 CLICK_HANDLERS['confirm-bloquer-lot'] = (el) => confirmBloquerLot(el.getAttribute('data-num'));
 CLICK_HANDLERS['debloquer-lot'] = (el) => debloquerLot(el.getAttribute('data-num'));
 CLICK_HANDLERS['set-hist-filter'] = (el) => setHistFilter(el.getAttribute('data-key'), el.getAttribute('data-value'));
+CLICK_HANDLERS['fiche-historique'] = (el) => showHistoriqueFiche(el.getAttribute('data-id'));
+CLICK_HANDLERS['hist-filtres'] = () => basculerHistoriqueFiltres();
 CLICK_HANDLERS['delete-hist-record'] = (el) => deleteHistoryRecord(el.getAttribute('data-id'));
 
 // ---------------------------------------------------------------------------
@@ -499,6 +506,50 @@ const initRowMenus = () => {
     window.addEventListener('resize', placerRowMenuPortail);
 };
 
+// Lignes à glisser sur téléphone (v15.2, `.glisse`) : le glissement est le défilement
+// natif de la ligne (styles.css) ; toucher ailleurs referme la ligne ouverte.
+const initLignesGlissees = () => {
+    if (window.__lignesGlisseesReady) return;
+    window.__lignesGlisseesReady = true;
+    const glissees = new Set();
+    document.addEventListener('scroll', (e) => {
+        if (e.target.classList?.contains('glisse')) glissees.add(e.target);
+    }, { capture: true, passive: true });
+    document.addEventListener('pointerdown', (e) => {
+        // Menu « ⋯ » de la ligne, sorti dans <body> : la ligne ne bouge pas sous le doigt
+        if (e.target.closest?.('.row-menu-list')) return;
+        const touchee = e.target.closest?.('.glisse');
+        glissees.forEach(ligne => {
+            if (ligne === touchee) return;
+            glissees.delete(ligne);
+            if (ligne.scrollLeft > 0) ligne.scrollTo({ left: 0 });
+        });
+    });
+};
+
+// Actions découvertes par le glissement d'une ligne `.glisse` : le même HTML que dans
+// la ligne sur ordinateur, bouton principal en premier (affiché à droite), menu en dernier
+const glisseActionsHtml = (actionsHtml) => actionsHtml.trim()
+    ? `<div class="glisse-actions seulement-mobile">${actionsHtml}</div>` : '';
+
+// Carte d'une ligne `.glisse` sur téléphone (v15.2) : deux lignes, l'essentiel seulement ;
+// l'appui ouvre la fenêtre de détail. `ton` : ok, alerte ou danger ; `pct` : barre 0-100.
+const carteTelHtml = ({ click, id, couleur = '', titre, valeur, sous = '', etat = '', ton = '', pct = null, tonBarre = ton }) => `
+            <button type="button" class="carte-tel seulement-mobile" data-click="${click}" data-id="${escapeHtml(id)}">
+                <span class="carte-tel-titre">${couleur ? `<span class="aroma-tile-dot" style="background:${safeColor(couleur)}"></span>` : ''}${escapeHtml(titre)}</span>
+                <span class="carte-tel-valeur${ton && !etat && pct === null ? ` is-${ton}` : ''}">${escapeHtml(valeur)}</span>
+                ${sous || etat ? `<span class="carte-tel-sous">${escapeHtml(sous)}</span><span class="carte-tel-etat${ton ? ` is-${ton}` : ''}">${escapeHtml(etat)}</span>` : ''}
+                ${pct === null ? '' : `<span class="carte-tel-barre${tonBarre ? ` is-${tonBarre}` : ''}" aria-hidden="true"><i style="width:${safeNumAttr(Math.round(pct))}%"></i></span>`}
+            </button>`;
+
+// Fenêtre de détail d'une carte : `lignes` = [[libellé, valeur en HTML]], les vides sont omises
+const showFiche = (titre, { couleur = '', nom, etat = '', ton = '', lignes, actions }) => modal.show(titre, `
+        <div class="fiche">
+            <h4 class="fiche-nom">${couleur ? `<span class="aroma-tile-dot" style="background:${safeColor(couleur)}"></span>` : ''}${escapeHtml(nom)}</h4>
+            ${etat ? `<p class="fiche-etat${ton ? ` is-${ton}` : ''}">${escapeHtml(etat)}</p>` : ''}
+            <dl class="fiche-lignes">${lignes.filter(l => l?.[1]).map(([label, valeur]) => `<div><dt>${escapeHtml(label)}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+        </div>`, actions);
+
 const getClientLabel = (client) => client ? (client.societe || client.nom || 'Client sans nom') : 'N/A';
 
 const getStatusLabel = (status) => getCommandeStatutLabel(status);
@@ -719,7 +770,7 @@ const modal = {
         const bodyFocusables = bodyEl ? bodyEl.querySelectorAll(focusableSelector) : [];
         const footerFocusables = footerEl ? footerEl.querySelectorAll(focusableSelector) : [];
         // Fiches de consultation (traçabilité, commande) : focus sur la fermeture, pas sur un lien du contenu
-        const fiche = bodyEl?.querySelector('.trace-sheet');
+        const fiche = bodyEl?.querySelector('.trace-sheet, .fiche');
         const target = fiche ? document.getElementById('modalClose') : (bodyFocusables[0] || footerFocusables[0] || document.getElementById('modalClose'));
         if (target) setTimeout(() => target.focus(), 0);
     },

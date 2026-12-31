@@ -10,6 +10,17 @@ const { instantaneHtml } = require('./outils/instantane');
 const { jeuDeDonnees, fileAvecConflits } = require('./donnees');
 
 // Pages : [nom, page, filtres, autres clés du stockage local, expression évaluée avant]
+// Deux productions contrôlées : une en cours, une terminée avec un pH hors limite
+const HYGIENE_EXEMPLE = `localStorage.setItem('thecol_hygiene', ${JSON.stringify(JSON.stringify([
+    ...[['hp1', '2026-06-11', ''], ['hp2', '2026-06-03', '2026-06-03T16:00:00.000Z']].map(([id, date, cloture]) => ({
+        id, type: 'production', versionHygiene: 2, date, confirmeLe: `${date}T06:00:00.000Z`, cloture,
+        cuves: [{ id: `${id}-c1`, poste: 'cuve-1', posteKind: 'cuve', posteNumero: 1, fournee: 1, arome: 'Hibiscus', litres: 25 }]
+    })),
+    ...[['hm1', 'hp1', 'temp', 96, 'Alice Martin'], ['hm2', 'hp1', 'tete', 78, 'Bob Favre'], ['hm3', 'hp2', 'ph', 4.8, 'Alice Martin']].map(([id, productionId, controle, valeur, par]) => ({
+        id, type: 'mesure', versionHygiene: 2, productionId, cuveId: `${productionId}-c1`, controle, valeur, par, date: '2026-06-11', heure: '2026-06-11T09:00:00.000Z'
+    }))
+]))})`;
+
 const PAGES = [
     ['tableau-de-bord', 'dashboard'],
     ['jumeau', 'jumeau'],
@@ -25,6 +36,7 @@ const PAGES = [
     ['historique-ventes', 'historique', { histType: 'vente' }],
     ['historique-hibiscus-30-jours', 'historique', { histArome: 'Hibiscus', histPeriod: '30' }],
     ['historique-recherche', 'historique', { histQuery: '000101', histFormat: '50cl' }],
+    ['historique-filtres-ouverts', 'historique', { histType: 'sortie' }, {}, 'historiqueFiltresOuverts = true'],
     ['historique-sans-resultat', 'historique', { histQuery: 'introuvable' }],
     ['pointage-semaine', 'pointage'],
     ['pointage-mois', 'pointage', { pointage_vue: 'mois' }],
@@ -74,6 +86,7 @@ const PAGES = [
     ['inventaire-vide', 'inventaire', {}, {}, "localStorage.setItem('thecol_inventaire', '[]')"],
     ['hygiene-productions', 'hygiene'],
     ['hygiene-historique', 'hygiene', { hygiene_vue: 'historique' }],
+    ['hygiene-historique-productions', 'hygiene', { hygiene_vue: 'historique' }, {}, HYGIENE_EXEMPLE],
     ['hygiene-fiches', 'hygiene', { hygiene_vue: 'fiches' }],
     ...['journal', 'grand-livre', 'bilan', 'resultat', 'creances', 'dettes', 'plan', 'stats']
         .map(vue => [`compta-${vue}`, 'comptabilite', { compta_vue: vue }]),
@@ -87,6 +100,13 @@ const FENETRES = [
     ['commande-nouvelle', 'showCommandeModal()'],
     ['commande-edition', "showCommandeModal('k3')"],
     ['lot-tracabilite', "showLotTraceModal('l1')"],
+    ...['l1', 'l3', 'l4', 'l5'].map(id => [`fiche-lot-${id}`, `showLotFiche('${id}')`]),
+    ...['l1', 'l4', 'l6'].map(id => [`fiche-historique-${id}`, `showHistoriqueFiche('${id}')`]),
+    ['hygiene-details', `${HYGIENE_EXEMPLE}; showHygieneDetails('hp1')`],
+    ['fiche-manque', "showManqueFiche([...buildStockOverview().cells.values()].find(c => stockCellManque(c) > 0).key)"],
+    ['fiche-production', 'showProductionFiche(getProductionsJournal()[0].key)'],
+    ['fiche-article-lots', "showArticleFiche('i2')"],
+    ['fiche-article', "showArticleFiche(DB.get('inventaire').find(i => !isLotSuiviArticle(i)).id)"],
     ['lot-rappel', "showLotRappelModal('000101')"],
     ['lot-vente', "showVendreModal('l6')"],
     ['livraison-details', "showLivraisonDetails('bl1')"],

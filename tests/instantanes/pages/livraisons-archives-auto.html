@@ -25,7 +25,18 @@
 </select>
 </div>
 <div class="livraisons-list">
-<div class="commande-card">
+<div class="glisse">
+<button type="button" class="carte-tel seulement-mobile" data-click="show-livraison-details" data-id="bl1">
+<span class="carte-tel-titre">Café du Lac
+</span>
+<span class="carte-tel-valeur">20 bt
+</span>
+<span class="carte-tel-sous">BL-120 · 15.05.2026
+</span>
+<span class="carte-tel-etat">à facturer
+</span>
+</button>
+<div class="commande-card seulement-bureau">
 <div class="commande-card-header">
 <span class="commande-card-numero">BL-120
 </span>
@@ -42,7 +53,7 @@
 <span class="text-muted" style="font-size: 11px;">Jamais exporté
 </span>
 </div>
-<div class="lot-card-actions" style="margin-top: 10px;">
+<div class="lot-card-actions seulement-bureau" style="margin-top: 10px;">
 <button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="bl1">Préparer / Exporter
 </button>
 <button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="bl1">Facturer
@@ -58,6 +69,30 @@
 </svg>
 </summary>
 <div class="row-menu-list">
+<button type="button" data-click="archiver-livraison" data-id="bl1" data-archive="non">Désarchiver
+</button>
+<button type="button" class="is-danger" data-click="delete-livraison" data-id="bl1">Supprimer
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="glisse-actions seulement-mobile">
+<button class="btn btn-sm btn-primary" data-click="prepare-bl-export" data-id="bl1">Exporter
+</button>
+<button class="btn btn-sm btn-secondary" data-click="facture-ouvrir" data-id="bl1">Facturer
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : BL-120">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="show-livraison-details" data-id="bl1">Détails
+</button>
 <button type="button" data-click="archiver-livraison" data-id="bl1" data-archive="non">Désarchiver
 </button>
 <button type="button" class="is-danger" data-click="delete-livraison" data-id="bl1">Supprimer

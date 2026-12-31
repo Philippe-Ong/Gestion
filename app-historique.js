@@ -65,6 +65,23 @@ const historiqueJourLibelle = (key) => {
     return lbl.charAt(0).toUpperCase() + lbl.slice(1);
 };
 
+// Test d'un mouvement selon les filtres et la recherche de la page
+const historiqueFiltre = (f) => {
+    const periodDays = parseInt(f.period, 10);
+    const cutoff = !isNaN(periodDays) ? Date.now() - periodDays * 86400000 : null;
+    return (e) => {
+        if (f.type && e.type !== f.type)       return false;
+        if (f.arome  && e.arome  !== f.arome)  return false;
+        if (f.format && e.format !== f.format) return false;
+        if (cutoff !== null && e.when < cutoff)      return false;
+        if (f.query) {
+            const hay = `${formatLotNumero(e.numLot || e.lotId)} ${e.numLot || ''} ${e.lotId || ''} ${e.arome || ''} ${e.format || ''} ${e.quantity || ''} ${SORTIE_MOTIFS[e.motif] || ''} ${e.clientLabel} ${e.note || ''}`;
+            if (!includesText(hay, f.query)) return false;
+        }
+        return true;
+    };
+};
+
 // Mouvements affichés, du plus récent au plus ancien. Les retours (RESTAURE-)
 // restent hors de la timeline : les livraisons n'y figurent pas non plus. Ils
 // sont visibles dans la traçabilité du lot.
@@ -75,8 +92,7 @@ const historiqueEntrees = (history, f) => {
         const client = clients.find(c => c.id === e.clientId);
         return client ? getClientLabel(client) : (e.clientNom || '');
     };
-    const periodDays = parseInt(f.period, 10);
-    const cutoff = !isNaN(periodDays) ? Date.now() - periodDays * 86400000 : null;
+    const correspond = historiqueFiltre(f);
     return history.map(r => {
         const type = getHistoryType(r);
         const delta = getHistoryDelta(r);
@@ -84,18 +100,7 @@ const historiqueEntrees = (history, f) => {
         const when = r.dateAdded ? new Date(r.dateAdded).getTime()
                    : r.productionDate ? new Date(r.productionDate).getTime() : 0;
         return { ...r, type, delta, isVente, when, clientLabel: clientNomEntree(r) };
-    }).filter(e => {
-        if (e.type === 'retour') return false;
-        if (f.type && e.type !== f.type)       return false;
-        if (f.arome  && e.arome  !== f.arome)  return false;
-        if (f.format && e.format !== f.format) return false;
-        if (cutoff !== null && e.when < cutoff)      return false;
-        if (f.query) {
-            const hay = `${formatLotNumero(e.numLot || e.lotId)} ${e.numLot || ''} ${e.lotId || ''} ${e.arome || ''} ${e.format || ''} ${e.quantity || ''} ${SORTIE_MOTIFS[e.motif] || ''} ${e.clientLabel} ${e.note || ''}`;
-            if (!includesText(hay, f.query)) return false;
-        }
-        return true;
-    }).sort((a, b) => b.when - a.when);
+    }).filter(e => e.type !== 'retour' && correspond(e)).sort((a, b) => b.when - a.when);
 };
 
 const historiqueEntreeHtml = (e, aromeColor) => {
@@ -147,6 +152,102 @@ const historiqueJoursHtml = (entries, aromeColor) => {
                 </div>
             </div>`;
     }).join('');
+};
+
+// --- Téléphone (v15.2) : une carte par lot, ses mouvements dans la fenêtre qu'elle ouvre ---
+
+const HISTORIQUE_ACTIONS = { prod: 'produit', livraison: 'livré', vente: 'vendu', sortie: 'sorti', ajust: 'ajusté', retour: 'livraison annulée' };
+const HISTORIQUE_MOTIFS = { echantillon: 'dégusté', casse: 'casse', destruction: 'détruit', correction: 'corrigé' };
+
+// « vendu le 5 juin », avec l'année si ce n'est pas l'année en cours
+const historiqueDernierLibelle = (it) => {
+    const action = (it.kind === 'sortie' && HISTORIQUE_MOTIFS[it.motif]) || HISTORIQUE_ACTIONS[it.kind];
+    const d = String(it.date || '').length > 10 ? new Date(it.date) : dateOnly(it.date);
+    if (Number.isNaN(d.getTime())) return action;
+    const annee = d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+    return `${action} le ${d.toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', ...annee })}`;
+};
+
+// Lots dont un mouvement (livraisons comprises) correspond aux filtres, le plus
+// récemment touché d'abord. Les tables sont réparties par lot une seule fois.
+const historiqueLots = (entries, f) => {
+    const tables = readLotTraceTables();
+    const parLot = new Map();
+    const pour = (id) => {
+        const cle = String(id);
+        if (!parLot.has(cle)) parLot.set(cle, { history: [], commandes: new Set() });
+        return parLot.get(cle);
+    };
+    tables.history.forEach(h => pour(h.lotId).history.push(h));
+    tables.commandes.forEach(cmd => (cmd.lotsUtilises || []).forEach(lu => pour(lu.lotId).commandes.add(cmd)));
+
+    const retenus = new Set(entries.map(e => String(e.lotId)));
+    const correspond = historiqueFiltre(f);
+    const temps = (v) => { const ms = Date.parse(v || ''); return Number.isNaN(ms) ? 0 : ms; };
+    const lots = [];
+    parLot.forEach(({ history, commandes }, id) => {
+        if (!retenus.has(id) && commandes.size === 0) return;
+        const trace = getLotTraceData(id, { ...tables, history, commandes: [...commandes] });
+        const garde = retenus.has(id) || trace.livraisonsClients.some(l => correspond({
+            type: 'livraison', arome: trace.arome, format: trace.format, when: temps(l.date),
+            lotId: id, numLot: trace.numLot, quantity: l.quantite, clientLabel: l.clientNom
+        }));
+        const dernier = traceJourneyItems(trace).at(-1);
+        if (garde && dernier) lots.push({ trace, dernier, when: temps(dernier.date) });
+    });
+    return lots.sort((a, b) => b.when - a.when);
+};
+
+const historiqueLotCarteHtml = ({ trace, dernier }, aromeColor) => {
+    const produit = trace.totalProduit;
+    return carteTelHtml({
+        click: 'fiche-historique', id: trace.lotId, couleur: aromeColor[trace.arome] || '#ccc',
+        titre: `${trace.arome || '?'} ${trace.format || ''}`.trim(),
+        valeur: produit > 0 ? `${twinFmtInt(trace.enStock)} / ${twinFmtInt(produit)} bt` : `${twinFmtInt(trace.enStock)} bt`,
+        sous: `#${formatLotNumero(trace.numLot)}`,
+        etat: historiqueDernierLibelle(dernier),
+        pct: produit > 0 ? Math.min(100, Math.max(0, trace.enStock / produit * 100)) : null
+    });
+};
+
+// Fenêtre d'un lot : tous ses mouvements, du plus récent au plus ancien
+const showHistoriqueFiche = (lotId) => {
+    const trace = getLotTraceData(lotId);
+    const mouvements = traceJourneyItems(trace).reverse();
+    if (mouvements.length === 0) return;
+    const arome = (DB.get('aromes') || []).find(a => normalizeName(a.nom) === normalizeName(trace.arome));
+    const reste = `${twinFmtInt(trace.enStock)} bt en stock`;
+    showFiche(`#${formatLotNumero(trace.numLot)}`, {
+        couleur: arome?.couleur || '#ccc',
+        nom: `${trace.arome || '?'} ${trace.format || ''}`.trim(),
+        etat: trace.totalProduit > 0 ? `${reste} sur ${twinFmtInt(trace.totalProduit)} produites` : reste,
+        lignes: mouvements.map(it => [
+            [it.date ? formatJourTrace(it.date) : 'Date inconnue', it.titre, it.note].filter(Boolean).join(' · '),
+            `${it.commandeId ? `${commandeLienHtml({ id: it.commandeId, numero: it.commandeNumero })} · ` : ''}${it.delta < 0 ? '−' : '+'}${escapeHtml(twinFmtInt(Math.abs(it.delta)))} bt${it.effacable ? `
+                <button type="button" class="hist-entry-del" title="Retirer de l’historique" aria-label="Retirer ce mouvement de l’historique" data-click="delete-hist-record" data-id="${escapeHtml(it.id)}">✕</button>` : ''}`
+        ]),
+        actions: `
+            <button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>
+            <button type="button" class="btn btn-primary" data-click="show-lot-trace" data-id="${escapeHtml(trace.lotId)}">Tracer</button>`
+    });
+};
+
+// Boutons à droite de la recherche : filtres repliés et menu de la page
+let historiqueFiltresOuverts = false;
+const basculerHistoriqueFiltres = () => {
+    historiqueFiltresOuverts = !historiqueFiltresOuverts;
+    renderHistorique();
+    document.querySelector('[data-click="hist-filtres"]')?.focus();
+};
+
+const historiqueBoutonsHtml = (f) => {
+    const actifs = [f.type, f.arome, f.format, f.period].filter(Boolean).length;
+    return `
+            <button type="button" class="btn btn-secondary seulement-mobile" data-click="hist-filtres" aria-expanded="${historiqueFiltresOuverts}" aria-controls="histFiltres">Filtrer${actifs ? ` (${actifs})` : ''}</button>
+            <div class="seulement-mobile">${rowMenuHtml('historique', `
+                <button type="button" data-click="nouveau-lot">Ajouter un lot</button>
+                <button type="button" data-click="production-stats">Statistiques de production</button>
+                <button type="button" data-click="ouvrir-journal-audit" data-scope="stock">Journal des modifications</button>`)}</div>`;
 };
 
 // Filtres par type, arôme, format et période
@@ -209,14 +310,14 @@ const renderHistorique = () => {
 
     const entries = historiqueEntrees(history, f);
     const totalVente = entries.filter(e =>  e.isVente).reduce((s, e) => s + (e.quantity || 0), 0);
-    const listHtml = entries.length === 0
-        ? `<div class="commande-empty">${history.length === 0 ? "Aucun mouvement de production pour l'instant." : 'Aucun mouvement ne correspond aux filtres.'}</div>`
-        : historiqueJoursHtml(entries, aromeColor);
+    const vide = `<div class="commande-empty">${history.length === 0 ? "Aucun mouvement de production pour l'instant." : 'Aucun mouvement ne correspond aux filtres.'}</div>`;
+    const listHtml = entries.length === 0 ? vide : historiqueJoursHtml(entries, aromeColor);
+    const lots = historiqueLots(entries, f);
 
     const html = `
-        ${pageToolbar(actionsStockHtml, stockSubTabs('historique'))}
+        ${pageToolbar(`<div class="hist-actions seulement-bureau">${actionsStockHtml}</div>`, stockSubTabs('historique'))}
 
-        <div class="hist-summary">
+        <div class="hist-summary seulement-bureau">
             <button type="button" class="hist-summary-stat hist-summary-stat-btn" data-click="production-stats" aria-label="Voir les statistiques de production">
                 <span class="hist-summary-val pos">${totalAllProductionLitres.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 0 })} L</span>
                 <span class="hist-summary-lbl">litres produits</span>
@@ -231,6 +332,7 @@ const renderHistorique = () => {
             </div>
         </div>
 
+        <div class="hist-recherche">
         <div class="stock-search" id="histSearch">
             <svg class="stock-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="histSearchInput"
@@ -238,10 +340,14 @@ const renderHistorique = () => {
                    aria-label="Rechercher dans l'historique"
                    value="${escapeHtml(rawQuery)}"
                    data-live-search="histQuery">
+        </div>${historiqueBoutonsHtml(f)}
         </div>
-${historiqueFiltresHtml(f, aromes, formats)}
+        <div class="hist-filtres${historiqueFiltresOuverts ? ' is-ouvert' : ''}" id="histFiltres">${historiqueFiltresHtml(f, aromes, formats)}</div>
 
-        <div class="hist-timeline">
+        <div class="hist-lots seulement-mobile">
+            ${lots.length === 0 ? vide : lots.map(l => historiqueLotCarteHtml(l, aromeColor)).join('')}
+        </div>
+        <div class="hist-timeline seulement-bureau">
             ${listHtml}
         </div>
     `;

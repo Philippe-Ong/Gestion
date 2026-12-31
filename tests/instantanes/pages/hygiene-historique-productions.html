@@ -1,0 +1,228 @@
+<title>Hygiène
+</title>
+<div class="page-toolbar">
+<div class="page-toolbar-lead">
+<div class="segmented-filter" role="group" aria-label="Vue">
+<button type="button" class="segment" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="productions" aria-pressed="false">Productions
+</button>
+<button type="button" class="segment active" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="historique" aria-pressed="true">Historique
+</button>
+<button type="button" class="segment" data-click="set-filter" data-name="hygiene_vue" data-render="renderHygiene" data-value="fiches" aria-pressed="false">Fiches de contrôle
+</button>
+</div>
+</div>
+</div>
+<section class="stock-section" aria-labelledby="hygHistTitle">
+<div class="stock-section-head">
+<h2 class="stock-section-title" id="hygHistTitle">Productions contrôlées
+</h2>
+<span class="stock-section-meta">2 productions
+</span>
+</div>
+<ul class="hyg-cartes seulement-mobile">
+<li class="glisse">
+<button type="button" class="carte-tel seulement-mobile" data-click="hyg-details" data-id="hp1">
+<span class="carte-tel-titre">jeu. 11.06.2026
+</span>
+<span class="carte-tel-valeur">1 cuve
+</span>
+<span class="carte-tel-sous">Hibiscus
+</span>
+<span class="carte-tel-etat">en cours · 2/8
+</span>
+</button>
+<div class="glisse-actions seulement-mobile">
+<button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="hp1">Détails
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : production du jeu. 11.06.2026">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="hyg-terminer" data-id="hp1">Terminer
+</button>
+</div>
+</details>
+</div>
+</li>
+<li class="glisse">
+<button type="button" class="carte-tel seulement-mobile" data-click="hyg-details" data-id="hp2">
+<span class="carte-tel-titre">mer. 03.06.2026
+</span>
+<span class="carte-tel-valeur">1 cuve
+</span>
+<span class="carte-tel-sous">Hibiscus
+</span>
+<span class="carte-tel-etat is-danger">1 hors limite
+</span>
+</button>
+<div class="glisse-actions seulement-mobile">
+<button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="hp2">Détails
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : production du mer. 03.06.2026">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="hyg-rouvrir" data-id="hp2">Rouvrir
+</button>
+</div>
+</details>
+</div>
+</li>
+</ul>
+<div class="table-container hyg-table-wrap seulement-bureau">
+<table class="hyg-table hyg-table--hist">
+<thead>
+<tr>
+<th scope="col">Date
+</th>
+<th scope="col">Cuves
+</th>
+<th scope="col">Contenu ≥ 95 °C
+</th>
+<th scope="col">Têtes ≥ 75 °C
+</th>
+<th scope="col">pH ≤ 4,4
+</th>
+<th scope="col">Lave-vaisselle
+</th>
+<th scope="col">Nettoyages
+</th>
+<th scope="col">
+<span class="dash-sr">Actions
+</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Date" class="hyg-col-date">
+<strong>jeu. 11.06.2026
+</strong>
+<div class="hyg-meta">Alice Martin, Bob Favre
+</div>
+<div class="hyg-statut">
+<span class="badge badge-info">En cours
+</span>
+</div>
+</td>
+<td data-label="Cuves">
+<div class="hyg-aromes">
+<span class="hyg-meta">1 cuve
+</span>
+<span class="hyg-arome">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+</span>
+</div>
+</td>
+<td data-label="Contenu ≥ 95 °C">
+<span class="badge badge-success">1/1
+</span>
+</td>
+<td data-label="Têtes ≥ 75 °C">
+<span class="badge badge-success">1/1
+</span>
+</td>
+<td data-label="pH ≤ 4,4">
+<span class="badge badge-default">0/1
+</span>
+</td>
+<td data-label="Lave-vaisselle">
+<span class="badge badge-default">0/3
+</span>
+</td>
+<td data-label="Nettoyages">
+<span class="badge badge-default">0/2
+</span>
+</td>
+<td class="hyg-col-actions">
+<span class="hyg-row-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="hp1">Détails
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : production du jeu. 11.06.2026">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="hyg-terminer" data-id="hp1">Terminer
+</button>
+</div>
+</details>
+</span>
+</td>
+</tr>
+<tr>
+<td data-label="Date" class="hyg-col-date">
+<strong>mer. 03.06.2026
+</strong>
+<div class="hyg-meta">Alice Martin
+</div>
+</td>
+<td data-label="Cuves">
+<div class="hyg-aromes">
+<span class="hyg-meta">1 cuve
+</span>
+<span class="hyg-arome">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+</span>
+</div>
+</td>
+<td data-label="Contenu ≥ 95 °C">
+<span class="badge badge-default">0/1
+</span>
+</td>
+<td data-label="Têtes ≥ 75 °C">
+<span class="badge badge-default">0/1
+</span>
+</td>
+<td data-label="pH ≤ 4,4">
+<span class="badge badge-danger">1 hors limite
+</span>
+</td>
+<td data-label="Lave-vaisselle">
+<span class="badge badge-default">0/3
+</span>
+</td>
+<td data-label="Nettoyages">
+<span class="badge badge-default">0/2
+</span>
+</td>
+<td class="hyg-col-actions">
+<span class="hyg-row-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="hp2">Détails
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : production du mer. 03.06.2026">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="hyg-rouvrir" data-id="hp2">Rouvrir
+</button>
+</div>
+</details>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>

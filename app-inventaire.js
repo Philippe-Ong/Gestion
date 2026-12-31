@@ -484,7 +484,7 @@ const invLotsResumeHtml = (item) => {
     }
     const prochain = lots.find(l => !invLotEcarte(l));
     const ecartes = invLotsEcartes(item);
-    const proche = prochain?.dateLimite && invDateTri(prochain.dateLimite) <= limiteVenteClient(new Date(), 30) ? prochain : null;
+    const proche = invLotProche(item);
     return `<div class="inv-lots">
         ${lots.length} lot${lots.length > 1 ? 's' : ''} · ${sansLot > 0 || prochain ? 'prochain utilisé' : 'aucun lot disponible'}
         ${sansLot > 0
@@ -495,36 +495,110 @@ const invLotsResumeHtml = (item) => {
     </div>`;
 };
 
-const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || []) => {
-    const id = escapeHtml(item.id);
+// État d'un article d'après son stock, la production prévue et son seuil
+const invEtatArticle = (item, besoin = 0) => {
     const stockBrut = Number(item.quantite) || 0;
     // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
     const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
     const apres = arrondiInv(invStockProduction(item) - besoin);
-    const seuil = Number(item.seuilAlerte) || 0;
     const equipement = item.categorie === 'equipement';
+    const etat = !equipement && apres < 0 ? 'manque' : !equipement && invACommander(item, besoin) > 0 ? 'commander' : 'ok';
+    const texte = etat === 'manque' ? `manque ${invFmtQte(-apres, item.unite)}` : etat === 'commander' ? 'à commander' : '';
+    return { stock, apres, equipement, etat, texte };
+};
+
+// Lots d'un ingrédient à surveiller : écartés, puis date limite proche
+const invLotProche = (item) => {
+    const prochain = invLotsOrdreUsage(item).find(l => !invLotEcarte(l));
+    return prochain?.dateLimite && invDateTri(prochain.dateLimite) <= limiteVenteClient(new Date(), 30) ? prochain : null;
+};
+const invAlerteLots = (item) => {
+    if (!isLotSuiviArticle(item)) return '';
+    const ecartes = invLotsEcartes(item).length;
+    if (ecartes) return `${ecartes} lot${ecartes > 1 ? 's écartés' : ' écarté'}`;
+    const proche = invLotProche(item);
+    return proche ? `limite le ${formatDate(proche.dateLimite)}` : '';
+};
+
+const invRefHtml = (ref) => (ref.ecriture
+    ? `<button type="button" class="btn btn-sm btn-ghost" data-click="compta-ecriture-modifier" data-id="${escapeHtml(ref.ecriture.id)}">${escapeHtml(`Pièce n° ${ref.piece} · ${ref.annee}`)}</button>`
+    : ref.piece ? `<span class="inv-ref">${escapeHtml(`pièce ${ref.piece}${ref.annee ? ` · ${ref.annee}` : ''}`)}</span>` : '');
+
+// Fenêtre d'un article, ouverte depuis sa carte sur téléphone (v15.2)
+const showArticleFiche = (itemId) => {
+    const item = (DB.get('inventaire') || []).find(i => i.id === itemId);
+    if (!item) return;
+    const besoin = item.categorie === 'equipement' ? 0 : computeInventairePrevu().besoin.get(item.id) || 0;
+    const { stock, apres, etat, texte } = invEtatArticle(item, besoin);
+    const id = escapeHtml(item.id);
+    const seuil = Number(item.seuilAlerte) || 0;
+    const prix = prixAchatDansUnite(item, item.unite);
+    const suivi = isLotSuiviArticle(item);
+    const lots = suivi ? invLotsOrdreUsage(item) : [];
+    const sansLot = suivi ? invSansLot(item) : 0;
+    const prochain = sansLot > 0 ? null : lots.find(l => !invLotEcarte(l));
+    const alerte = invAlerteLots(item);
+    const qte = (q) => escapeHtml(invFmtQte(q, item.unite));
+    const bouton = (classe, click, libelle) => `<button type="button" class="btn ${classe}" data-click="${click}" data-id="${id}">${libelle}</button>`;
+    showFiche(INV_TYPES[invTypeArticle(item)].titre, {
+        nom: invMajuscule(item.nom),
+        etat: [texte, alerte].filter(Boolean).join(' · '),
+        ton: etat === 'manque' ? 'danger' : 'alerte',
+        lignes: [
+            ['En stock', qte(stock)],
+            ["Seuil d'alerte", seuil > 0 ? qte(seuil) : ''],
+            ['Prévu en production', besoin > 0 ? `−${qte(besoin)}` : ''],
+            ['Après production', besoin > 0 ? qte(apres) : ''],
+            ['Lots', lots.length ? String(lots.length) : ''],
+            ['Prochain lot utilisé', prochain ? `${escapeHtml(prochain.numLot)} · ${qte(prochain.quantite)}` : ''],
+            ['Sans n° de lot', sansLot > 0 ? qte(sansLot) : ''],
+            ['Prix d’achat', `<button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir'}</button>`],
+            ['Pièce comptable', invRefHtml(invRefComptable(item, DB.get('compta_ecritures') || []))],
+            ['Site d’achat', invLienSiteHtml(item)]
+        ],
+        actions: `
+            ${bouton('btn-ghost btn-ghost-danger', 'delete-inventaire-item', 'Supprimer')}
+            <button type="button" class="btn btn-secondary" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier</button>
+            ${suivi ? bouton('btn-secondary', 'inventaire-reception', 'Réception') : ''}
+            ${suivi ? bouton('btn-primary', 'inventaire-lots', 'Lots') : bouton('btn-primary', 'inventaire-ajuster', 'Ajuster')}`
+    });
+};
+
+const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || []) => {
+    const id = escapeHtml(item.id);
+    const { stock, apres, equipement, etat, texte } = invEtatArticle(item, besoin);
+    const seuil = Number(item.seuilAlerte) || 0;
     const prix = prixAchatDansUnite(item, item.unite);
     const ref = invRefComptable(item, ecritures);
-    const aCommander = equipement ? 0 : invACommander(item, besoin);
-    const etat = !equipement && apres < 0 ? 'manque' : aCommander > 0 ? 'commander' : 'ok';
-    const chip = etat === 'manque' ? `<span class="badge badge-expire">manque ${escapeHtml(invFmtQte(-apres, item.unite))}</span>`
-        : etat === 'commander' ? '<span class="badge badge-bientot">à commander</span>' : '';
+    const chip = texte ? `<span class="badge ${etat === 'manque' ? 'badge-expire' : 'badge-bientot'}">${escapeHtml(texte)}</span>` : '';
     const echelle = Math.max(stock, seuil * 2, besoin, 1);
     const pct = (v) => safeNumAttr(Math.round(Math.min(100, Math.max(0, v / echelle * 100)) * 10) / 10);
     const suivi = isLotSuiviArticle(item);
     const action = suivi
         ? `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="${id}">Lots</button>`
         : `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-ajuster" data-id="${id}">Ajuster</button>`;
+    const actions = `
+                ${action}
+                ${rowMenuHtml(item.nom, `
+                    ${suivi ? `<button type="button" data-click="inventaire-reception" data-id="${id}">Réception</button>` : ''}
+                    <button type="button" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier l'article</button>
+                    <button type="button" data-click="inventaire-prix" data-id="${id}">Prix d’achat et pièce comptable</button>
+                    <button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="${id}">Supprimer</button>`)}`;
     return `
-        <li class="inv-row inv-row--${etat}">
+        <li class="glisse">
+            ${carteTelHtml({
+        click: 'fiche-article', id: item.id, titre: invMajuscule(item.nom), valeur: invFmtQte(stock, item.unite),
+        sous: '', etat: texte || invAlerteLots(item), ton: etat === 'manque' ? 'danger' : texte || invAlerteLots(item) ? 'alerte' : '',
+        pct: equipement ? null : pct(stock), tonBarre: etat === 'manque' ? 'danger' : etat === 'commander' ? 'alerte' : 'ok'
+    })}
+            <div class="inv-row inv-row--${etat} seulement-bureau">
             <div class="inv-row-main">
                 <div class="inv-row-name">${escapeHtml(invMajuscule(item.nom))} ${chip}</div>
                 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
                 </button>
                 ${invLienSiteHtml(item)}
-                ${ref.ecriture ? `<button type="button" class="btn btn-sm btn-ghost" data-click="compta-ecriture-modifier" data-id="${escapeHtml(ref.ecriture.id)}">${escapeHtml(`Pièce n° ${ref.piece} · ${ref.annee}`)}</button>`
-                    : ref.piece ? `<span class="inv-ref">${escapeHtml(`pièce ${ref.piece}${ref.annee ? ` · ${ref.annee}` : ''}`)}</span>` : ''}
+                ${invRefHtml(ref)}
                 ${equipement ? '' : `<div class="inv-bar" aria-hidden="true"><span style="width:${pct(stock)}%"></span>${seuil > 0 ? `<i style="left:${pct(seuil)}%"></i>` : ''}</div>`}
                 ${suivi ? invLotsResumeHtml(item) : ''}
             </div>
@@ -537,14 +611,9 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
                     ? `<span>prévu −${escapeHtml(invFmtNombre(besoin))}</span><span class="${etat !== 'ok' ? 'is-low' : ''}">après ${escapeHtml(invFmtNombre(apres))}</span>`
                     : (equipement ? '' : '<span class="text-muted">—</span>')}
             </div>
-            <div class="inv-row-actions">
-                ${action}
-                ${rowMenuHtml(item.nom, `
-                    ${suivi ? `<button type="button" data-click="inventaire-reception" data-id="${id}">Réception</button>` : ''}
-                    <button type="button" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier l'article</button>
-                    <button type="button" data-click="inventaire-prix" data-id="${id}">Prix d’achat et pièce comptable</button>
-                    <button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="${id}">Supprimer</button>`)}
+            <div class="inv-row-actions seulement-bureau">${actions}</div>
             </div>
+            ${glisseActionsHtml(actions)}
         </li>`;
 };
 

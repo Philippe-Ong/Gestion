@@ -228,8 +228,87 @@ const stockLotDates = (lot) => [
     ['Prod.', lot.dateProduction], ['DLV', lot.dlv], ['DLC', lot.dlc]
 ].filter(([, d]) => d && isValidDateOnly(d)).map(([label, d]) => `${label} ${formatDate(d)}`).join(' · ');
 
+// Raison pour laquelle un lot n'est pas vendable ; `court` : version de la carte sur téléphone
+const lotQuantiteInvalide = (lot) => !(Number(lot.quantite) > 0);
+const stockRaisonHorsVente = (lot, now, court = false) => {
+    if (lotQuantiteInvalide(lot)) return court ? 'Quantité invalide' : 'Quantité invalide : corrigez-la avec « Modifier » ou supprimez le lot';
+    if (lot.bloque) return `Bloqué${lot.motifBlocage && !court ? ` : ${lot.motifBlocage}` : ''}`;
+    return getLotShelfLife(lot, now).text;
+};
+const LOT_TONS = { warning: 'alerte', invendable: 'danger', expired: 'danger' };
+
+// Carte d'un lot sur téléphone (v15.2) ; la barre montre le temps de vente restant
+const stockLotCarteHtml = (lot, couleur, now) => {
+    const horsVente = lotQuantiteInvalide(lot) || lot.bloque || !isLotSellable(lot, now);
+    const { status, text, bar } = getLotShelfLife(lot, now);
+    const finVente = bar ? bar.sale + bar.warn : 0;
+    return carteTelHtml({
+        click: 'fiche-lot', id: lot.id, couleur,
+        titre: `${lot.arome || '?'} ${lot.format || '?'}`,
+        valeur: `${Number.isFinite(Number(lot.quantite)) ? twinFmtInt(lot.quantite) : '?'} bt`,
+        sous: `#${formatLotNumero(getLotNumero(lot))}`,
+        etat: horsVente ? stockRaisonHorsVente(lot, now, true) : text.replace('Vendable encore', 'encore'),
+        ton: horsVente ? 'danger' : LOT_TONS[status] || 'ok',
+        pct: horsVente || !(finVente > 0) ? null : Math.max(0, (finVente - bar.today) / finVente * 100)
+    });
+};
+
+const commandeLienHtml = (commande) => `<button type="button" class="hist-entry-lot" data-click="show-commande-details" data-id="${escapeHtml(commande.id)}">#${escapeHtml(getCommandeNumero(commande))}</button>`;
+
+// Fenêtre d'un lot, ouverte depuis sa carte sur téléphone (v15.2)
+const showLotFiche = (lotId) => {
+    const lot = (DB.get('lots') || []).find(l => String(l.id) === String(lotId));
+    if (!lot) return;
+    const now = new Date();
+    const horsVente = lotQuantiteInvalide(lot) || lot.bloque || !isLotSellable(lot, now);
+    const invalide = lotQuantiteInvalide(lot);
+    const { status, text } = getLotShelfLife(lot, now);
+    const reservations = horsVente ? [] : planAttributionCommandes(now).parLot.get(lot.id) || [];
+    const arome = (DB.get('aromes') || []).find(a => normalizeName(a.nom) === normalizeName(lot.arome));
+    const id = escapeHtml(lot.id);
+    const date = (d) => (d && isValidDateOnly(d) ? escapeHtml(formatDate(d)) : '');
+    const bouton = (classe, click, libelle) => `<button type="button" class="btn ${classe}" data-click="${click}" data-id="${id}">${libelle}</button>`;
+    showFiche(`#${formatLotNumero(getLotNumero(lot))}`, {
+        couleur: arome?.couleur,
+        nom: `${lot.arome || '?'} ${lot.format || '?'}`,
+        etat: horsVente ? stockRaisonHorsVente(lot, now) : text,
+        ton: horsVente ? 'danger' : LOT_TONS[status] || 'ok',
+        lignes: [
+            ['En stock', escapeHtml(`${Number.isFinite(Number(lot.quantite)) ? twinFmtInt(lot.quantite) : '?'} bt`)],
+            ...reservations.map(r => ['Réservées', `${escapeHtml(twinFmtInt(r.quantite))} bt · ${commandeLienHtml(r.commande)}`]),
+            ['Production', date(lot.dateProduction)],
+            ['DLV', date(lot.dlv)],
+            ['DLC', date(lot.dlc)]
+        ],
+        actions: `
+            ${bouton('btn-ghost btn-ghost-danger', 'delete-lot', 'Supprimer')}
+            ${invalide ? '' : bouton('btn-secondary', 'edit-lot', 'Modifier')}
+            ${bouton('btn-secondary', 'show-lot-trace', 'Tracer')}
+            ${lot.bloque && !invalide ? `<button type="button" class="btn btn-secondary" data-click="show-lot-rappel" data-num="${escapeHtml(getLotNumero(lot))}">Rappel</button>` : ''}
+            ${invalide ? bouton('btn-primary', 'edit-lot', 'Modifier') : bouton('btn-primary', 'sell-lot', 'Sortie')}`
+    });
+};
+
+// Bouteilles à produire d'un arôme × format : les commandes qui les attendent
+const showManqueFiche = (key) => {
+    const ov = buildStockOverview();
+    const cell = ov.cells.get(key);
+    if (!cell) return;
+    const { nom, formatNom, couleur } = stockCellInfo(ov, key);
+    showFiche('À produire', {
+        couleur, nom: `${nom} ${formatNom}`,
+        etat: `${twinFmtInt(stockCellManque(cell))} bt à produire`, ton: 'danger',
+        lignes: [...cell.commandes.values()].filter(r => r.aProduire > 0).map(r => [
+            `${r.client} · ${stockLivraisonLabel(r.commande.dateLivraison)}`,
+            `${escapeHtml(twinFmtInt(r.aProduire))} bt · ${commandeLienHtml(r.commande)}`
+        ]),
+        actions: '<button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>'
+    });
+};
+const stockCellManque = (cell) => [...cell.commandes.values()].reduce((s, r) => s + Math.max(0, r.aProduire || 0), 0);
+
 // `reservations` : [{ commande, quantite }] de la règle d'attribution (v13.0)
-const stockLotRowHtml = (lot, { premier = false, now = new Date(), reservations = [] } = {}) => {
+const stockLotRowHtml = (lot, { couleur = '', premier = false, now = new Date(), reservations = [] } = {}) => {
     const id = escapeHtml(lot.id);
     const num = escapeHtml(formatLotNumero(getLotNumero(lot)));
     const tag = getLotStatus(lot, now) === 'warning'
@@ -238,8 +317,16 @@ const stockLotRowHtml = (lot, { premier = false, now = new Date(), reservations 
     const prevu = reservations.length
         ? `<div class="stock-lot-resa">Prévu pour ${reservations.map(r => `<button type="button" class="hist-entry-lot" data-click="show-commande-details" data-id="${escapeHtml(r.commande.id)}">#${escapeHtml(getCommandeNumero(r.commande))}</button> ${escapeHtml(twinFmtInt(r.quantite))} bt`).join(', ')}</div>`
         : '';
+    const actions = `
+                <button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="${id}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
+                ${rowMenuHtml(`lot #${formatLotNumero(getLotNumero(lot))}`, `
+                    <button type="button" data-click="show-lot-trace" data-id="${id}">Tracer</button>
+                    <button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>
+                    <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`)}`;
     return `
-        <li class="stock-lot">
+        <li class="glisse">
+            ${stockLotCarteHtml(lot, couleur, now)}
+            <div class="stock-lot seulement-bureau">
             <div class="stock-lot-id">
                 <span class="stock-lot-num">#${num}</span>
                 <span class="stock-lot-qty">${escapeHtml(twinFmtInt(lot.quantite))} bt</span>
@@ -249,25 +336,17 @@ const stockLotRowHtml = (lot, { premier = false, now = new Date(), reservations 
                 <div class="stock-lot-dates">${escapeHtml(stockLotDates(lot))}${tag}</div>
                 ${prevu}
             </div>
-            <div class="stock-lot-actions">
-                <button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="${id}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
-                ${rowMenuHtml(`lot #${formatLotNumero(getLotNumero(lot))}`, `
-                    <button type="button" data-click="show-lot-trace" data-id="${id}">Tracer</button>
-                    <button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>
-                    <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`)}
+            <div class="stock-lot-actions seulement-bureau">${actions}</div>
             </div>
+            ${glisseActionsHtml(actions)}
         </li>`;
 };
 
 const stockHorsVenteRowHtml = (ov, lot, now) => {
     const id = escapeHtml(lot.id);
     const num = escapeHtml(formatLotNumero(getLotNumero(lot)));
-    const quantite = Number(lot.quantite);
-    const qtyInvalide = !Number.isFinite(quantite) || quantite <= 0;
-    const raison = qtyInvalide
-        ? 'Quantité invalide : corrigez-la avec « Modifier » ou supprimez le lot'
-        : lot.bloque ? `Bloqué${lot.motifBlocage ? ` : ${lot.motifBlocage}` : ''}`
-        : getLotShelfLife(lot, now).text;
+    const qtyInvalide = lotQuantiteInvalide(lot);
+    const raison = stockRaisonHorsVente(lot, now);
     const action = qtyInvalide
         ? `<button type="button" class="btn btn-sm btn-secondary" data-click="edit-lot" data-id="${id}">Modifier</button>`
         : lot.bloque
@@ -279,7 +358,9 @@ const stockHorsVenteRowHtml = (ov, lot, now) => {
         ${qtyInvalide ? '' : `<button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>`}
         <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`);
     return `
-        <li class="stock-lot is-hors-vente">
+        <li class="glisse">
+            ${stockLotCarteHtml(lot, ov.couleurDe(lot.arome), now)}
+            <div class="stock-lot is-hors-vente seulement-bureau">
             <div class="stock-lot-id">
                 <span class="stock-lot-num">#${num}</span>
                 <span class="stock-lot-qty">${escapeHtml(String(lot.quantite ?? '?'))} bt</span>
@@ -289,7 +370,9 @@ const stockHorsVenteRowHtml = (ov, lot, now) => {
                 <div class="stock-lot-reason${lot.bloque && !qtyInvalide ? '' : ' is-danger'}">${escapeHtml(raison)}</div>
                 <div class="stock-lot-dates">${escapeHtml(stockLotDates(lot))}</div>
             </div>
-            <div class="stock-lot-actions">${action}${menu}</div>
+            <div class="stock-lot-actions seulement-bureau">${action}${menu}</div>
+            </div>
+            ${glisseActionsHtml(action + menu)}
         </li>`;
 };
 
@@ -306,16 +389,21 @@ const stockGroupHtml = (ov, cell, lots, now) => {
         </button>`).join('');
     const lotsHtml = lots.length === 0
         ? `<li class="stock-lot-empty">${cell.lots.length ? 'Aucun lot ne correspond aux filtres' : 'Aucun lot vendable'}</li>`
-        : lots.map(lot => stockLotRowHtml(lot, { premier: cell.lots.length > 1 && cell.lots[0] === lot, now, reservations: ov.parLot?.get(lot.id) || [] })).join('');
+        : lots.map(lot => stockLotRowHtml(lot, { couleur, premier: cell.lots.length > 1 && cell.lots[0] === lot, now, reservations: ov.parLot?.get(lot.id) || [] })).join('');
+    const manque = stockCellManque(cell);
+    const manqueHtml = manque > 0 ? `<li class="seulement-mobile">${carteTelHtml({
+        click: 'fiche-manque', id: cell.key, couleur, titre: `${nom} ${formatNom}`,
+        valeur: `${twinFmtInt(manque)} à produire`, ton: 'danger'
+    })}</li>` : '';
     return `
-        <div class="stock-group">
-            <div class="stock-group-head">
+        <div class="stock-group stock-group--vendable${lots.length || !manque ? '' : ' is-manque'}">
+            <div class="stock-group-head seulement-bureau">
                 <span class="aroma-tile-dot" style="background:${couleur}"></span>
                 <span class="stock-group-title">${escapeHtml(nom)} <span class="stock-group-format">· ${escapeHtml(formatNom)}</span></span>
                 <span class="stock-group-meta">${escapeHtml(`${twinFmtInt(cell.vendable)} vendables · ${twinFmtInt(cell.vendable - cell.reserve)} libres`)}</span>
             </div>
-            ${resasHtml ? `<div class="stock-resas">${resasHtml}</div>` : ''}
-            <ul class="stock-lot-list">${lotsHtml}</ul>
+            ${resasHtml ? `<div class="stock-resas seulement-bureau">${resasHtml}</div>` : ''}
+            <ul class="stock-lot-list">${lotsHtml}${manqueHtml}</ul>
         </div>`;
 };
 
@@ -502,14 +590,19 @@ const stockEpuisesHtml = (matches) => {
                     <div class="stock-section-head"><h2 class="stock-section-title" id="stockEpuisesTitle">Lots épuisés (traçabilité)</h2></div>
                     <div class="stock-group"><ul class="stock-lot-list">${matches.map(l => {
         const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(l.arome));
+        const tracer = `<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button>`;
         return `
-                            <li class="stock-lot is-hors-vente">
+                            <li class="glisse">
+                                ${carteTelHtml({ click: 'show-lot-trace', id: l.id, couleur: safeColor(arome?.couleur), titre: `${l.arome || '?'} ${l.format || '?'}`, valeur: 'Épuisé', sous: `#${formatLotNumero(l.numLot || l.id)}` })}
+                                <div class="stock-lot is-hors-vente seulement-bureau">
                                 <div class="stock-lot-id"><span class="stock-lot-num">#${escapeHtml(formatLotNumero(l.numLot || l.id))}</span><span class="stock-lot-qty">Épuisé</span></div>
                                 <div class="stock-lot-life">
                                     <div class="stock-lot-name"><span class="aroma-tile-dot" style="background:${safeColor(arome?.couleur)}"></span>${escapeHtml(l.arome || '?')} <span class="stock-group-format">· ${escapeHtml(l.format || '?')}</span></div>
                                     <div class="stock-lot-dates">${escapeHtml(stockLotDates({ dateProduction: l.dateProduction, dlc: l.dlc }))}</div>
                                 </div>
-                                <div class="stock-lot-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button></div>
+                                <div class="stock-lot-actions seulement-bureau">${tracer}</div>
+                                </div>
+                                ${glisseActionsHtml(tracer)}
                             </li>`;
     }).join('')}</ul></div>
                 </section>`;

@@ -169,6 +169,7 @@ const traceStatusBadge = (t) => {
 };
 
 // Parcours chronologique du lot : production, livraisons, ventes, sorties, ajustements, retours
+// (id, motif, note, effacable : fenêtre d'un lot de l'Historique sur téléphone)
 const traceJourneyItems = (t) => {
     const temps = (v) => { const ms = Date.parse(v || ''); return Number.isNaN(ms) ? 0 : ms; };
     const items = [];
@@ -185,14 +186,15 @@ const traceJourneyItems = (t) => {
             l.date && !l.dateEffective ? 'livraison prévue' : ''
         ].filter(Boolean).join(' · '),
         delta: -(Number(l.quantite) || 0),
-        commandeId: l.commandeId
+        commandeId: l.commandeId,
+        commandeNumero: l.commandeNumero
     }));
     [...t.ventes, ...t.sorties, ...t.ajustements].forEach(h => {
         const type = getHistoryType(h);
         const titre = type === 'vente' ? 'Vente directe'
             : type === 'ajust' ? `Ajustement${h.motif && h.motif !== 'correction' ? ` (${SORTIE_MOTIFS[h.motif] || h.motif})` : ''}`
             : SORTIE_MOTIFS[h.motif] || 'Sortie';
-        items.push({ kind: type, date: h.dateAdded, titre, detail: [h.clientNom, h.note].filter(Boolean).join(' — '), delta: getHistoryDelta(h) });
+        items.push({ kind: type, date: h.dateAdded, titre, detail: [h.clientNom, h.note].filter(Boolean).join(' — '), delta: getHistoryDelta(h), id: h.id, motif: h.motif, note: [h.clientNom, h.note].filter(Boolean).join(' — '), effacable: !h.productionId });
     });
     t.retours.forEach(r => items.push({
         kind: 'retour',

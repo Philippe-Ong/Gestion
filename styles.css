@@ -3014,6 +3014,20 @@ input[type="checkbox"] {
     .ptg-cell { min-height: 48px; }
 }
 
+/* Téléphone (v15.2, demande de l'utilisateur) : pas de cadre autour des jours vides ou à
+   venir, ni de ligne « Équipe » (son total est déjà dans le titre de la semaine) */
+@container ptg (max-width: 619px) {
+    .ptg-week-foot { display: none; }
+    .ptg-week > .ptg-week-row { padding: 10px 0; }
+    .ptg-cell { min-height: 40px; border-color: transparent; background: none; }
+    .ptg-cell.is-today:not(.has-hours) { border-color: transparent; }
+    .ptg-cell.is-future { visibility: hidden; }
+    .ptg-cell.has-hours { background: var(--primary-tint); }
+    .ptg-cell.has-hours .ptg-cell-value { font-size: 12.5px; }
+    .ptg-cell.is-live .ptg-cell-mark { top: 3px; right: 3px; width: 6px; height: 6px; }
+    .ptg-cell.is-warning { background: var(--bg-warning); }
+}
+
 /* Plages de la semaine : bloc repliable, présenté comme « Équipement » dans l'Inventaire */
 .ptg-plages { margin-bottom: 22px; }
 .ptg-plages-summary,
@@ -3391,6 +3405,7 @@ input[type="checkbox"] {
     gap: 10px;
     margin-bottom: 16px;
 }
+.hist-actions { display: contents; }
 .hist-summary-stat {
     flex: 1;
     background: var(--white);
@@ -6471,6 +6486,9 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 
 /* --- Plan comptable --- */
 .cpt-plan-row { padding: 0; }
+.cpt-plan-ajout { flex-shrink: 0; }
+.stock-group-head:has(> .cpt-plan-ajout) { flex-wrap: nowrap; }
+.stock-group-head > .stock-group-meta:has(+ .cpt-plan-ajout) { width: auto; padding-left: 0; }
 .cpt-plan-btn {
     display: flex;
     align-items: center;
@@ -7222,4 +7240,209 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 @media (max-width: 400px) {
     .page-toolbar-actions { gap: 6px; }
     .page-toolbar-actions > .btn { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Ligne à glisser (v15.2) : sur téléphone, glisser la ligne vers la gauche découvre
+   ses actions. Défilement natif avec accroche, sans geste géré en JavaScript. */
+.stock-group > .stock-lot-list:first-child > .glisse:first-child > .stock-lot { border-top: none; }
+.glisse:not(:first-child) > .inv-row { border-top: 1px solid var(--border-light); }
+.glisse:first-child > .inv-row { border-top: none; }
+.glisse:last-child > .settings-item { border-bottom: none; }
+.ptg-list > .glisse > .ptg-row { border-top: 1px solid var(--border-light); }
+@media (max-width: 768px) {
+    .glisse {
+        display: grid;
+        grid-template-columns: 100% max-content;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior: chain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .glisse::-webkit-scrollbar { display: none; }
+    :first-child > .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+    :last-child > .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+    .glisse > :first-child { scroll-snap-align: start; }
+    .glisse-actions { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; padding: 0 12px 0 6px; }
+    .glisse-actions { scroll-snap-align: end; background: var(--white); }
+    /* Le filet entre deux lignes continue au-dessus des actions */
+    .ptg-list > .glisse > .glisse-actions { border-top: 1px solid var(--border-light); }
+    .glisse:not(:last-child) > .settings-item + .glisse-actions { border-bottom: 1px solid var(--border-light); }
+    .glisse > :is(.settings-item, .ptg-row) { min-height: 68px; }
+    /* Icône ronde et son nom (choix de Philippe) ; l'icône vient de l'action (data-click) */
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn,
+    .glisse :is(.glisse-actions, .cpt-col-menu) .row-menu-btn {
+        --fond: var(--bg);
+        --trait: var(--text);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        min-width: 52px;
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        box-shadow: none;
+        background: none;
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 14px;
+        white-space: nowrap;
+    }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn:first-child { --fond: var(--primary); --trait: var(--white); }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn::before,
+    .glisse .row-menu-btn::before {
+        content: "";
+        box-sizing: border-box;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--fond);
+    }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn:first-child::before { border-color: var(--primary); }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: calc(50% - 9px);
+        width: 18px;
+        height: 18px;
+        background: var(--trait);
+        -webkit-mask: var(--icone) center / contain no-repeat;
+        mask: var(--icone) center / contain no-repeat;
+    }
+    .glisse .row-menu-btn svg { position: absolute; top: 11px; left: calc(50% - 8px); }
+    .glisse .row-menu-btn::after { content: "Plus"; }
+    .glisse .btn[data-click="show-lot-trace"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='6' r='2'/%3E%3Ccircle cx='19' cy='18' r='2'/%3E%3Cpath d='M7 6h7a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 4h7'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="sell-lot"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H5v16h4M14 8l4 4-4 4M18 12H9'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="show-lot-rappel"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6'/%3E%3C/svg%3E"); }
+    .glisse .btn:is([data-click="edit-lot"], [data-click="show-employe-modal"], [data-click="show-arome-modal"], [data-click="show-recette-modal"]) { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="inventaire-lots"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="inventaire-ajuster"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v8M8 8h8M8 18h8'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="prepare-bl-export"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M8 11l4 4 4-4M5 19h14'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="facture-ouvrir"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h5'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="hyg-details"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="show-client-details"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M5 20a7 7 0 0 1 14 0'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="compta-regler"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM6 9v6M18 9v6'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/svg%3E"); }
+    .glisse :is(.btn, .row-menu-btn):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+    /* Carte à deux lignes (v15.2) : l'essentiel, le détail est dans la fenêtre qu'elle ouvre */
+    .carte-tel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: center;
+        gap: 3px 12px;
+        width: 100%;
+        min-height: 72px;
+        padding: 14px 16px;
+        border: 0;
+        background: var(--white);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        scroll-snap-align: start;
+    }
+    .carte-tel:active { background: var(--bg); }
+    .carte-tel:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .carte-tel-titre, .carte-tel-valeur { font-size: 16px; font-weight: 600; }
+    .carte-tel-titre { overflow-wrap: anywhere; }
+    .carte-tel-titre .aroma-tile-dot { display: inline-block; margin-right: 9px; }
+    .carte-tel-valeur, .carte-tel-etat { text-align: right; font-variant-numeric: tabular-nums; }
+    .carte-tel-sous, .carte-tel-etat { font-size: 14px; color: var(--text-light); }
+    .carte-tel-sous:empty { display: none; }
+    .carte-tel-sous:empty + .carte-tel-etat { grid-column: 1 / -1; text-align: left; }
+    .carte-tel-sous:empty + .carte-tel-etat:empty { display: none; }
+    .carte-tel-barre { grid-column: 1 / -1; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--border-light); overflow: hidden; }
+    .carte-tel-barre i { display: block; height: 100%; background: var(--success-light); }
+    .carte-tel-barre.is-alerte i { background: var(--warning); }
+    .carte-tel-barre.is-danger i { background: var(--danger); }
+    .carte-tel-etat.is-ok { color: var(--success-dark); }
+    .carte-tel-etat.is-alerte { color: var(--warning-dark); }
+    :is(.carte-tel-etat, .carte-tel-valeur).is-danger { color: var(--danger); }
+    :is(.stock-lot-list, .inv-list) > li:not(:first-child) > :is(.carte-tel, .glisse-actions) { border-top: 1px solid var(--border-light); }
+    /* Historique : une carte par lot, filtres repliés */
+    .page-toolbar-actions:has(> .hist-actions) { display: none; }
+    .hist-recherche { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .hist-recherche .stock-search { flex: 1; min-width: 0; margin: 0; }
+    .hist-recherche .btn { min-height: 44px; }
+    .hist-filtres:not(.is-ouvert) { display: none; }
+    .hist-lots { border: 1px solid var(--border); border-radius: 6px; background: var(--white); overflow: hidden; }
+    .hist-lots:has(> .commande-empty) { border: 0; background: none; }
+    .hist-lots > .carte-tel + .carte-tel { border-top: 1px solid var(--border-light); }
+    .archives-cartes { margin: 0 -16px -14px; border-top: 1px solid var(--border-light); }
+    .archives-cartes > .carte-tel + .carte-tel { border-top: 1px solid var(--border-light); }
+    .archives-cartes > .carte-tel:last-child { border-radius: 0 0 5px 5px; }
+    .archives-cartes > p { margin: 0; padding: 20px 14px; }
+    /* Stock : les groupes par arôme × format forment une seule liste */
+    .stock-group--vendable:has(+ .stock-group--vendable) { margin-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .stock-group--vendable + .stock-group--vendable { border-top-color: var(--border-light); border-top-left-radius: 0; border-top-right-radius: 0; }
+    .stock-group--vendable:has(+ .stock-group--vendable) .glisse { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .stock-group--vendable + .stock-group--vendable .glisse { border-top-left-radius: 0; border-top-right-radius: 0; }
+    .stock-group.is-manque .stock-lot-empty { display: none; }
+
+    /* Hygiène : cartes de l'historique et fenêtre, un bloc par cuve */
+    .hyg-cartes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--white); overflow: hidden; }
+    .hyg-cartes > li + li > :is(.carte-tel, .glisse-actions) { border-top: 1px solid var(--border-light); }
+    .hyg-tel-bloc { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    .hyg-tel-bloc h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+    .hyg-tel-bloc h4 > span:last-child:not(.aroma-tile-dot) { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--text-light); }
+    .hyg-tel-bloc dl { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 0; }
+    .hyg-tel-bloc dt { font-size: 13px; color: var(--text-light); }
+    .hyg-tel-bloc dd { display: flex; flex-direction: column; margin: 2px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .hyg-tel-vide { color: var(--text-light); }
+
+    /* Bulletins de livraison : le cadre passe de la carte à la ligne */
+    .livraisons-list > .glisse {
+        margin-bottom: 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--white);
+    }
+
+    /* Comptabilité : les cellules d'action du tableau forment la partie découverte */
+    .cpt-journal, .cpt-journal tbody { display: block; }
+    .cpt-journal tr.glisse { grid-template-columns: calc(100% - 104px) 104px max-content; }
+    .cpt-journal tr.glisse > td { border: 0; }
+    .cpt-journal tr.glisse { border-bottom: 1px solid var(--border-light); }
+    .cpt-pieces tr.glisse { grid-template-columns: 100% max-content max-content; align-items: stretch; gap: 0; padding: 0; }
+    .cpt-pieces tr.glisse > .cpt-col-lib { grid-column: 1; padding: 12px 12px 6px; }
+    .cpt-pieces tr.glisse > .cpt-col-montant { padding: 0 12px 12px; }
+    .cpt-pieces tr.glisse > .cpt-col-menu { grid-column: 2; grid-row: 1 / span 2; }
+    .cpt-pieces tr.glisse > .cpt-col-action { grid-column: 3; grid-row: 1 / span 2; }
+    .cpt-table .glisse > .cpt-col-lib { scroll-snap-align: start; }
+    .cpt-table .glisse > .cpt-col-montant { width: auto; }
+    .cpt-table .glisse > :is(.cpt-col-menu, .cpt-col-action) { display: grid; align-items: center; width: auto; padding: 0 12px 0 6px; }
+    .cpt-pieces .glisse > .cpt-col-menu { padding-right: 2px; }
+    .cpt-journal .glisse > .cpt-col-menu, .cpt-pieces .glisse > .cpt-col-action { scroll-snap-align: end; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .glisse { scroll-behavior: smooth; }
+}
+
+/* Fenêtre de détail d'une carte (v15.2) */
+.fiche-nom { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.fiche-nom .aroma-tile-dot { display: inline-block; margin-right: 10px; }
+.fiche-etat { margin: 2px 0 0; font-size: 15px; color: var(--text-light); }
+.fiche-etat.is-ok { color: var(--success-dark); }
+.fiche-etat.is-alerte { color: var(--warning-dark); }
+.fiche-etat.is-danger { color: var(--danger); }
+.fiche-lignes { margin: 10px 0 0; }
+.fiche-lignes > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 6px 0; font-size: 15px; }
+.fiche-lignes > div + div { border-top: 1px solid var(--border-light); }
+.fiche-lignes dt { color: var(--text-light); }
+.fiche-lignes dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.fiche-lignes dd .btn { font-size: 15px; padding-right: 0; }
+.fiche-lignes dd .hist-entry-lot { font-size: 15px; }
+.fiche-lignes dd:has(> .hist-entry-del) { display: flex; align-items: center; flex-shrink: 0; margin-right: -10px; }
+@media (max-width: 768px) {
+    .modal-container:has(.fiche) .modal-footer { flex-direction: row; flex-wrap: wrap-reverse; }
+    .modal-container:has(.fiche) .modal-footer .btn { flex: 1 1 40%; width: auto; }
+    .modal-container:has(.fiche) .modal-footer :is(.btn-primary, .btn-ghost-danger) { flex-basis: 100%; }
 }

@@ -534,7 +534,7 @@ const showComptaCompteModal = (place) => {
     const c = ex?.comptes?.[place];
     if (!c) return;
     const classe = COMPTA_CLASSES.find(x => x.id === c.classe);
-    modal.show(`${classe?.label || 'Compte'} — emplacement ${place - COMPTA_CLASSES.slice(0, COMPTA_CLASSES.indexOf(classe)).reduce((s, x) => s + x.places, 0) + 1}`, `
+    modal.show(`${classe?.label || 'Compte'} — ${c.numero ? `compte ${c.numero}` : 'nouveau compte'}`, `
         <form id="comptaCompteForm" class="cpt-form" data-place="${place}" novalidate>
             <div class="form-row">
                 <div class="form-group"><label for="cptCNumero">Numéro</label><input type="text" id="cptCNumero" name="numero" inputmode="numeric" value="${escapeHtml(c.numero || '')}"></div>
