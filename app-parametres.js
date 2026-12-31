@@ -1250,7 +1250,7 @@ const lireClientsExcel = (data) => {
     const wsName = wb.SheetNames[0];
     const ws = wb.Sheets[wsName];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-    if (!rows || rows.length < 2) return [];
+    if (!rows || rows.length < 2) return { clients: [], colonnes: [] };
     const headers = rows[0].map(h => String(h).toLowerCase().trim());
     const findIdx = (names) => {
       for (let i = 0; i < names.length; i++) {
@@ -1271,7 +1271,7 @@ const lireClientsExcel = (data) => {
       modeFact: findIdx(['mode', 'facturation']),
       coord: findIdx(['coordonnées', 'coordonnees', 'contact'])
     };
-    if (idx.societe < 0 && idx.nom < 0) return [];
+    if (idx.societe < 0 && idx.nom < 0) return { clients: [], colonnes: [] };
     const newClients = [];
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
@@ -1293,7 +1293,89 @@ const lireClientsExcel = (data) => {
         actif: true
       });
     }
-    return newClients;
+    const champs = { '25cl': 'prix25cl', '50cl': 'prix50cl', '100cl': 'prix100cl' };
+    return { clients: newClients, colonnes: Object.keys(idx).filter(k => idx[k] >= 0).map(k => champs[k] || k) };
+};
+
+// Clients du fichier face à la liste actuelle : même société et même nom, sinon même
+// libellé. Un client retrouvé garde sa fiche (id, commandes, durée de vie, actif) et prend
+// les colonnes du fichier ; un absent n'est supprimé que s'il n'a pas de commande.
+const planImportClients = (imp, actuels, commandes) => {
+    if (!imp.remplacer) return { ajoutes: imp.clients, modifies: [], supprimes: [], gardes: [] };
+    const pris = new Set();
+    const cle = (c) => `${normalizeName(c.societe)}|${normalizeName(c.nom)}`;
+    const libelle = (c) => normalizeName(c.societe || c.nom);
+    const trouves = new Map();
+    [cle, libelle].forEach(par => imp.clients.forEach(n => {
+        if (trouves.has(n)) return;
+        const ancien = actuels.find(c => !pris.has(c.id) && par(c) === par(n));
+        if (!ancien) return;
+        pris.add(ancien.id);
+        trouves.set(n, ancien);
+    }));
+    const avecCommande = new Set(commandes.map(c => c.clientId));
+    const absents = actuels.filter(c => !pris.has(c.id));
+    return {
+        ajoutes: imp.clients.filter(n => !trouves.has(n)),
+        modifies: [...trouves].map(([n, ancien]) => ({ ...ancien, ...Object.fromEntries(imp.colonnes.map(k => [k, n[k]])) })),
+        supprimes: absents.filter(c => !avecCommande.has(c.id)),
+        gardes: absents.filter(c => avecCommande.has(c.id))
+    };
+};
+
+let clientsImport = null; // { fichier, clients, colonnes, remplacer }
+
+const showClientsImportModal = () => {
+    const imp = clientsImport;
+    if (!imp) return;
+    const actuels = DB.get('clients') || [];
+    const plan = planImportClients(imp, actuels, DB.get('commandes') || []);
+    const rang = (label, liste) => liste.length ? `<div class="ptg-import-bilan-row"><dt>${escapeHtml(label)}</dt><dd>${twinFmtInt(liste.length)}</dd></div>` : '';
+    modal.show('Importer des clients', `
+        <p class="ptg-import-file"><strong>${escapeHtml(imp.fichier)}</strong><span>${escapeHtml(dashPlural(imp.clients.length, 'client'))}</span></p>
+        ${actuels.length ? `<label class="cpt-check"><input type="checkbox" id="clientsImpRemplacer" data-change="import-clients-remplacer"${imp.remplacer ? ' checked' : ''}> Remplacer les clients actuels</label>` : ''}
+        <dl class="ptg-import-bilan">
+            ${rang('À ajouter', plan.ajoutes)}${rang('À mettre à jour', plan.modifies)}${rang('À supprimer', plan.supprimes)}${rang('Absents du fichier, gardés pour leurs commandes', plan.gardes)}
+        </dl>
+    `, `
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button type="button" class="btn btn-primary" data-click="import-clients-confirmer">${imp.remplacer ? 'Remplacer les clients' : `Importer ${escapeHtml(dashPlural(imp.clients.length, 'client'))}`}</button>
+    `);
+};
+
+const basculerRemplacementClients = (el) => {
+    if (!clientsImport) return;
+    clientsImport.remplacer = !!el.checked;
+    showClientsImportModal();
+};
+
+const importerClientsLus = async () => {
+    const imp = clientsImport;
+    if (!imp) return;
+    const session = _appSessionGen;
+    const preparer = () => planImportClients(imp, DB.get('clients') || [], DB.get('commandes') || []);
+    const prevu = preparer();
+    if (prevu.supprimes.length || prevu.modifies.length) {
+        const ok = await confirmDialog(`Remplacer les clients ? ${twinFmtInt(prevu.supprimes.length)} à supprimer, ${twinFmtInt(prevu.modifies.length)} à mettre à jour, ${twinFmtInt(prevu.ajoutes.length)} à ajouter.`,
+            { danger: true, confirmLabel: 'Remplacer' });
+        if (session !== _appSessionGen) return;
+        if (!ok) {
+            showClientsImportModal();
+            return;
+        }
+    }
+    // Relecture après la confirmation ; seuls les clients annoncés sont supprimés
+    const annonces = new Set(prevu.supprimes.map(c => c.id));
+    const plan = preparer();
+    const supprimes = new Set(plan.supprimes.map(c => c.id).filter(id => annonces.has(id)));
+    const modifies = new Map(plan.modifies.map(c => [c.id, c]));
+    if (!DB.set('clients', [...(DB.get('clients') || []).filter(c => !supprimes.has(c.id)).map(c => modifies.get(c.id) || c), ...plan.ajoutes])) return;
+    clientsImport = null;
+    modal.hide();
+    showToast(imp.remplacer
+        ? `Clients remplacés · ${supprimes.size} supprimé(s), ${modifies.size} mis à jour, ${plan.ajoutes.length} ajouté(s)`
+        : `${plan.ajoutes.length} client(s) importé(s)`);
+    renderCurrentView();
 };
 
 const importClientsExcel = async (event) => {
@@ -1306,15 +1388,14 @@ const importClientsExcel = async (event) => {
     }
     const session = _appSessionGen;
     try {
-        const nouveaux = lireClientsExcel(await fichier.arrayBuffer());
+        const { clients, colonnes } = lireClientsExcel(await fichier.arrayBuffer());
         if (session !== _appSessionGen) return;
-        if (!nouveaux.length) {
+        if (!clients.length) {
             showToast('Aucun client détecté. Vérifiez les colonnes Société ou Nom.', 'error');
             return;
         }
-        if (!DB.set('clients', [...DB.get('clients'), ...nouveaux])) return;
-        showToast(`${nouveaux.length} client(s) importé(s)`);
-        renderParametres();
+        clientsImport = { fichier: fichier.name, clients, colonnes, remplacer: false };
+        showClientsImportModal();
     } catch (e) {
         console.error('Import des clients :', e);
         showToast('Lecture du fichier clients impossible', 'error');

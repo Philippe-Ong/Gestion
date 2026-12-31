@@ -8,6 +8,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ### Nouveautés v15.3
 
+- **♻️ Remplacer à l’import Excel** — Les imports du Pointage, de la Comptabilité et des Clients ont aussi une case pour remplacer les données actuelles, avec confirmation : les heures des personnes du fichier sur la période du fichier, l’exercice du classeur, ou la liste des clients (ceux qui ont des commandes restent).
 - **📋 Remplacer l’inventaire** — La fenêtre « Importer un inventaire Excel » propose « Remplacer l’ancien inventaire » : les articles du fichier prennent ses quantités, prix et types, les nouveaux sont ajoutés, et ceux qui n’y sont plus sont supprimés après confirmation (chacun peut être décoché). Un article gardé conserve son seuil, son site d’achat et ses lots.
 
 ### Nouveautés v15.2

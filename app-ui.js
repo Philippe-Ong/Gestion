@@ -331,6 +331,8 @@ CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventai
 CLICK_HANDLERS['inventaire-comptage-enregistrer'] = (el) => enregistrerComptageInventaire(el);
 CLICK_HANDLERS['inventaire-compte-egal'] = (el) => reprendreStockComptage(el.getAttribute('data-cle'));
 CHANGE_HANDLERS['import-clients-excel'] = (el, e) => importClientsExcel(e);
+CHANGE_HANDLERS['import-clients-remplacer'] = (el) => basculerRemplacementClients(el);
+CLICK_HANDLERS['import-clients-confirmer'] = () => importerClientsLus();
 
 // ---------------------------------------------------------------------------
 // Paramètres CRUD

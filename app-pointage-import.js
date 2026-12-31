@@ -13,6 +13,8 @@
 // employé, jour, début et fin) est sautée, une plage qui en chevauche une
 // autre (enregistrée, ou plus haut dans le fichier) aussi ; rien n'est modifié
 // ni supprimé. Un fichier complété depuis peut donc être réimporté.
+// « Remplacer les heures de cette période » (v15.3) supprime d'abord les plages
+// enregistrées des personnes importées, du premier au dernier jour du fichier.
 
 const POINTAGE_IMPORT_NOUVEAU = '__nouveau__';
 let pointageImport = null; // fichier analysé : { fichier, feuille, lignes, selection }
@@ -206,6 +208,36 @@ const planPointageImport = (lignes, choix, toutes, now = new Date()) => {
     return plan;
 };
 
+// Plages que le fichier remplace : celles des personnes importées, du premier au
+// dernier jour importable du fichier, sauf une plage en cours
+const ptgImportRemplacees = (lignes, choix, toutes, now = new Date()) => {
+    const { nouvelles } = planPointageImport(lignes, choix, [], now);
+    const jours = nouvelles.map(x => x.plage.date).sort();
+    const personnes = new Set(nouvelles.map(x => x.plage.employeId));
+    const debut = jours[0] || '';
+    const fin = jours[jours.length - 1] || '';
+    return {
+        debut, fin,
+        plages: toutes.filter(p => personnes.has(p.employeId) && p.date >= debut && p.date <= fin && (p.heureFin || pointageOubli(p, now)))
+    };
+};
+
+// Plan de l'import, avec ou sans remplacement ; une plage identique garde sa fiche
+const planImportHeures = (imp, choix, toutes, now = new Date()) => {
+    if (!imp.remplacer) return { ...planPointageImport(imp.lignes, choix, toutes, now), supprimees: [] };
+    const { debut, fin, plages } = ptgImportRemplacees(imp.lignes, choix, toutes, now);
+    const retirees = new Set(plages);
+    const plan = planPointageImport(imp.lignes, choix, toutes.filter(p => !retirees.has(p)), now);
+    plan.nouvelles.forEach(x => {
+        const meme = plages.find(p => retirees.has(p) && p.employeId === x.plage.employeId && p.date === x.plage.date
+            && p.heureDebut === x.plage.heureDebut && p.heureFin === x.plage.heureFin);
+        if (!meme) return;
+        retirees.delete(meme);
+        x.id = meme.id;
+    });
+    return { ...plan, supprimees: [...retirees], debut, fin };
+};
+
 // Menu de chaque personne : clé → valeur choisie ; puis employé visé (un
 // nouvel employé est propre à chaque personne)
 const lireSelectionImport = (form) => new Map([...form.querySelectorAll('select[data-cle]')]
@@ -300,6 +332,7 @@ const showPointageImportModal = () => {
                 <span>${escapeHtml([imp.feuille, dashPlural(imp.lignes.length, 'ligne'), periode].filter(Boolean).join(' · '))}</span>
             </p>
             ${personnes.length ? `<ul class="ptg-list ptg-import-people">${personnes.map(personneHtml).join('')}</ul>` : ''}
+            ${(DB.get('pointages') || []).length ? `<label class="cpt-check"><input type="checkbox" id="ptgImpRemplacer" data-change="pointage-import-personne"${imp.remplacer ? ' checked' : ''}> Remplacer les heures de cette période</label>` : ''}
             <dl class="ptg-import-bilan" id="ptgImpBilan"></dl>
             <div id="ptgImpVerifier"></div>
         </form>
@@ -317,7 +350,8 @@ const majPointageImport = () => {
     if (!imp || !form) return;
     const now = new Date();
     imp.selection = lireSelectionImport(form);
-    const plan = planPointageImport(imp.lignes, choixImport(imp.selection), DB.get('pointages') || [], now);
+    imp.remplacer = !!document.getElementById('ptgImpRemplacer')?.checked;
+    const plan = planImportHeures(imp, choixImport(imp.selection), DB.get('pointages') || [], now);
     const duree = (liste) => twinFmtDuration(liste.reduce((s, x) => s + pointageDuree(x.plage, now), 0));
     form.querySelectorAll('select[data-cle]').forEach(sel => {
         const cle = sel.getAttribute('data-cle');
@@ -334,6 +368,7 @@ const majPointageImport = () => {
     if (bilan) {
         bilan.innerHTML = [
             rang('À importer', plan.nouvelles.length ? `${dashPlural(plan.nouvelles.length, 'plage')} · ${duree(plan.nouvelles)}` : 'aucune plage'),
+            plan.supprimees.length ? rang('À supprimer', dashPlural(plan.supprimees.length, 'plage')) : '',
             plan.presentes.length ? rang('Déjà enregistrées', twinFmtInt(plan.presentes.length)) : '',
             plan.conflits.length ? rang('Chevauchements', twinFmtInt(plan.conflits.length)) : '',
             plan.incompletes.length ? rang('À corriger', twinFmtInt(plan.incompletes.length)) : '',
@@ -371,27 +406,42 @@ const majPointageImport = () => {
     const ok = document.getElementById('ptgImpOk');
     if (ok) {
         ok.disabled = plan.nouvelles.length === 0;
-        ok.textContent = plan.nouvelles.length ? `Importer ${dashPlural(plan.nouvelles.length, 'plage')}` : 'Importer';
+        ok.textContent = imp.remplacer ? 'Remplacer les heures' : plan.nouvelles.length ? `Importer ${dashPlural(plan.nouvelles.length, 'plage')}` : 'Importer';
     }
 };
 
-const importerPointagesExcel = () => {
+const importerPointagesExcel = async () => {
     const imp = pointageImport;
     const form = document.getElementById('pointageImportForm');
     if (!imp || !form) return;
     const now = new Date();
     const selection = lireSelectionImport(form);
+    imp.selection = selection;
+    imp.remplacer = !!document.getElementById('ptgImpRemplacer')?.checked;
+    const prevu = planImportHeures(imp, choixImport(selection), DB.get('pointages') || [], now);
+    if (prevu.nouvelles.length && prevu.supprimees.length) {
+        const session = _appSessionGen;
+        const rejetees = prevu.incompletes.length + prevu.conflits.length;
+        const ok = await confirmDialog(`Remplacer les heures du ${formatDate(prevu.debut)} au ${formatDate(prevu.fin)} ? `
+            + `${dashPlural(prevu.supprimees.length, 'plage supprimée', 'plages supprimées')}, ${twinFmtInt(prevu.nouvelles.length)} dans le fichier.`
+            + (rejetees ? ` ${dashPlural(rejetees, 'ligne à vérifier ne sera pas importée', 'lignes à vérifier ne seront pas importées')}.` : ''),
+        { danger: true, confirmLabel: 'Remplacer' });
+        if (session !== _appSessionGen) return;
+        if (!ok) {
+            showPointageImportModal();
+            return;
+        }
+    }
     // Relecture au moment d'importer : les employés et les plages ajoutés ou
     // retirés entre-temps (ici ou sur un autre appareil) sont pris en compte
     const employees = DB.get('employees') || [];
     if ([...selection.values()].some(v => v && v !== POINTAGE_IMPORT_NOUVEAU && !employees.some(e => e.id === v))) {
         showToast('Un employé choisi a été supprimé sur un autre appareil : vérifiez les correspondances', 'error');
-        imp.selection = selection;
         showPointageImportModal();
         return;
     }
     const toutes = DB.get('pointages') || [];
-    const plan = planPointageImport(imp.lignes, choixImport(selection), toutes, now);
+    const plan = planImportHeures(imp, choixImport(selection), toutes, now);
     if (plan.nouvelles.length === 0) {
         showToast('Aucune nouvelle plage à importer', 'warning');
         majPointageImport();
@@ -404,17 +454,19 @@ const importerPointagesExcel = () => {
         const [prenom, ...nom] = ligne.personne.split(/\s+/);
         crees.set(plage.employeId, { id: generateId(), nom: nom.join(' '), prenom, actif: true });
     });
-    const nouvelles = plan.nouvelles.map(({ plage }) => ({
-        id: generateId(), ...plage, employeId: crees.get(plage.employeId)?.id || plage.employeId
+    const nouvelles = plan.nouvelles.map(({ id, plage }) => ({
+        id: id || generateId(), ...plage, employeId: crees.get(plage.employeId)?.id || plage.employeId
     }));
-    const changements = { pointages: [...toutes, ...nouvelles] };
+    const retirees = new Set([...plan.supprimees.map(p => p.id), ...nouvelles.map(p => p.id)]);
+    const changements = { pointages: [...toutes.filter(p => !retirees.has(p.id)), ...nouvelles] };
     if (crees.size) changements.employees = [...employees, ...crees.values()];
-    if (!DB.setMany(changements, 'import des heures')) return;
+    if (!DB.setMany(changements, imp.remplacer ? 'remplacement des heures' : 'import des heures')) return;
 
     pointageImport = null;
     modal.hide();
     showToast([
         dashPlural(nouvelles.length, 'plage importée', 'plages importées'),
+        plan.supprimees.length ? dashPlural(plan.supprimees.length, 'supprimée') : '',
         crees.size ? dashPlural(crees.size, 'employé créé', 'employés créés') : '',
         'synchronisation en attente'
     ].filter(Boolean).join(' · '));

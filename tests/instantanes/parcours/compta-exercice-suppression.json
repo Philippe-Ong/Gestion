@@ -193,6 +193,36 @@
    "chemin": "tables/compta_ecritures/records/ecr-1"
   },
   {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "13": [
+      "ecr-2"
+     ],
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/compta_ecritures/records/ecr-2",
    "donnees": {
@@ -229,6 +259,33 @@
    "chemin": "tables/compta_ecritures/records/ecr-2"
   },
   {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/compta_ecritures/records/ecr-3",
    "donnees": {
@@ -258,6 +315,30 @@
    "chemin": "tables/compta_ecritures/records/ecr-3"
   },
   {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/compta_ecritures/records/ecr-4",
    "donnees": {
@@ -282,6 +363,27 @@
    "chemin": "tables/compta_ecritures/records/ecr-4"
   },
   {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/compta_ecritures/records/ecr-5",
    "donnees": {
@@ -304,6 +406,24 @@
   {
    "type": "delete",
    "chemin": "tables/compta_ecritures/records/ecr-5"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
   },
   {
    "type": "update",
@@ -336,6 +456,21 @@
    "chemin": "tables/compta_ecritures/records/ecr-6"
   },
   {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/compta_ecritures/records/ecr-7",
    "donnees": {
@@ -358,6 +493,18 @@
   {
    "type": "delete",
    "chemin": "tables/compta_ecritures/records/ecr-7"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
   },
   {
    "type": "update",
@@ -387,6 +534,14 @@
   {
    "type": "delete",
    "chemin": "tables/compta_ecritures/records/_000000020000"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {}
+   }
   },
   {
    "type": "set",

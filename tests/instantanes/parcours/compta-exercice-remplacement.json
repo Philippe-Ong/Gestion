@@ -1,0 +1,674 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "14": [
+      "ecr-3"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [],
+     "facture": {
+      "ecritureId": "_000000020000",
+      "date": "2026-06-15",
+      "livreLe": "2026-06-16",
+      "articles": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "offert": true,
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0
+       }
+      ],
+      "autres": [],
+      "choix": {
+       "livraison": "offerte",
+       "poste": false,
+       "caissesVertesRendues": 0,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0,
+        "offert": true
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison offerte",
+        "prix": 0
+       }
+      ],
+      "total": 45,
+      "destinataire": {
+       "societe": "",
+       "nom": "Épicerie Bio",
+       "adresse": "Rue 2, 1630 Bulle",
+       "localite": ""
+      },
+      "prive": false
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-15",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2026-07-15"
+     },
+     "livraisonId": "bl2"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "création de facture",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null,
+    "numerosJournal": [
+     {
+      "id": "_000000020000",
+      "annee": 2026,
+      "avant": 19,
+      "ligne": 19
+     }
+    ]
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/ecr-2",
+   "donnees": {
+    "record": {
+     "id": "ecr-2",
+     "annee": 2026,
+     "ligne": 13,
+     "date": "2026-02-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac",
+     "montant": 900
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/ecr-6",
+   "donnees": {
+    "record": {
+     "id": "ecr-6",
+     "annee": 2026,
+     "ligne": 17,
+     "date": "2026-05-20",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture BL 120 (corrigé)",
+     "montant": 76,
+     "livraisonId": "bl1",
+     "piece": {
+      "texte": "BL 120",
+      "tiers": "Café du Lac",
+      "echeance": "2026-06-19"
+     }
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-3",
+   "donnees": {
+    "record": {
+     "id": "ecr-3",
+     "annee": 2026,
+     "ligne": 14,
+     "date": "2026-02-15",
+     "debit": "4000",
+     "credit": "2010",
+     "libelle": "Sucre et hibiscus",
+     "montant": 312.4,
+     "piece": {
+      "texte": "Facture 88",
+      "tiers": "Herboristerie",
+      "echeance": "2026-03-15"
+     }
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-3"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "15": [
+      "ecr-4"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-4",
+   "donnees": {
+    "record": {
+     "id": "ecr-4",
+     "annee": 2026,
+     "ligne": 15,
+     "date": "2026-03-01",
+     "debit": "1001",
+     "credit": "1010",
+     "libelle": "Acompte Café du Lac",
+     "montant": 500
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-4"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "16": [
+      "ecr-5"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-5",
+   "donnees": {
+    "record": {
+     "id": "ecr-5",
+     "annee": 2026,
+     "ligne": 16,
+     "date": "2026-04-30",
+     "debit": "5000",
+     "credit": "1001",
+     "libelle": "Salaires avril",
+     "montant": 4100
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-5"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "18": [
+      "ecr-7"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-7",
+   "donnees": {
+    "record": {
+     "id": "ecr-7",
+     "annee": 2026,
+     "ligne": 18,
+     "date": "2026-05-25",
+     "debit": "9999",
+     "credit": "1000",
+     "libelle": "Compte inconnu",
+     "montant": 10
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-7"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "19": [
+      "_000000020000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-15",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2026-07-15"
+     },
+     "livraisonId": "bl2"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/_000000020000"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "17": [
+      "ecr-6"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": []
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2026",
+   "donnees": {
+    "derniere": 19,
+    "lignes": {
+     "12": [
+      "ecr-1"
+     ],
+     "13": [
+      "ecr-2"
+     ],
+     "17": [
+      "ecr-6"
+     ],
+     "19": [
+      "ecr-2026-19"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/ecr-2026-19",
+   "donnees": {
+    "record": {
+     "id": "ecr-2026-19",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-20",
+     "debit": "6000",
+     "credit": "1001",
+     "libelle": "Loyer juin",
+     "montant": 1200
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "compta_ecritures": {
+   "ajoutees": [
+    {
+     "id": "ecr-2026-19",
+     "annee": 2026,
+     "ligne": 19,
+     "date": "2026-06-20",
+     "debit": "6000",
+     "credit": "1001",
+     "libelle": "Loyer juin",
+     "montant": 1200
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "ecr-2",
+     "annee": 2026,
+     "ligne": 13,
+     "date": "2026-02-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac",
+     "montant": 900
+    },
+    {
+     "id": "ecr-6",
+     "annee": 2026,
+     "ligne": 17,
+     "date": "2026-05-20",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture BL 120 (corrigé)",
+     "montant": 76,
+     "livraisonId": "bl1",
+     "piece": {
+      "texte": "BL 120",
+      "tiers": "Café du Lac",
+      "echeance": "2026-06-19"
+     }
+    }
+   ],
+   "retirees": [
+    "ecr-3",
+    "ecr-4",
+    "ecr-5",
+    "ecr-7"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Facture créée. Son numéro sera attribué à la synchronisation.",
+  "success : Exercice 2026 remplacé",
+  "success : Exercice 2026 remplacé"
+ ],
+ "erreurs": []
+}

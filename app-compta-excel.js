@@ -185,8 +185,40 @@ const comptaReferencesAnterieures = (libelle) => {
     return refs;
 };
 
-// Plan d'import sur les données enregistrées à cet instant (ajout et mise à jour, jamais de suppression)
-const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, remplacerPlan = false } = {}) => {
+// Remplacement de l'exercice (v15.3) : une écriture enregistrée est la même que celle du
+// fichier si le n°, les comptes et le montant sont les mêmes ; elle garde alors son BL, sa
+// pièce, son écart ignoré et ses paiements d'un autre exercice. Le n° garde toujours son id
+// (l'index du journal du serveur le lui réserve).
+const comptaPlanRemplacement = (imp, toutes) => {
+    const anciennes = comptaEcrituresDe(imp.annee, toutes);
+    const parLigne = new Map(anciennes.map(e => [e.ligne, e]));
+    const gardees = new Set(imp.ecritures.filter(l => {
+        const e = parLigne.get(l.ligne);
+        return e && comptaNum(e.debit) === l.debit && comptaNum(e.credit) === l.credit && comptaRound(e.montant) === comptaRound(l.montant);
+    }).map(l => parLigne.get(l.ligne)));
+    const disparues = anciennes.filter(e => !gardees.has(e));
+    const ids = new Set(anciennes.map(e => e.id));
+    const idsDisparus = new Set(disparues.map(e => e.id));
+    const autres = toutes.filter(e => e.annee !== imp.annee);
+    const idsAutres = new Set(autres.map(e => e.id));
+    const reprendre = (e) => {
+        const ancienne = parLigne.get(e.ligne);
+        if (!ancienne) return ids.has(e.id) || idsAutres.has(e.id) ? { ...e, id: generateId() } : e;
+        if (!gardees.has(ancienne)) return { ...e, id: ancienne.id };
+        const reprise = { ...e, id: ancienne.id };
+        ['livraisonId', 'ecartIgnore', 'piece'].forEach(k => { if (ancienne[k] !== undefined) reprise[k] = ancienne[k]; });
+        const versements = comptaVersements(ancienne, toutes).filter(v => !idsDisparus.has(v.ecritureId));
+        return versements.some(v => idsAutres.has(v.ecritureId)) ? comptaAffecter(reprise, versements) : reprise;
+    };
+    return { autres, disparues, reprendre };
+};
+
+// Plan d'import sur les données enregistrées à cet instant : ajout et mise à jour ; avec
+// `remplacer`, l'exercice du fichier repart de zéro et ses autres écritures disparaissent
+const planComptaImport = (imp, enregistrees, exercices, { remplacerModifiees = false, remplacerPlan = false, remplacer = false } = {}) => {
+    const remplacement = remplacer ? comptaPlanRemplacement(imp, enregistrees) : null;
+    const toutes = remplacement ? remplacement.autres : enregistrees;
+    remplacerPlan = remplacerPlan || remplacer;
     const existant = exercices.find(x => x.annee === imp.annee) || null;
     const ex = existant && !remplacerPlan ? existant : {
         ...(existant || {}), ...imp.exercice,
@@ -218,7 +250,7 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
         return e;
     };
     nouvelles.forEach(l => {
-        let e = construire(l);
+        let e = remplacement ? remplacement.reprendre(construire(l)) : construire(l);
         if (resultat.has(e.id)) e = { ...e, id: generateId() };
         resultat.set(e.id, e);
     });
@@ -312,7 +344,10 @@ const planComptaImport = (imp, toutes, exercices, { remplacerModifiees = false, 
     });
 
     const totauxRetires = comptaEcrituresDe(imp.annee, toutes).filter(ligneTotal).length;
-    return { ex, existant, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste, anterieures, totauxRetires, aVerifier: [...aVerifier] };
+    const idsResultat = new Set(liste.map(e => e.id));
+    const disparues = remplacement?.disparues || [];
+    const supprimees = disparues.filter(e => !idsResultat.has(e.id));
+    return { ex, existant, disparues, supprimees, planDiffere, nouvelles, modifiees, presentes, regleesDepuis, liste, anterieures, totauxRetires, aVerifier: [...aVerifier] };
 };
 
 const showComptaImportModal = () => {
@@ -337,10 +372,14 @@ const showComptaImportModal = () => {
 
 const lireComptaImportOptions = () => {
     const form = document.getElementById('comptaImportForm');
-    return {
-        remplacerModifiees: !!form?.elements.remplacerModifiees?.checked,
-        remplacerPlan: !!form?.elements.remplacerPlan?.checked
+    // Case absente de la fenêtre : dernier choix (fenêtre rouverte après la confirmation)
+    const lire = (nom) => {
+        const el = form?.querySelector(`[name="${nom}"]`);
+        return el ? !!el.checked : !!comptaImport?.options?.[nom];
     };
+    const options = { remplacer: lire('remplacer'), remplacerModifiees: lire('remplacerModifiees'), remplacerPlan: lire('remplacerPlan') };
+    if (comptaImport) comptaImport.options = options;
+    return options;
 };
 
 const majComptaImport = () => {
@@ -359,6 +398,7 @@ const majComptaImport = () => {
         rang('Exercice', plan.existant ? `${imp.annee} (déjà présent)` : `${imp.annee} (nouveau)`),
         rang('Plan comptable', `${dashPlural(plan.ex.comptes.filter(comptaCompteActif).length, 'compte')}`),
         rang('À importer', plan.nouvelles.length ? dashPlural(plan.nouvelles.length, 'écriture') : 'aucune écriture'),
+        plan.supprimees.length ? rang('À supprimer', dashPlural(plan.supprimees.length, 'écriture')) : '',
         plan.presentes.length ? rang('Déjà enregistrées', twinFmtInt(plan.presentes.length)) : '',
         plan.modifiees.length ? rang('Modifiées dans le fichier', twinFmtInt(plan.modifiees.length)) : '',
         plan.aVerifier.length ? rang('Règlements à vérifier dans le journal', plan.aVerifier.join(', ')) : '',
@@ -373,8 +413,9 @@ const majComptaImport = () => {
     const opts = document.getElementById('cptImpOptions');
     const coche = (name, label, checked) => `<label class="cpt-check"><input type="checkbox" name="${name}" data-change="compta-import-option"${checked ? ' checked' : ''}> ${escapeHtml(label)}</label>`;
     opts.innerHTML = [
+        plan.existant ? coche('remplacer', `Remplacer l'exercice ${imp.annee}`, options.remplacer) : '',
         plan.modifiees.length ? coche('remplacerModifiees', `Remplacer les ${plan.modifiees.length} écritures modifiées`, options.remplacerModifiees) : '',
-        plan.existant && plan.planDiffere ? coche('remplacerPlan', "Remplacer le plan comptable et le bilan d'ouverture", options.remplacerPlan) : ''
+        plan.existant && plan.planDiffere && !options.remplacer ? coche('remplacerPlan', "Remplacer le plan comptable et le bilan d'ouverture", options.remplacerPlan) : ''
     ].join('');
 
     const zone = document.getElementById('cptImpVerifier');
@@ -387,21 +428,86 @@ const majComptaImport = () => {
             </ul>
         </details>` : '';
 
-    const aFaire = plan.nouvelles.length + (options.remplacerModifiees ? plan.modifiees.length : 0) + plan.regleesDepuis + plan.anterieures.length + plan.totauxRetires + (!plan.existant || options.remplacerPlan ? 1 : 0);
+    const aFaire = plan.nouvelles.length + (options.remplacerModifiees ? plan.modifiees.length : 0) + plan.regleesDepuis + plan.anterieures.length + plan.totauxRetires + (!plan.existant || options.remplacerPlan || options.remplacer ? 1 : 0);
     const ok = document.getElementById('cptImpOk');
     if (ok) {
         ok.disabled = aFaire === 0;
-        ok.textContent = plan.nouvelles.length ? `Importer ${dashPlural(plan.nouvelles.length, 'écriture')}` : 'Importer';
+        ok.textContent = options.remplacer ? `Remplacer l'exercice ${imp.annee}` : plan.nouvelles.length ? `Importer ${dashPlural(plan.nouvelles.length, 'écriture')}` : 'Importer';
     }
 };
 
-const importerComptaExcel = () => {
+// Remplacement de l'exercice du fichier : mêmes règles que sa suppression pour les écritures
+// qui disparaissent (refusé si un paiement les relie à un autre exercice, factures retirées
+// de leurs BL, lien enlevé des articles d'inventaire)
+const remplacerComptaExercice = async (imp, options) => {
+    const session = _appSessionGen;
+    const preparer = () => {
+        const exercices = DB.get('compta_exercices') || [];
+        const toutes = DB.get('compta_ecritures') || [];
+        const livraisons = DB.get('livraisons') || [];
+        const inventaire = DB.get('inventaire') || [];
+        const plan = planComptaImport(imp, toutes, exercices.slice().sort((a, b) => a.annee - b.annee), options);
+        const autres = toutes.filter(e => e.annee !== imp.annee);
+        const liens = comptaLiensSuppressionExercice(imp.annee, [...autres, ...plan.disparues], livraisons, inventaire);
+        return { exercices, livraisons, inventaire, plan, autres, liens };
+    };
+    const refuser = ({ liens }) => {
+        if (!liens.autresAnnees.length) return false;
+        showToast(`Un paiement relie cet exercice à l'écriture n° ${comptaNumeroPiece(liens.autresAnnees[0], imp.annee)}. Supprimez d'abord ce paiement.`, 'error');
+        return true;
+    };
+    const avant = preparer();
+    if (refuser(avant)) return;
+    const nbFactures = avant.liens.factures.length;
+    const ok = await confirmDialog(`Remplacer l'exercice ${imp.annee} ? ${dashPlural(avant.plan.supprimees.length, 'écriture supprimée', 'écritures supprimées')}, ${twinFmtInt(avant.plan.nouvelles.length)} dans le fichier.`
+        + (nbFactures ? ` ${nbFactures === 1 ? 'Une facture est retirée de son BL' : `${nbFactures} factures sont retirées de leurs BL`}.` : ''),
+    { danger: true, confirmLabel: 'Remplacer' });
+    if (session !== _appSessionGen) return;
+    if (!ok) {
+        showComptaImportModal();
+        return;
+    }
+    // Relecture au moment d'écrire
+    const { exercices, livraisons, inventaire, plan, autres, liens } = preparer();
+    if (refuser({ liens })) return;
+    if (plan.supprimees.length !== avant.plan.supprimees.length || liens.factures.length !== nbFactures) {
+        showToast('Cet exercice a changé. Vérifiez le bilan avant de le remplacer.', 'warning');
+        showComptaImportModal();
+        return;
+    }
+    const anterieures = new Map(plan.anterieures.map(e => [e.id, e]));
+    const factures = new Set(liens.factures.map(l => l.id));
+    const pieces = new Set(liens.pieces.map(i => i.id));
+    const changements = {
+        compta_exercices: [...exercices.filter(x => x.annee !== imp.annee), plan.ex],
+        compta_ecritures: [...autres.map(e => anterieures.get(e.id) || e), ...plan.liste]
+    };
+    if (factures.size) changements.livraisons = livraisons.map(l => { if (!factures.has(l.id)) return l; const { facture, ...reste } = l; return reste; });
+    if (pieces.size) changements.inventaire = inventaire.map(i => { if (!pieces.has(i.id)) return i; const { ecritureId, ...reste } = i; return reste; });
+    if (!DB.setMany(changements)) return;
+    terminerImportCompta(imp, `Exercice ${imp.annee} remplacé`);
+};
+
+const terminerImportCompta = (imp, message) => {
+    DB.setFilter('compta_annee', String(imp.annee));
+    comptaImport = null;
+    modal.hide();
+    showToast(message);
+    if (window.location.hash.slice(1).split('?')[0] === 'comptabilite') renderCurrentView();
+    else gotoPage('comptabilite');
+};
+
+const importerComptaExcel = async () => {
     const imp = comptaImport;
     if (!imp) return;
+    if (lireComptaImportOptions().remplacer && (DB.get('compta_exercices') || []).some(x => x.annee === imp.annee)) {
+        await remplacerComptaExercice(imp, comptaImport.options);
+        return;
+    }
     // Relecture au moment d'importer
     const exercices = DB.get('compta_exercices') || [];
     const toutes = DB.get('compta_ecritures') || [];
-    const options = lireComptaImportOptions();
+    const options = { ...lireComptaImportOptions(), remplacer: false };
     const plan = planComptaImport(imp, toutes, exercices.slice().sort((a, b) => a.annee - b.annee), options);
     if (!plan.existant || options.remplacerPlan) {
         const autres = exercices.filter(x => x.annee !== imp.annee);
@@ -410,12 +516,7 @@ const importerComptaExcel = () => {
     const ids = new Set([...plan.liste, ...plan.anterieures].map(e => e.id));
     const suivantes = [...toutes.filter(e => e.annee !== imp.annee && !ids.has(e.id)), ...plan.anterieures, ...plan.liste];
     if (!DB.set('compta_ecritures', suivantes)) return;
-    DB.setFilter('compta_annee', String(imp.annee));
-    comptaImport = null;
-    modal.hide();
-    showToast(plan.nouvelles.length ? `${dashPlural(plan.nouvelles.length, 'écriture')} importée${plan.nouvelles.length > 1 ? 's' : ''}` : 'Comptabilité mise à jour');
-    if (window.location.hash.slice(1).split('?')[0] === 'comptabilite') renderCurrentView();
-    else gotoPage('comptabilite');
+    terminerImportCompta(imp, plan.nouvelles.length ? `${dashPlural(plan.nouvelles.length, 'écriture')} importée${plan.nouvelles.length > 1 ? 's' : ''}` : 'Comptabilité mise à jour');
 };
 
 // =============================================================================

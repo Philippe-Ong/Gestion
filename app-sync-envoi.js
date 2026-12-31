@@ -719,7 +719,15 @@ const v11TransactionOperation = (op, session, { ref, traceRef, sourceJournal, ne
         // Exercice supprimé : l'index de son journal ne garde que les écritures restées sur le
         // serveur, pour qu'un exercice recréé numérote de nouveau depuis la première ligne
         const journal = v11SuppressionExercice(op) && sourceJournal ? await transaction.get(sourceJournal.ref) : null;
+        // Écriture supprimée : son n° redevient libre pour un import, sans être redonné à une facture
+        const indexLigne = op.table === 'compta_ecritures' && Number.isSafeInteger(base.annee) && v11JournalLigneValide(base.ligne)
+            ? await transaction.get(v11RefJournal(base.annee)) : null;
         transaction.delete(ref);
+        if (indexLigne?.exists() && indexLigne.data().lignes?.[base.ligne]?.includes(op.recordId)) {
+            const { [base.ligne]: titulaires, ...lignes } = indexLigne.data().lignes;
+            const restants = titulaires.filter(id => id !== op.recordId);
+            transaction.set(v11RefJournal(base.annee), { ...indexLigne.data(), lignes: restants.length ? { ...lignes, [base.ligne]: restants } : lignes });
+        }
         if (journal?.exists()) transaction.set(sourceJournal.ref, sourceJournal.initial);
         if (traceRef) v11EcrireTracesAudit(transaction, op.id, [{
             table: op.table, recordId: op.recordId, before: remoteRecord, after: null
