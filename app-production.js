@@ -670,7 +670,8 @@ const productionJournalHtml = () => {
         const annulable = !productionAnnulationBlocage(p);
         const premierLot = p.formats.find(f => f.lotId)?.lotId;
         return `
-            <li class="stock-lot prod-journal-row">
+            <li class="glisse">
+                <div class="stock-lot prod-journal-row">
                 <div class="stock-lot-id">
                     <span class="stock-lot-num">#${escapeHtml(formatLotNumero(p.numLot))}</span>
                     <span class="stock-lot-qty">${escapeHtml(`${twinFmtInt(p.quantite)} bt`)}</span>
@@ -682,10 +683,12 @@ const productionJournalHtml = () => {
                     ${couts.length ? `<div class="stock-lot-dates">Coût matières · ${escapeHtml(couts.map(f => `${f.format} : ${formatChfUnitaire(f.coutMatiereUnitaire)} / bt`).join(' · '))}</div>` : ''}
                 </div>
                 <div class="stock-lot-actions">
-                    ${premierLot ? `<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}">Tracer</button>` : ''}
+                    ${premierLot ? `<button type="button" class="btn btn-sm btn-secondary seulement-bureau" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}">Tracer</button>` : ''}
                     ${annulable ? rowMenuHtml(`production ${p.aromeNom} lot ${formatLotNumero(p.numLot)}`,
                         `<button type="button" class="is-danger" data-click="production-annuler" data-id="${escapeHtml(p.productionId)}">Annuler la production</button>`) : ''}
                 </div>
+                </div>
+                ${premierLot ? `<button type="button" class="glisse-action seulement-mobile" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}" aria-label="${escapeHtml(`Tracer le lot ${formatLotNumero(p.numLot)}`)}">Tracer</button>` : ''}
             </li>`;
     };
     return `

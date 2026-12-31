@@ -7223,3 +7223,38 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .page-toolbar-actions { gap: 6px; }
     .page-toolbar-actions > .btn { padding-left: 10px; padding-right: 10px; }
 }
+
+/* Ligne à glisser (v15.2) : sur téléphone, glisser la ligne vers la gauche découvre
+   son action. Défilement natif avec accroche, sans geste géré en JavaScript. */
+.stock-lot-list > .glisse:first-child > .stock-lot { border-top: none; }
+@media (max-width: 768px) {
+    .glisse {
+        display: grid;
+        grid-template-columns: 100% max-content;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior: chain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .glisse::-webkit-scrollbar { display: none; }
+    .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+    .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+    .glisse > .stock-lot { scroll-snap-align: start; }
+    .glisse-action {
+        scroll-snap-align: end;
+        min-width: 88px;
+        padding: 0 16px;
+        border: 0;
+        background: var(--primary);
+        color: var(--white);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .glisse-action:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .glisse { scroll-behavior: smooth; }
+}

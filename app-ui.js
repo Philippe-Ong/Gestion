@@ -70,6 +70,7 @@ const initEventDelegation = () => {
     document.addEventListener('submit', _onSubmit);
     document.addEventListener('toggle', _onToggle, true);
     initRowMenus();
+    initLignesGlissees();
     initLiveSearch();
     initSearchSuggestions();
     suivreHauteurEntete();
@@ -497,6 +498,19 @@ const initRowMenus = () => {
     }, true);
     window.addEventListener('scroll', placerRowMenuPortail, true);
     window.addEventListener('resize', placerRowMenuPortail);
+};
+
+// Lignes à glisser sur téléphone (v15.2, `.glisse`) : le glissement est le défilement
+// natif de la ligne (styles.css) ; toucher ailleurs referme la ligne ouverte.
+const initLignesGlissees = () => {
+    if (window.__lignesGlisseesReady) return;
+    window.__lignesGlisseesReady = true;
+    document.addEventListener('pointerdown', (e) => {
+        const touchee = e.target.closest?.('.glisse');
+        document.querySelectorAll('.glisse').forEach(ligne => {
+            if (ligne !== touchee && ligne.scrollLeft > 0) ligne.scrollTo({ left: 0 });
+        });
+    });
 };
 
 const getClientLabel = (client) => client ? (client.societe || client.nom || 'Client sans nom') : 'N/A';
