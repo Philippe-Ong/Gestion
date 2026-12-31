@@ -7244,7 +7244,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     :first-child > .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
     :last-child > .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
     .glisse > :first-child { scroll-snap-align: start; }
-    .glisse-actions, .hyg-table--hist .hyg-row-actions { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; padding: 0 14px 0 6px; }
+    .glisse-actions, .hyg-table--hist .hyg-row-actions { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; padding: 0 12px 0 6px; }
     .glisse-actions { scroll-snap-align: end; background: var(--white); }
     /* Le filet entre deux lignes continue au-dessus des actions */
     .glisse > .stock-lot + .glisse-actions,
@@ -7252,22 +7252,69 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .glisse:not(:first-child) > .inv-row + .glisse-actions { border-top: 1px solid var(--border-light); }
     .stock-group > .stock-lot-list:first-child > .glisse:first-child > .glisse-actions { border-top: 0; }
     .glisse:not(:last-child) > .settings-item + .glisse-actions { border-bottom: 1px solid var(--border-light); }
-    .glisse > .settings-item { min-height: 54px; }
+    .glisse > :is(.settings-item, .ptg-row) { min-height: 68px; }
+    /* Icône ronde et son nom (choix de Philippe) ; l'icône vient de l'action (data-click) */
     .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn,
     .glisse :is(.glisse-actions, .cpt-col-menu, .hyg-row-actions) .row-menu-btn {
-        height: 40px;
-        padding: 0 14px;
-        border: 1px solid var(--border);
+        --fond: var(--bg);
+        --trait: var(--text);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        min-width: 52px;
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        border: 0;
         border-radius: 4px;
         box-shadow: none;
-        background: var(--white);
+        background: none;
         color: var(--text);
-        font-size: 13px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 14px;
         white-space: nowrap;
     }
-    .glisse :is(.glisse-actions, .cpt-col-menu, .hyg-row-actions) .row-menu-btn { padding: 0 10px; }
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child { border-color: var(--primary); color: var(--primary); }
-    .glisse :is(.btn, .row-menu-btn):focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child { --fond: var(--primary); --trait: var(--white); }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn::before,
+    .glisse .row-menu-btn::before {
+        content: "";
+        box-sizing: border-box;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: var(--fond);
+    }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child::before { border-color: var(--primary); }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: calc(50% - 9px);
+        width: 18px;
+        height: 18px;
+        background: var(--trait);
+        -webkit-mask: var(--icone) center / contain no-repeat;
+        mask: var(--icone) center / contain no-repeat;
+    }
+    .glisse .row-menu-btn svg { position: absolute; top: 11px; left: calc(50% - 8px); }
+    .glisse .row-menu-btn::after { content: "Plus"; }
+    .glisse .btn[data-click="show-lot-trace"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='6' r='2'/%3E%3Ccircle cx='19' cy='18' r='2'/%3E%3Cpath d='M7 6h7a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 4h7'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="sell-lot"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H5v16h4M14 8l4 4-4 4M18 12H9'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="show-lot-rappel"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6'/%3E%3C/svg%3E"); }
+    .glisse .btn:is([data-click="edit-lot"], [data-click="show-employe-modal"], [data-click="show-arome-modal"], [data-click="show-recette-modal"]) { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="inventaire-lots"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="inventaire-ajuster"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v8M8 8h8M8 18h8'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="prepare-bl-export"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M8 11l4 4 4-4M5 19h14'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="facture-ouvrir"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 12h7M9 16h5'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="hyg-details"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="show-client-details"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M5 20a7 7 0 0 1 14 0'/%3E%3C/svg%3E"); }
+    .glisse .btn[data-click="compta-regler"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM6 9v6M18 9v6'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/svg%3E"); }
+    .glisse :is(.btn, .row-menu-btn):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
     /* Hygiène, historique : la cellule d'actions passe à droite de la carte */
     .hyg-table--hist tr.glisse { display: grid; padding: 0; }
@@ -7295,7 +7342,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .cpt-pieces tr.glisse > .cpt-col-action { grid-column: 3; grid-row: 1 / span 2; }
     .cpt-table .glisse > .cpt-col-lib { scroll-snap-align: start; }
     .cpt-table .glisse > .cpt-col-montant { width: auto; }
-    .cpt-table .glisse > :is(.cpt-col-menu, .cpt-col-action) { display: grid; align-items: center; width: auto; padding: 0 14px 0 6px; }
+    .cpt-table .glisse > :is(.cpt-col-menu, .cpt-col-action) { display: grid; align-items: center; width: auto; padding: 0 12px 0 6px; }
     .cpt-pieces .glisse > .cpt-col-menu { padding-right: 2px; }
     .cpt-journal .glisse > .cpt-col-menu, .cpt-pieces .glisse > .cpt-col-action { scroll-snap-align: end; }
 }
