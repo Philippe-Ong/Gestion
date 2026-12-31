@@ -7,7 +7,9 @@
 // Même disposition que le classeur de l'utilisateur : à gauche les
 // consommables (Nom, Quantité, Prix, unité, n° de pièce, année, Total CHF), à
 // droite les immobilisés (même colonnes). L'import ajoute les articles absents ;
-// un nom déjà présent dans l'inventaire n'est jamais modifié.
+// un nom déjà présent n'est modifié que si « Remplacer l'ancien inventaire » est
+// coché (v15.3) : il prend alors les valeurs du fichier, et les articles absents du
+// fichier sont supprimés.
 let inventaireImport = null;
 // Minuscules sans accents, espaces gardés (normalizeName les retire)
 const invNormTexte = (v) => String(v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
@@ -28,15 +30,17 @@ const invImportPrix = (v) => {
     if (montant == null || montant < 0 || !diviseur || diviseur <= 0) return null;
     return montant / diviseur;
 };
-const invImportUnite = (v) => {
+// Unité lue dans le fichier ; null si la case est vide ou inconnue
+const invImportUniteLue = (v) => {
     const s = invNormTexte(v);
-    if (!s || /^(pce|pces|piece|pieces|pc|pcs)$/.test(s)) return 'pcs';
+    if (!s) return null;
+    if (/^(pce|pces|piece|pieces|pc|pcs)$/.test(s)) return 'pcs';
     if (/^\d+\s*(pce|pces|pc|pcs)$/.test(s)) return 'paquet';
     if (s === 'gr') return 'g';
     const u = normalizeUnit(s);
-    const canon = CANONICAL_UNITS.find(c => normalizeName(c) === normalizeName(u));
-    return canon || 'pcs';
+    return CANONICAL_UNITS.find(c => normalizeName(c) === normalizeName(u)) || null;
 };
+const invImportUnite = (v) => invImportUniteLue(v) || 'pcs';
 const invImportType = (nom, immobilise) => {
     if (immobilise) return 'equipement';
     const n = invNormTexte(nom);
@@ -73,7 +77,8 @@ const analyserInventaireExcel = (wb) => {
                         uniteSource: String(x[c + 3] ?? '').trim(),
                         refPiece: x[c + 4] == null || x[c + 4] === '-' ? '' : String(x[c + 4]).trim(),
                         refAnnee: x[c + 5] == null || x[c + 5] === '-' ? '' : String(x[c + 5]).trim(),
-                        type
+                        type,
+                        immobilise
                     });
                 }
             });
@@ -120,82 +125,270 @@ const lireInventaireExcel = async (input) => {
     showInventaireImportModal();
 };
 
+// L'export écrit une ligne « Sucre (lot S-24) » par lot qui a son propre prix : à la
+// relecture, ces lignes reviennent dans leur article, avec la quantité de chaque lot.
+const invImportRegrouperLots = (lignes, items) => {
+    const lotsLus = new Map();
+    const pris = new Set();
+    const autres = [];
+    lignes.forEach(l => {
+        const m = /^(.+) \(lot (.+)\)$/.exec(l.nom);
+        const item = m && !findInventaireItemByName(items, l.nom) && findInventaireItemByName(items, m[1]);
+        const lot = item && invLotsEnStock(item).find(x => String(x.numLot).trim() === m[2].trim() && !pris.has(x));
+        const quantite = lot ? convertQuantity(l.quantite, l.unite, item.unite) : null;
+        if (quantite === null) {
+            autres.push({ ...l });
+            return;
+        }
+        pris.add(lot);
+        const e = lotsLus.get(item.id) || { item, ligne: l, lots: [] };
+        e.lots.push({ cle: invCleLot(lot), quantite: arrondiInv(quantite) });
+        lotsLus.set(item.id, e);
+    });
+    lotsLus.forEach(({ item, ligne, lots }) => {
+        const unite = displayUnit(item.unite);
+        const surLots = lots.reduce((s, l) => s + l.quantite, 0);
+        const reste = autres.find(l => normalizeName(l.nom) === normalizeName(item.nom));
+        const quantite = reste ? convertQuantity(reste.quantite, reste.unite, unite) : 0;
+        if (quantite === null) return;
+        const prix = reste?.prix == null ? null : reste.prix * convertQuantity(1, unite, reste.unite);
+        const groupe = { ...(reste || ligne), nom: item.nom, quantite: arrondiInv(quantite + surLots), prix, unite, uniteSource: unite, lots };
+        if (reste) Object.assign(reste, groupe);
+        else autres.push(groupe);
+    });
+    return autres;
+};
+
+// Lignes du fichier face à l'inventaire actuel, et articles que le fichier ne contient pas
+const comparerImportInventaire = (imp, items) => {
+    const vus = new Set();
+    const trouves = new Set();
+    const lignes = invImportRegrouperLots(imp.lignes, items).map(l => {
+        const doublon = vus.has(normalizeName(l.nom));
+        vus.add(normalizeName(l.nom));
+        const deja = findInventaireItemByName(items, l.nom);
+        if (deja) trouves.add(deja.id);
+        // Unité vide ou inconnue dans le fichier : celle de l'article
+        const unite = deja && !invImportUniteLue(l.uniteSource) ? displayUnit(deja.unite) : l.unite;
+        return { ...l, unite, deja, doublon };
+    });
+    return { lignes, absents: items.filter(i => !trouves.has(i.id)) };
+};
+
+// Un fichier sans bloc d'immobilisés ne dit rien de l'équipement (et inversement) :
+// ces articles ne sont pas cochés d'avance pour la suppression
+const invImportAbsentCoche = (imp, item) =>
+    imp.choix.absents[item.id] ?? imp.lignes.some(l => !!l.immobilise === (item.categorie === 'equipement'));
+const invImportLigneBloquee = (imp, l) => l.doublon || (!!l.deja && !imp.choix.remplacer);
+const invImportLigneCochee = (imp, l) => !invImportLigneBloquee(imp, l) && (imp.choix.lignes[l.cle] ?? true);
+// Un ingrédient qui a des lots en stock garde son type, comme dans sa fiche
+const invImportTypeFige = (l) => !!l.deja && isLotSuiviArticle(l.deja) && invLotsEnStock(l.deja).length > 0;
+const invImportTypeChoisi = (imp, l) => invImportTypeFige(l) ? 'ingredient'
+    : imp.choix.types[l.cle] || (l.deja ? invTypeArticle(l.deja) : l.type);
+
+// Choix de la fenêtre gardés dans inventaireImport : elle est redessinée quand on
+// coche « Remplacer » ou qu'on annule la confirmation
+const lireChoixImportInventaire = () => {
+    const imp = inventaireImport;
+    const form = document.getElementById('invImportForm');
+    if (!imp || !form) return false;
+    imp.choix.quantites = !!document.getElementById('invImportQte')?.checked;
+    imp.choix.remplacer = !!document.getElementById('invImportRemplacer')?.checked;
+    form.querySelectorAll('input[name="importer"]').forEach(el => { if (!el.disabled) imp.choix.lignes[el.value] = !!el.checked; });
+    form.querySelectorAll('input[name="supprimer"]').forEach(el => { imp.choix.absents[el.value] = !!el.checked; });
+    form.querySelectorAll('select').forEach(el => { if (!el.disabled) imp.choix.types[el.name.slice('type-'.length)] = el.value; });
+    return true;
+};
+
+const basculerRemplacementInventaire = () => {
+    if (lireChoixImportInventaire()) showInventaireImportModal();
+};
+
+const invImportLigneHtml = (imp, l) => {
+    const bloque = invImportLigneBloquee(imp, l);
+    const cle = escapeHtml(l.cle);
+    const type = invImportTypeChoisi(imp, l);
+    const note = l.doublon ? 'en double dans le fichier'
+        : !l.deja ? ''
+        : imp.choix.remplacer ? `remplace ${invFmtQtePrecis(invStockDepart(l.deja), l.deja.unite)}` : 'déjà dans l’inventaire';
+    return `<tr class="${bloque ? 'is-muted' : ''}">
+        <td><input type="checkbox" name="importer" value="${cle}" ${bloque ? 'disabled' : invImportLigneCochee(imp, l) ? 'checked' : ''} aria-label="${escapeHtml(`Importer ${l.nom}`)}"></td>
+        <td>${escapeHtml(invMajuscule(l.nom))}${note ? ` <span class="text-muted">${escapeHtml(note)}</span>` : ''}</td>
+        <td class="text-right">${escapeHtml(invFmtQtePrecis(l.quantite, l.unite))}${l.uniteSource && invImportUnite(l.uniteSource) === 'paquet' && !/^pa/i.test(l.uniteSource) ? ` <span class="text-muted">(${escapeHtml(l.uniteSource)})</span>` : ''}</td>
+        <td class="text-right">${l.prix == null ? '—' : escapeHtml(formatChfUnitaire(arrondiInv(l.prix)))}</td>
+        <td><select name="type-${cle}" aria-label="${escapeHtml(`Type de ${l.nom}`)}" ${bloque || invImportTypeFige(l) ? 'disabled' : ''}>${Object.entries(INV_TYPES).map(([k, d]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${escapeHtml(d.titre)}</option>`).join('')}</select></td>
+    </tr>`;
+};
+
+// Articles de l'inventaire actuel que le fichier ne contient pas : cochés, ils sont supprimés
+const invImportAbsentsHtml = (imp, absents) => {
+    if (!imp.choix.remplacer || !absents.length) return '';
+    const enProduction = new Set([
+        ...(DB.get('recettes') || []).flatMap(r => (r.ingredients || []).map(i => normalizeName(i.nom))),
+        ...CONTAINER_CONSOMMABLES.map(c => normalizeName(c.nom))
+    ]);
+    return `
+        <h3 class="inv-import-titre">Absents du fichier, à supprimer</h3>
+        <div class="table-container inv-import-table">
+            <table class="table">
+                <thead><tr><th scope="col" aria-label="Supprimer"></th><th scope="col">Article</th><th scope="col" class="text-right">Stock</th></tr></thead>
+                <tbody>
+                    ${absents.slice().sort(invParNom).map(i => `<tr>
+                        <td><input type="checkbox" name="supprimer" value="${escapeHtml(i.id)}" ${invImportAbsentCoche(imp, i) ? 'checked' : ''} aria-label="${escapeHtml(`Supprimer ${i.nom}`)}"></td>
+                        <td>${escapeHtml(invMajuscule(i.nom))}${enProduction.has(normalizeName(i.nom)) ? ' <span class="inv-import-alerte">utilisé en production</span>' : ''}</td>
+                        <td class="text-right">${escapeHtml(invFmtQtePrecis(invStockDepart(i), i.unite))}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>
+        </div>`;
+};
+
 const showInventaireImportModal = () => {
     const imp = inventaireImport;
     if (!imp) return;
+    imp.choix ||= { quantites: true, remplacer: false, lignes: {}, absents: {}, types: {} };
     const items = DB.get('inventaire') || [];
-    const existe = (nom) => findInventaireItemByName(items, nom);
-    const vus = new Set();
-    const lignes = imp.lignes.map(l => {
-        const doublon = vus.has(normalizeName(l.nom));
-        vus.add(normalizeName(l.nom));
-        return { ...l, deja: existe(l.nom) || null, doublon };
-    });
+    const { lignes, absents } = comparerImportInventaire(imp, items);
     const nouvelles = lignes.filter(l => !l.deja && !l.doublon).length;
-    const optionsType = (t) => Object.entries(INV_TYPES).map(([k, d]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${escapeHtml(d.titre)}</option>`).join('');
+    const { remplacer, quantites } = imp.choix;
     modal.show(`Importer · ${imp.fichier}`, `
         <form id="invImportForm">
-            <label class="checkbox-label inv-import-option"><input type="checkbox" id="invImportQte" checked> Reprendre les quantités du fichier</label>
+            ${items.length ? `<label class="checkbox-label inv-import-option"><input type="checkbox" id="invImportRemplacer" data-change="inventaire-import-remplacer" ${remplacer ? 'checked' : ''}> Remplacer l’ancien inventaire</label>` : ''}
+            <label class="checkbox-label inv-import-option"><input type="checkbox" id="invImportQte" ${quantites ? 'checked' : ''}> Reprendre les quantités du fichier</label>
             <div class="table-container inv-import-table">
                 <table class="table">
                     <thead><tr><th scope="col" aria-label="Importer"></th><th scope="col">Article</th><th scope="col" class="text-right">Quantité</th><th scope="col" class="text-right">Prix</th><th scope="col">Type</th></tr></thead>
                     <tbody>
-                        ${lignes.map(l => {
-                            const bloque = !!l.deja || l.doublon;
-                            const cle = escapeHtml(l.cle);
-                            return `<tr class="${bloque ? 'is-muted' : ''}">
-                                <td><input type="checkbox" name="importer" value="${cle}" ${bloque ? 'disabled' : 'checked'} aria-label="${escapeHtml(`Importer ${l.nom}`)}"></td>
-                                <td>${escapeHtml(invMajuscule(l.nom))}${l.deja ? ' <span class="text-muted">déjà dans l’inventaire</span>' : l.doublon ? ' <span class="text-muted">en double dans le fichier</span>' : ''}</td>
-                                <td class="text-right">${escapeHtml(invFmtQtePrecis(l.quantite, l.unite))}${l.uniteSource && invImportUnite(l.uniteSource) === 'paquet' && !/^pa/i.test(l.uniteSource) ? ` <span class="text-muted">(${escapeHtml(l.uniteSource)})</span>` : ''}</td>
-                                <td class="text-right">${l.prix == null ? '—' : escapeHtml(formatChfUnitaire(arrondiInv(l.prix)))}</td>
-                                <td><select name="type-${cle}" aria-label="${escapeHtml(`Type de ${l.nom}`)}" ${bloque ? 'disabled' : ''}>${optionsType(l.type)}</select></td>
-                            </tr>`;
-                        }).join('')}
+                        ${lignes.map(l => invImportLigneHtml(imp, l)).join('')}
                     </tbody>
                 </table>
             </div>
+            ${invImportAbsentsHtml(imp, absents)}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
-        <button class="btn btn-primary" data-click="inventaire-import-save">Importer ${nouvelles} article${nouvelles > 1 ? 's' : ''}</button>
+        <button class="btn btn-primary" data-click="inventaire-import-save">${remplacer ? 'Remplacer l’inventaire' : `Importer ${nouvelles} article${nouvelles > 1 ? 's' : ''}`}</button>
     `, 'large');
 };
 
-const saveInventaireImport = () => {
+const invImportArticle = (l, type, avecQte) => {
+    const equipement = type === 'equipement';
+    return {
+        id: generateId(),
+        categorie: equipement ? 'equipement' : 'consommable',
+        ...(equipement ? {} : { type }),
+        nom: invMajuscule(l.nom).slice(0, 80),
+        quantite: avecQte ? arrondiInv(l.quantite) : 0,
+        unite: l.unite,
+        seuilAlerte: 0,
+        ...(l.prix != null ? { prixAchat: { montant: Math.round(l.prix * 1e6) / 1e6, unite: l.unite } } : {}),
+        ...(l.refPiece ? { refPiece: l.refPiece.slice(0, 40) } : {}),
+        ...(l.refAnnee ? { refAnnee: l.refAnnee.slice(0, 12) } : {})
+    };
+};
+
+// Quantité du fichier sur un article gardé. Les lots écrits dans le fichier prennent
+// leur quantité ; pour le reste, une baisse puise dans les autres lots dans l'ordre
+// d'utilisation et une hausse va au stock sans n° de lot (règle des ajustements).
+const invImportStock = (item, quantite, lotsLus = []) => {
+    const lots = invLotsEnStock(item);
+    if (isLotSuiviArticle(item) && lots.length) {
+        const lus = new Map(lotsLus.map(l => [l.cle, l.quantite]));
+        const listes = lots.filter(l => lus.has(invCleLot(l)));
+        const autres = lots.filter(l => !lus.has(invCleLot(l)));
+        const avant = Math.max(0, arrondiInv(invStockDepart(item) - listes.reduce((s, l) => s + Number(l.quantite), 0)));
+        const apres = Math.max(0, arrondiInv(quantite - lotsLus.reduce((s, l) => s + l.quantite, 0)));
+        if (apres < avant) consommerLotsIngredient({ ...item, quantite: avant, lots: autres }, avant - apres, true);
+        listes.forEach(l => { l.quantite = lus.get(invCleLot(l)); });
+    }
+    item.quantite = arrondiInv(quantite);
+};
+
+// Article déjà présent, repris du fichier : sa fiche reste (seuil, site d'achat, lots,
+// productions qui le citent), ses quantité, prix, type et pièce sont ceux du fichier.
+const invImportRemplacer = (item, l, type, avecQte) => {
+    const source = displayUnit(l.unite);
+    if (convertQuantity(1, source, item.unite) === null) {
+        // Unités sans conversion (kg → sachet) : l'article repart dans l'unité du fichier
+        item.unite = source;
+        item.quantite = 0;
+        item.seuilAlerte = 0;
+        delete item.lots;
+        delete item.prixAchat;
+    }
+    const unite = displayUnit(item.unite);
+    item.categorie = type === 'equipement' ? 'equipement' : 'consommable';
+    if (type === 'equipement') delete item.type;
+    else item.type = type;
+    if (avecQte) invImportStock(item, convertQuantity(l.quantite, source, unite), l.lots);
+    if (l.prix != null) item.prixAchat = { montant: Math.round(l.prix * convertQuantity(1, unite, source) * 1e6) / 1e6, unite };
+    if (l.refPiece || l.refAnnee) {
+        const ref = invRefComptable(item, DB.get('compta_ecritures') || []);
+        if (ref.piece !== l.refPiece || ref.annee !== l.refAnnee) {
+            delete item.ecritureId;
+            item.refPiece = l.refPiece.slice(0, 40);
+            item.refAnnee = l.refAnnee.slice(0, 12);
+        }
+    }
+};
+
+const invImportBilan = ({ ajoutes, remplaces, supprimes }) => [
+    [supprimes, 'supprimé'], [remplaces, 'remplacé'], [ajoutes, 'ajouté']
+].filter(([n]) => n).map(([n, mot], i) => `${i ? n : invNombreArticles(n)} ${mot}${n > 1 ? 's' : ''}`).join(', ');
+
+const saveInventaireImport = async () => {
+    if (!lireChoixImportInventaire()) return;
+    const session = _appSessionGen;
     const imp = inventaireImport;
-    const form = document.getElementById('invImportForm');
-    if (!imp || !form) return;
-    const choisies = new Set([...form.querySelectorAll('input[name="importer"]:checked')].map(el => el.value));
-    const avecQte = document.getElementById('invImportQte')?.checked;
+    const { remplacer, quantites } = imp.choix;
+    let aSupprimer = new Set();
+    if (remplacer) {
+        const { lignes, absents } = comparerImportInventaire(imp, DB.get('inventaire') || []);
+        const choisies = lignes.filter(l => invImportLigneCochee(imp, l));
+        aSupprimer = new Set(absents.filter(i => invImportAbsentCoche(imp, i)).map(i => i.id));
+        const remplaces = choisies.filter(l => l.deja).length;
+        if (remplaces || aSupprimer.size) {
+            const bilan = invImportBilan({ ajoutes: choisies.length - remplaces, remplaces, supprimes: aSupprimer.size });
+            const ok = await confirmDialog(`Remplacer l’inventaire ? ${bilan}.`, { danger: true, confirmLabel: 'Remplacer' });
+            if (session !== _appSessionGen) return;
+            if (!ok) {
+                showInventaireImportModal();
+                return;
+            }
+        }
+    }
+
+    // Relecture après l'attente : l'inventaire a pu changer sur un autre appareil
     const items = DB.get('inventaire') || [];
-    let ajoutes = 0;
-    imp.lignes.forEach(l => {
-        if (!choisies.has(l.cle) || findInventaireItemByName(items, l.nom)) return;
-        const select = [...form.querySelectorAll('select')].find(s => s.name === `type-${l.cle}`);
-        const type = INV_TYPES[select?.value] ? select.value : l.type;
-        const equipement = type === 'equipement';
-        items.push({
-            id: generateId(),
-            categorie: equipement ? 'equipement' : 'consommable',
-            ...(equipement ? {} : { type }),
-            nom: invMajuscule(l.nom).slice(0, 80),
-            quantite: avecQte ? arrondiInv(l.quantite) : 0,
-            unite: l.unite,
-            seuilAlerte: 0,
-            ...(l.prix != null ? { prixAchat: { montant: Math.round(l.prix * 1e6) / 1e6, unite: l.unite } } : {}),
-            ...(l.refPiece ? { refPiece: l.refPiece.slice(0, 40) } : {}),
-            ...(l.refAnnee ? { refAnnee: l.refAnnee.slice(0, 12) } : {})
-        });
-        ajoutes += 1;
+    const { lignes } = comparerImportInventaire(imp, items);
+    const nb = { ajoutes: 0, remplaces: 0, supprimes: 0 };
+    lignes.filter(l => invImportLigneCochee(imp, l)).forEach(l => {
+        const type = invImportTypeChoisi(imp, l);
+        if (l.deja) {
+            invImportRemplacer(l.deja, l, type, quantites);
+            aSupprimer.delete(l.deja.id);
+            nb.remplaces += 1;
+        } else {
+            items.push(invImportArticle(l, type, quantites));
+            nb.ajoutes += 1;
+        }
     });
-    if (!ajoutes) {
+    // Retirés sur place : DB.set garde ainsi les articles ajoutés entre-temps ailleurs
+    for (let i = items.length - 1; i >= 0; i--) {
+        if (!aSupprimer.has(items[i].id)) continue;
+        items.splice(i, 1);
+        nb.supprimes += 1;
+    }
+    if (!nb.ajoutes && !nb.remplaces && !nb.supprimes) {
         showToast('Aucun article à importer', 'warning');
         return;
     }
-    if (!DB.setMany({ inventaire: items }, 'import d’inventaire')) return;
+    if (!DB.setMany({ inventaire: items }, remplacer ? 'remplacement d’inventaire' : 'import d’inventaire')) return;
+    if (remplacer) localStorage.setItem('thecol_migr_contenants', '1');
     inventaireImport = null;
     modal.hide();
-    showToast(`${ajoutes} article${ajoutes > 1 ? 's importés' : ' importé'}`);
+    showToast(remplacer ? `Inventaire remplacé · ${invImportBilan(nb)}`
+        : `${nb.ajoutes} article${nb.ajoutes > 1 ? 's importés' : ' importé'}`);
     renderCurrentView();
 };
 

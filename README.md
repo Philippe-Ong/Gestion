@@ -4,7 +4,11 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.2**
+**v15.3**
+
+### Nouveautés v15.3
+
+- **📋 Remplacer l’inventaire** — La fenêtre « Importer un inventaire Excel » propose « Remplacer l’ancien inventaire » : les articles du fichier prennent ses quantités, prix et types, les nouveaux sont ajoutés, et ceux qui n’y sont plus sont supprimés après confirmation (chacun peut être décoché). Un article gardé conserve son seuil, son site d’achat et ses lots.
 
 ### Nouveautés v15.2
 

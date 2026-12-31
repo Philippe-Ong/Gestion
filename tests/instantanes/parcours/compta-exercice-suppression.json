@@ -82,6 +82,7 @@
       "autres": [],
       "choix": {
        "livraison": "offerte",
+       "poste": false,
        "caissesVertesRendues": 0,
        "caissesNoiresRendues": 0
       },

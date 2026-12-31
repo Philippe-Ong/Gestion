@@ -5,6 +5,7 @@
 // et les messages affichés : un refactoring les laisse identiques.
 'use strict';
 const test = require('node:test');
+const assert = require('node:assert/strict');
 const { ouvrirSession } = require('./outils/session');
 const { jeuDeDonnees } = require('./donnees');
 const { instantaneJson } = require('./outils/instantane');
@@ -29,6 +30,12 @@ const facturer = async (s, livraisonId) => {
     }
     await s.cliquer('[data-click="facture-enregistrer"]');
     await envoyer(s);
+};
+
+// Fenêtre d'import de l'inventaire, avec les lignes lues dans un classeur
+const ouvrirImport = (s, lignes) => {
+    const lues = lignes.map((l, i) => ({ cle: `F|${i}|0`, refPiece: '', refAnnee: '', type: 'ingredient', immobilise: false, ...l }));
+    s.evaluer(`inventaireImport = { fichier: 'inventaire.xlsx', lignes: ${JSON.stringify(lues)}.map(l => ({ ...l, unite: invImportUnite(l.uniteSource) })) }; showInventaireImportModal()`);
 };
 
 // Fiche changée sur le serveur par un autre appareil
@@ -349,6 +356,44 @@ const PARCOURS = {
         await s.saisir('#invNom', 'sucre');
         await s.cliquer('[data-click="save-inventaire-item"]');
         await s.attendre(20);
+    },
+    // Remplacement complet : lignes par lot de l'export regroupées, unité convertie (kg → g),
+    // unité vide, article nouveau, absents supprimés sauf un décoché, équipement absent du fichier gardé
+    'inventaire-remplacement': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Sucre (lot S-24)', quantite: 3, prix: 1.1, uniteSource: 'kg' },
+            { nom: 'Sucre (lot S-25)', quantite: 8, prix: 1.25, uniteSource: 'kg' },
+            { nom: 'hibiscus', quantite: 0.2, prix: 19, uniteSource: 'kg', refPiece: '45', refAnnee: '2026' },
+            { nom: 'Thé noir', quantite: 1.2, prix: 40, uniteSource: 'kg' },
+            { nom: 'Acide citrique', quantite: 5, prix: null, uniteSource: '' },
+            { nom: 'Bouteilles vides 25cl', quantite: 240, prix: 0.4, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Verveine', quantite: 2, prix: 30, uniteSource: 'kg' }
+        ]);
+        await s.cocher('#invImportRemplacer');
+        await s.cocher('[name="supprimer"][value="i4"]', false);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        // Annuler la confirmation ramène à la fenêtre, choix gardés
+        await s.confirmer(false);
+        await s.attendre(20);
+        assert.equal(s.element('[name="supprimer"][value="i4"]').hasAttribute('checked'), false);
+        assert.equal(s.element('[name="supprimer"][value="i15"]').hasAttribute('checked'), false);
+        assert.deepEqual(s.changementsLocaux(), {});
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Sans « Remplacer », un nom déjà présent reste intact
+    'inventaire-import-ajout': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Sucre', quantite: 1, prix: 9, uniteSource: 'kg' },
+            { nom: 'Verveine', quantite: 2, prix: 30, uniteSource: 'kg' }
+        ]);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.attendre(20);
+        await envoyer(s);
     },
     'reception-emballage': async (s) => {
         s.evaluer("showReceptionModal('i9')");

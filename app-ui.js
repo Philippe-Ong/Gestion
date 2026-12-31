@@ -324,6 +324,7 @@ CLICK_HANDLERS['inventaire-seed'] = () => seedInventaireParDefaut();
 CLICK_HANDLERS['inventaire-comptage'] = () => commencerComptageInventaire();
 CLICK_HANDLERS['inventaire-import'] = () => ouvrirImportInventaire();
 CLICK_HANDLERS['inventaire-import-save'] = () => saveInventaireImport();
+CHANGE_HANDLERS['inventaire-import-remplacer'] = () => basculerRemplacementInventaire();
 CLICK_HANDLERS['inventaire-export-comptable'] = () => exporterInventaireComptable();
 CHANGE_HANDLERS['inventaire-import-fichier'] = (el) => lireInventaireExcel(el);
 CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventaire();

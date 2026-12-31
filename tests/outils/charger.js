@@ -71,6 +71,12 @@ const completerFormulaires = (dom) => {
         configurable: true,
         get() { return [...this.querySelectorAll('option')].indexOf(choisies(this)[0]); }
     });
+    // Case cochée : linkedom ne lit pas l'attribut « checked »
+    Object.defineProperty(dom.HTMLInputElement.prototype, 'checked', {
+        configurable: true,
+        get() { return this.hasAttribute('checked'); },
+        set(v) { this.toggleAttribute('checked', !!v); }
+    });
     // Validation minimale : champs « required » non vides
     for (const nom of ['checkValidity', 'reportValidity']) {
         if (!dom.HTMLElement.prototype[nom]) {

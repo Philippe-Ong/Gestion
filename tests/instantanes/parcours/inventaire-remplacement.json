@@ -1,0 +1,497 @@
+{
+ "firestore": [
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i1",
+   "donnees": {
+    "record": {
+     "id": "i1",
+     "nom": "Eau",
+     "unite": "L",
+     "quantite": 0,
+     "seuilAlerte": 0,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 0.002
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i6",
+   "donnees": {
+    "record": {
+     "id": "i6",
+     "nom": "Acide citrique terroir",
+     "unite": "kg",
+     "quantite": 0.4,
+     "seuilAlerte": 0.1,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 14
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i8",
+   "donnees": {
+    "record": {
+     "id": "i8",
+     "nom": "Arôme pêche",
+     "unite": "L",
+     "quantite": 0.05,
+     "seuilAlerte": 0.1,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 90
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i10",
+   "donnees": {
+    "record": {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 80,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i11",
+   "donnees": {
+    "record": {
+     "id": "i11",
+     "nom": "Bouteilles vides 1L",
+     "unite": "pcs",
+     "quantite": 25,
+     "seuilAlerte": 20,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.7
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i12",
+   "donnees": {
+    "record": {
+     "id": "i12",
+     "nom": "Bouchons 25cl",
+     "unite": "pcs",
+     "quantite": 500,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.04
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i13",
+   "donnees": {
+    "record": {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 90,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i14",
+   "donnees": {
+    "record": {
+     "id": "i14",
+     "nom": "Détergent alcalin",
+     "unite": "L",
+     "quantite": 3,
+     "seuilAlerte": 1,
+     "categorie": "consommable",
+     "type": "entretien"
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 11,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 3,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i3",
+   "donnees": {
+    "record": {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 0.2,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 19,
+      "unite": "kg"
+     },
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.2,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ],
+     "refPiece": "45",
+     "refAnnee": "2026"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i5",
+   "donnees": {
+    "record": {
+     "id": "i5",
+     "nom": "Acide citrique",
+     "unite": "kg",
+     "quantite": 5,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i7",
+   "donnees": {
+    "record": {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "g",
+     "quantite": 1200,
+     "seuilAlerte": 200,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 0.04,
+      "unite": "g"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i9",
+   "donnees": {
+    "record": {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 240,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.4,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Verveine",
+     "quantite": 2,
+     "unite": "kg",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 30,
+      "unite": "kg"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i1"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i6"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i8"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i10"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i11"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i12"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i13"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i14"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000030000",
+   "donnees": {
+    "action": "remplacement d’inventaire",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Verveine",
+     "quantite": 2,
+     "unite": "kg",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 30,
+      "unite": "kg"
+     }
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 11,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 3,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 0.2,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 19,
+      "unite": "kg"
+     },
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.2,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ],
+     "refPiece": "45",
+     "refAnnee": "2026"
+    },
+    {
+     "id": "i5",
+     "nom": "Acide citrique",
+     "unite": "kg",
+     "quantite": 5,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "g",
+     "quantite": 1200,
+     "seuilAlerte": 200,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 0.04,
+      "unite": "g"
+     }
+    },
+    {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 240,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.4,
+      "unite": "pcs"
+     }
+    }
+   ],
+   "retirees": [
+    "i1",
+    "i6",
+    "i8",
+    "i10",
+    "i11",
+    "i12",
+    "i13",
+    "i14"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Inventaire remplacé · 8 articles supprimés, 5 remplacés, 1 ajouté"
+ ],
+ "erreurs": []
+}
