@@ -3014,6 +3014,20 @@ input[type="checkbox"] {
     .ptg-cell { min-height: 48px; }
 }
 
+/* Téléphone (v15.2, demande de l'utilisateur) : pas de cadre autour des jours vides ou à
+   venir, ni de ligne « Équipe » (son total est déjà dans le titre de la semaine) */
+@container ptg (max-width: 619px) {
+    .ptg-week-foot { display: none; }
+    .ptg-week > .ptg-week-row { padding: 10px 0; }
+    .ptg-cell { min-height: 40px; border-color: transparent; background: none; }
+    .ptg-cell.is-today:not(.has-hours) { border-color: transparent; }
+    .ptg-cell.is-future { visibility: hidden; }
+    .ptg-cell.has-hours { background: var(--primary-tint); }
+    .ptg-cell.has-hours .ptg-cell-value { font-size: 12.5px; }
+    .ptg-cell.is-live .ptg-cell-mark { top: 3px; right: 3px; width: 6px; height: 6px; }
+    .ptg-cell.is-warning { background: var(--bg-warning); }
+}
+
 /* Plages de la semaine : bloc repliable, présenté comme « Équipement » dans l'Inventaire */
 .ptg-plages { margin-bottom: 22px; }
 .ptg-plages-summary,

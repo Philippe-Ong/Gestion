@@ -9,6 +9,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 ### Nouveautés v15.2
 
 - **👆 Actions par glissement** — Sur téléphone, les boutons des lignes (« ⋯ », « Tracer », « Sortie », « Modifier »…) sont cachés et apparaissent en glissant la ligne vers la gauche : journal de production, lots du Stock, Inventaire, bulletins de livraison, plages du Pointage, historique d’Hygiène, journal, créances et dettes de la Comptabilité, fiches des Paramètres. Toucher ailleurs referme la ligne. Sur ordinateur, les boutons restent affichés.
+- **🕒 Semaine du Pointage allégée** — Sur téléphone, la grille n’a plus de cadre autour des jours vides ou à venir, ni de ligne « Équipe » (son total est déjà à côté du titre de la semaine).
 
 ### Nouveautés v15.1
 
