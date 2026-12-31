@@ -898,7 +898,7 @@ const clientPrixEffectif = (client, key) => {
 // Ligne de commande cliquable (fiche client)
 const clientCommandeRowHtml = (cmd) => {
     const bt = getItems(cmd).reduce((s, i) => s + (Number(i.quantite) || 0), 0);
-    const date = cmd.statut === 'livrée' && cmd.dateLivraisonEffective ? formatJourTrace(cmd.dateLivraisonEffective) : (cmd.dateLivraison ? formatDate(cmd.dateLivraison) : 'sans date');
+    const date = cmd.statut === 'livrée' && cmd.dateLivraisonEffective ? formatJourTrace(cmd.dateLivraisonEffective) : formatDateLivraison(cmd);
     const jours = twinDaysUntil(cmd.dateLivraison);
     const quand = cmd.statut === 'livrée' ? `livrée le ${date}`
         : cmd.statut === 'annulee' ? `prévue le ${date}`

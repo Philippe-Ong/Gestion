@@ -250,7 +250,7 @@ const commandeCarteHtml = (cmd, clients, aromes, formats) => {
                 <div class="commande-card-name">${escapeHtml(clientLabel)}</div>
                 <div class="commande-card-items">${escapeHtml(articlesPreview + more)} • ${totalItems} bt</div>
                 <div class="commande-card-footer">
-                    <span class="commande-card-date">Livraison ${formatDate(cmd.dateLivraison)}</span>
+                    <span class="commande-card-date">Livraison ${formatDateLivraison(cmd)}</span>
                     <span class="commande-card-amount ${montant === null ? 'muted' : ''}">${formatChf(montant)}</span>
                 </div>
             </a>`;
@@ -1006,8 +1006,8 @@ const commandeStepsHtml = (commande) => {
         { label: 'Commandée', date: commande.dateCommande ? formatDate(commande.dateCommande) : '—', rel: '' },
         { label: 'Produite', date: rang === 2 ? 'Faite' : rang === 1 ? 'Prête à livrer' : 'À produire', rel: '' },
         rang === 2
-            ? { label: 'Livrée', date: commande.dateLivraisonEffective ? formatJourTrace(commande.dateLivraisonEffective) : formatDate(commande.dateLivraison), rel: commande.numeroBL ? `BL ${commande.numeroBL}` : '' }
-            : { label: 'Livraison prévue', date: commande.dateLivraison ? formatDate(commande.dateLivraison) : 'sans date', rel: livraisonRel, retard: jours !== null && jours < 0 }
+            ? { label: 'Livrée', date: commande.dateLivraisonEffective ? formatJourTrace(commande.dateLivraisonEffective) : formatDateLivraison(commande), rel: commande.numeroBL ? `BL ${commande.numeroBL}` : '' }
+            : { label: 'Livraison prévue', date: formatDateLivraison(commande), rel: livraisonRel, retard: jours !== null && jours < 0 }
     ];
     return `<ol class="cmd-steps">${steps.map((s, i) => {
         const etat = i < rang || rang === 2 ? 'done' : i === rang ? 'current' : 'todo';
@@ -1360,7 +1360,7 @@ const renderArchives = () => {
                                         <td>${cmd.statut === 'annulee' ? '<span class="badge badge-annulee">Annulée</span>' : '<span class="badge badge-livree">Livrée</span>'}</td>
                                         <td>${escapeHtml(client?.societe || client?.nom || 'N/A')}</td>
                                         <td>${formatDate(cmd.dateCommande)}</td>
-                                        <td>${formatDate(cmd.dateLivraison)}</td>
+                                        <td>${formatDateLivraison(cmd)}</td>
                                         <td>${articlesPreview}${safeItems.length > 2 ? '...' : ''} (${totalItems})</td>
                                         <td>${montant?.hasPrice ? escapeHtml(formatChf(montant.total)) : '—'}
                                             ${montant?.lignesSansTarif ? `<br><small>${montant.hasPrice ? 'Partiel · ' : ''}${dashPlural(montant.lignesSansTarif, 'ligne')} sans tarif (${twinFmtInt(montant.btSansTarif)} bt)</small>` : ''}

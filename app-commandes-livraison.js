@@ -796,7 +796,7 @@ const showLivraisonBouteillesModal = (commandeId) => {
 
     modal.show(`Livrer #${getCommandeNumero(cmd)} · ${clientName}`, `
         <div class="liv-modal">
-            <p class="text-muted liv-intro">Livraison prévue ${escapeHtml(formatDate(cmd.dateLivraison))}${minJours ? ` · durée de vie minimale du client : ${minJours} j` : ''}</p>
+            <p class="text-muted liv-intro">Livraison prévue ${escapeHtml(formatDateLivraison(cmd))}${minJours ? ` · durée de vie minimale du client : ${minJours} j` : ''}</p>
             <div id="livLignes">${lignes.map(livraisonLigneHtml).join('')}</div>
             <div id="livHorsCommande" class="liv-hors" hidden></div>
             <p id="livReliquatNote" class="trace-alert" hidden></p>
