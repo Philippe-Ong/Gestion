@@ -506,6 +506,8 @@ const initLignesGlissees = () => {
     if (window.__lignesGlisseesReady) return;
     window.__lignesGlisseesReady = true;
     document.addEventListener('pointerdown', (e) => {
+        // Menu « ⋯ » de la ligne, sorti dans <body> : la ligne ne bouge pas sous le doigt
+        if (e.target.closest?.('.row-menu-list')) return;
         const touchee = e.target.closest?.('.glisse');
         document.querySelectorAll('.glisse').forEach(ligne => {
             if (ligne !== touchee && ligne.scrollLeft > 0) ligne.scrollTo({ left: 0 });

@@ -669,6 +669,8 @@ const productionJournalHtml = () => {
         const couts = p.formats.filter(f => estMontantConnu(f.coutMatiereUnitaire));
         const annulable = !productionAnnulationBlocage(p);
         const premierLot = p.formats.find(f => f.lotId)?.lotId;
+        const menu = annulable ? rowMenuHtml(`production ${p.aromeNom} lot ${formatLotNumero(p.numLot)}`,
+            `<button type="button" class="is-danger" data-click="production-annuler" data-id="${escapeHtml(p.productionId)}">Annuler la production</button>`) : '';
         return `
             <li class="glisse">
                 <div class="stock-lot prod-journal-row">
@@ -682,13 +684,12 @@ const productionJournalHtml = () => {
                     <div class="stock-lot-dates">${escapeHtml(`${prodFmtDate(p.date)} · ${details}`)}</div>
                     ${couts.length ? `<div class="stock-lot-dates">Coût matières · ${escapeHtml(couts.map(f => `${f.format} : ${formatChfUnitaire(f.coutMatiereUnitaire)} / bt`).join(' · '))}</div>` : ''}
                 </div>
-                <div class="stock-lot-actions">
-                    ${premierLot ? `<button type="button" class="btn btn-sm btn-secondary seulement-bureau" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}">Tracer</button>` : ''}
-                    ${annulable ? rowMenuHtml(`production ${p.aromeNom} lot ${formatLotNumero(p.numLot)}`,
-                        `<button type="button" class="is-danger" data-click="production-annuler" data-id="${escapeHtml(p.productionId)}">Annuler la production</button>`) : ''}
+                <div class="stock-lot-actions seulement-bureau">
+                    ${premierLot ? `<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}">Tracer</button>` : ''}
+                    ${menu}
                 </div>
                 </div>
-                ${premierLot ? `<button type="button" class="glisse-action seulement-mobile" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}" aria-label="${escapeHtml(`Tracer le lot ${formatLotNumero(p.numLot)}`)}">Tracer</button>` : ''}
+                ${menu || premierLot ? `<div class="glisse-actions seulement-mobile">${menu}${premierLot ? `<button type="button" class="glisse-action" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}" aria-label="${escapeHtml(`Tracer le lot ${formatLotNumero(p.numLot)}`)}">Tracer</button>` : ''}</div>` : ''}
             </li>`;
     };
     return `

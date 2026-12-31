@@ -8,7 +8,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ### Nouveautés v15.2
 
-- **👆 « Tracer » par glissement** — Sur téléphone, dans le journal de production, glisser une ligne vers la gauche fait apparaître « Tracer ». Toucher ailleurs referme la ligne. Sur ordinateur, le bouton reste affiché.
+- **👆 Actions par glissement** — Sur téléphone, dans le journal de production, glisser une ligne vers la gauche fait apparaître « ⋯ » et « Tracer ». Toucher ailleurs referme la ligne. Sur ordinateur, les boutons restent affichés.
 
 ### Nouveautés v15.1
 

@@ -7225,7 +7225,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 }
 
 /* Ligne à glisser (v15.2) : sur téléphone, glisser la ligne vers la gauche découvre
-   son action. Défilement natif avec accroche, sans geste géré en JavaScript. */
+   ses actions. Défilement natif avec accroche, sans geste géré en JavaScript. */
 .stock-lot-list > .glisse:first-child > .stock-lot { border-top: none; }
 @media (max-width: 768px) {
     .glisse {
@@ -7241,8 +7241,18 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
     .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
     .glisse > .stock-lot { scroll-snap-align: start; }
+    .glisse-actions { display: flex; scroll-snap-align: end; }
+    .glisse-actions .row-menu { display: flex; }
+    .glisse-actions .row-menu-btn {
+        min-width: 56px;
+        height: 100%;
+        border: 0;
+        border-left: 1px solid var(--border-light);
+        border-radius: 0;
+        background: var(--bg-secondary);
+    }
+    .glisse-actions .row-menu-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
     .glisse-action {
-        scroll-snap-align: end;
         min-width: 88px;
         padding: 0 16px;
         border: 0;
