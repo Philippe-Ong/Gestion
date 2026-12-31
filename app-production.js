@@ -654,16 +654,51 @@ const productionAnnulationBlocage = (prod) => {
 
 const PRODUCTION_JOURNAL_MAX = 12;
 
+// « 1 juin », avec l'année si ce n'est pas l'année en cours
+const prodJourLong = (d) => {
+    const jour = /^\d{4}-\d{2}-\d{2}$/.test(d) ? dateOnly(d) : new Date(d);
+    if (!d || Number.isNaN(jour.getTime())) return '—';
+    const annee = jour.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+    return jour.toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', ...annee });
+};
+const prodLotsIngredients = (p) => {
+    const n = new Set(p.ingredients.filter(i => i.numLot).map(i => JSON.stringify([i.itemId || i.article, i.lotFournisseurId || i.numLot, i.fournisseur]))).size;
+    if (!p.productionId) return 'saisi à la main';
+    return n ? dashPlural(n, "lot d'ingrédient", "lots d'ingrédients") : 'ingrédients sans n° de lot';
+};
+
+// Fenêtre d'une production du journal, ouverte depuis sa carte sur téléphone (v15.2)
+const showProductionFiche = (key) => {
+    const p = getProductionsJournal().find(x => String(x.key) === String(key));
+    if (!p) return;
+    const arome = (DB.get('aromes') || []).find(a => normalizeName(a.nom) === normalizeName(p.aromeNom));
+    const premierLot = p.formats.find(f => f.lotId)?.lotId;
+    showFiche(`Production #${formatLotNumero(p.numLot)}`, {
+        couleur: arome?.couleur,
+        nom: p.aromeNom || '?',
+        etat: prodFmtDate(p.date).replace(/(\d\d:\d\d):\d\d$/, '$1'),
+        lignes: [
+            ...p.formats.map(f => ['Bouteilles', escapeHtml(`${twinFmtInt(f.quantite)} × ${f.format}`)]),
+            ['Volume', escapeHtml(prodFmtL(p.litres))],
+            ['Ingrédients', escapeHtml(prodLotsIngredients(p).replace(/^ingrédients /, ''))],
+            [p.commandes.length > 1 ? 'Commandes produites' : 'Commande produite', escapeHtml(p.commandes.map(c => `#${c.numero}`).join(', '))],
+            ...p.formats.filter(f => estMontantConnu(f.coutMatiereUnitaire)).map(f => [`Coût matières ${f.format}`, escapeHtml(`${formatChfUnitaire(f.coutMatiereUnitaire)} / bt`)])
+        ],
+        actions: `
+            ${productionAnnulationBlocage(p) ? '' : `<button type="button" class="btn btn-ghost btn-ghost-danger" data-click="production-annuler" data-id="${escapeHtml(p.productionId)}">Annuler la production</button>`}
+            ${premierLot ? `<button type="button" class="btn btn-primary" data-click="show-lot-trace" data-id="${escapeHtml(premierLot)}">Tracer</button>` : ''}`
+    });
+};
+
 const productionJournalHtml = () => {
     const journal = getProductionsJournal();
     const aromes = DB.get('aromes') || [];
     const visibles = journal.slice(0, PRODUCTION_JOURNAL_MAX);
     const row = (p) => {
         const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(p.aromeNom));
-        const lotsIng = new Set(p.ingredients.filter(i => i.numLot).map(i => JSON.stringify([i.itemId || i.article, i.lotFournisseurId || i.numLot, i.fournisseur]))).size;
         const details = [
             `${prodFmtL(p.litres)}`,
-            p.productionId ? (lotsIng ? dashPlural(lotsIng, "lot d'ingrédient", "lots d'ingrédients") : 'ingrédients sans n° de lot') : 'saisi à la main',
+            prodLotsIngredients(p),
             p.commandes.length ? `${p.commandes.map(c => `#${c.numero}`).join(', ')} → produite${p.commandes.length > 1 ? 's' : ''}` : ''
         ].filter(Boolean).join(' · ');
         const couts = p.formats.filter(f => estMontantConnu(f.coutMatiereUnitaire));
@@ -676,7 +711,11 @@ const productionJournalHtml = () => {
                     ${menu}`;
         return `
             <li class="glisse">
-                <div class="stock-lot prod-journal-row">
+                ${carteTelHtml({
+        click: 'fiche-production', id: p.key, couleur: safeColor(arome?.couleur), titre: p.aromeNom || '?',
+        valeur: `${twinFmtInt(p.quantite)} bt`, sous: prodJourLong(p.date), etat: `#${formatLotNumero(p.numLot)}`
+    })}
+                <div class="stock-lot prod-journal-row seulement-bureau">
                 <div class="stock-lot-id">
                     <span class="stock-lot-num">#${escapeHtml(formatLotNumero(p.numLot))}</span>
                     <span class="stock-lot-qty">${escapeHtml(`${twinFmtInt(p.quantite)} bt`)}</span>

@@ -133,7 +133,13 @@ const blCarteHtml = (liv, { commandes, clients, aromes, formats, ecrituresCompta
     const details = `<button type="button" data-click="show-livraison-details" data-id="${escapeHtml(liv.id)}">Détails</button>`;
 
     return `<div class="glisse">
-                        <div class="commande-card">
+                        ${carteTelHtml({
+        click: 'show-livraison-details', id: liv.id, titre: client?.societe || client?.nom || 'N/A', valeur: `${totalItems} bt`,
+        sous: `BL-${getBLNumero(liv)} · ${formatDate(liv.dateBL)}`,
+        etat: etatFacture ? `facture ${etatFacture.texte.toLowerCase()}` : 'à facturer',
+        ton: !etatFacture ? '' : etatFacture.regle ? 'ok' : etatFacture.echue ? 'danger' : 'alerte'
+    })}
+                        <div class="commande-card seulement-bureau">
                             <div class="commande-card-header">
                                 <span class="commande-card-numero">BL-${escapeHtml(String(getBLNumero(liv)))}</span>
                                 <span class="commande-card-date">${formatDate(liv.dateBL)}</span>
