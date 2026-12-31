@@ -6486,6 +6486,9 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 
 /* --- Plan comptable --- */
 .cpt-plan-row { padding: 0; }
+.cpt-plan-ajout { flex-shrink: 0; }
+.stock-group-head:has(> .cpt-plan-ajout) { flex-wrap: nowrap; }
+.stock-group-head > .stock-group-meta:has(+ .cpt-plan-ajout) { width: auto; padding-left: 0; }
 .cpt-plan-btn {
     display: flex;
     align-items: center;
