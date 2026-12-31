@@ -7363,8 +7363,9 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .carte-tel-etat.is-alerte { color: var(--warning-dark); }
     :is(.carte-tel-etat, .carte-tel-valeur).is-danger { color: var(--danger); }
     :is(.stock-lot-list, .inv-list) > li:not(:first-child) > :is(.carte-tel, .glisse-actions) { border-top: 1px solid var(--border-light); }
-    .archives-cartes { margin: 0 -16px -16px; border-top: 1px solid var(--border-light); }
+    .archives-cartes { margin: 0 -16px -14px; border-top: 1px solid var(--border-light); }
     .archives-cartes > .carte-tel + .carte-tel { border-top: 1px solid var(--border-light); }
+    .archives-cartes > .carte-tel:last-child { border-radius: 0 0 5px 5px; }
     .archives-cartes > p { margin: 0; padding: 20px 14px; }
     /* Stock : les groupes par arôme × format forment une seule liste */
     .stock-group--vendable:has(+ .stock-group--vendable) { margin-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
