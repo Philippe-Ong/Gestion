@@ -79,7 +79,7 @@
         "Arôme pêche",
         "Acide citrique terroir",
         "Bouteilles vides 1L",
-        "Bouchons 50cl/100cl"
+        "Bouchon grand"
        ]
       }
      }
@@ -96,7 +96,7 @@
         "Arôme pêche",
         "Acide citrique terroir",
         "Bouteilles vides 25cl",
-        "Bouchons 25cl"
+        "Bouchon petit"
        ]
       }
      }
@@ -359,7 +359,7 @@
         "Hibiscus",
         "Acide citrique",
         "Bouteilles vides 1L",
-        "Bouchons 50cl/100cl"
+        "Bouchon grand"
        ]
       }
      }
@@ -375,7 +375,7 @@
         "Hibiscus",
         "Acide citrique",
         "Bouteilles vides 25cl",
-        "Bouchons 25cl"
+        "Bouchon petit"
        ]
       }
      }

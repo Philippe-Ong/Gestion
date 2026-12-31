@@ -858,19 +858,19 @@ const syncRecettesInventaire = () => {
     });
 
     // Migration bouchons : 2 articles distincts par taille (25cl vs 50/100cl)
-    const bouchon25Existant = findInventaireItemByName(inventaire, 'Bouchons 25cl');
-    const bouchon50Existant = findInventaireItemByName(inventaire, 'Bouchons 50cl/100cl');
+    const bouchon25Existant = findInventaireItemByName(inventaire, 'Bouchon petit');
+    const bouchon50Existant = findInventaireItemByName(inventaire, 'Bouchon grand');
     const capsulesAncien = inventaire.find(item => normalizeName(item.nom).includes('capsule'));
 
     if (capsulesAncien && !bouchon50Existant) {
-        capsulesAncien.nom = 'Bouchons 50cl/100cl';
+        capsulesAncien.nom = 'Bouchon grand';
     }
-    if (!bouchon25Existant && !findInventaireItemByName(inventaire, 'Bouchons 25cl')) {
-        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchons 25cl', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
+    if (!bouchon25Existant && !findInventaireItemByName(inventaire, 'Bouchon petit')) {
+        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchon petit', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
         ajouteCount++;
     }
-    if (!findInventaireItemByName(inventaire, 'Bouchons 50cl/100cl') && !capsulesAncien) {
-        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchons 50cl/100cl', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
+    if (!findInventaireItemByName(inventaire, 'Bouchon grand') && !capsulesAncien) {
+        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchon grand', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
         ajouteCount++;
     }
 

@@ -405,6 +405,44 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    // Noms du classeur (v15.4) : bouteilles et bouchons reconnus, « Sucre » renommé avec ses
+    // recettes, Menthe reliée à la main puis Hibiscus délié, « vendable » jamais pris pour du vide
+    'inventaire-remplacement-noms': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Paquet de sucre 1kg', quantite: 20, prix: 1, uniteSource: 'kg' },
+            { nom: 'Infusion hibiscus', quantite: 400, prix: 0.02, uniteSource: 'gr' },
+            { nom: 'Plante du jardin', quantite: 300, prix: 0.03, uniteSource: 'g' },
+            { nom: 'Acide citrique classique', quantite: 1, prix: 5, uniteSource: 'kg' },
+            { nom: 'Bouteille 50cl vendable', quantite: 7, prix: 3, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouteilles 50cl', quantite: 100, prix: 0.4, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouteilles 100cl', quantite: 60, prix: 0.6, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouchon petit', quantite: 400, prix: 0.03, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouchon grand', quantite: 200, prix: 0.04, uniteSource: 'pce', type: 'emballage' }
+        ]);
+        await s.cocher('#invImportRemplacer');
+        const cle = (nom) => s.evaluer(`inventaireImport.lignes.find(l => l.nom === '${nom}').cle`);
+        await s.saisir('select[data-article="i4"]', cle('Plante du jardin'));
+        await s.saisir('select[data-article="i3"]', '');
+        await s.cocher('[name="supprimer"][value="i3"]', false);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.confirmer();
+        await s.attendre(20);
+        const nom = (code) => s.evaluer(`(() => { const items = DB.get('inventaire'); return ${code}?.nom || null; })()`);
+        assert.equal(nom("getBottleInventoryItem(items, DB.get('formats').find(f => f.nom === '1L'))"), 'Bouteilles 100cl');
+        assert.equal(nom("getBottleInventoryItem(items, DB.get('formats').find(f => f.nom === '50cl'))"), 'Bouteilles 50cl');
+        assert.equal(nom("findInventaireItemByName(items, 'Bouchons 25cl')"), 'Bouchon petit');
+        assert.equal(nom("getBottleInventoryItem(items.filter(i => i.nom !== 'Bouteilles 50cl'), DB.get('formats').find(f => f.nom === '50cl'))"), null);
+        await envoyer(s);
+    },
+    // Renommer un ingrédient renomme aussi les recettes qui le citent
+    'inventaire-article-renomme': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i3')");
+        await s.saisir('#modalBody [name="nom"]', 'Infusion hibiscus');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     // Sans « Remplacer », un nom déjà présent reste intact
     'inventaire-import-ajout': async (s) => {
         s.evaluer("navigateTo('inventaire')");

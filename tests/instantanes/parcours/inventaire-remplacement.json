@@ -2,26 +2,6 @@
  "firestore": [
   {
    "type": "update",
-   "chemin": "tables/inventaire/records/i1",
-   "donnees": {
-    "record": {
-     "id": "i1",
-     "nom": "Eau",
-     "unite": "L",
-     "quantite": 0,
-     "seuilAlerte": 0,
-     "categorie": "consommable",
-     "type": "ingredient",
-     "prixAchat": 0.002
-    },
-    "_version": 1,
-    "updatedAt": {
-     "horodatage": "2026-06-15T08:30:00.000Z"
-    }
-   }
-  },
-  {
-   "type": "update",
    "chemin": "tables/inventaire/records/i6",
    "donnees": {
     "record": {
@@ -326,10 +306,6 @@
   },
   {
    "type": "delete",
-   "chemin": "tables/inventaire/records/i1"
-  },
-  {
-   "type": "delete",
    "chemin": "tables/inventaire/records/i6"
   },
   {
@@ -478,7 +454,6 @@
     }
    ],
    "retirees": [
-    "i1",
     "i6",
     "i8",
     "i10",
@@ -491,7 +466,7 @@
  },
  "file": [],
  "messages": [
-  "success : Inventaire remplacé · 8 articles supprimés, 5 remplacés, 1 ajouté"
+  "success : Inventaire remplacé · 7 articles supprimés, 5 remplacés, 1 ajouté"
  ],
  "erreurs": []
 }

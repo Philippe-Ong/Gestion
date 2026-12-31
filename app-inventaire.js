@@ -1,10 +1,11 @@
-// Consommables « contenants » toujours attendus (bouteilles + bouchons)
+// Consommables « contenants » toujours attendus (bouteilles + bouchons), avec les noms
+// de l'inventaire comptable (v15.4) ; les anciens noms restent reconnus (cleArticleInventaire)
 const CONTAINER_CONSOMMABLES = [
-    { nom: 'Bouteilles vides 25cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouteilles vides 50cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouteilles vides 1L', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouchons 25cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouchons 50cl/100cl', unite: 'pcs', seuilAlerte: 0 }
+    { nom: 'Bouteilles 25cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouteilles 50cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouteilles 100cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouchon petit', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouchon grand', unite: 'pcs', seuilAlerte: 0 }
 ];
 
 // Articles proposés pour un inventaire vide, sur demande explicite : une fonction
@@ -29,10 +30,10 @@ const ensureContainerConsommables = (items) => {
     if (items.length === 0 || localStorage.getItem('thecol_migr_contenants') === '1') return items;
     let changed = false;
 
-    // Héritage : un ancien article « Capsules » devient « Bouchons 50cl/100cl »
+    // Héritage : un ancien article « Capsules » devient « Bouchon grand »
     const capsulesAncien = items.find(item => normalizeName(item.nom).includes('capsule'));
-    if (capsulesAncien && !findInventaireItemByName(items, 'Bouchons 50cl/100cl')) {
-        capsulesAncien.nom = 'Bouchons 50cl/100cl';
+    if (capsulesAncien && !findInventaireItemByName(items, 'Bouchon grand')) {
+        capsulesAncien.nom = 'Bouchon grand';
         changed = true;
     }
 
@@ -1738,6 +1739,18 @@ const compterArticleCree = (cree) => {
     invCompteEcrire(brouillon);
 };
 
+// Recettes qui citent un article renommé (renommes : ancien nom normalisé → nouveau nom)
+const renommerDansRecettes = (recettes, renommes) => {
+    let change = false;
+    recettes.forEach(r => (r.ingredients || []).forEach(ing => {
+        const nom = renommes.get(normalizeName(ing.nom));
+        if (!nom) return;
+        ing.nom = nom;
+        change = true;
+    }));
+    return change;
+};
+
 const saveInventaireItem = (event, id) => {
     const reenable = disableSaveBtn(event);
     try {
@@ -1756,6 +1769,7 @@ const saveInventaireItem = (event, id) => {
 
         let cree = null;
         let conversion = false;
+        const renommes = new Map();
         if (id) {
             const item = items.find(i => i.id === id);
             if (!item) {
@@ -1764,7 +1778,9 @@ const saveInventaireItem = (event, id) => {
                 renderCurrentView();
                 return;
             }
+            const avant = normalizeName(item.nom);
             if (!modifierArticleInventaire(item, form, formData, fiche)) return;
+            if (normalizeName(item.nom) !== avant) renommes.set(avant, item.nom);
             conversion = displayUnit(form.articleInitial.unite) !== displayUnit(item.unite);
         } else {
             cree = nouvelArticleInventaire(form, formData, fiche);
@@ -1773,6 +1789,8 @@ const saveInventaireItem = (event, id) => {
         if (conversion) {
             if (!DB.setMany({ inventaire: items }, 'conversion d’unité')) return;
         } else if (!DB.set('inventaire', items)) return;
+        const recettes = DB.get('recettes') || [];
+        if (renommerDansRecettes(recettes, renommes)) DB.set('recettes', recettes);
 
         if (cree) compterArticleCree(cree);
         modal.hide();

@@ -39,9 +39,207 @@
     },
     "_version": 1781512200000
    }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r1",
+   "donnees": {
+    "record": {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r2",
+   "donnees": {
+    "record": {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r3",
+   "donnees": {
+    "record": {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
   }
  ],
  "local": {
+  "recettes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Bouchons 28 mm",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
   "inventaire": {
    "ajoutees": [],
    "modifiees": [
