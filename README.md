@@ -8,7 +8,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ### Nouveautés v15.2
 
-- **🃏 Cartes simples sur téléphone** — Dans le Stock, le journal de production, l’Inventaire, les Livraisons et les Archives des commandes, chaque carte tient en deux lignes ; l’appui ouvre une fenêtre avec le détail et les actions.
+- **🃏 Cartes simples sur téléphone** — Dans le Stock, le journal de production, l’Inventaire, les Livraisons, les Archives des commandes et l’historique de l’Hygiène, chaque carte tient en deux lignes ; l’appui ouvre une fenêtre avec le détail et les actions.
 - **📦 Historique par lot sur téléphone** — Une carte par lot avec les bouteilles restantes, une barre et le dernier mouvement ; l’appui montre tous les mouvements du lot. Les filtres sont derrière « Filtrer ».
 - **👆 Actions par glissement** — Sur téléphone, les boutons des lignes (« ⋯ », « Tracer », « Sortie », « Modifier »…) sont cachés et apparaissent en glissant la ligne vers la gauche : journal de production, lots du Stock, Inventaire, bulletins de livraison, plages du Pointage, historique d’Hygiène, journal, créances et dettes de la Comptabilité, fiches des Paramètres. Toucher ailleurs referme la ligne. Sur ordinateur, les boutons restent affichés.
 - **🕒 Semaine du Pointage allégée** — Sur téléphone, la grille n’a plus de cadre autour des jours vides ou à venir, ni de ligne « Équipe » (son total est déjà à côté du titre de la semaine).

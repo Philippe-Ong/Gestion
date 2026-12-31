@@ -616,6 +616,33 @@ const hygColonne = (listes, k) => hygBadge(
     listes.some(e => e.length > 1)
 );
 
+// Actions d'une production : fin ou réouverture, retrait tant qu'aucune mesure n'existe
+const hygieneActionProduction = ({ prod }, classe = '') => `<button type="button"${classe ? ` class="${classe}"` : ''} data-click="${prod.cloture ? 'hyg-rouvrir' : 'hyg-terminer'}" data-id="${escapeHtml(prod.id)}">${prod.cloture ? 'Rouvrir' : 'Terminer'}</button>`;
+const hygieneActionRetirer = ({ prod, mesures }, classe) => (mesures.length ? '' : `<button type="button" class="${classe}" data-click="hyg-supprimer" data-id="${escapeHtml(prod.id)}">Retirer la confirmation</button>`);
+const hygieneActionsHtml = (etat) => `
+                    <button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="${escapeHtml(etat.prod.id)}">Détails</button>
+                    ${rowMenuHtml(`production du ${hygFmtJour(etat.prod.date)}`, hygieneActionProduction(etat) + hygieneActionRetirer(etat, 'is-danger'))}`;
+
+// Résumé des contrôles d'une production, sur téléphone : [texte, ton]
+const hygieneResume = ({ prod, faits, total, hors }) => {
+    if (hors) return [`${hors} hors limite`, 'danger'];
+    if (!prod.cloture) return [`en cours · ${faits}/${total}`, ''];
+    return faits === total ? ['conforme', 'ok'] : [`${faits}/${total} contrôles`, 'alerte'];
+};
+
+const hygieneCarteHtml = (etat) => {
+    const [texte, ton] = hygieneResume(etat);
+    return `
+                <li class="glisse">
+                    ${carteTelHtml({
+        click: 'hyg-details', id: etat.prod.id, titre: hygFmtJour(etat.prod.date),
+        valeur: dashPlural(etat.cuves.length, 'cuve'),
+        sous: [...new Set(etat.prod.cuves.map(c => c.arome).filter(Boolean))].join(', '), etat: texte, ton
+    })}
+                    ${glisseActionsHtml(hygieneActionsHtml(etat))}
+                </li>`;
+};
+
 const hygieneHistoriqueLigneHtml = (etat, aromes) => {
     const { prod } = etat;
     const n = etat.cuves.length;
@@ -623,14 +650,8 @@ const hygieneHistoriqueLigneHtml = (etat, aromes) => {
     const nets = etat.cuves.filter(c => c.net).length + (etat.sol ? 1 : 0);
     const equipe = [...new Set(etat.mesures.map(m => m.par).filter(Boolean))];
     const arom = [...new Set(prod.cuves.map(c => c.arome).filter(Boolean))];
-    const menu = [
-        prod.cloture
-            ? `<button type="button" data-click="hyg-rouvrir" data-id="${escapeHtml(prod.id)}">Rouvrir</button>`
-            : `<button type="button" data-click="hyg-terminer" data-id="${escapeHtml(prod.id)}">Terminer</button>`,
-        etat.mesures.length ? '' : `<button type="button" class="is-danger" data-click="hyg-supprimer" data-id="${escapeHtml(prod.id)}">Retirer la confirmation</button>`
-    ].join('');
     return `
-        <tr class="glisse">
+        <tr>
             <td data-label="Date" class="hyg-col-date">
                 <strong>${escapeHtml(hygFmtJour(prod.date))}</strong>
                 ${equipe.length ? `<div class="hyg-meta">${escapeHtml(equipe.join(', '))}</div>` : ''}
@@ -647,9 +668,7 @@ const hygieneHistoriqueLigneHtml = (etat, aromes) => {
                 ? `<span class="badge badge-success">${escapeHtml(`${dashPlural(n, 'cuve')} + sol`)}</span>`
                 : `<span class="badge badge-default">${escapeHtml(`${nets}/${n + 1}`)}</span>`}</td>
             <td class="hyg-col-actions">
-                <span class="hyg-row-actions">
-                    <button type="button" class="btn btn-sm btn-secondary" data-click="hyg-details" data-id="${escapeHtml(prod.id)}">Détails</button>
-                    ${rowMenuHtml(`production du ${hygFmtJour(prod.date)}`, menu)}
+                <span class="hyg-row-actions">${hygieneActionsHtml(etat)}
                 </span>
             </td>
         </tr>`;
@@ -735,7 +754,8 @@ const hygieneHistoriqueHtml = () => {
                 <span class="stock-section-meta">${escapeHtml(dashPlural(etats.length, 'production'))}</span>
             </div>
             ${etats.length ? `
-            <div class="table-container hyg-table-wrap">
+            <ul class="hyg-cartes seulement-mobile">${etats.map(hygieneCarteHtml).join('')}</ul>
+            <div class="table-container hyg-table-wrap seulement-bureau">
                 <table class="hyg-table hyg-table--hist">
                     <thead><tr>
                         <th scope="col">Date</th><th scope="col">Cuves</th>
@@ -749,6 +769,39 @@ const hygieneHistoriqueHtml = () => {
                 </table>
             </div>` : '<div class="commande-empty">Aucune production contrôlée.</div>'}
         </section>`;
+};
+
+// Même contenu que le tableau de la fenêtre, sur téléphone : un bloc par cuve, une
+// colonne par contrôle. Le nom n'est répété que si plusieurs personnes ont mesuré.
+const hygieneDetailTelHtml = (etat, idDe, multiFournees) => {
+    const { prod } = etat;
+    const equipe = [...new Set(etat.mesures.map(m => m.par).filter(Boolean))];
+    const aromes = DB.get('aromes') || [];
+    const par = (m) => (equipe.length > 1 && m?.par ? `<span class="hyg-meta">${escapeHtml(m.par)}</span>` : '');
+    const vide = '<span class="hyg-tel-vide">—</span>';
+    const valeurs = (k, essais) => (essais.length
+        ? essais.map(e => `<strong class="hyg-val-cell${hygConforme(k, e.valeur) ? '' : ' is-bad'}">${escapeHtml(hygFmtValeur(k, e.valeur))}</strong>`).join('') + par(hygDernier(essais))
+        : vide);
+    const fait = (m) => (m ? `<strong class="hyg-val-cell">Fait</strong>${par(m)}${m.remarque ? `<span class="hyg-meta">${escapeHtml(m.remarque)}</span>` : ''}` : vide);
+    const bloc = (titre, aside, cases) => `
+            <section class="hyg-tel-bloc">
+                <h4>${titre}${aside ? `<span>${escapeHtml(aside)}</span>` : ''}</h4>
+                <dl style="--n:${cases.length}">${cases.map(([label, html]) => `<div><dt>${escapeHtml(label)}</dt><dd>${html}</dd></div>`).join('')}</dl>
+            </section>`;
+    const [resume, ton] = hygieneResume(etat);
+    const date = prod.cloture ? `Terminée le ${formatDate(prod.cloture)}` : '';
+    return `
+        <div class="fiche hyg-tel seulement-mobile">
+            <p class="fiche-etat${ton ? ` is-${ton}` : ''}">${escapeHtml(resume.charAt(0).toUpperCase() + resume.slice(1))}</p>
+            ${date || equipe.length ? `<p class="fiche-etat">${escapeHtml([date, equipe.join(', ')].filter(Boolean).join(' · '))}</p>` : ''}
+            ${(Array.isArray(prod.reouvertures) ? prod.reouvertures : []).map(x => `<p class="fiche-etat">${escapeHtml(`Rouverte le ${formatDate(x.date)}`)}</p>`).join('')}
+            ${etat.cuves.map(c => bloc(
+        `<span class="aroma-tile-dot" style="background:${safeColor(hygieneCouleurArome(c.cuve.arome, aromes))}"></span>${escapeHtml(c.cuve.arome || '?')}`,
+        [idDe(c.cuve) ? `#${idDe(c.cuve)}` : '', hygieneCuveNom(c.cuve, multiFournees), prodFmtL(c.cuve.litres)].filter(Boolean).join(' · '),
+        [['Contenu', valeurs('temp', c.temp)], ['Tête', valeurs('tete', c.tete)], ['pH', valeurs('ph', c.ph)], ['Nettoyage', fait(c.net)]])).join('')}
+            ${bloc('Lave-vaisselle', '', HYGIENE_LV_MOMENTS.map(([k, label]) => [label, valeurs('lv', etat.lv[k])]))}
+            ${bloc('Sol', '', [['Récuré', fait(etat.sol)]])}
+        </div>`;
 };
 
 // Fenêtre de détail : toutes les valeurs d'une production, cuve par cuve
@@ -765,7 +818,10 @@ const showHygieneDetails = (id) => {
           + (hygDernier(essais).par ? `<div class="hyg-meta">${escapeHtml(hygDernier(essais).par)}</div>` : '')
         : '—');
     const fait = (m) => (m ? `${escapeHtml(m.par || 'Fait')}${m.remarque ? `<div class="hyg-meta">${escapeHtml(m.remarque)}</div>` : ''}` : '—');
+    const idDe = (cuve) => hygieneCuveIdLot(prod, cuve, numeros) || [...(lots.get(cuve.arome) || [])].join(', ');
     modal.show(`Contrôles · ${hygFmtJour(prod.date)}`, `
+        ${hygieneDetailTelHtml(etat, idDe, multiFournees)}
+        <div class="seulement-bureau">
         <div class="workflow-summary">
             <div><span>Confirmée</span><strong>${escapeHtml(prod.confirmeLe ? formatDate(prod.confirmeLe) : '—')}</strong></div>
             <div><span>Terminée</span><strong>${escapeHtml(prod.cloture ? formatDate(prod.cloture) : 'En cours')}</strong></div>
@@ -783,7 +839,7 @@ const showHygieneDetails = (id) => {
                 <tbody>${etat.cuves.map(c => `
                     <tr>
                         <td data-label="Cuve"><strong>${escapeHtml(hygieneCuveNom(c.cuve, multiFournees))}</strong><div class="hyg-meta">${escapeHtml(`${c.cuve.arome || '?'} · ${prodFmtL(c.cuve.litres)}`)}</div></td>
-                        <td data-label="ID">${escapeHtml(hygieneCuveIdLot(prod, c.cuve, numeros) || [...(lots.get(c.cuve.arome) || [])].join(', ') || '—')}</td>
+                        <td data-label="ID">${escapeHtml(idDe(c.cuve) || '—')}</td>
                         <td data-label="Contenu">${valeurs('temp', c.temp)}</td>
                         <td data-label="Tête">${valeurs('tete', c.tete)}</td>
                         <td data-label="pH">${valeurs('ph', c.ph)}</td>
@@ -796,7 +852,10 @@ const showHygieneDetails = (id) => {
             ${HYGIENE_LV_MOMENTS.map(([k, label]) => `<div><span>${escapeHtml(`Lave-vaisselle, ${label.toLowerCase()}`)}</span><strong>${valeurs('lv', etat.lv[k])}</strong></div>`).join('')}
             <div><span>Sol récuré</span><strong>${fait(etat.sol)}</strong></div>
         </div>
-    `, '<button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>', 'large');
+        </div>
+    `, `${hygieneActionRetirer(etat, 'btn btn-ghost btn-ghost-danger seulement-mobile')}
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Fermer</button>
+        ${hygieneActionProduction(etat, 'btn btn-primary seulement-mobile')}`, 'large');
 };
 
 // Les 7 fiches : mêmes titres que les modèles Word, colonnes reprises (+ cuve, arôme, par)
@@ -990,9 +1049,11 @@ CLICK_HANDLERS['hyg-refaire'] = (el) => {
     hygieneRefaire = el.getAttribute('data-cle');
     rafraichirHygiene(hygieneRefaire);
 };
-CLICK_HANDLERS['hyg-terminer'] = (el) => terminerProductionHygiene(el.getAttribute('data-id'));
-CLICK_HANDLERS['hyg-rouvrir'] = (el) => rouvrirProductionHygiene(el.getAttribute('data-id'));
-CLICK_HANDLERS['hyg-supprimer'] = (el) => supprimerProductionHygiene(el.getAttribute('data-id'));
+// Depuis la fenêtre de détail (téléphone), l'action la ferme d'abord
+const fermerHygieneDetails = (el) => { if (el.closest('#modalContainer')) modal.hide(); };
+CLICK_HANDLERS['hyg-terminer'] = (el) => { fermerHygieneDetails(el); terminerProductionHygiene(el.getAttribute('data-id')); };
+CLICK_HANDLERS['hyg-rouvrir'] = (el) => { fermerHygieneDetails(el); rouvrirProductionHygiene(el.getAttribute('data-id')); };
+CLICK_HANDLERS['hyg-supprimer'] = (el) => { fermerHygieneDetails(el); supprimerProductionHygiene(el.getAttribute('data-id')); };
 CLICK_HANDLERS['hyg-details'] = (el) => showHygieneDetails(el.getAttribute('data-id'));
 CLICK_HANDLERS['hyg-export'] = () => exporterFichesHygiene();
 CHANGE_HANDLERS['hyg-periode'] = (el) => {

@@ -7263,15 +7263,15 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     :first-child > .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
     :last-child > .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
     .glisse > :first-child { scroll-snap-align: start; }
-    .glisse-actions, .hyg-table--hist .hyg-row-actions { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; padding: 0 12px 0 6px; }
+    .glisse-actions { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; padding: 0 12px 0 6px; }
     .glisse-actions { scroll-snap-align: end; background: var(--white); }
     /* Le filet entre deux lignes continue au-dessus des actions */
     .ptg-list > .glisse > .glisse-actions { border-top: 1px solid var(--border-light); }
     .glisse:not(:last-child) > .settings-item + .glisse-actions { border-bottom: 1px solid var(--border-light); }
     .glisse > :is(.settings-item, .ptg-row) { min-height: 68px; }
     /* Icône ronde et son nom (choix de Philippe) ; l'icône vient de l'action (data-click) */
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn,
-    .glisse :is(.glisse-actions, .cpt-col-menu, .hyg-row-actions) .row-menu-btn {
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn,
+    .glisse :is(.glisse-actions, .cpt-col-menu) .row-menu-btn {
         --fond: var(--bg);
         --trait: var(--text);
         position: relative;
@@ -7294,8 +7294,8 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
         line-height: 14px;
         white-space: nowrap;
     }
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child { --fond: var(--primary); --trait: var(--white); }
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn::before,
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn:first-child { --fond: var(--primary); --trait: var(--white); }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn::before,
     .glisse .row-menu-btn::before {
         content: "";
         box-sizing: border-box;
@@ -7305,8 +7305,8 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
         border-radius: 50%;
         background: var(--fond);
     }
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child::before { border-color: var(--primary); }
-    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn::after {
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn:first-child::before { border-color: var(--primary); }
+    .glisse :is(.glisse-actions, .cpt-col-action) > .btn::after {
         content: "";
         position: absolute;
         top: 10px;
@@ -7387,10 +7387,16 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .stock-group--vendable + .stock-group--vendable .glisse { border-top-left-radius: 0; border-top-right-radius: 0; }
     .stock-group.is-manque .stock-lot-empty { display: none; }
 
-    /* Hygiène, historique : la cellule d'actions passe à droite de la carte */
-    .hyg-table--hist tr.glisse { display: grid; padding: 0; }
-    .hyg-table--hist .glisse > td { grid-column: 1; }
-    .hyg-table--hist .glisse > td.hyg-col-actions { display: grid; grid-column: 2; grid-row: 1 / span 7; width: auto; padding: 0; scroll-snap-align: end; }
+    /* Hygiène : cartes de l'historique et fenêtre, un bloc par cuve */
+    .hyg-cartes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--white); overflow: hidden; }
+    .hyg-cartes > li + li > :is(.carte-tel, .glisse-actions) { border-top: 1px solid var(--border-light); }
+    .hyg-tel-bloc { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    .hyg-tel-bloc h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 9px; margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+    .hyg-tel-bloc h4 > span:last-child:not(.aroma-tile-dot) { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--text-light); }
+    .hyg-tel-bloc dl { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 0; }
+    .hyg-tel-bloc dt { font-size: 13px; color: var(--text-light); }
+    .hyg-tel-bloc dd { display: flex; flex-direction: column; margin: 2px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .hyg-tel-vide { color: var(--text-light); }
 
     /* Bulletins de livraison : le cadre passe de la carte à la ligne */
     .livraisons-list > .glisse {
