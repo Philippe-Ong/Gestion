@@ -1,0 +1,249 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/ecr-3",
+   "donnees": {
+    "record": {
+     "id": "ecr-3",
+     "annee": 2026,
+     "ligne": 14,
+     "date": "2026-02-15",
+     "debit": "4000",
+     "credit": "2010",
+     "libelle": "Sucre et hibiscus",
+     "montant": 312.4,
+     "piece": {
+      "texte": "Facture 88",
+      "tiers": "Herboristerie",
+      "echeance": "2026-03-15"
+     },
+     "reglements": [
+      {
+       "date": "2027-01-15",
+       "ecritureId": "ecr-20",
+       "montant": 312.4
+      }
+     ],
+     "regle": {
+      "date": "2027-01-15",
+      "ecritureId": "ecr-20"
+     }
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-1",
+   "donnees": {
+    "record": {
+     "id": "ecr-1",
+     "annee": 2026,
+     "ligne": 12,
+     "date": "2026-01-31",
+     "debit": "6000",
+     "credit": "1001",
+     "libelle": "Loyer janvier",
+     "montant": 1200
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-1"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-2",
+   "donnees": {
+    "record": {
+     "id": "ecr-2",
+     "annee": 2026,
+     "ligne": 13,
+     "date": "2026-02-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Café du Lac",
+     "montant": 845.5,
+     "piece": {
+      "texte": "Boissons février",
+      "tiers": "Café du Lac",
+      "echeance": "2026-03-12"
+     },
+     "reglements": [
+      {
+       "date": "2026-03-01",
+       "ecritureId": "ecr-4",
+       "montant": 500
+      }
+     ]
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-2"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-4",
+   "donnees": {
+    "record": {
+     "id": "ecr-4",
+     "annee": 2026,
+     "ligne": 15,
+     "date": "2026-03-01",
+     "debit": "1001",
+     "credit": "1010",
+     "libelle": "Acompte Café du Lac",
+     "montant": 500
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-4"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-5",
+   "donnees": {
+    "record": {
+     "id": "ecr-5",
+     "annee": 2026,
+     "ligne": 16,
+     "date": "2026-04-30",
+     "debit": "5000",
+     "credit": "1001",
+     "libelle": "Salaires avril",
+     "montant": 4100
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-5"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-6",
+   "donnees": {
+    "record": {
+     "id": "ecr-6",
+     "annee": 2026,
+     "ligne": 17,
+     "date": "2026-05-20",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture BL 120",
+     "montant": 76,
+     "livraisonId": "bl1",
+     "piece": {
+      "texte": "BL 120",
+      "tiers": "Café du Lac",
+      "echeance": "2026-06-19"
+     }
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-6"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/compta_ecritures/records/ecr-7",
+   "donnees": {
+    "record": {
+     "id": "ecr-7",
+     "annee": 2026,
+     "ligne": 18,
+     "date": "2026-05-25",
+     "debit": "9999",
+     "credit": "1000",
+     "libelle": "Compte inconnu",
+     "montant": 10
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/compta_ecritures/records/ecr-7"
+  }
+ ],
+ "local": {
+  "compta_ecritures": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "ecr-3",
+     "annee": 2026,
+     "ligne": 14,
+     "date": "2026-02-15",
+     "debit": "4000",
+     "credit": "2010",
+     "libelle": "Sucre et hibiscus",
+     "montant": 312.4,
+     "piece": {
+      "texte": "Facture 88",
+      "tiers": "Herboristerie",
+      "echeance": "2026-03-15"
+     },
+     "reglements": [
+      {
+       "date": "2027-01-15",
+       "ecritureId": "ecr-20",
+       "montant": 312.4
+      }
+     ],
+     "regle": {
+      "date": "2027-01-15",
+      "ecritureId": "ecr-20"
+     }
+    }
+   ],
+   "retirees": [
+    "ecr-1",
+    "ecr-2",
+    "ecr-4",
+    "ecr-5",
+    "ecr-6",
+    "ecr-7"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "error : Un paiement relie cet exercice à l'écriture n° 2027-12. Supprimez d'abord ce paiement.",
+  "success : Exercice 2026 remplacé"
+ ],
+ "erreurs": []
+}

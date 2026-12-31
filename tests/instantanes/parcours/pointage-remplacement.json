@@ -1,0 +1,361 @@
+{
+ "firestore": [
+  {
+   "type": "update",
+   "chemin": "tables/pointages/records/p3",
+   "donnees": {
+    "record": {
+     "id": "p3",
+     "employeId": "e2",
+     "date": "2026-06-11",
+     "heureDebut": "22:00",
+     "heureFin": "02:30",
+     "pause": 30
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/pointages/records/p4",
+   "donnees": {
+    "record": {
+     "id": "p4",
+     "employeId": "e2",
+     "date": "2026-06-13",
+     "heureDebut": "09:00",
+     "heureFin": "",
+     "pause": 0
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/pointages/records/p5",
+   "donnees": {
+    "record": {
+     "id": "p5",
+     "employeId": "e1",
+     "date": "2026-06-01",
+     "heureDebut": "08:00",
+     "heureFin": "12:00",
+     "pause": 0
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/pointages/records/p6",
+   "donnees": {
+    "record": {
+     "id": "p6",
+     "employeId": "e1",
+     "date": "2026-06-01",
+     "heureDebut": "13:00",
+     "heureFin": "17:15",
+     "pause": 15
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000040000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000040000:0",
+     "operationId": "_000000040000",
+     "table": "pointages",
+     "recordId": "p2",
+     "action": "modification",
+     "before": {
+      "id": "p2",
+      "employeId": "e1",
+      "date": "2026-06-12",
+      "heureDebut": "07:30",
+      "heureFin": "16:45",
+      "pause": 45,
+      "notes": "Production hibiscus"
+     },
+     "after": {
+      "id": "p2",
+      "employeId": "e1",
+      "date": "2026-06-12",
+      "heureDebut": "07:30",
+      "heureFin": "16:45",
+      "pause": 60
+     },
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000040000:1",
+   "donnees": {
+    "record": {
+     "id": "_000000040000:1",
+     "operationId": "_000000040000",
+     "table": "pointages",
+     "recordId": "p3",
+     "action": "suppression",
+     "before": {
+      "id": "p3",
+      "employeId": "e2",
+      "date": "2026-06-11",
+      "heureDebut": "22:00",
+      "heureFin": "02:30",
+      "pause": 30
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000040000:2",
+   "donnees": {
+    "record": {
+     "id": "_000000040000:2",
+     "operationId": "_000000040000",
+     "table": "pointages",
+     "recordId": "p4",
+     "action": "suppression",
+     "before": {
+      "id": "p4",
+      "employeId": "e2",
+      "date": "2026-06-13",
+      "heureDebut": "09:00",
+      "heureFin": "",
+      "pause": 0
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000040000:3",
+   "donnees": {
+    "record": {
+     "id": "_000000040000:3",
+     "operationId": "_000000040000",
+     "table": "pointages",
+     "recordId": "p5",
+     "action": "suppression",
+     "before": {
+      "id": "p5",
+      "employeId": "e1",
+      "date": "2026-06-01",
+      "heureDebut": "08:00",
+      "heureFin": "12:00",
+      "pause": 0
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/pointages/records/_000000040000:4",
+   "donnees": {
+    "record": {
+     "id": "_000000040000:4",
+     "operationId": "_000000040000",
+     "table": "pointages",
+     "recordId": "p6",
+     "action": "suppression",
+     "before": {
+      "id": "p6",
+      "employeId": "e1",
+      "date": "2026-06-01",
+      "heureDebut": "13:00",
+      "heureFin": "17:15",
+      "pause": 15
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/pointages/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "employeId": "e1",
+     "date": "2026-06-01",
+     "heureDebut": "08:00",
+     "heureFin": "16:00",
+     "pause": 30
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/pointages/records/p2",
+   "donnees": {
+    "record": {
+     "id": "p2",
+     "employeId": "e1",
+     "date": "2026-06-12",
+     "heureDebut": "07:30",
+     "heureFin": "16:45",
+     "pause": 60
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/pointages/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "employeId": "e2",
+     "date": "2026-06-13",
+     "heureDebut": "09:00",
+     "heureFin": "12:00",
+     "pause": 0
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/pointages/records/p3"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/pointages/records/p4"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/pointages/records/p5"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/pointages/records/p6"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/pointage-e1",
+   "donnees": {
+    "mouvementId": "_000000040000",
+    "updatedAt": "2026-06-15T08:30:00.000Z"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/pointage-e2",
+   "donnees": {
+    "mouvementId": "_000000040000",
+    "updatedAt": "2026-06-15T08:30:00.000Z"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000040000",
+   "donnees": {
+    "action": "remplacement des heures",
+    "updatedAt": "2026-06-15T08:30:00.000Z"
+   }
+  }
+ ],
+ "local": {
+  "pointages": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "employeId": "e1",
+     "date": "2026-06-01",
+     "heureDebut": "08:00",
+     "heureFin": "16:00",
+     "pause": 30
+    },
+    {
+     "id": "_000000030000",
+     "employeId": "e2",
+     "date": "2026-06-13",
+     "heureDebut": "09:00",
+     "heureFin": "12:00",
+     "pause": 0
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "p2",
+     "employeId": "e1",
+     "date": "2026-06-12",
+     "heureDebut": "07:30",
+     "heureFin": "16:45",
+     "pause": 60
+    }
+   ],
+   "retirees": [
+    "p3",
+    "p4",
+    "p5",
+    "p6"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : 3 plages importées · 4 supprimées · synchronisation en attente"
+ ],
+ "erreurs": []
+}

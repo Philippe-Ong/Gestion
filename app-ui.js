@@ -324,12 +324,15 @@ CLICK_HANDLERS['inventaire-seed'] = () => seedInventaireParDefaut();
 CLICK_HANDLERS['inventaire-comptage'] = () => commencerComptageInventaire();
 CLICK_HANDLERS['inventaire-import'] = () => ouvrirImportInventaire();
 CLICK_HANDLERS['inventaire-import-save'] = () => saveInventaireImport();
+CHANGE_HANDLERS['inventaire-import-remplacer'] = () => basculerRemplacementInventaire();
 CLICK_HANDLERS['inventaire-export-comptable'] = () => exporterInventaireComptable();
 CHANGE_HANDLERS['inventaire-import-fichier'] = (el) => lireInventaireExcel(el);
 CLICK_HANDLERS['inventaire-comptage-annuler'] = () => abandonnerComptageInventaire();
 CLICK_HANDLERS['inventaire-comptage-enregistrer'] = (el) => enregistrerComptageInventaire(el);
 CLICK_HANDLERS['inventaire-compte-egal'] = (el) => reprendreStockComptage(el.getAttribute('data-cle'));
 CHANGE_HANDLERS['import-clients-excel'] = (el, e) => importClientsExcel(e);
+CHANGE_HANDLERS['import-clients-remplacer'] = (el) => basculerRemplacementClients(el);
+CLICK_HANDLERS['import-clients-confirmer'] = () => importerClientsLus();
 
 // ---------------------------------------------------------------------------
 // Paramètres CRUD

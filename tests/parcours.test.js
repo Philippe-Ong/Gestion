@@ -5,6 +5,7 @@
 // et les messages affichés : un refactoring les laisse identiques.
 'use strict';
 const test = require('node:test');
+const assert = require('node:assert/strict');
 const { ouvrirSession } = require('./outils/session');
 const { jeuDeDonnees } = require('./donnees');
 const { instantaneJson } = require('./outils/instantane');
@@ -29,6 +30,33 @@ const facturer = async (s, livraisonId) => {
     }
     await s.cliquer('[data-click="facture-enregistrer"]');
     await envoyer(s);
+};
+
+// Fenêtre d'import de l'inventaire, avec les lignes lues dans un classeur
+const ouvrirImport = (s, lignes) => {
+    const lues = lignes.map((l, i) => ({ cle: `F|${i}|0`, refPiece: '', refAnnee: '', type: 'ingredient', immobilise: false, ...l }));
+    s.evaluer(`inventaireImport = { fichier: 'inventaire.xlsx', lignes: ${JSON.stringify(lues)}.map(l => ({ ...l, unite: invImportUnite(l.uniteSource) })) }; showInventaireImportModal()`);
+};
+
+// Fenêtre d'import des heures, avec les lignes lues dans un classeur
+const ouvrirImportHeures = (s, lignes) => {
+    const lues = lignes.map(([personne, date, heureDebut, heureFin, pause = 0], i) =>
+        ({ ligne: i + 2, personne, cle: personne.toLowerCase(), date, heureDebut, heureFin, pause, notes: '', erreur: '' }));
+    s.evaluer(`pointageImport = { fichier: 'heures.xlsx', feuille: 'Heures', selection: null, lignes: ${JSON.stringify(lues)}.map(l => ({ ...l, cle: ptgImportNorm(l.personne) })) }; showPointageImportModal()`);
+};
+
+// Fenêtre d'import de la comptabilité 2026 : plan de l'app, écritures d'un classeur
+const ouvrirImportJournal = (s, ecritures) => {
+    const lues = ecritures.map(([ligne, date, debit, credit, libelle, montant]) => ({ ligne, date, debit, credit, libelle, montant, montantEur: null }));
+    s.evaluer(`{ const { cloture, ...exercice } = structuredClone(DB.get('compta_exercices').find(x => x.annee === 2026));
+        comptaImport = { fichier: 'compta.xlsx', annee: 2026, exercice, ecritures: ${JSON.stringify(lues)}, piecesC: null, piecesD: null, anomalies: [] }; }
+        showComptaImportModal()`);
+};
+const remplacerJournal = async (s, ecritures) => {
+    ouvrirImportJournal(s, ecritures);
+    await s.cocher('[name="remplacer"]');
+    await s.cliquer('[data-click="compta-import-confirmer"]');
+    await s.attendre(20);
 };
 
 // Fiche changée sur le serveur par un autre appareil
@@ -349,6 +377,120 @@ const PARCOURS = {
         await s.saisir('#invNom', 'sucre');
         await s.cliquer('[data-click="save-inventaire-item"]');
         await s.attendre(20);
+    },
+    // Remplacement complet : lignes par lot de l'export regroupées, unité convertie (kg → g),
+    // unité vide, article nouveau, absents supprimés sauf un décoché, équipement absent du fichier gardé
+    'inventaire-remplacement': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Sucre (lot S-24)', quantite: 3, prix: 1.1, uniteSource: 'kg' },
+            { nom: 'Sucre (lot S-25)', quantite: 8, prix: 1.25, uniteSource: 'kg' },
+            { nom: 'hibiscus', quantite: 0.2, prix: 19, uniteSource: 'kg', refPiece: '45', refAnnee: '2026' },
+            { nom: 'Thé noir', quantite: 1.2, prix: 40, uniteSource: 'kg' },
+            { nom: 'Acide citrique', quantite: 5, prix: null, uniteSource: '' },
+            { nom: 'Bouteilles vides 25cl', quantite: 240, prix: 0.4, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Verveine', quantite: 2, prix: 30, uniteSource: 'kg' }
+        ]);
+        await s.cocher('#invImportRemplacer');
+        await s.cocher('[name="supprimer"][value="i4"]', false);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        // Annuler la confirmation ramène à la fenêtre, choix gardés
+        await s.confirmer(false);
+        await s.attendre(20);
+        assert.equal(s.element('[name="supprimer"][value="i4"]').hasAttribute('checked'), false);
+        assert.equal(s.element('[name="supprimer"][value="i15"]').hasAttribute('checked'), false);
+        assert.deepEqual(s.changementsLocaux(), {});
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Sans « Remplacer », un nom déjà présent reste intact
+    'inventaire-import-ajout': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Sucre', quantite: 1, prix: 9, uniteSource: 'kg' },
+            { nom: 'Verveine', quantite: 2, prix: 30, uniteSource: 'kg' }
+        ]);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Heures remplacées du 01.06 au 13.06 pour les personnes du fichier : plage identique gardée
+    // (p2, pause corrigée), autres supprimées, plage en cours d'aujourd'hui (p1) intacte
+    'pointage-remplacement': async (s) => {
+        const [e1, e2] = s.evaluer("DB.get('employees').filter(e => ['e1', 'e2'].includes(e.id)).map(e => `${e.prenom || ''} ${e.nom || ''}`.trim())");
+        ouvrirImportHeures(s, [
+            [e1, '2026-06-01', '08:00', '16:00', 30],
+            [e1, '2026-06-12', '07:30', '16:45', 60],
+            [e2, '2026-06-13', '09:00', '12:00']
+        ]);
+        await s.cocher('#ptgImpRemplacer');
+        await s.cliquer('[data-click="pointage-import-confirmer"]');
+        await s.confirmer(false);
+        await s.attendre(20);
+        assert.equal(s.element('#ptgImpRemplacer').checked, true);
+        assert.deepEqual(s.changementsLocaux(), {});
+        await s.cliquer('[data-click="pointage-import-confirmer"]');
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Exercice remplacé : même n° et même montant → facture du BL gardée ; n° réutilisé →
+    // même id ; écritures absentes supprimées, factures et pièces déliées ; puis un n°
+    // supprimé revient dans un second import sans conflit de numéro
+    'compta-exercice-remplacement': {
+        donnees: (t) => ({ ...t, inventaire: t.inventaire.map(i => (i.id === 'i2' ? { ...i, ecritureId: 'ecr-3' } : i)) }),
+        parcours: async (s) => {
+            await facturer(s, 'bl2');
+            const base = [
+                [12, '2026-01-31', '6000', '1001', 'Loyer janvier', 1200],
+                [13, '2026-02-10', '1010', '3000', 'Facture Café du Lac', 900],
+                [17, '2026-05-20', '1010', '3000', 'Facture BL 120 (corrigé)', 76]
+            ];
+            await remplacerJournal(s, base);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+            await remplacerJournal(s, [...base, [19, '2026-06-20', '6000', '1001', 'Loyer juin', 1200]]);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    // Une écriture qui disparaîtrait est réglée par un paiement de 2027 : refusé
+    'compta-exercice-remplacement-refuse': {
+        donnees: (t) => ({
+            ...t,
+            compta_exercices: [...t.compta_exercices, { ...t.compta_exercices[0], id: 'exercice-2027', annee: 2027, debut: '2027-01-01', fin: '2027-12-31' }],
+            compta_ecritures: [
+                ...t.compta_ecritures.map(e => (e.id === 'ecr-3' ? { ...e, reglements: [{ date: '2027-01-15', ecritureId: 'ecr-20', montant: 312.4 }] } : e)),
+                { id: 'ecr-20', annee: 2027, ligne: 12, date: '2027-01-15', debit: '2010', credit: '1001', libelle: 'Paiement Herboristerie', montant: 312.4 }
+            ]
+        }),
+        parcours: async (s) => {
+            await remplacerJournal(s, [[12, '2026-01-31', '6000', '1001', 'Loyer janvier', 1200]]);
+            assert.deepEqual(s.changementsLocaux(), {});
+            // La même écriture dans le fichier garde son paiement de 2027
+            await remplacerJournal(s, [[14, '2026-02-15', '4000', '2010', 'Sucre et hibiscus', 312.4]]);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+        }
+    },
+    // Clients : fiche retrouvée mise à jour, absent sans commande supprimé, avec commande gardé
+    'clients-remplacement': {
+        donnees: (t) => ({ ...t, clients: [...t.clients, { id: 'c9', nom: 'Ancien prospect', adresse: '', actif: true }] }),
+        parcours: async (s) => {
+            s.evaluer(`clientsImport = { fichier: 'clients.xlsx', colonnes: ['nom', 'adresse'], remplacer: false, clients: [
+                { id: 'n1', societe: '', nom: 'Café du Lac', adresse: 'Quai 5', npa: '', actif: true },
+                { id: 'n2', societe: '', nom: 'Buvette du Port', adresse: 'Port 1', npa: '', actif: true }] }; showClientsImportModal()`);
+            await s.cocher('#clientsImpRemplacer');
+            await s.cliquer('[data-click="import-clients-confirmer"]');
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+        }
     },
     'reception-emballage': async (s) => {
         s.evaluer("showReceptionModal('i9')");

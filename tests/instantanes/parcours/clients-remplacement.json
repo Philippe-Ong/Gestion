@@ -1,0 +1,127 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/clients/records/c1",
+   "donnees": {
+    "record": {
+     "id": "c1",
+     "nom": "Café du Lac",
+     "adresse": "Quai 5",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/clients/records/n2",
+   "donnees": {
+    "record": {
+     "id": "n2",
+     "societe": "",
+     "nom": "Buvette du Port",
+     "adresse": "Port 1",
+     "npa": "",
+     "actif": true
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/clients/records/c3",
+   "donnees": {
+    "record": {
+     "id": "c3",
+     "nom": "Hôtel des Alpes",
+     "adresse": "Route 3, 1637 Charmey",
+     "email": "",
+     "telephone": "026 000 00 03",
+     "actif": false
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/clients/records/c3"
+  },
+  {
+   "type": "update",
+   "chemin": "tables/clients/records/c9",
+   "donnees": {
+    "record": {
+     "id": "c9",
+     "nom": "Ancien prospect",
+     "adresse": "",
+     "actif": true
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/clients/records/c9"
+  }
+ ],
+ "local": {
+  "clients": {
+   "ajoutees": [
+    {
+     "id": "n2",
+     "societe": "",
+     "nom": "Buvette du Port",
+     "adresse": "Port 1",
+     "npa": "",
+     "actif": true
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "c1",
+     "nom": "Café du Lac",
+     "adresse": "Quai 5",
+     "email": "cafe@exemple.ch",
+     "telephone": "026 000 00 01",
+     "actif": true,
+     "dureeVieMinJours": 30,
+     "prix": {
+      "25cl": "2.50",
+      "50cl": "3.80",
+      "1L": "6.50"
+     }
+    }
+   ],
+   "retirees": [
+    "c3",
+    "c9"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Clients remplacés · 2 supprimé(s), 1 mis à jour, 1 ajouté(s)"
+ ],
+ "erreurs": []
+}
