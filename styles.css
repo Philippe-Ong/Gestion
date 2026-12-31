@@ -7226,7 +7226,10 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 
 /* Ligne à glisser (v15.2) : sur téléphone, glisser la ligne vers la gauche découvre
    ses actions. Défilement natif avec accroche, sans geste géré en JavaScript. */
-.stock-lot-list > .glisse:first-child > .stock-lot { border-top: none; }
+.stock-group > .stock-lot-list:first-child > .glisse:first-child > .stock-lot { border-top: none; }
+.glisse:not(:first-child) > .inv-row { border-top: 1px solid var(--border-light); }
+.glisse:last-child > .settings-item { border-bottom: none; }
+.ptg-list > .glisse > .ptg-row { border-top: 1px solid var(--border-light); }
 @media (max-width: 768px) {
     .glisse {
         display: grid;
@@ -7238,32 +7241,68 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
         scrollbar-width: none;
     }
     .glisse::-webkit-scrollbar { display: none; }
-    .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
-    .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
-    .glisse > .stock-lot { scroll-snap-align: start; }
-    .glisse-actions { display: flex; scroll-snap-align: end; }
-    .glisse-actions .row-menu { display: flex; }
-    .glisse-actions .row-menu-btn {
+    :first-child > .glisse:first-child { border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+    :last-child > .glisse:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+    .glisse > :first-child { scroll-snap-align: start; }
+    .glisse-actions { display: flex; flex-direction: row-reverse; scroll-snap-align: end; }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn {
+        justify-content: center;
+        min-width: 88px;
+        max-width: 104px;
+        height: 100%;
+        padding: 0 12px;
+        border: 0;
+        border-left: 1px solid var(--border-light);
+        border-radius: 0;
+        box-shadow: none;
+        background: var(--bg-secondary);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: normal;
+    }
+    .glisse :is(.glisse-actions, .cpt-col-action, .hyg-row-actions) > .btn:first-child { background: var(--primary); color: var(--white); }
+    .glisse .row-menu { display: flex; height: 100%; }
+    .glisse .row-menu-btn {
         min-width: 56px;
         height: 100%;
         border: 0;
         border-left: 1px solid var(--border-light);
         border-radius: 0;
+        box-shadow: none;
         background: var(--bg-secondary);
     }
-    .glisse-actions .row-menu-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
-    .glisse-action {
-        min-width: 88px;
-        padding: 0 16px;
-        border: 0;
-        background: var(--primary);
-        color: var(--white);
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
+    .glisse :is(.btn, .row-menu-btn):focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+
+    /* Hygiène, historique : la cellule d'actions passe à droite de la carte */
+    .hyg-table--hist tr.glisse { display: grid; padding: 0; }
+    .hyg-table--hist .glisse > td { grid-column: 1; }
+    .hyg-table--hist .glisse > td.hyg-col-actions { display: grid; grid-column: 2; grid-row: 1 / span 7; width: auto; padding: 0; scroll-snap-align: end; }
+    .hyg-table--hist .hyg-row-actions { display: flex; flex-direction: row-reverse; gap: 0; height: 100%; }
+
+    /* Bulletins de livraison : le cadre passe de la carte à la ligne */
+    .livraisons-list > .glisse {
+        margin-bottom: 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--white);
     }
-    .glisse-action:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; }
+    .livraisons-list > .glisse > .commande-card { margin: 0; border: 0; border-radius: 0; }
+
+    /* Comptabilité : les cellules d'action du tableau forment la partie découverte */
+    .cpt-journal, .cpt-journal tbody { display: block; }
+    .cpt-journal tr.glisse { grid-template-columns: calc(100% - 104px) 104px max-content; }
+    .cpt-journal tr.glisse > td { border: 0; }
+    .cpt-journal tr.glisse { border-bottom: 1px solid var(--border-light); }
+    .cpt-pieces tr.glisse { grid-template-columns: 100% max-content max-content; align-items: stretch; gap: 0; padding: 0; }
+    .cpt-pieces tr.glisse > .cpt-col-lib { grid-column: 1; padding: 12px 12px 6px; }
+    .cpt-pieces tr.glisse > .cpt-col-montant { padding: 0 12px 12px; }
+    .cpt-pieces tr.glisse > .cpt-col-menu { grid-column: 2; grid-row: 1 / span 2; }
+    .cpt-pieces tr.glisse > .cpt-col-action { grid-column: 3; grid-row: 1 / span 2; }
+    .cpt-table .glisse > .cpt-col-lib { scroll-snap-align: start; }
+    .cpt-table .glisse > .cpt-col-montant { width: auto; }
+    .cpt-table .glisse > :is(.cpt-col-menu, .cpt-col-action) { display: grid; width: auto; padding: 0; }
+    .cpt-journal .glisse > .cpt-col-menu, .cpt-pieces .glisse > .cpt-col-action { scroll-snap-align: end; }
 }
 @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
     .glisse { scroll-behavior: smooth; }

@@ -515,8 +515,16 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
     const action = suivi
         ? `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="${id}">Lots</button>`
         : `<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-ajuster" data-id="${id}">Ajuster</button>`;
+    const actions = `
+                ${action}
+                ${rowMenuHtml(item.nom, `
+                    ${suivi ? `<button type="button" data-click="inventaire-reception" data-id="${id}">Réception</button>` : ''}
+                    <button type="button" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier l'article</button>
+                    <button type="button" data-click="inventaire-prix" data-id="${id}">Prix d’achat et pièce comptable</button>
+                    <button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="${id}">Supprimer</button>`)}`;
     return `
-        <li class="inv-row inv-row--${etat}">
+        <li class="glisse">
+            <div class="inv-row inv-row--${etat}">
             <div class="inv-row-main">
                 <div class="inv-row-name">${escapeHtml(invMajuscule(item.nom))} ${chip}</div>
                 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="${id}">
@@ -537,14 +545,9 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
                     ? `<span>prévu −${escapeHtml(invFmtNombre(besoin))}</span><span class="${etat !== 'ok' ? 'is-low' : ''}">après ${escapeHtml(invFmtNombre(apres))}</span>`
                     : (equipement ? '' : '<span class="text-muted">—</span>')}
             </div>
-            <div class="inv-row-actions">
-                ${action}
-                ${rowMenuHtml(item.nom, `
-                    ${suivi ? `<button type="button" data-click="inventaire-reception" data-id="${id}">Réception</button>` : ''}
-                    <button type="button" data-click="show-inventaire-modal" data-type="${escapeHtml(item.categorie || 'consommable')}" data-id="${id}">Modifier l'article</button>
-                    <button type="button" data-click="inventaire-prix" data-id="${id}">Prix d’achat et pièce comptable</button>
-                    <button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="${id}">Supprimer</button>`)}
+            <div class="inv-row-actions seulement-bureau">${actions}</div>
             </div>
+            ${glisseActionsHtml(actions)}
         </li>`;
 };
 

@@ -505,15 +505,26 @@ const initRowMenus = () => {
 const initLignesGlissees = () => {
     if (window.__lignesGlisseesReady) return;
     window.__lignesGlisseesReady = true;
+    const glissees = new Set();
+    document.addEventListener('scroll', (e) => {
+        if (e.target.classList?.contains('glisse')) glissees.add(e.target);
+    }, { capture: true, passive: true });
     document.addEventListener('pointerdown', (e) => {
         // Menu « ⋯ » de la ligne, sorti dans <body> : la ligne ne bouge pas sous le doigt
         if (e.target.closest?.('.row-menu-list')) return;
         const touchee = e.target.closest?.('.glisse');
-        document.querySelectorAll('.glisse').forEach(ligne => {
-            if (ligne !== touchee && ligne.scrollLeft > 0) ligne.scrollTo({ left: 0 });
+        glissees.forEach(ligne => {
+            if (ligne === touchee) return;
+            glissees.delete(ligne);
+            if (ligne.scrollLeft > 0) ligne.scrollTo({ left: 0 });
         });
     });
 };
+
+// Actions découvertes par le glissement d'une ligne `.glisse` : le même HTML que dans
+// la ligne sur ordinateur, bouton principal en premier (affiché à droite), menu en dernier
+const glisseActionsHtml = (actionsHtml) => actionsHtml.trim()
+    ? `<div class="glisse-actions seulement-mobile">${actionsHtml}</div>` : '';
 
 const getClientLabel = (client) => client ? (client.societe || client.nom || 'Client sans nom') : 'N/A';
 

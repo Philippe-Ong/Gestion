@@ -67,7 +67,8 @@
 </div>
 <div class="stock-group">
 <ul class="inv-list">
-<li class="inv-row inv-row--commander">
+<li class="glisse">
+<div class="inv-row inv-row--commander">
 <div class="inv-row-main">
 <div class="inv-row-name">Sucre
 <span class="badge badge-bientot">à commander
@@ -98,7 +99,31 @@
 <span class="is-low">après 8,8
 </span>
 </div>
-<div class="inv-row-actions">
+<div class="inv-row-actions seulement-bureau">
+<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="i2">Lots
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Sucre">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="inventaire-reception" data-id="i2">Réception
+</button>
+<button type="button" data-click="show-inventaire-modal" data-type="consommable" data-id="i2">Modifier l'article
+</button>
+<button type="button" data-click="inventaire-prix" data-id="i2">Prix d’achat et pièce comptable
+</button>
+<button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="i2">Supprimer
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="glisse-actions seulement-mobile">
 <button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="i2">Lots
 </button>
 <details class="row-menu">

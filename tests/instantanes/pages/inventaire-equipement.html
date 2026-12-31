@@ -67,7 +67,8 @@
 </div>
 <div class="stock-group">
 <ul class="inv-list">
-<li class="inv-row inv-row--ok">
+<li class="glisse">
+<div class="inv-row inv-row--ok">
 <div class="inv-row-main">
 <div class="inv-row-name">Cuve inox 25 L
 </div>
@@ -80,7 +81,29 @@
 </div>
 <div class="inv-row-prevu">
 </div>
-<div class="inv-row-actions">
+<div class="inv-row-actions seulement-bureau">
+<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-ajuster" data-id="i15">Ajuster
+</button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Cuve inox 25 L">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="show-inventaire-modal" data-type="equipement" data-id="i15">Modifier l'article
+</button>
+<button type="button" data-click="inventaire-prix" data-id="i15">Prix d’achat et pièce comptable
+</button>
+<button type="button" class="is-danger" data-click="delete-inventaire-item" data-id="i15">Supprimer
+</button>
+</div>
+</details>
+</div>
+</div>
+<div class="glisse-actions seulement-mobile">
 <button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-ajuster" data-id="i15">Ajuster
 </button>
 <details class="row-menu">

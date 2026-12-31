@@ -433,7 +433,7 @@ const comptaJournalHtml = ({ ex, ecritures, calc, toutes, exercices }) => {
         const numero = comptaNumeroAffiche(e, ex.annee, attentes);
         const label = provisoires.has(e.id) ? 'Écriture en attente de numéro' : `Écriture n° ${numero}`;
         return `
-            <tr data-pos-id="${escapeHtml(e.id)}">
+            <tr class="glisse" data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(numero)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-compte">${comptaCompteHtml(calc, e.debit)}</td>
@@ -1007,7 +1007,7 @@ const comptaPiecesHtml = ({ ex, calc, toutes, exercices }, type) => {
                 ? `<button type="button" data-click="compta-marquer-regle" data-id="${escapeHtml(e.id)}">Marquer comme ${estC ? 'payée' : 'réglée'}</button>`
                 : `<button type="button" data-click="compta-rouvrir" data-id="${escapeHtml(e.id)}">Rouvrir</button>`}`);
         return `
-            <tr data-pos-id="${escapeHtml(e.id)}">
+            <tr class="glisse" data-pos-id="${escapeHtml(e.id)}">
                 <td class="num cpt-col-n">${escapeHtml(num)}</td>
                 <td class="cpt-col-date">${escapeHtml(comptaDate(e.date))}</td>
                 <td class="cpt-col-lib">

@@ -469,8 +469,12 @@ const pointagePlageRowHtml = (p, m, now) => {
         pause > 0 ? `pause ${pause} min` : ''
     ].filter(Boolean).join(' · ');
     const duree = p.heureFin ? twinFmtDuration(pointageDuree(p, now)) : (oubli ? '—' : 'en cours');
+    const menu = rowMenuHtml(`plage ${pointagePlageLabel(p)} de ${m.nom}`, `
+                <button type="button" data-click="pointage-jour" data-emp="${escapeHtml(p.employeId || '')}" data-date="${escapeHtml(p.date || '')}" data-focus="${escapeHtml(p.id)}">Modifier</button>
+                <button type="button" class="is-danger" data-click="delete-pointage" data-id="${escapeHtml(p.id)}">Supprimer</button>`);
     return `
-        <li class="ptg-row">
+        <li class="glisse">
+            <div class="ptg-row">
             ${pointageAvatarHtml(m, !p.heureFin && !oubli)}
             <span class="ptg-row-main">
                 <span class="ptg-row-name">${escapeHtml(m.nom)}</span>
@@ -478,9 +482,9 @@ const pointagePlageRowHtml = (p, m, now) => {
                 ${p.notes ? `<span class="ptg-row-note">${escapeHtml(p.notes)}</span>` : ''}
             </span>
             <strong class="ptg-row-total">${escapeHtml(duree)}</strong>
-            ${rowMenuHtml(`plage ${pointagePlageLabel(p)} de ${m.nom}`, `
-                <button type="button" data-click="pointage-jour" data-emp="${escapeHtml(p.employeId || '')}" data-date="${escapeHtml(p.date || '')}" data-focus="${escapeHtml(p.id)}">Modifier</button>
-                <button type="button" class="is-danger" data-click="delete-pointage" data-id="${escapeHtml(p.id)}">Supprimer</button>`)}
+            <span class="ptg-row-actions seulement-bureau">${menu}</span>
+            </div>
+            ${glisseActionsHtml(menu)}
         </li>`;
 };
 

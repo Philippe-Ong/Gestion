@@ -258,6 +258,15 @@ CLICK_HANDLERS['conflits-fiche-abandonner'] = el => abandonnerConflitsFiche(el.d
 
 // Settings
 // --- Page Paramètres : une carte par sujet ---
+// Fiche d'une liste des paramètres ; sur téléphone, ses actions sont dans le glissement
+const ligneParametreHtml = (infoHtml, actionsHtml) => `
+                        <li class="glisse">
+                            <div class="settings-item">${infoHtml}
+                            <div class="settings-item-actions seulement-bureau">${actionsHtml}</div>
+                            </div>
+                            ${glisseActionsHtml(actionsHtml)}
+                        </li>`;
+
 const parametresCarteEmployes = (employes) => `
             <div class="settings-card">
                 <div class="settings-card-header">
@@ -267,17 +276,14 @@ const parametresCarteEmployes = (employes) => `
                 <ul class="settings-list">
                     ${employes.length === 0 ? '<li class="settings-item text-muted">Aucun employé</li>' :
                       employes.map(e => `
-                        <li class="settings-item">
+                        ${ligneParametreHtml(`
                             <div class="settings-item-info">
                                 <span class="color-dot" style="background: var(--primary)"></span>
                                 <span>${escapeHtml(e.prenom)} ${escapeHtml(e.nom)}</span>
                                 ${e.actif ? '' : '<span class="badge badge-default">Inactif</span>'}
-                            </div>
-                            <div class="settings-item-actions">
+                            </div>`, `
                                  <button class="btn btn-sm btn-secondary" data-click="show-employe-modal" data-id="${escapeHtml(e.id)}">Modifier</button>
-                                 ${rowMenuHtml(`${e.prenom || ''} ${e.nom || ''}`, `<button type="button" class="is-danger" data-click="delete-employe" data-id="${escapeHtml(e.id)}">Supprimer</button>`)}
-                            </div>
-                        </li>
+                                 ${rowMenuHtml(`${e.prenom || ''} ${e.nom || ''}`, `<button type="button" class="is-danger" data-click="delete-employe" data-id="${escapeHtml(e.id)}">Supprimer</button>`)}`)}
                       `).join('')}
                 </ul>
             </div>`;
@@ -291,18 +297,15 @@ const parametresCarteAromes = (aromes) => `
                 <ul class="settings-list">
                     ${aromes.length === 0 ? '<li class="settings-item text-muted">Aucun arôme</li>' :
                       aromes.map(a => `
-                        <li class="settings-item">
+                        ${ligneParametreHtml(`
                             <div class="settings-item-info">
                                 <span class="color-dot" style="background: ${safeColor(a.couleur)}"></span>
                                 <span>${escapeHtml(a.nom)}</span>
                                 ${a.terroirFribourg ? '<span class="badge badge-default">Terroir Fribourg</span>' : ''}
                                 ${a.actif ? '' : '<span class="badge badge-default">Inactif</span>'}
-                            </div>
-                            <div class="settings-item-actions">
+                            </div>`, `
                                  <button class="btn btn-sm btn-secondary" data-click="show-arome-modal" data-id="${escapeHtml(a.id)}">Modifier</button>
-                                 ${rowMenuHtml(a.nom, `<button type="button" class="is-danger" data-click="delete-arome" data-id="${escapeHtml(a.id)}">Supprimer</button>`)}
-                            </div>
-                        </li>
+                                 ${rowMenuHtml(a.nom, `<button type="button" class="is-danger" data-click="delete-arome" data-id="${escapeHtml(a.id)}">Supprimer</button>`)}`)}
                       `).join('')}
                 </ul>
             </div>`;
@@ -322,17 +325,14 @@ const parametresCarteRecettes = (recettes, aromes) => `
                           const arome = aromes.find(a => a.id === r.aromeId);
                           const ingredientCount = Array.isArray(r.ingredients) ? r.ingredients.length : 0;
                           return `
-                            <li class="settings-item">
+                            ${ligneParametreHtml(`
                                 <div class="settings-item-info">
                                     <span class="color-dot" style="background: ${safeColor(arome?.couleur)}"></span>
                                     <span>${escapeHtml(r.nom)}</span>
                                     <span class="text-muted">(${ingredientCount} ingrédient${ingredientCount > 1 ? 's' : ''})</span>
-                                </div>
-                                <div class="settings-item-actions">
+                                </div>`, `
                                     <button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="${escapeHtml(r.id)}">Modifier</button>
-                                    ${rowMenuHtml(r.nom, `<button type="button" class="is-danger" data-click="delete-recette" data-id="${escapeHtml(r.id)}">Supprimer</button>`)}
-                                </div>
-                            </li>
+                                    ${rowMenuHtml(r.nom, `<button type="button" class="is-danger" data-click="delete-recette" data-id="${escapeHtml(r.id)}">Supprimer</button>`)}`)}
                           `;
                       }).join('')}
                 </ul>
@@ -354,19 +354,16 @@ const parametresCarteClients = (clients) => `
                 <ul class="settings-list">
                     ${clients.length === 0 ? '<li class="settings-item text-muted">Aucun client</li>' :
                       clients.map(c => `
-                        <li class="settings-item">
+                        ${ligneParametreHtml(`
                             <div class="settings-item-info">
                                 <div><button type="button" class="client-name-link" data-click="show-client-details" data-id="${escapeHtml(c.id)}"><strong>${escapeHtml(c.societe || '')}</strong> ${escapeHtml(c.nom || '')}</button></div>
                                 <div class="text-muted" style="font-size:12px;">${escapeHtml(c.adresse || '')} ${escapeHtml(c.npa || '')}</div>
                                 ${c.actif ? '' : `<span class="badge badge-default">${c.ponctuel ? 'Ponctuel' : 'Inactif'}</span>`}
-                            </div>
-                            <div class="settings-item-actions">
+                            </div>`, `
                                 <button class="btn btn-sm btn-secondary" data-click="show-client-details" data-id="${escapeHtml(c.id)}">Fiche</button>
                                 ${rowMenuHtml(c.societe || c.nom || 'client', `
                                     <button type="button" data-click="show-client-modal" data-id="${escapeHtml(c.id)}">Modifier</button>
-                                    <button type="button" class="is-danger" data-click="delete-client" data-id="${escapeHtml(c.id)}">Supprimer</button>`)}
-                            </div>
-                        </li>
+                                    <button type="button" class="is-danger" data-click="delete-client" data-id="${escapeHtml(c.id)}">Supprimer</button>`)}`)}
                       `).join('')}
                 </ul>
             </div>`;

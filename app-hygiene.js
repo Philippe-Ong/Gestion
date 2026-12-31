@@ -630,7 +630,7 @@ const hygieneHistoriqueLigneHtml = (etat, aromes) => {
         etat.mesures.length ? '' : `<button type="button" class="is-danger" data-click="hyg-supprimer" data-id="${escapeHtml(prod.id)}">Retirer la confirmation</button>`
     ].join('');
     return `
-        <tr>
+        <tr class="glisse">
             <td data-label="Date" class="hyg-col-date">
                 <strong>${escapeHtml(hygFmtJour(prod.date))}</strong>
                 ${equipe.length ? `<div class="hyg-meta">${escapeHtml(equipe.join(', '))}</div>` : ''}

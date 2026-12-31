@@ -238,8 +238,15 @@ const stockLotRowHtml = (lot, { premier = false, now = new Date(), reservations 
     const prevu = reservations.length
         ? `<div class="stock-lot-resa">Prévu pour ${reservations.map(r => `<button type="button" class="hist-entry-lot" data-click="show-commande-details" data-id="${escapeHtml(r.commande.id)}">#${escapeHtml(getCommandeNumero(r.commande))}</button> ${escapeHtml(twinFmtInt(r.quantite))} bt`).join(', ')}</div>`
         : '';
+    const actions = `
+                <button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="${id}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
+                ${rowMenuHtml(`lot #${formatLotNumero(getLotNumero(lot))}`, `
+                    <button type="button" data-click="show-lot-trace" data-id="${id}">Tracer</button>
+                    <button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>
+                    <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`)}`;
     return `
-        <li class="stock-lot">
+        <li class="glisse">
+            <div class="stock-lot">
             <div class="stock-lot-id">
                 <span class="stock-lot-num">#${num}</span>
                 <span class="stock-lot-qty">${escapeHtml(twinFmtInt(lot.quantite))} bt</span>
@@ -249,13 +256,9 @@ const stockLotRowHtml = (lot, { premier = false, now = new Date(), reservations 
                 <div class="stock-lot-dates">${escapeHtml(stockLotDates(lot))}${tag}</div>
                 ${prevu}
             </div>
-            <div class="stock-lot-actions">
-                <button type="button" class="btn btn-sm btn-success" data-click="sell-lot" data-id="${id}" title="Vente directe, dégustation, casse ou destruction">Sortie</button>
-                ${rowMenuHtml(`lot #${formatLotNumero(getLotNumero(lot))}`, `
-                    <button type="button" data-click="show-lot-trace" data-id="${id}">Tracer</button>
-                    <button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>
-                    <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`)}
+            <div class="stock-lot-actions seulement-bureau">${actions}</div>
             </div>
+            ${glisseActionsHtml(actions)}
         </li>`;
 };
 
@@ -279,7 +282,8 @@ const stockHorsVenteRowHtml = (ov, lot, now) => {
         ${qtyInvalide ? '' : `<button type="button" data-click="edit-lot" data-id="${id}">Modifier</button>`}
         <button type="button" class="is-danger" data-click="delete-lot" data-id="${id}">Supprimer</button>`);
     return `
-        <li class="stock-lot is-hors-vente">
+        <li class="glisse">
+            <div class="stock-lot is-hors-vente">
             <div class="stock-lot-id">
                 <span class="stock-lot-num">#${num}</span>
                 <span class="stock-lot-qty">${escapeHtml(String(lot.quantite ?? '?'))} bt</span>
@@ -289,7 +293,9 @@ const stockHorsVenteRowHtml = (ov, lot, now) => {
                 <div class="stock-lot-reason${lot.bloque && !qtyInvalide ? '' : ' is-danger'}">${escapeHtml(raison)}</div>
                 <div class="stock-lot-dates">${escapeHtml(stockLotDates(lot))}</div>
             </div>
-            <div class="stock-lot-actions">${action}${menu}</div>
+            <div class="stock-lot-actions seulement-bureau">${action}${menu}</div>
+            </div>
+            ${glisseActionsHtml(action + menu)}
         </li>`;
 };
 
@@ -502,14 +508,18 @@ const stockEpuisesHtml = (matches) => {
                     <div class="stock-section-head"><h2 class="stock-section-title" id="stockEpuisesTitle">Lots épuisés (traçabilité)</h2></div>
                     <div class="stock-group"><ul class="stock-lot-list">${matches.map(l => {
         const arome = aromes.find(a => normalizeName(a.nom) === normalizeName(l.arome));
+        const tracer = `<button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button>`;
         return `
-                            <li class="stock-lot is-hors-vente">
+                            <li class="glisse">
+                                <div class="stock-lot is-hors-vente">
                                 <div class="stock-lot-id"><span class="stock-lot-num">#${escapeHtml(formatLotNumero(l.numLot || l.id))}</span><span class="stock-lot-qty">Épuisé</span></div>
                                 <div class="stock-lot-life">
                                     <div class="stock-lot-name"><span class="aroma-tile-dot" style="background:${safeColor(arome?.couleur)}"></span>${escapeHtml(l.arome || '?')} <span class="stock-group-format">· ${escapeHtml(l.format || '?')}</span></div>
                                     <div class="stock-lot-dates">${escapeHtml(stockLotDates({ dateProduction: l.dateProduction, dlc: l.dlc }))}</div>
                                 </div>
-                                <div class="stock-lot-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="show-lot-trace" data-id="${escapeHtml(l.id)}">Tracer</button></div>
+                                <div class="stock-lot-actions seulement-bureau">${tracer}</div>
+                                </div>
+                                ${glisseActionsHtml(tracer)}
                             </li>`;
     }).join('')}</ul></div>
                 </section>`;
