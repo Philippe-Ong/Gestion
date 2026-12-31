@@ -239,7 +239,7 @@ const LOT_TONS = { warning: 'alerte', invendable: 'danger', expired: 'danger' };
 
 // Carte d'un lot sur téléphone (v15.2) ; la barre montre le temps de vente restant
 const stockLotCarteHtml = (lot, couleur, now) => {
-    const horsVente = lot.bloque || !isLotSellable(lot, now);
+    const horsVente = lotQuantiteInvalide(lot) || lot.bloque || !isLotSellable(lot, now);
     const { status, text, bar } = getLotShelfLife(lot, now);
     const finVente = bar ? bar.sale + bar.warn : 0;
     return carteTelHtml({
@@ -260,7 +260,7 @@ const showLotFiche = (lotId) => {
     const lot = (DB.get('lots') || []).find(l => String(l.id) === String(lotId));
     if (!lot) return;
     const now = new Date();
-    const horsVente = lot.bloque || !isLotSellable(lot, now);
+    const horsVente = lotQuantiteInvalide(lot) || lot.bloque || !isLotSellable(lot, now);
     const invalide = lotQuantiteInvalide(lot);
     const { status, text } = getLotShelfLife(lot, now);
     const reservations = horsVente ? [] : planAttributionCommandes(now).parLot.get(lot.id) || [];
