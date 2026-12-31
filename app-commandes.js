@@ -1288,6 +1288,18 @@ const getArchivesFiltrees = (commandes, applyFilters = true) => {
     }).sort((a, b) => new Date(b.dateCommande) - new Date(a.dateCommande));
 };
 
+// Sur téléphone, le tableau est remplacé par des cartes qui ouvrent la fenêtre de la commande
+const archiveCarteHtml = (cmd, clients) => {
+    const client = clients.find(cl => cl.id === cmd.clientId);
+    return carteTelHtml({
+        click: 'show-commande-details', id: cmd.id, titre: client?.societe || client?.nom || 'N/A',
+        valeur: `${getItems(cmd).reduce((sum, i) => sum + i.quantite, 0)} bt`,
+        sous: `#${getCommandeNumero(cmd)} · ${formatDateLivraison(cmd)}`,
+        etat: cmd.statut === 'annulee' ? 'Annulée' : 'Livrée',
+        ton: cmd.statut === 'annulee' ? '' : 'ok'
+    });
+};
+
 const renderArchives = () => {
     const savedFilterYear = DB.getFilter('archive_year');
     const savedFilterClient = DB.getFilter('archive_client');
@@ -1326,7 +1338,11 @@ const renderArchives = () => {
                 </select>
             </div>
 
-            <div class="table-container" id="archivesTableContainer">
+            <div class="archives-cartes seulement-mobile">
+                ${filteredCommandes.map(cmd => archiveCarteHtml(cmd, clients)).join('') || '<p class="text-center">Aucune commande archivée</p>'}
+            </div>
+
+            <div class="table-container seulement-bureau" id="archivesTableContainer">
                 <table>
                     <thead>
                         <tr>
