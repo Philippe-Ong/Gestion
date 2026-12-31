@@ -154,6 +154,8 @@ CLICK_HANDLERS['bloquer-lot'] = (el) => showBloquerLotModal(el.getAttribute('dat
 CLICK_HANDLERS['confirm-bloquer-lot'] = (el) => confirmBloquerLot(el.getAttribute('data-num'));
 CLICK_HANDLERS['debloquer-lot'] = (el) => debloquerLot(el.getAttribute('data-num'));
 CLICK_HANDLERS['set-hist-filter'] = (el) => setHistFilter(el.getAttribute('data-key'), el.getAttribute('data-value'));
+CLICK_HANDLERS['fiche-historique'] = (el) => showHistoriqueFiche(el.getAttribute('data-id'));
+CLICK_HANDLERS['hist-filtres'] = () => basculerHistoriqueFiltres();
 CLICK_HANDLERS['delete-hist-record'] = (el) => deleteHistoryRecord(el.getAttribute('data-id'));
 
 // ---------------------------------------------------------------------------

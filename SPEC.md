@@ -500,6 +500,8 @@ Les entrées d'historique sont créées par `buildLotHistoryEntry(prefixe, lot, 
 - **`AJUST-`** (v11.12) : correction de quantité, `quantity` signée (modification de la quantité d'un lot, ou suppression d'un lot créé par erreur, `motif: correction`).
 - **`RESTAURE-`** : restauration d'une commande livrée (re-crédit des quantités aux lots). Depuis v11.12, l'entrée porte la commande, le client, le n° de BL et la date de la livraison annulée. Ces entrées restent masquées dans la timeline Historique (les livraisons n'y figurent pas non plus) mais apparaissent dans la traçabilité du lot et la fiche Rappel.
 
+Sur téléphone (≤ 768 px, v15.2), la page Historique montre une carte par lot (`historiqueLots`, `historiqueLotCarteHtml`) au lieu de la liste par jour : bouteilles en stock sur bouteilles produites (barre absente si la production n'est pas dans l'historique) et dernier mouvement, livraisons et restaurations comprises. Un lot apparaît si un de ses mouvements ou, sans filtre de type, une de ses livraisons correspond aux filtres. L'appui ouvre `showHistoriqueFiche` (tous les mouvements, retrait possible, « Tracer »).
+
 ### Tâches du dashboard
 ```json
 {

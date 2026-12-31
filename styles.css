@@ -3405,6 +3405,7 @@ input[type="checkbox"] {
     gap: 10px;
     margin-bottom: 16px;
 }
+.hist-actions { display: contents; }
 .hist-summary-stat {
     flex: 1;
     background: var(--white);
@@ -7363,6 +7364,15 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .carte-tel-etat.is-alerte { color: var(--warning-dark); }
     :is(.carte-tel-etat, .carte-tel-valeur).is-danger { color: var(--danger); }
     :is(.stock-lot-list, .inv-list) > li:not(:first-child) > :is(.carte-tel, .glisse-actions) { border-top: 1px solid var(--border-light); }
+    /* Historique : une carte par lot, filtres repliés */
+    .page-toolbar-actions:has(> .hist-actions) { display: none; }
+    .hist-recherche { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .hist-recherche .stock-search { flex: 1; min-width: 0; margin: 0; }
+    .hist-recherche .btn { min-height: 44px; }
+    .hist-filtres:not(.is-ouvert) { display: none; }
+    .hist-lots { border: 1px solid var(--border); border-radius: 6px; background: var(--white); overflow: hidden; }
+    .hist-lots:has(> .commande-empty) { border: 0; background: none; }
+    .hist-lots > .carte-tel + .carte-tel { border-top: 1px solid var(--border-light); }
     .archives-cartes { margin: 0 -16px -14px; border-top: 1px solid var(--border-light); }
     .archives-cartes > .carte-tel + .carte-tel { border-top: 1px solid var(--border-light); }
     .archives-cartes > .carte-tel:last-child { border-radius: 0 0 5px 5px; }
@@ -7421,6 +7431,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .fiche-lignes dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .fiche-lignes dd .btn { font-size: 15px; padding-right: 0; }
 .fiche-lignes dd .hist-entry-lot { font-size: 15px; }
+.fiche-lignes dd:has(> .hist-entry-del) { display: flex; align-items: center; flex-shrink: 0; margin-right: -10px; }
 @media (max-width: 768px) {
     .modal-container:has(.fiche) .modal-footer { flex-direction: row; flex-wrap: wrap-reverse; }
     .modal-container:has(.fiche) .modal-footer .btn { flex: 1 1 40%; width: auto; }
