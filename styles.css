@@ -4438,7 +4438,7 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 .inv-list { list-style: none; margin: 0; padding: 0; }
 .inv-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 110px 120px auto;
+    grid-template-columns: minmax(0, 1fr) 110px auto;
     align-items: center;
     gap: 6px 14px;
     padding: 12px 14px;
@@ -4480,18 +4480,14 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     color: var(--text);
 }
 .inv-lot-num.is-sans { font-family: inherit; color: var(--text-light); }
-.inv-row-qty,
-.inv-row-prevu {
+.inv-row-qty {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     font-variant-numeric: tabular-nums;
 }
 .inv-row-qty strong { font-size: 15px; color: var(--text); }
-.inv-row-qty span,
-.inv-row-prevu span { font-size: 12px; color: var(--text-light); }
-.inv-row-prevu .is-low { font-weight: 600; color: var(--warning-dark); }
-.inv-row--manque .inv-row-prevu .is-low { color: var(--danger); }
+.inv-row-qty span { font-size: 12px; color: var(--text-light); }
 .inv-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .inv-row-actions .btn { min-height: 32px; }
 
@@ -4518,11 +4514,9 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 }
 .inv-order-icon svg { width: 16px; height: 16px; }
 .inv-order-row.is-danger .inv-order-icon { background: var(--bg-danger); color: var(--danger-dark); }
-.inv-order-row.is-warning { background: var(--bg-secondary); }
 .inv-order-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .inv-order-name { font-size: 14px; font-weight: 600; color: var(--text); }
 .inv-order-sub { font-size: 12px; color: var(--text-light); }
-.inv-order-row.is-warning .inv-order-sub { font-size: 13px; color: var(--warning-dark); }
 .inv-order-qty { font-size: 15px; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 .inv-order-row.is-danger .inv-order-qty { color: var(--danger); }
 .inv-order-foot { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border-light); }
@@ -4549,7 +4543,6 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     .inv-row-main { grid-column: 1; grid-row: 1; }
     .inv-row-actions { grid-column: 2; grid-row: 1; align-self: start; }
     .inv-row-qty { grid-column: 1; grid-row: 2; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; }
-    .inv-row-prevu { grid-column: 2; grid-row: 2; }
 }
 
 /* --- Inventaire : grille des étiquettes, arôme × format (v15.4) --- */
@@ -7054,7 +7047,6 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .filters { background: var(--white); border: 1px solid var(--border); }
 .commande-empty, .empty-state { background: none; border: 0; border-radius: 0; }
 .inv-order-icon { background: none !important; width: auto; }
-.inv-order-row.is-warning { background: none; }
 .hyg-chip { border-radius: 4px; background: var(--white); }
 .hyg-chip[aria-pressed="true"] { border-color: var(--text); background: var(--white); }
 

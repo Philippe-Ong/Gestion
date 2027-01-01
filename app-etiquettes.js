@@ -179,11 +179,6 @@ const etiquettesManquantesLivraison = () => {
 
 // --- Inventaire ---
 
-// Étiquettes des commandes pas encore livrées (à produire ou produites)
-const besoinsEtiquettesCommandes = (index) => besoinsEtiquettes((DB.get('commandes') || [])
-    .filter(c => c.statut === 'en_attente' || c.statut === 'produite')
-    .flatMap(c => getItems(c).filter(i => !i.enPlus)), index);
-
 // Choix « Étiquette de » de la fiche d'un article
 const choixEtiquetteHtml = (item) => {
     const aromes = (DB.get('aromes') || []).filter(a => a.actif !== false || item?.etiquette?.startsWith(`${a.id}|`))
@@ -225,7 +220,7 @@ const appliquerChoixEtiquette = (item, formData) => {
 };
 
 // Grille arôme × format des étiquettes de bouteille (à la place d'une ligne par étiquette)
-const etiquettesGrilleHtml = (index, besoin, visible) => {
+const etiquettesGrilleHtml = (index, visible) => {
     const aromes = DB.get('aromes') || [];
     const cles = [...index.bouteilles.keys()].map(cle => cle.split('|'));
     const formats = trierFormatsProduction((DB.get('formats') || []).filter(f => cles.some(([, id]) => id === f.id)));
@@ -236,7 +231,7 @@ const etiquettesGrilleHtml = (index, besoin, visible) => {
     if (!lignes.length) return '';
     const cellule = (item) => {
         if (!item) return '<td>—</td>';
-        const { stock, etat, texte } = invEtatArticle(item, besoin.get(item.id) || 0);
+        const { stock, etat, texte } = invEtatArticle(item);
         return `<td><button type="button" class="etiq-case etiq-case--${etat}" data-click="fiche-article" data-id="${escapeHtml(item.id)}"
             aria-label="${escapeHtml([invMajuscule(item.nom), invFmtQte(stock, item.unite), texte].filter(Boolean).join(', '))}">
             <strong>${escapeHtml(invFmtNombre(stock))}</strong>${etat === 'manque' ? `<small>${escapeHtml(texte.replace(/ pcs$/, ''))}</small>` : ''}</button></td>`;
@@ -250,9 +245,9 @@ const etiquettesGrilleHtml = (index, besoin, visible) => {
 };
 
 // Section « Étiquettes » : la grille, puis les autres étiquettes (bouchons, dates, non reliées)
-const inventaireEtiquettesHtml = (articles, index, visible, besoin, ecritures) => {
+const inventaireEtiquettesHtml = (articles, index, visible, ecritures) => {
     const enGrille = new Set([...index.bouteilles.values()].map(i => i.id));
-    const grille = etiquettesGrilleHtml(index, besoin, visible);
+    const grille = etiquettesGrilleHtml(index, visible);
     const autres = articles.filter(i => !enGrille.has(i.id) && visible(i));
     if (!grille && !autres.length) return '';
     return `
@@ -262,6 +257,6 @@ const inventaireEtiquettesHtml = (articles, index, visible, besoin, ecritures) =
                     <span class="stock-section-meta">${escapeHtml(invNombreArticles(articles.length))}</span>
                 </div>
                 ${grille}
-                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(item => invRowHtml(item, besoin.get(item.id) || 0, ecritures)).join('')}</ul></div>` : ''}
+                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>` : ''}
             </section>`;
 };

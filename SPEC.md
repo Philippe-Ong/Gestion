@@ -859,7 +859,7 @@ La quantité déduite de chaque article est la somme des allocations enregistré
 - *Fenêtre de livraison* : aucune saisie (choix de l'utilisateur), un avertissement seulement quand il en manque.
 - *Restauration d'une commande livrée* : rend les étiquettes retirées, pas les `horsStock`.
 - *Synchronisation* : une vente ou une restauration en attente ajoute son mouvement au stock du serveur, sans descendre sous 0 (`v11ApplyEtiquettes`).
-- *Alerte* : seuil de 250 (`CONSTANTS.ETIQUETTE_SEUIL`, `invSeuil`) tant que la fiche n'en a pas un autre ; 0 saisi sur la fiche le désactive (`sansAlerte`). Le besoin prévu compte toutes les commandes `en_attente` et `produite`.
+- *Alerte* : seuil de 250 (`CONSTANTS.ETIQUETTE_SEUIL`, `invSeuil`) tant que la fiche n'en a pas un autre ; 0 saisi sur la fiche le désactive (`sansAlerte`).
 - *Coût* : prix des étiquettes ajouté au coût matières et à la marge des commandes, estimés ou livrés.
 - *Page* : section « Étiquettes » avec une grille arôme × format, puis bouchons, dates et étiquettes non reliées en lignes. Aucune impression (choix de l'utilisateur).
 

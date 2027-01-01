@@ -4,7 +4,11 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.5**
+**v15.6**
+
+### Nouveautés v15.6
+
+- **📦 Inventaire sans prévision** — Les mentions « prévu » et « après » sont retirées. « À commander » compare seulement le stock actuel au seuil de chaque article ; la fenêtre de production montre toujours ce qui manque.
 
 ### Nouveautés v15.5
 

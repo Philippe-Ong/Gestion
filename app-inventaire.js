@@ -414,57 +414,12 @@ const consommerLotsIngredient = (item, qty, ajustement = false) => {
     return allocations;
 };
 
-// Consommation prévue des commandes à produire (même déduction qu'une production
-// confirmée : recette × litres × perte, bouteilles vides, bouchons + marge),
-// simulée sur une copie de l'inventaire. N'écrit rien.
-const computeInventairePrevu = () => {
-    const aromes = DB.get('aromes') || [];
-    const formats = DB.get('formats') || [];
-    const parArome = new Map();
-    buildStockOverview().cells.forEach(cell => {
-        if (cell.aProduire <= 0) return;
-        const [rowKey, colKey] = cell.key.split('|');
-        const arome = aromes.find(a => normalizeName(a.nom) === rowKey);
-        const format = formats.find(f => normalizeName(f.nom) === colKey);
-        if (!arome || !format) return;
-        const e = parArome.get(arome.nom) || { produced: [], litres: 0 };
-        e.produced.push({ format, quantite: cell.aProduire });
-        e.litres += cell.aProduire * (Number(format.contenanceCl) || 0) / 100;
-        parArome.set(arome.nom, e);
-    });
-
-    const origine = DB.get('inventaire') || [];
-    const copie = JSON.parse(JSON.stringify(origine));
-    const alertes = new Set();
-    parArome.forEach((e, nom) => {
-        const { warnings, conversionErrors } = deduireInventaireProduction(copie, nom, e.produced, e.litres);
-        warnings.forEach(w => {
-            if (w.startsWith('Stock insuffisant')) return;
-            alertes.add(w.startsWith('Recette introuvable')
-                ? `${nom} : pas de recette, les ingrédients des ${invFmtNombre(e.litres)} L à produire ne sont pas comptés`
-                : w);
-        });
-        conversionErrors.forEach(w => alertes.add(w));
-    });
-
-    const besoin = new Map();
-    origine.forEach(item => {
-        const apres = copie.find(c => c.id === item.id);
-        const b = arrondiInv((Number(item.quantite) || 0) - (Number(apres?.quantite) || 0));
-        if (b > 0) besoin.set(item.id, b);
-    });
-    // Les étiquettes se collent à la livraison : il en faut pour toutes les commandes pas encore livrées
-    besoinsEtiquettesCommandes(indexEtiquettes(origine)).forEach((b, id) => besoin.set(id, b));
-    return { besoin, alertes: [...alertes] };
-};
-
-// Quantité à commander : de quoi rester au-dessus du seuil après la production
-// prévue (ou de quoi la couvrir sans seuil), arrondie au-dessus — 0,1 kg ou L,
-// une unité sinon
-const invACommander = (item, besoin) => {
-    const apres = invStockProduction(item) - besoin;
+// Quantité à commander : de quoi revenir au seuil (ou à zéro sans seuil) d'après
+// le stock actuel, arrondie au-dessus — 0,1 kg ou L, une unité sinon
+const invACommander = (item) => {
+    const dispo = invStockProduction(item);
     const seuil = invSeuil(item);
-    const brut = seuil > 0 ? seuil - apres : -apres;
+    const brut = seuil > 0 ? seuil - dispo : -dispo;
     if (brut <= 1e-9) return 0;
     const pas = ['kg', 'L'].includes(normalizeUnit(item.unite)) ? 0.1 : 1;
     return arrondiInv(Math.ceil(arrondiInv(brut / pas)) * pas);
@@ -495,15 +450,15 @@ const invLotsResumeHtml = (item) => {
     </div>`;
 };
 
-// État d'un article d'après son stock, la production prévue et son seuil
-const invEtatArticle = (item, besoin = 0) => {
+// État d'un article d'après son stock et son seuil
+const invEtatArticle = (item) => {
     // Jamais de stock négatif affiché (ingrédients v14.4, tous v15.4, choix de Philippe)
     const stock = invStockDepart(item);
-    const apres = arrondiInv(invStockProduction(item) - besoin);
+    const dispo = invStockProduction(item);
     const equipement = item.categorie === 'equipement';
-    const etat = !equipement && apres < 0 ? 'manque' : !equipement && invACommander(item, besoin) > 0 ? 'commander' : 'ok';
-    const texte = etat === 'manque' ? `manque ${invFmtQte(-apres, item.unite)}` : etat === 'commander' ? 'à commander' : '';
-    return { stock, apres, equipement, etat, texte };
+    const etat = !equipement && dispo < 0 ? 'manque' : !equipement && invACommander(item) > 0 ? 'commander' : 'ok';
+    const texte = etat === 'manque' ? `manque ${invFmtQte(-dispo, item.unite)}` : etat === 'commander' ? 'à commander' : '';
+    return { stock, equipement, etat, texte };
 };
 
 // Lots d'un ingrédient à surveiller : écartés, puis date limite proche
@@ -527,8 +482,7 @@ const invRefHtml = (ref) => (ref.ecriture
 const showArticleFiche = (itemId) => {
     const item = (DB.get('inventaire') || []).find(i => i.id === itemId);
     if (!item) return;
-    const besoin = item.categorie === 'equipement' ? 0 : computeInventairePrevu().besoin.get(item.id) || 0;
-    const { stock, apres, etat, texte } = invEtatArticle(item, besoin);
+    const { stock, etat, texte } = invEtatArticle(item);
     const id = escapeHtml(item.id);
     const seuil = invSeuil(item);
     const prix = prixAchatDansUnite(item, item.unite);
@@ -546,8 +500,6 @@ const showArticleFiche = (itemId) => {
         lignes: [
             ['En stock', qte(stock)],
             ["Seuil d'alerte", seuil > 0 ? qte(seuil) : ''],
-            [isEtiquette(item) ? 'Prévu pour les commandes' : 'Prévu en production', besoin > 0 ? `−${qte(besoin)}` : ''],
-            [isEtiquette(item) ? 'Après les livraisons' : 'Après production', besoin > 0 ? qte(apres) : ''],
             ['Lots', lots.length ? String(lots.length) : ''],
             ['Prochain lot utilisé', prochain ? `${escapeHtml(prochain.numLot)} · ${qte(prochain.quantite)}` : ''],
             ['Sans n° de lot', sansLot > 0 ? qte(sansLot) : ''],
@@ -563,14 +515,14 @@ const showArticleFiche = (itemId) => {
     });
 };
 
-const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || []) => {
+const invRowHtml = (item, ecritures = DB.get('compta_ecritures') || []) => {
     const id = escapeHtml(item.id);
-    const { stock, apres, equipement, etat, texte } = invEtatArticle(item, besoin);
+    const { stock, equipement, etat, texte } = invEtatArticle(item);
     const seuil = invSeuil(item);
     const prix = prixAchatDansUnite(item, item.unite);
     const ref = invRefComptable(item, ecritures);
     const chip = texte ? `<span class="badge ${etat === 'manque' ? 'badge-expire' : 'badge-bientot'}">${escapeHtml(texte)}</span>` : '';
-    const echelle = Math.max(stock, seuil * 2, besoin, 1);
+    const echelle = Math.max(stock, seuil * 2, 1);
     const pct = (v) => safeNumAttr(Math.round(Math.min(100, Math.max(0, v / echelle * 100)) * 10) / 10);
     const suivi = isLotSuiviArticle(item);
     const action = suivi
@@ -605,11 +557,6 @@ const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || 
                 <strong>${escapeHtml(invFmtQte(stock, item.unite))}</strong>
                 ${seuil > 0 ? `<span>seuil ${escapeHtml(invFmtPrecis(seuil))}</span>` : ''}
             </div>
-            <div class="inv-row-prevu">
-                ${besoin > 0
-                    ? `<span>prévu −${escapeHtml(invFmtNombre(besoin))}</span><span class="${etat !== 'ok' ? 'is-low' : ''}">après ${escapeHtml(invFmtNombre(apres))}</span>`
-                    : (equipement ? '' : '<span class="text-muted">—</span>')}
-            </div>
             <div class="inv-row-actions seulement-bureau">${actions}</div>
             </div>
             ${glisseActionsHtml(actions)}
@@ -637,59 +584,48 @@ const invRechercheHtml = (query) => `<div class="stock-search inv-search">
 // Inventaire
 const invParNom = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr');
 
-// Consommables à commander d'après la production prévue et les seuils : ceux qui
-// manqueront pour la production d'abord, puis par nom
-const inventaireACommander = (items, besoin, onglet) => items
+// Consommables à commander d'après les seuils : ceux qui manquent d'abord, puis par nom
+const inventaireACommander = (items, onglet) => items
     .filter(i => i.categorie !== 'equipement')
     .filter(item => !onglet || invTypeArticle(item) === onglet)
-    .map(item => {
-        const b = besoin.get(item.id) || 0;
-        return { item, b, qte: invACommander(item, b), apres: arrondiInv(invStockProduction(item) - b) };
-    })
+    .map(item => ({ item, qte: invACommander(item), dispo: invStockProduction(item) }))
     .filter(x => x.qte > 0)
-    .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || invParNom(x.item, y.item));
+    .sort((x, y) => (x.dispo < 0 ? 0 : 1) - (y.dispo < 0 ? 0 : 1) || invParNom(x.item, y.item));
 
-const inventaireCommanderLigneHtml = ({ item, b, qte, apres }) => {
+const inventaireCommanderLigneHtml = ({ item, qte, dispo }) => {
     const seuil = invSeuil(item);
     const detail = [
-        apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour ${isEtiquette(item) ? 'les commandes' : 'la production prévue'}`
-            : b > 0 ? `${invFmtQte(apres, item.unite)} après ${isEtiquette(item) ? 'les livraisons' : 'la production prévue'}` : `${invFmtQte(apres, item.unite)} en stock`,
+        dispo < 0 ? `manque ${invFmtQte(-dispo, item.unite)}` : `${invFmtQte(dispo, item.unite)} en stock`,
         seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
     ].filter(Boolean).join(', ');
-    return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
+    return `<li class="inv-order-row${dispo < 0 ? ' is-danger' : ''}">
                             <span class="inv-order-icon">${isIngredientArticle(item) ? INV_ICON_LEAF : INV_ICON_BOX}</span>
                             <span class="inv-order-main"><span class="inv-order-name">${escapeHtml(invMajuscule(item.nom))}</span><span class="inv-order-sub">${escapeHtml(detail)}</span></span>
                             <strong class="inv-order-qty">${escapeHtml(invFmtQte(qte, item.unite))}</strong>
                         </li>`;
 };
 
-// Bloc « À commander » : articles à commander puis alertes des recettes
-const inventaireCommanderHtml = (aCommander, alertesVisibles) => ((aCommander.length || alertesVisibles.length) ? `
+// Bloc « À commander »
+const inventaireCommanderHtml = (aCommander) => (aCommander.length ? `
         <section class="stock-section" aria-labelledby="invCommanderTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="invCommanderTitle">À commander</h2>
-                <span class="stock-section-meta">d'après les commandes et les seuils</span>
+                <span class="stock-section-meta">d'après les seuils</span>
             </div>
             <div class="stock-group inv-order">
                 <ul class="inv-order-list">
                     ${aCommander.map(inventaireCommanderLigneHtml).join('')}
-                    ${alertesVisibles.map(a => `<li class="inv-order-row is-warning">
-                        <span class="inv-order-icon">${dashIcon('attention')}</span>
-                        <span class="inv-order-main"><span class="inv-order-sub">${escapeHtml(a)}</span></span>
-                        ${/recette/i.test(a) ? '<a href="#parametres" class="btn btn-sm btn-secondary">Paramètres</a>' : ''}
-                    </li>`).join('')}
                 </ul>
-                ${aCommander.length ? `<div class="inv-order-foot"><button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-copier-commande">Copier la liste</button></div>` : ''}
+                <div class="inv-order-foot"><button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-copier-commande">Copier la liste</button></div>
             </div>
         </section>` : '');
 
 const invNombreArticles = n => `${n} article${n > 1 ? 's' : ''}`;
 
 // Section d'un type d'article : ses articles qui correspondent à la recherche
-const inventaireSectionHtml = (k, articles, visible, besoin, ecritures) => {
+const inventaireSectionHtml = (k, articles, visible, ecritures) => {
     const rows = articles.filter(visible);
     if (rows.length === 0) return '';
-    const sansPrevu = k === 'equipement';
     const meta = `${invNombreArticles(articles.length)}${k === 'ingredient' ? ' · suivis par lot' : ''}`;
     return `
             <section class="stock-section" aria-labelledby="invTitre-${k}">
@@ -697,7 +633,7 @@ const inventaireSectionHtml = (k, articles, visible, besoin, ecritures) => {
                     <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
                     <span class="stock-section-meta">${escapeHtml(meta)}</span>
                 </div>
-                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, sansPrevu ? 0 : (besoin.get(item.id) || 0), ecritures)).join('')}</ul></div>
+                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>
             </section>`;
 };
 
@@ -709,7 +645,7 @@ const inventaireEquipementReplieHtml = (equipement, visible, q, ecritures) => {
     return `
         <details class="inv-equip"${equipOpen ? ' open' : ''} data-toggle="inventaire-equip"${q ? ' data-recherche' : ''}>
             <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${invNombreArticles(equipement.length)}</span></summary>
-            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, 0, ecritures)).join('')}</ul></div>
+            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>
         </details>`;
 };
 
@@ -734,18 +670,16 @@ const renderInventaire = () => {
     const q = query.trim();
     const onglet = invOngletActif(items);
     const ecritures = DB.get('compta_ecritures') || [];
-    const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
     const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(invParNom);
     const index = indexEtiquettes(items);
     const reliees = new Set([...index.bouteilles.values()].map(i => i.id));
     const estEtiquette = (i) => reliees.has(i.id) || normalizeName(i.nom).includes('etiquette');
-    const section = (k) => (k !== 'emballage' ? inventaireSectionHtml(k, parType(k), visible, besoin, ecritures)
-        : inventaireSectionHtml(k, parType(k).filter(i => !estEtiquette(i)), visible, besoin, ecritures)
-            + inventaireEtiquettesHtml(parType(k).filter(estEtiquette), index, visible, besoin, ecritures));
+    const section = (k) => (k !== 'emballage' ? inventaireSectionHtml(k, parType(k), visible, ecritures)
+        : inventaireSectionHtml(k, parType(k).filter(i => !estEtiquette(i)), visible, ecritures)
+            + inventaireEtiquettesHtml(parType(k).filter(estEtiquette), index, visible, ecritures));
 
-    const alertesVisibles = !onglet || onglet === 'ingredient' ? alertes : [];
-    const commanderHtml = inventaireCommanderHtml(inventaireACommander(items, besoin, onglet), alertesVisibles);
+    const commanderHtml = inventaireCommanderHtml(inventaireACommander(items, onglet));
 
     const vide = items.length === 0;
     const sections = onglet
@@ -1001,10 +935,9 @@ const enregistrerComptageInventaire = async (btn) => {
 // Liste « À commander » copiée pour un fournisseur (repli : fenêtre à copier)
 const copierListeACommander = () => {
     const items = DB.get('inventaire') || [];
-    const { besoin } = computeInventairePrevu();
     const lignes = items
         .filter(i => i.categorie !== 'equipement')
-        .map(item => ({ item, qte: invACommander(item, besoin.get(item.id) || 0) }))
+        .map(item => ({ item, qte: invACommander(item) }))
         .filter(x => x.qte > 0)
         .sort((a, b) => String(a.item.nom).localeCompare(String(b.item.nom), 'fr'))
         .map(({ item, qte }) => `${item.nom} : ${invFmtQte(qte, item.unite)}`);
@@ -1127,7 +1060,6 @@ const showInventaireLotsModal = (id) => {
     if (!item) return;
     const unite = displayUnit(item.unite || '');
     const seuil = invSeuil(item);
-    const besoin = computeInventairePrevu().besoin.get(id) || 0;
     const sansLot = invSansLot(item);
     const enStock = invLotsOrdreUsage(item).filter(l => !invLotEcarte(l));
     const ecartes = invLotsEcartes(item);
@@ -1164,7 +1096,7 @@ const showInventaireLotsModal = (id) => {
 
     modal.show(invMajuscule(item.nom), `
         <div class="inv-lots-modal">
-            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}${besoin > 0 ? ` · prévu −${escapeHtml(invFmtQte(besoin, unite))} pour les commandes` : ''}</p>
+            <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
             ${incertains.length ? `<div class="trace-alert">Origine à vérifier pour ces anciennes productions
                 ${incertains.map(u => `<button type="button" class="hist-entry-lot" data-click="show-lot-rappel" data-num="${escapeHtml(u.numLot)}">#${escapeHtml(formatLotNumero(u.numLot))}</button>`).join(' ')}
             </div>` : ''}
