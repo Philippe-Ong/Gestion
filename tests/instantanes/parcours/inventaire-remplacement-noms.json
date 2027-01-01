@@ -1,0 +1,714 @@
+{
+ "firestore": [
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i6",
+   "donnees": {
+    "record": {
+     "id": "i6",
+     "nom": "Acide citrique terroir",
+     "unite": "kg",
+     "quantite": 0.4,
+     "seuilAlerte": 0.1,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 14
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i7",
+   "donnees": {
+    "record": {
+     "id": "i7",
+     "nom": "Thé noir",
+     "unite": "g",
+     "quantite": 900,
+     "seuilAlerte": 200,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 0.05
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i8",
+   "donnees": {
+    "record": {
+     "id": "i8",
+     "nom": "Arôme pêche",
+     "unite": "L",
+     "quantite": 0.05,
+     "seuilAlerte": 0.1,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 90
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i9",
+   "donnees": {
+    "record": {
+     "id": "i9",
+     "nom": "Bouteilles vides 25cl",
+     "unite": "pcs",
+     "quantite": 300,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.35
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i14",
+   "donnees": {
+    "record": {
+     "id": "i14",
+     "nom": "Détergent alcalin",
+     "unite": "L",
+     "quantite": 3,
+     "seuilAlerte": 1,
+     "categorie": "consommable",
+     "type": "entretien"
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Paquet de sucre 1kg",
+     "unite": "kg",
+     "quantite": 20,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 1,
+      "unite": "kg"
+     },
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i4",
+   "donnees": {
+    "record": {
+     "id": "i4",
+     "nom": "Plante du jardin",
+     "unite": "kg",
+     "quantite": 0.3,
+     "seuilAlerte": 0.2,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 30,
+      "unite": "kg"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i5",
+   "donnees": {
+    "record": {
+     "id": "i5",
+     "nom": "Acide citrique classique",
+     "unite": "kg",
+     "quantite": 1,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 5,
+      "unite": "kg"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i10",
+   "donnees": {
+    "record": {
+     "id": "i10",
+     "nom": "Bouteilles 50cl",
+     "unite": "pcs",
+     "quantite": 100,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.4,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i11",
+   "donnees": {
+    "record": {
+     "id": "i11",
+     "nom": "Bouteilles 100cl",
+     "unite": "pcs",
+     "quantite": 60,
+     "seuilAlerte": 20,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.6,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i12",
+   "donnees": {
+    "record": {
+     "id": "i12",
+     "nom": "Bouchon petit",
+     "unite": "pcs",
+     "quantite": 400,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.03,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i13",
+   "donnees": {
+    "record": {
+     "id": "i13",
+     "nom": "Bouchon grand",
+     "unite": "pcs",
+     "quantite": 200,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.04,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/_000000020000",
+   "donnees": {
+    "record": {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Infusion hibiscus",
+     "quantite": 400,
+     "unite": "g",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 0.02,
+      "unite": "g"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "categorie": "consommable",
+     "type": "emballage",
+     "nom": "Bouteille 50cl vendable",
+     "quantite": 7,
+     "unite": "pcs",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 3,
+      "unite": "pcs"
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i6"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i7"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i8"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i9"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i14"
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r1",
+   "donnees": {
+    "record": {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r2",
+   "donnees": {
+    "record": {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Plante du jardin",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r3",
+   "donnees": {
+    "record": {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000040000",
+   "donnees": {
+    "action": "remplacement d’inventaire",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "recettes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Plante du jardin",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "inventaire": {
+   "ajoutees": [
+    {
+     "id": "_000000020000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Infusion hibiscus",
+     "quantite": 400,
+     "unite": "g",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 0.02,
+      "unite": "g"
+     }
+    },
+    {
+     "id": "_000000030000",
+     "categorie": "consommable",
+     "type": "emballage",
+     "nom": "Bouteille 50cl vendable",
+     "quantite": 7,
+     "unite": "pcs",
+     "seuilAlerte": 0,
+     "prixAchat": {
+      "montant": 3,
+      "unite": "pcs"
+     }
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Paquet de sucre 1kg",
+     "unite": "kg",
+     "quantite": 20,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 1,
+      "unite": "kg"
+     },
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    {
+     "id": "i4",
+     "nom": "Plante du jardin",
+     "unite": "kg",
+     "quantite": 0.3,
+     "seuilAlerte": 0.2,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 30,
+      "unite": "kg"
+     }
+    },
+    {
+     "id": "i5",
+     "nom": "Acide citrique classique",
+     "unite": "kg",
+     "quantite": 1,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": {
+      "montant": 5,
+      "unite": "kg"
+     }
+    },
+    {
+     "id": "i10",
+     "nom": "Bouteilles 50cl",
+     "unite": "pcs",
+     "quantite": 100,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.4,
+      "unite": "pcs"
+     }
+    },
+    {
+     "id": "i11",
+     "nom": "Bouteilles 100cl",
+     "unite": "pcs",
+     "quantite": 60,
+     "seuilAlerte": 20,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.6,
+      "unite": "pcs"
+     }
+    },
+    {
+     "id": "i12",
+     "nom": "Bouchon petit",
+     "unite": "pcs",
+     "quantite": 400,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.03,
+      "unite": "pcs"
+     }
+    },
+    {
+     "id": "i13",
+     "nom": "Bouchon grand",
+     "unite": "pcs",
+     "quantite": 200,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": {
+      "montant": 0.04,
+      "unite": "pcs"
+     }
+    }
+   ],
+   "retirees": [
+    "i6",
+    "i7",
+    "i8",
+    "i9",
+    "i14"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Inventaire remplacé · 5 articles supprimés, 7 remplacés, 2 ajoutés"
+ ],
+ "erreurs": []
+}

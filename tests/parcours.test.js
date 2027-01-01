@@ -97,7 +97,101 @@ const creerLot = async (s, champs) => {
     await envoyer(s);
 };
 
+// Étiquettes de l'inventaire : 50cl Hibiscus (trop peu pour 10 bouteilles) et bouchons
+const avecEtiquettes = (t) => ({
+    ...t,
+    inventaire: [
+        ...t.inventaire,
+        { id: 'e1', nom: 'Etiquette 50cl hibiscus', unite: 'pcs', quantite: 7, seuilAlerte: 0, categorie: 'consommable', type: 'emballage', prixAchat: { montant: 0.2, unite: 'pcs' } },
+        { id: 'e2', nom: 'Etiquette bouchon (feuille)', unite: 'pcs', quantite: 300, seuilAlerte: 0, categorie: 'consommable', type: 'emballage', prixAchat: { montant: 0.1, unite: 'pcs' } }
+    ]
+});
+const stockEtiquettes = (s) => JSON.parse(s.evaluer("JSON.stringify(DB.get('inventaire').filter(i => /^e[12]$/.test(i.id)).map(i => i.quantite))"));
+const livrerK4 = async (s) => {
+    s.evaluer("showLivraisonBouteillesModal('k4')");
+    await s.cliquer('#confirm-livraison-btn');
+    await s.attendre(20);
+    await s.confirmer(false);
+    await s.attendre(20);
+};
+const vendreL1 = async (s, quantite) => {
+    s.evaluer("showVendreModal('l1')");
+    await s.saisir('#sortieQuantite', quantite);
+    await s.cliquer('[data-click="vendre-lot"]');
+    await s.attendre(20);
+    if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+    await s.attendre(20);
+};
+
 const PARCOURS = {
+    // Étiquettes (v15.4) : une par bouteille et une par bouchon, arrêt à 0
+    'livraison-etiquettes': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.evaluer("showLivraisonBouteillesModal('k4')");
+            assert.equal(s.ctx.document.getElementById('livEtiquettesNote').textContent, 'Il manque des étiquettes : Etiquette 50cl hibiscus (3).');
+            await s.cliquer('#confirm-livraison-btn');
+            await s.attendre(20);
+            await s.confirmer(false);
+            await s.attendre(20);
+            assert.deepEqual(stockEtiquettes(s), [0, 290]);
+        }
+    },
+    'livraison-etiquettes-puis-restauration': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            await livrerK4(s);
+            assert.deepEqual(stockEtiquettes(s), [0, 290]);
+            s.evaluer("restaurerCommande('k4')");
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+            assert.deepEqual(stockEtiquettes(s), [7, 300]);
+        }
+    },
+    // La fiche des étiquettes est en conflit : la livraison passe, son stock reste
+    'livraison-etiquettes-en-attente': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.ctx.navigator.onLine = false;
+            s.evaluer("DB.set('inventaire', DB.get('inventaire').map(i => (i.id === 'e1' ? { ...i, quantite: 9 } : i)))");
+            modifierDistant(s, 'inventaire', 'e1', { quantite: 3 });
+            s.ctx.navigator.onLine = true;
+            await envoyer(s);
+            await livrerK4(s);
+            assert.deepEqual(stockEtiquettes(s), [3, 290]);
+        }
+    },
+    // Un autre appareil a changé les deux stocks avant l'envoi de la vente
+    'vente-etiquettes-stock-distant': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.ctx.navigator.onLine = false;
+            await vendreL1(s, 5);
+            assert.deepEqual(stockEtiquettes(s), [2, 295]);
+            modifierDistant(s, 'inventaire', 'e1', { quantite: 3 });
+            modifierDistant(s, 'inventaire', 'e2', { quantite: 1300 });
+            s.ctx.navigator.onLine = true;
+            await envoyer(s);
+            assert.equal(s.firestore.lire('tables/inventaire/records/e1').record.quantite, 0);
+            assert.equal(s.firestore.lire('tables/inventaire/records/e2').record.quantite, 1295);
+        }
+    },
+    'sortie-sans-etiquettes': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.evaluer("showVendreModal('l1')");
+            await s.saisir('#sortieMotif', 'casse');
+            await s.saisir('#sortieQuantite', 5);
+            await s.cliquer('[data-click="vendre-lot"]');
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            assert.equal(s.evaluer("DB.get('lots').find(l => l.id === 'l1').quantite"), 35);
+            assert.deepEqual(stockEtiquettes(s), [7, 300]);
+        }
+    },
     'livraison-complete': async (s) => {
         s.evaluer("showLivraisonBouteillesModal('k4')");
         await s.cliquer('#confirm-livraison-btn');
@@ -231,6 +325,25 @@ const PARCOURS = {
     'hygiene-numero-pris-par-un-autre-appareil': async (s) => {
         s.firestore.ecrire('syncMeta/numbering-lots', { lastNumber: 110 });
         await confirmerHygiene(s);
+    },
+    // Emballages insuffisants : le stock s'arrête à 0, l'annulation rend ce qui a été retiré
+    'production-emballages-insuffisants-puis-annulation': async (s) => {
+        s.evaluer("DB.set('inventaire', DB.get('inventaire').map(i => (i.type === 'emballage' ? { ...i, quantite: 5 } : i)))");
+        await envoyer(s);
+        const emballages = () => s.evaluer("JSON.stringify(DB.get('inventaire').filter(i => i.type === 'emballage').map(i => i.quantite))");
+        s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+        assert.match(s.ctx.document.getElementById('prodModalMatieres').textContent, /Bouteilles vides 50cl\s*Déduit5 pcs\s*Manque\d+ pcs/);
+        s.evaluer('modal.hide()');
+        await produire(s);
+        assert.ok(JSON.parse(emballages()).every(q => q >= 0), emballages());
+        assert.ok(JSON.parse(emballages()).includes(0));
+        const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");
+        s.evaluer(`annulerProduction(${JSON.stringify(id)})`);
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+        assert.ok(JSON.parse(emballages()).every(q => q === 5), emballages());
     },
     'production-annulation': async (s) => {
         await produire(s);
@@ -402,6 +515,44 @@ const PARCOURS = {
         assert.deepEqual(s.changementsLocaux(), {});
         await s.cliquer('[data-click="inventaire-import-save"]');
         await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Noms du classeur (v15.4) : bouteilles et bouchons reconnus, « Sucre » renommé avec ses
+    // recettes, Menthe reliée à la main puis Hibiscus délié, « vendable » jamais pris pour du vide
+    'inventaire-remplacement-noms': async (s) => {
+        s.evaluer("navigateTo('inventaire')");
+        ouvrirImport(s, [
+            { nom: 'Paquet de sucre 1kg', quantite: 20, prix: 1, uniteSource: 'kg' },
+            { nom: 'Infusion hibiscus', quantite: 400, prix: 0.02, uniteSource: 'gr' },
+            { nom: 'Plante du jardin', quantite: 300, prix: 0.03, uniteSource: 'g' },
+            { nom: 'Acide citrique classique', quantite: 1, prix: 5, uniteSource: 'kg' },
+            { nom: 'Bouteille 50cl vendable', quantite: 7, prix: 3, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouteilles 50cl', quantite: 100, prix: 0.4, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouteilles 100cl', quantite: 60, prix: 0.6, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouchon petit', quantite: 400, prix: 0.03, uniteSource: 'pce', type: 'emballage' },
+            { nom: 'Bouchon grand', quantite: 200, prix: 0.04, uniteSource: 'pce', type: 'emballage' }
+        ]);
+        await s.cocher('#invImportRemplacer');
+        const cle = (nom) => s.evaluer(`inventaireImport.lignes.find(l => l.nom === '${nom}').cle`);
+        await s.saisir('select[data-article="i4"]', cle('Plante du jardin'));
+        await s.saisir('select[data-article="i3"]', '');
+        await s.cocher('[name="supprimer"][value="i3"]', false);
+        await s.cliquer('[data-click="inventaire-import-save"]');
+        await s.confirmer();
+        await s.attendre(20);
+        const nom = (code) => s.evaluer(`(() => { const items = DB.get('inventaire'); return ${code}?.nom || null; })()`);
+        assert.equal(nom("getBottleInventoryItem(items, DB.get('formats').find(f => f.nom === '1L'))"), 'Bouteilles 100cl');
+        assert.equal(nom("getBottleInventoryItem(items, DB.get('formats').find(f => f.nom === '50cl'))"), 'Bouteilles 50cl');
+        assert.equal(nom("findInventaireItemByName(items, 'Bouchons 25cl')"), 'Bouchon petit');
+        assert.equal(nom("getBottleInventoryItem(items.filter(i => i.nom !== 'Bouteilles 50cl'), DB.get('formats').find(f => f.nom === '50cl'))"), null);
+        await envoyer(s);
+    },
+    // Renommer un ingrédient renomme aussi les recettes qui le citent
+    'inventaire-article-renomme': async (s) => {
+        s.evaluer("showInventaireModal('consommable', 'i3')");
+        await s.saisir('#modalBody [name="nom"]', 'Infusion hibiscus');
+        await s.cliquer('[data-click="save-inventaire-item"]');
         await s.attendre(20);
         await envoyer(s);
     },

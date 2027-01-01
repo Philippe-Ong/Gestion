@@ -79,7 +79,7 @@
         "Arôme pêche",
         "Acide citrique terroir",
         "Bouteilles vides 1L",
-        "Bouchons 50cl/100cl"
+        "Bouchon grand"
        ]
       }
      }
@@ -96,7 +96,7 @@
         "Arôme pêche",
         "Acide citrique terroir",
         "Bouteilles vides 25cl",
-        "Bouchons 25cl"
+        "Bouchon petit"
        ]
       }
      }
@@ -325,7 +325,14 @@
     "itemId": "i11",
     "article": "Bouteilles vides 1L",
     "unite": "pcs",
-    "quantite": 30
+    "quantite": 25
+   },
+   {
+    "itemId": "i11",
+    "article": "Bouteilles vides 1L",
+    "unite": "pcs",
+    "quantite": 5,
+    "horsStock": true
    },
    {
     "itemId": "i9",
@@ -359,7 +366,7 @@
         "Hibiscus",
         "Acide citrique",
         "Bouteilles vides 1L",
-        "Bouchons 50cl/100cl"
+        "Bouchon grand"
        ]
       }
      }
@@ -375,7 +382,7 @@
         "Hibiscus",
         "Acide citrique",
         "Bouteilles vides 25cl",
-        "Bouchons 25cl"
+        "Bouchon petit"
        ]
       }
      }
@@ -521,7 +528,7 @@
    "id": "i11",
    "nom": "Bouteilles vides 1L",
    "unite": "pcs",
-   "quantite": -5,
+   "quantite": 0,
    "seuilAlerte": 20,
    "categorie": "consommable",
    "type": "emballage",
@@ -565,5 +572,37 @@
    "categorie": "equipement",
    "prixAchat": 240
   }
- ]
+ ],
+ "emballagesInsuffisants": {
+  "contenants": [
+   {
+    "itemId": "i10",
+    "article": "Bouteilles vides 50cl",
+    "unite": "pcs",
+    "quantite": 12
+   },
+   {
+    "itemId": "i10",
+    "article": "Bouteilles vides 50cl",
+    "unite": "pcs",
+    "quantite": 8,
+    "horsStock": true
+   },
+   {
+    "itemId": "i13",
+    "article": "Bouchons 50cl/100cl",
+    "unite": "pcs",
+    "quantite": 21,
+    "horsStock": true
+   }
+  ],
+  "warnings": [
+   "Stock insuffisant: Bouteilles vides 50cl",
+   "Stock insuffisant: Bouchons 50cl/100cl"
+  ],
+  "stocks": [
+   0,
+   0
+  ]
+ }
 }

@@ -750,7 +750,8 @@ const recreerLotLivre = (entry, history) => {
 
 // Restauration d'une commande livrée : les bouteilles reviennent à leurs lots, chaque
 // retour est tracé, le BL est supprimé et la commande (modifiée ici) retrouve ses seules
-// quantités commandées. Renvoie les tables lots, history et livraisons à enregistrer.
+// quantités commandées. Les étiquettes collées
+// reviennent à l'inventaire. Renvoie les tables lots, history, livraisons et inventaire à enregistrer.
 const restituerLivraisonCommande = (cmd, livraisons, associes) => {
     const lots = DB.get('lots') || [];
     const history = DB.get('history') || [];
@@ -802,6 +803,11 @@ const restituerLivraisonCommande = (cmd, livraisons, associes) => {
         history
     };
     if (associes.length) changes.livraisons = livraisons.filter(l => l.commandeId !== cmd.id);
+    const inventaire = DB.get('inventaire') || [];
+    const { change, ignorees } = rendreEtiquettes(inventaire, cmd.etiquettes);
+    if (change) changes.inventaire = inventaire;
+    avertirEtiquettesIgnorees(ignorees);
+    delete cmd.etiquettes;
     return changes;
 };
 
@@ -1049,6 +1055,12 @@ const estimerCoutCommande = (items, aromes, formats) => {
             else if (!manque.size) manquants.add(format.nom);
         });
     }
+    besoinsEtiquettes(items, indexEtiquettes(inventaire)).forEach((quantite, id) => {
+        const article = inventaire.find(i => i.id === id);
+        const prix = prixAchatDansUnite(article, 'pcs');
+        if (estMontantConnu(prix)) total += prix * quantite;
+        else manquants.add(article.nom);
+    });
     return { cout: items.length && !manquants.size ? total : null, manquants: [...manquants] };
 };
 
@@ -1058,9 +1070,11 @@ const bilanMatiereCommandeHtml = (commande, montant, ouverte, aromes, formats) =
     const quantite = items.reduce((s, item) => s + Number(item.quantite), 0);
     const complet = lots.length > 0 && lots.reduce((s, lot) => s + Number(lot.quantite), 0) === quantite
         && lots.every(lot => Number(lot.quantite) > 0 && estMontantConnu(lot.coutMatiereUnitaire));
+    const etiquettes = coutEtiquettes(commande.etiquettes);
     const { cout, manquants } = ouverte ? estimerCoutCommande(items, aromes, formats) : {
-        cout: complet ? lots.reduce((s, lot) => s + lot.quantite * lot.coutMatiereUnitaire, 0) : null,
-        manquants: []
+        cout: complet && !etiquettes.manquants.length
+            ? lots.reduce((s, lot) => s + lot.quantite * lot.coutMatiereUnitaire, 0) + etiquettes.cout : null,
+        manquants: etiquettes.manquants
     };
     const prixConnus = items.length > 0 && items.every((item, idx) => item.offert
         || (montant.items[idx]?.priceUsed > 0 && Number.isFinite(montant.items[idx].priceUsed)));

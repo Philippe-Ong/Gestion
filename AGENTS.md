@@ -6,7 +6,7 @@ Guidance for agentic coding agents working in this repository.
 
 ThéCol Gestion is a single-page business management app for a cold tea company. The entire UI is in French. It is hosted on GitHub Pages with **no build step, no bundler, and no framework**. The application logic relies entirely on vanilla JavaScript, HTML, and CSS.
 
-**Current Version:** v15.3
+**Current Version:** v15.4
 
 ## 1. Build, Lint, and Test Commands
 
@@ -46,7 +46,7 @@ python -m http.server 8000
 | `app-pointage.js`, `app-pointage-import.js` | Time tracking; Excel import of hours. |
 | `app-commandes.js`, `app-commandes-livraison.js` | Orders and archives; delivery transaction and modal. |
 | `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Delivery notes; BL PDF/Excel export; invoices. |
-| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; accounting inventory workbook. |
+| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-etiquettes.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; labels; accounting inventory workbook. |
 | `app-parametres.js`, `app-sauvegardes.js` | Settings and JSON backups. |
 | `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité: views; entries and fiscal years; workbook import/export. |
 | `app.js` | Global listeners, authentication, session lifecycle and startup. Loaded last. |

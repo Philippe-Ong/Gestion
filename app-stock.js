@@ -1130,6 +1130,10 @@ const enregistrerSortieLot = async (lotId, form) => {
         extra.clientNom = getClientLabel(client);
     }
     if (note) extra.note = note;
+    // Une vente retire aussi les étiquettes, collées à ce moment (v15.4)
+    const inventaire = DB.get('inventaire') || [];
+    const etiquettes = motif === 'vente' ? retirerEtiquettesVente(inventaire, bouteillesDuLot(lot, quantite)) : { trace: [], ignorees: [] };
+    if (etiquettes.trace.length) extra.etiquettes = etiquettes.trace;
     const history = DB.get('history') || [];
     history.unshift(buildLotHistoryEntry(motif === 'vente' ? 'VENTE' : 'SORTIE', lot, quantite, extra));
 
@@ -1137,8 +1141,9 @@ const enregistrerSortieLot = async (lotId, form) => {
         lots.splice(lotIndex, 1);
     }
 
-    if (!DB.setMany({ lots, history }, motif === 'vente' ? 'vente' : 'sortie')) return;
+    if (!DB.setMany({ lots, history, ...(etiquettes.trace.length ? { inventaire } : {}) }, motif === 'vente' ? 'vente' : 'sortie')) return;
     modal.hide();
+    avertirEtiquettesIgnorees(etiquettes.ignorees);
     showToast(`${quantite} bouteille(s) en sortie · ${SORTIE_MOTIFS[motif]}. En attente de synchronisation.`, 'warning');
     renderCurrentView();
 };

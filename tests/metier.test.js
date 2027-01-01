@@ -25,7 +25,12 @@ calcul('deduction-inventaire', `(() => {
         simulation: deduireInventaireProduction(simulation, 'Pêche', produit, 35),
         inventaireSimule: simulation,
         reelle: deduireInventaireProduction(reelle, 'Hibiscus', produit, 35, { plancher: true }),
-        inventaireReel: reelle
+        inventaireReel: reelle,
+        emballagesInsuffisants: (() => {
+            const court = DB.get('inventaire').map(i => ({ ...i, quantite: { i10: 12, i13: -3 }[i.id] ?? i.quantite }));
+            const { contenants, warnings } = deduireInventaireProduction(court, 'Pêche', [{ format: formats[1], quantite: 20 }], 10, { plancher: true });
+            return { contenants, warnings, stocks: court.filter(i => ['i10', 'i13'].includes(i.id)).map(i => i.quantite) };
+        })()
     };
 })()`);
 calcul('jumeau-modele', 'buildTwinModel()');

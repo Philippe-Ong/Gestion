@@ -1,10 +1,11 @@
-// Consommables « contenants » toujours attendus (bouteilles + bouchons)
+// Consommables « contenants » toujours attendus (bouteilles + bouchons), avec les noms
+// de l'inventaire comptable (v15.4) ; les anciens noms restent reconnus (cleArticleInventaire)
 const CONTAINER_CONSOMMABLES = [
-    { nom: 'Bouteilles vides 25cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouteilles vides 50cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouteilles vides 1L', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouchons 25cl', unite: 'pcs', seuilAlerte: 0 },
-    { nom: 'Bouchons 50cl/100cl', unite: 'pcs', seuilAlerte: 0 }
+    { nom: 'Bouteilles 25cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouteilles 50cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouteilles 100cl', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouchon petit', unite: 'pcs', seuilAlerte: 0 },
+    { nom: 'Bouchon grand', unite: 'pcs', seuilAlerte: 0 }
 ];
 
 // Articles proposés pour un inventaire vide, sur demande explicite : une fonction
@@ -29,10 +30,10 @@ const ensureContainerConsommables = (items) => {
     if (items.length === 0 || localStorage.getItem('thecol_migr_contenants') === '1') return items;
     let changed = false;
 
-    // Héritage : un ancien article « Capsules » devient « Bouchons 50cl/100cl »
+    // Héritage : un ancien article « Capsules » devient « Bouchon grand »
     const capsulesAncien = items.find(item => normalizeName(item.nom).includes('capsule'));
-    if (capsulesAncien && !findInventaireItemByName(items, 'Bouchons 50cl/100cl')) {
-        capsulesAncien.nom = 'Bouchons 50cl/100cl';
+    if (capsulesAncien && !findInventaireItemByName(items, 'Bouchon grand')) {
+        capsulesAncien.nom = 'Bouchon grand';
         changed = true;
     }
 
@@ -357,12 +358,9 @@ const saveInventairePrix = (id) => {
 };
 
 const invLotsEnStock = (item) => (item?.lots || []).filter(l => Number(l.quantite) > 0);
-// Stock de départ d'une réception, d'un ajustement ou d'une correction : un
-// ingrédient encore négatif (données d'avant la v14.4) repart de 0.
-const invStockDepart = (item) => {
-    const q = Number(item?.quantite) || 0;
-    return isIngredientArticle(item) ? Math.max(0, q) : q;
-};
+// Stock affiché et stock de départ d'une réception, d'un ajustement ou d'une
+// correction : un article encore négatif (données d'avant la v15.4) repart de 0.
+const invStockDepart = (item) => Math.max(0, Number(item?.quantite) || 0);
 const invSansLot = (item) => Math.max(0, arrondiInv((Number(item?.quantite) || 0) - invLotsEnStock(item).reduce((s, l) => s + Number(l.quantite), 0)));
 const invDateTri = (d) => {
     const t = d ? dateOnly(d).getTime() : NaN;
@@ -455,6 +453,8 @@ const computeInventairePrevu = () => {
         const b = arrondiInv((Number(item.quantite) || 0) - (Number(apres?.quantite) || 0));
         if (b > 0) besoin.set(item.id, b);
     });
+    // Les étiquettes se collent à la livraison : il en faut pour toutes les commandes pas encore livrées
+    besoinsEtiquettesCommandes(indexEtiquettes(origine)).forEach((b, id) => besoin.set(id, b));
     return { besoin, alertes: [...alertes] };
 };
 
@@ -463,7 +463,7 @@ const computeInventairePrevu = () => {
 // une unité sinon
 const invACommander = (item, besoin) => {
     const apres = invStockProduction(item) - besoin;
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     const brut = seuil > 0 ? seuil - apres : -apres;
     if (brut <= 1e-9) return 0;
     const pas = ['kg', 'L'].includes(normalizeUnit(item.unite)) ? 0.1 : 1;
@@ -497,9 +497,8 @@ const invLotsResumeHtml = (item) => {
 
 // État d'un article d'après son stock, la production prévue et son seuil
 const invEtatArticle = (item, besoin = 0) => {
-    const stockBrut = Number(item.quantite) || 0;
-    // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
-    const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
+    // Jamais de stock négatif affiché (ingrédients v14.4, tous v15.4, choix de Philippe)
+    const stock = invStockDepart(item);
     const apres = arrondiInv(invStockProduction(item) - besoin);
     const equipement = item.categorie === 'equipement';
     const etat = !equipement && apres < 0 ? 'manque' : !equipement && invACommander(item, besoin) > 0 ? 'commander' : 'ok';
@@ -531,7 +530,7 @@ const showArticleFiche = (itemId) => {
     const besoin = item.categorie === 'equipement' ? 0 : computeInventairePrevu().besoin.get(item.id) || 0;
     const { stock, apres, etat, texte } = invEtatArticle(item, besoin);
     const id = escapeHtml(item.id);
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     const prix = prixAchatDansUnite(item, item.unite);
     const suivi = isLotSuiviArticle(item);
     const lots = suivi ? invLotsOrdreUsage(item) : [];
@@ -547,8 +546,8 @@ const showArticleFiche = (itemId) => {
         lignes: [
             ['En stock', qte(stock)],
             ["Seuil d'alerte", seuil > 0 ? qte(seuil) : ''],
-            ['Prévu en production', besoin > 0 ? `−${qte(besoin)}` : ''],
-            ['Après production', besoin > 0 ? qte(apres) : ''],
+            [isEtiquette(item) ? 'Prévu pour les commandes' : 'Prévu en production', besoin > 0 ? `−${qte(besoin)}` : ''],
+            [isEtiquette(item) ? 'Après les livraisons' : 'Après production', besoin > 0 ? qte(apres) : ''],
             ['Lots', lots.length ? String(lots.length) : ''],
             ['Prochain lot utilisé', prochain ? `${escapeHtml(prochain.numLot)} · ${qte(prochain.quantite)}` : ''],
             ['Sans n° de lot', sansLot > 0 ? qte(sansLot) : ''],
@@ -567,7 +566,7 @@ const showArticleFiche = (itemId) => {
 const invRowHtml = (item, besoin = 0, ecritures = DB.get('compta_ecritures') || []) => {
     const id = escapeHtml(item.id);
     const { stock, apres, equipement, etat, texte } = invEtatArticle(item, besoin);
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     const prix = prixAchatDansUnite(item, item.unite);
     const ref = invRefComptable(item, ecritures);
     const chip = texte ? `<span class="badge ${etat === 'manque' ? 'badge-expire' : 'badge-bientot'}">${escapeHtml(texte)}</span>` : '';
@@ -651,10 +650,10 @@ const inventaireACommander = (items, besoin, onglet) => items
     .sort((x, y) => (x.apres < 0 ? 0 : 1) - (y.apres < 0 ? 0 : 1) || invParNom(x.item, y.item));
 
 const inventaireCommanderLigneHtml = ({ item, b, qte, apres }) => {
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     const detail = [
-        apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour la production prévue`
-            : b > 0 ? `${invFmtQte(apres, item.unite)} après la production prévue` : `${invFmtQte(apres, item.unite)} en stock`,
+        apres < 0 ? `manque ${invFmtQte(-apres, item.unite)} pour ${isEtiquette(item) ? 'les commandes' : 'la production prévue'}`
+            : b > 0 ? `${invFmtQte(apres, item.unite)} après ${isEtiquette(item) ? 'les livraisons' : 'la production prévue'}` : `${invFmtQte(apres, item.unite)} en stock`,
         seuil > 0 ? `seuil ${invFmtPrecis(seuil)}` : ''
     ].filter(Boolean).join(', ');
     return `<li class="inv-order-row${apres < 0 ? ' is-danger' : ''}">
@@ -669,7 +668,7 @@ const inventaireCommanderHtml = (aCommander, alertesVisibles) => ((aCommander.le
         <section class="stock-section" aria-labelledby="invCommanderTitle">
             <div class="stock-section-head">
                 <h2 class="stock-section-title" id="invCommanderTitle">À commander</h2>
-                <span class="stock-section-meta">d'après les commandes à produire et les seuils</span>
+                <span class="stock-section-meta">d'après les commandes et les seuils</span>
             </div>
             <div class="stock-group inv-order">
                 <ul class="inv-order-list">
@@ -738,7 +737,12 @@ const renderInventaire = () => {
     const { besoin, alertes } = items.length ? computeInventairePrevu() : { besoin: new Map(), alertes: [] };
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
     const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(invParNom);
-    const section = (k) => inventaireSectionHtml(k, parType(k), visible, besoin, ecritures);
+    const index = indexEtiquettes(items);
+    const reliees = new Set([...index.bouteilles.values()].map(i => i.id));
+    const estEtiquette = (i) => reliees.has(i.id) || normalizeName(i.nom).includes('etiquette');
+    const section = (k) => (k !== 'emballage' ? inventaireSectionHtml(k, parType(k), visible, besoin, ecritures)
+        : inventaireSectionHtml(k, parType(k).filter(i => !estEtiquette(i)), visible, besoin, ecritures)
+            + inventaireEtiquettesHtml(parType(k).filter(estEtiquette), index, visible, besoin, ecritures));
 
     const alertesVisibles = !onglet || onglet === 'ingredient' ? alertes : [];
     const commanderHtml = inventaireCommanderHtml(inventaireACommander(items, besoin, onglet), alertesVisibles);
@@ -1040,7 +1044,7 @@ const showInventaireAjusterModal = (id, mode = 'add') => {
     const item = (DB.get('inventaire') || []).find(i => i.id === id);
     if (!item) return;
     const unite = displayUnit(item.unite || '');
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     modal.show(invMajuscule(item.nom), `
         <form id="invAjusterForm" data-stock="${safeNumAttr(invStockDepart(item))}" data-unite="${escapeHtml(unite)}">
             <p class="text-muted" style="margin: 0 0 12px;">${escapeHtml(invFmtQte(invStockDepart(item), unite))} en stock${seuil > 0 ? ` · seuil ${escapeHtml(invFmtQtePrecis(seuil, unite))}` : ''}</p>
@@ -1122,7 +1126,7 @@ const showInventaireLotsModal = (id) => {
     const item = (DB.get('inventaire') || []).find(i => i.id === id);
     if (!item) return;
     const unite = displayUnit(item.unite || '');
-    const seuil = Number(item.seuilAlerte) || 0;
+    const seuil = invSeuil(item);
     const besoin = computeInventairePrevu().besoin.get(id) || 0;
     const sansLot = invSansLot(item);
     const enStock = invLotsOrdreUsage(item).filter(l => !invLotEcarte(l));
@@ -1602,6 +1606,7 @@ const showInventaireModal = (type, id = null) => {
                     ${Object.entries(INV_TYPES).map(([k, t]) => `<option value="${k}" ${k === typeActuel ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
                 </select>
             </div>
+            ${choixEtiquetteHtml(item)}
             <div class="form-row">
                 ${item ? '' : `<div class="form-group">
                     <label for="invQte">Quantité actuelle</label>
@@ -1617,7 +1622,7 @@ const showInventaireModal = (type, id = null) => {
             <div class="form-row" id="invSeuilRow" ${typeActuel === 'equipement' ? 'hidden' : ''}>
                 <div class="form-group">
                     <label for="invSeuil">Seuil d’alerte${item ? ` en ${escapeHtml(displayUnit(item.unite))}` : ''}</label>
-                    <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item?.seuilAlerte || 0)}" min="0" step="any">
+                    <input type="number" id="invSeuil" name="seuilAlerte" value="${safeNumAttr(item ? invSeuil(item) : 0)}" min="0" step="any">
                 </div>
             </div>
             <div class="form-group">
@@ -1637,6 +1642,7 @@ const showInventaireModal = (type, id = null) => {
         <button class="btn btn-primary" data-click="save-inventaire-item" data-id="${escapeHtml(id || '')}">Enregistrer</button>
     `);
     if (!item) invBrancherChampsPiece();
+    brancherChoixEtiquette(item);
     const choixType = document.getElementById('invType');
     choixType.addEventListener('change', () => {
         document.getElementById('invSeuilRow').hidden = choixType.value === 'equipement';
@@ -1690,7 +1696,7 @@ const modifierArticleInventaire = (item, form, formData, { nom, urlAchat, type }
         return false;
     }
     const cible = displayUnit(formData.get('unite') || item.unite);
-    const seuil = Number(formData.get('seuilAlerte') ?? item.seuilAlerte ?? 0);
+    const seuil = Number(formData.get('seuilAlerte') ?? invSeuil(item));
     const article = convertirArticleInventaire(item, cible, seuil);
     if (!article) {
         showToast(messageConversionInventaire, 'error');
@@ -1706,6 +1712,9 @@ const modifierArticleInventaire = (item, form, formData, { nom, urlAchat, type }
         if (equipement) delete item.type;
         else item.type = type;
     }
+    appliquerChoixEtiquette(item, formData);
+    if (isEtiquette(item) && seuil === 0) item.sansAlerte = true;
+    else delete item.sansAlerte;
     // Champ « Bouteille vide » retiré (v14.7, choix de Philippe) : l'atelier 3D
     // déduit la taille du nom
     delete item.bouteilleCl;
@@ -1715,7 +1724,7 @@ const modifierArticleInventaire = (item, form, formData, { nom, urlAchat, type }
 const nouvelArticleInventaire = (form, formData, { nom, urlAchat, type }) => {
     const equipement = type === 'equipement';
     const { prixAchat, ...piece } = lirePrixAchatInventaire(form);
-    return {
+    const article = {
         id: generateId(),
         categorie: equipement ? 'equipement' : 'consommable',
         ...(equipement ? {} : { type: type || 'ingredient' }),
@@ -1728,6 +1737,8 @@ const nouvelArticleInventaire = (form, formData, { nom, urlAchat, type }) => {
             ? { prixAchat: { montant: Number(formData.get('prixAchat')), unite: displayUnit(formData.get('unite')) } } : {}),
         ...piece
     };
+    appliquerChoixEtiquette(article, formData);
+    return article;
 };
 
 // Article créé pendant un comptage : sa quantité saisie compte comme comptée
@@ -1736,6 +1747,18 @@ const compterArticleCree = (cree) => {
     if (!brouillon) return;
     brouillon.valeurs[isLotSuiviArticle(cree) ? `${cree.id}|sans` : cree.id] = String(cree.quantite);
     invCompteEcrire(brouillon);
+};
+
+// Recettes qui citent un article renommé (renommes : ancien nom normalisé → nouveau nom)
+const renommerDansRecettes = (recettes, renommes) => {
+    let change = false;
+    recettes.forEach(r => (r.ingredients || []).forEach(ing => {
+        const nom = renommes.get(normalizeName(ing.nom));
+        if (!nom) return;
+        ing.nom = nom;
+        change = true;
+    }));
+    return change;
 };
 
 const saveInventaireItem = (event, id) => {
@@ -1756,6 +1779,7 @@ const saveInventaireItem = (event, id) => {
 
         let cree = null;
         let conversion = false;
+        const renommes = new Map();
         if (id) {
             const item = items.find(i => i.id === id);
             if (!item) {
@@ -1764,7 +1788,9 @@ const saveInventaireItem = (event, id) => {
                 renderCurrentView();
                 return;
             }
+            const avant = normalizeName(item.nom);
             if (!modifierArticleInventaire(item, form, formData, fiche)) return;
+            if (normalizeName(item.nom) !== avant) renommes.set(avant, item.nom);
             conversion = displayUnit(form.articleInitial.unite) !== displayUnit(item.unite);
         } else {
             cree = nouvelArticleInventaire(form, formData, fiche);
@@ -1773,6 +1799,8 @@ const saveInventaireItem = (event, id) => {
         if (conversion) {
             if (!DB.setMany({ inventaire: items }, 'conversion d’unité')) return;
         } else if (!DB.set('inventaire', items)) return;
+        const recettes = DB.get('recettes') || [];
+        if (renommerDansRecettes(recettes, renommes)) DB.set('recettes', recettes);
 
         if (cree) compterArticleCree(cree);
         modal.hide();
