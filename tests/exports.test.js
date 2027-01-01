@@ -6,6 +6,7 @@
 const test = require('node:test');
 const { ouvrirSession } = require('./outils/session');
 const { brancherFichiers } = require('./outils/fichiers');
+const { enregistrerModeles } = require('./outils/modeles');
 const { instantaneJson } = require('./outils/instantane');
 const { jeuDeDonnees } = require('./donnees');
 
@@ -65,6 +66,7 @@ for (const [nom, cas] of Object.entries(EXPORTS)) {
     test(`export : ${nom}`, async () => {
         const s = ouvrirSession({ tables: tables() });
         const fichiers = brancherFichiers(s.ctx);
+        enregistrerModeles(s);
         await exporter(s);
         for (let i = 0; i < 200 && !fichiers.telechargements.length; i++) await s.attendre(10);
         await s.attendre(20);

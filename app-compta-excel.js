@@ -1,6 +1,6 @@
 // =============================================================================
 // Comptabilité — import et export du classeur Excel « Comptabilité SàRL »
-// (templates/compta_template.xlsx). Chargé après app-compta.js.
+// (modèle « compta », app-modeles.js). Chargé après app-compta.js.
 // =============================================================================
 
 const ouvrirImportCompta = () => {
@@ -461,7 +461,7 @@ const remplacerComptaExercice = async (imp, options) => {
     const nbFactures = avant.liens.factures.length;
     const ok = await confirmDialog(`Remplacer l'exercice ${imp.annee} ? ${dashPlural(avant.plan.supprimees.length, 'écriture supprimée', 'écritures supprimées')}, ${twinFmtInt(avant.plan.nouvelles.length)} dans le fichier.`
         + (nbFactures ? ` ${nbFactures === 1 ? 'Une facture est retirée de son BL' : `${nbFactures} factures sont retirées de leurs BL`}.` : ''),
-    { danger: true, confirmLabel: 'Remplacer' });
+    { danger: true, confirmLabel: 'Remplacer', sauvegarde: true });
     if (session !== _appSessionGen) return;
     if (!ok) {
         showComptaImportModal();
@@ -748,6 +748,13 @@ const comptaValeursExport = (ex, ecritures, calc, toutes, exercices) => {
     return f;
 };
 
+// Le modèle vide n'a pas de lignes d'écritures après la première : un classeur rempli en a
+const comptaModeleRempli = async (zip) => {
+    const xml = await zip.file(COMPTA_XLSX.feuilles.journal).async('string');
+    const [premiere, derniere] = COMPTA_XLSX.journal;
+    return Array.from(xml.matchAll(/<row r="(\d+)"/g), m => Number(m[1])).some(n => n > premiere && n <= derniere);
+};
+
 const exporterComptaExcel = async (btn) => {
     const ex = comptaExerciceCourant();
     if (!ex) return;
@@ -768,9 +775,7 @@ const exporterComptaExcel = async (btn) => {
     const session = _appSessionGen;
     const restaurer = setBusy(btn, 'Export…');
     try {
-        const reponse = await fetch(COMPTA_XLSX.modele);
-        if (!reponse.ok) throw new Error('modèle introuvable');
-        const zip = await JSZip.loadAsync(await reponse.arrayBuffer());
+        const zip = await ouvrirModele('compta');
         const calc = comptaCalcul(ex, ecritures);
         const valeurs = comptaValeursExport(ex, ecritures, calc, toutes, exercices);
         for (const [cle, chemin] of Object.entries(COMPTA_XLSX.feuilles)) {

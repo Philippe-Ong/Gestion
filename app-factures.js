@@ -1,6 +1,6 @@
 // =============================================================================
 // Factures (v14.8) : facture d'un bulletin de livraison, d'après le modèle Excel
-// « Facture » (templates/facture_template.xlsx). La facture est une créance du
+// « Facture » (modèle « facture », app-modeles.js). La facture est une créance du
 // journal comptable : son n° est la ligne de l'écriture (comme dans le classeur
 // « Comptabilité SàRL »), attribué à la synchronisation.
 // =============================================================================
@@ -255,6 +255,7 @@ const brancherFactureForm = (form, date) => {
         }
         majFactureForm();
     });
+    suivreComptaExerciceManquant(form);
     majFactureForm();
 };
 
@@ -602,17 +603,34 @@ const telechargerFacture = async (blob, filename, message, session) => {
     showToast(message);
 };
 
-// --- Export Excel (modèle templates/facture_template.xlsx) ----------------------------
+// --- Export Excel (modèle « facture ») ------------------------------------------------
+
+// Facture déjà remplie : numéro, destinataire, articles ou frais présents dans la feuille
+const factureModeleRempli = async (zip) => {
+    const xml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+    for (const [, colonne, ligne, contenu] of xml.matchAll(/<c r="([A-F])(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const n = Number(ligne);
+        const saisie = colonne === 'F' ? n === 5 || (n >= 8 && n <= 11)
+            : [FACTURE_XLSX.lignes, FACTURE_XLSX.frais].some(([debut, fin]) => n >= debut && n <= fin);
+        if (saisie && /<(?:v|t)\b[^>]*>[^<\s]/.test(contenu || '')) return true;
+    }
+    return false;
+};
 
 const exportFactureExcel = async (livraisonId) => {
     const session = _appSessionGen;
     if (typeof JSZip === 'undefined') { showToast('Bibliothèque Excel non chargée', 'error'); return; }
     const d = factureDonneesExport(livraisonId);
     if (!d) return;
+    let zip;
     try {
-        const reponse = await fetch('templates/facture_template.xlsx');
-        if (!reponse.ok) throw new Error(`Modèle introuvable (HTTP ${reponse.status})`);
-        const zip = await JSZip.loadAsync(await reponse.arrayBuffer());
+        zip = await ouvrirModele('facture');
+    } catch (e) {
+        console.error('Modèle de la facture :', e);
+        showToast(e.message, 'error');
+        return;
+    }
+    try {
         const parser = new DOMParser();
         const lire = async (nom) => {
             const doc = parser.parseFromString(await zip.file(nom).async('string'), 'text/xml');

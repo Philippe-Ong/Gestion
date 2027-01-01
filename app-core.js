@@ -11,7 +11,8 @@ const CONSTANTS = {
     DLV_WARN_DAYS: 7,          // DLV warning threshold in days (« DLV proche »)
     POINTAGE_OUVERT_MAX_H: 16, // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
     BL_ARCHIVAGE_MOIS: 1,      // un BL passe seul dans les archives ce nombre de mois après sa date
-    ETIQUETTE_SEUIL: 250       // seuil d'alerte d'une étiquette sans seuil choisi (v15.4)
+    ETIQUETTE_SEUIL: 250,      // seuil d'alerte d'une étiquette sans seuil choisi (v15.4)
+    SAUVEGARDE_JOURS: 7        // copie automatique et rappel de sauvegarde (v15.5)
 };
 
 // Utility Functions
@@ -177,12 +178,14 @@ const getActive = (tableName) => DB.get(tableName).filter(r => r.actif !== false
 // Custom confirmation dialog returning a Promise<boolean>.
 // Uses the same modal infrastructure as the rest of the app.
 // Resolves false on Escape, overlay click, or close-X (any external dismissal).
-const confirmDialog = (message, { danger = false, confirmLabel = 'Confirmer', cancelLabel = 'Annuler', title = 'Confirmation' } = {}) => {
+// `sauvegarde` (suppression d'un exercice, import qui remplace) : une case cochée enregistre
+// d'abord une sauvegarde ; si elle échoue, l'action est abandonnée (false).
+const confirmDialog = (message, { danger = false, confirmLabel = 'Confirmer', cancelLabel = 'Annuler', title = 'Confirmation', sauvegarde = false } = {}) => {
     return new Promise((resolve) => {
         const safeMsg = escapeHtml(message);
         const confirmBtnClass = danger ? 'btn-danger' : 'btn-primary';
         modal.show(title,
-            `<p style="margin: 8px 0;">${safeMsg}</p>`,
+            `<p style="margin: 8px 0;">${safeMsg}</p>${sauvegarde ? '<label class="cpt-check"><input type="checkbox" id="__confirmSauvegarde" checked> Enregistrer une sauvegarde avant</label>' : ''}`,
             `<button class="btn btn-secondary" id="__confirmCancelBtn" type="button">${escapeHtml(cancelLabel)}</button>
              <button class="btn ${confirmBtnClass}" id="__confirmOkBtn" type="button">${escapeHtml(confirmLabel)}</button>`
         );
@@ -192,8 +195,13 @@ const confirmDialog = (message, { danger = false, confirmLabel = 'Confirmer', ca
             if (settled) return;
             settled = true;
             observer?.disconnect();
+            const copier = result && !!document.getElementById('__confirmSauvegarde')?.checked;
             modal.hide();
-            resolve(result);
+            if (!copier) { resolve(result); return; }
+            enregistrerSauvegarde().catch(e => { console.error('Sauvegarde avant action :', e); return false; }).then(ok => {
+                if (!ok) showToast('Action annulée : la sauvegarde n’a pas été enregistrée', 'warning');
+                resolve(ok);
+            });
         };
         // Watch for the modal overlay losing the 'active' class (Escape, overlay click, X button).
         const observer = overlayEl ? new MutationObserver(() => {

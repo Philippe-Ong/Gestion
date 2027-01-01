@@ -1,9 +1,10 @@
-# Construit templates/compta_template.xlsx (export Comptabilité, v13.6) à partir du
+# Construit le modèle Excel vide de la Comptabilité (export, v13.6) à partir du
 # classeur « Comptabilité SàRL » de l'entreprise (modèle Buchhaltung v2.4).
-# Usage : python -I scripts/build-compta-template.py "<classeur>.xlsx" templates/compta_template.xlsx
+# Usage : python -I scripts/build-compta-template.py "<classeur>.xlsx" "Modèle Comptabilité.xlsx"
 # Le modèle produit ne contient aucune donnée : écritures, plan comptable, montants,
 # créances, dettes et auteurs sont retirés ; formules, styles et feuilles sont gardés.
-# Vérifier ensuite le résultat avec le vrai Excel (ouverture via COM).
+# Vérifier ensuite le résultat avec le vrai Excel (ouverture via COM), puis l'importer
+# dans Paramètres, carte « Modèles Excel ». Ne pas l'ajouter au dépôt.
 import sys, re, zipfile
 
 src, dst = sys.argv[1], sys.argv[2]

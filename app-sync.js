@@ -1103,6 +1103,7 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
         document.getElementById('loginIndisponible').hidden = true;
         if (!user) {
             resetAppSession();
+            oublierModeles();
             terminerDeconnexionPartagee();
             return;
         }

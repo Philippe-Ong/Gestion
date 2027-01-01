@@ -1,6 +1,15 @@
 {
  "firestore": [
   {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/inventaire/records/i6",
    "donnees": {
@@ -466,6 +475,7 @@
  },
  "file": [],
  "messages": [
+  "success : Sauvegarde exportée",
   "success : Inventaire remplacé · 7 articles supprimés, 5 remplacés, 1 ajouté"
  ],
  "erreurs": []

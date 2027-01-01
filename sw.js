@@ -2,19 +2,18 @@
 // - La page (index.html) vient du réseau quand il répond en moins de 4 s, sinon du cache.
 // - Les scripts et feuilles versionnés (?v=…&rev=…) et les bibliothèques des CDN viennent
 //   du cache, puis du réseau la première fois.
-// - Les autres fichiers du site (modèles Excel, images, polices, 3D, Firebase) viennent du
-//   cache et sont rafraîchis en arrière-plan.
+// - Les autres fichiers du site (images, polices, 3D, Firebase) viennent du
+//   cache et sont rafraîchis en arrière-plan. Les modèles Excel n'en font pas partie (app-modeles.js).
 // Firestore et l'authentification (googleapis) ne passent jamais par ce cache.
 // L'application Android/iOS n'enregistre pas ce service worker : ses fichiers sont embarqués.
-const CACHE = 'thecol-gestion-v1';
+const CACHE = 'thecol-gestion-v2';
 const CDN = ['https://cdnjs.cloudflare.com/', 'https://cdn.sheetjs.com/'];
 const PAGE = new URL('index.html', self.registration.scope).href;
 const FICHIERS = [
     'manifest.webmanifest',
     'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js',
-    'templates/bl_template.xlsx', 'templates/compta_template.xlsx', 'templates/facture_template.xlsx',
     'icons/icon-192.png', 'icons/icon-512.png',
-    ...['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'signature.png', 'mountain.png'].map(n => `icons/bl-template/${n}`),
+    ...['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'mountain.png'].map(n => `icons/bl-template/${n}`),
     ...['logo.jpeg', 'contact.png', 'titre.jpeg'].map(n => `icons/facture-template/${n}`),
     'vendor/fonts/Carlito-Regular.ttf'
 ].map(chemin => new URL(chemin, self.registration.scope).href);

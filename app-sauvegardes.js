@@ -1,5 +1,5 @@
-// Export all data to JSON
-const exportAllData = async () => {
+// Contenu d'une sauvegarde : toutes les tables et les opérations pas encore envoyées
+const fichierSauvegarde = () => {
     const data = {};
     ALL_TABLES.forEach(table => {
         data[table] = DB.get(table) || [];
@@ -7,13 +7,186 @@ const exportAllData = async () => {
     const queue = v11GetQueue();
     data.syncConflicts = queue.filter(op => op.blockedReason);
     data.syncPending = queue.filter(op => !op.blockedReason);
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
+    return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+};
+
+// Téléchargement de la sauvegarde JSON
+const exportAllData = async () => {
     const date = new Date().toISOString().split('T')[0];
-    if (!await downloadBlob(blob, `sauvegarde_${date}.json`)) return false;
+    if (!await downloadBlob(fichierSauvegarde(), `sauvegarde_${date}.json`)) return false;
+    noterSauvegarde();
     showToast('Sauvegarde exportée');
     return true;
 };
+
+// =============================================================================
+// Copie hebdomadaire et rappel (v15.5)
+// Sur un PC avec Chrome ou Edge, un dossier choisi une fois reçoit une copie JSON
+// par semaine ; ailleurs, la sauvegarde se télécharge. La date de la dernière
+// sauvegarde est partagée par tous les appareils (syncMeta/mouvement-sauvegarde,
+// identifiant permis par les règles Firestore publiées).
+// =============================================================================
+const SAUVEGARDE_BASE = 'thecol-sauvegardes';
+const SAUVEGARDE_DATE_KEY = 'thecol_sauvegarde_derniere';
+const SAUVEGARDE_DELAI_MS = CONSTANTS.SAUVEGARDE_JOURS * 86400000;
+// dossier : { acces, ecriteLe } de cet appareil ; verifiee : date du serveur lue
+const Sauvegarde = { dossier: null, verifiee: false, minuteur: null, enCours: null };
+
+const sauvegardeDossierPossible = () => typeof window.showDirectoryPicker === 'function' && typeof indexedDB !== 'undefined'
+    && !window.Capacitor?.isNativePlatform?.();
+const sauvegardeRef = () => window.firebaseApi.doc(window.firebaseDb, V11.SYNC_META_COLLECTION, 'mouvement-sauvegarde');
+const sauvegardeDerniere = () => Number(localStorage.getItem(SAUVEGARDE_DATE_KEY)) || 0;
+const sauvegardeAncienne = (date) => Date.now() - date >= SAUVEGARDE_DELAI_MS;
+
+const noterSauvegarde = () => {
+    try { localStorage.setItem(SAUVEGARDE_DATE_KEY, String(Date.now())); } catch (e) { console.warn('[sauvegarde] date :', e); }
+    if (!navigator.onLine || !window.firebaseReady) return;
+    Promise.resolve(window.firebaseApi.setDoc(sauvegardeRef(), { updatedAt: v11Maj() }))
+        .catch(e => console.warn('[sauvegarde] date partagée :', e));
+};
+
+const garderDossierSauvegarde = async (dossier) => {
+    Sauvegarde.dossier = dossier;
+    await baseAppareil(SAUVEGARDE_BASE, 'dossier', 'readwrite', s => s.put(dossier, 'dossier'))
+        .catch(e => console.warn('[sauvegarde] dossier non mémorisé :', e));
+};
+
+// Écrit une copie dans le dossier choisi. `demander` : après un clic seulement, le
+// navigateur peut alors redemander l'accès. false si le dossier n'est pas accessible
+const copierDansDossier = async ({ demander = false } = {}) => {
+    const { dossier } = Sauvegarde;
+    if (!dossier) return false;
+    const droit = { mode: 'readwrite' };
+    try {
+        let acces = await dossier.acces.queryPermission(droit);
+        if (acces !== 'granted' && demander) acces = await dossier.acces.requestPermission(droit);
+        if (acces !== 'granted') return false;
+        const heure = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+        const fichier = await dossier.acces.getFileHandle(`sauvegarde_${getLocalDateISOString()}_${heure}.json`, { create: true });
+        // Le fichier n'est remplacé qu'à la fermeture : une écriture interrompue ne laisse pas de copie partielle
+        const flux = await fichier.createWritable();
+        await flux.write(fichierSauvegarde());
+        await flux.close();
+    } catch (e) {
+        console.warn('[sauvegarde] copie dans le dossier :', e);
+        return false;
+    }
+    await garderDossierSauvegarde({ ...dossier, ecriteLe: Date.now() });
+    noterSauvegarde();
+    return true;
+};
+
+// Sauvegarde demandée par l'utilisateur : dans le dossier choisi, sinon téléchargée
+const enregistrerSauvegarde = async () => {
+    if (!await copierDansDossier({ demander: true })) return exportAllData();
+    showToast(`Sauvegarde enregistrée dans « ${Sauvegarde.dossier.acces.name} »`);
+    return true;
+};
+
+const rafraichirRappelSauvegarde = () => {
+    if (!document.querySelector('.modal-overlay.active')) renderCurrentView();
+};
+
+const choisirDossierSauvegarde = async () => {
+    let acces;
+    try {
+        acces = await window.showDirectoryPicker({ id: 'thecol-sauvegardes', mode: 'readwrite', startIn: 'documents' });
+    } catch (e) {
+        if (e?.name !== 'AbortError') {
+            console.error('Choix du dossier de sauvegarde :', e);
+            showToast('Dossier inaccessible', 'error');
+        }
+        return;
+    }
+    Sauvegarde.dossier = { acces, ecriteLe: 0 };
+    modal.hide();
+    if (await copierDansDossier({ demander: true })) showToast(`Sauvegarde enregistrée dans « ${acces.name} »`);
+    else {
+        Sauvegarde.dossier = null;
+        showToast('Écriture impossible dans ce dossier', 'error');
+    }
+    rafraichirRappelSauvegarde();
+};
+
+// Clic sur le rappel : copie immédiate, ou choix du dossier la première fois
+const sauvegarderMaintenant = async () => {
+    if (Sauvegarde.dossier || !sauvegardeDossierPossible()) {
+        if (await enregistrerSauvegarde()) rafraichirRappelSauvegarde();
+        return;
+    }
+    modal.show('Sauvegarde', '<p>Choisissez un dossier de cet ordinateur : il recevra une copie chaque semaine.</p>', `
+        <button type="button" class="btn btn-secondary" data-click="sauvegarde-telecharger">Télécharger seulement</button>
+        <button type="button" class="btn btn-primary" data-click="sauvegarde-dossier">Choisir un dossier</button>`);
+};
+
+const telechargerSauvegarde = async () => {
+    modal.hide();
+    if (await exportAllData()) rafraichirRappelSauvegarde();
+};
+
+// Rappel de l'Accueil et du jumeau, sur ordinateur : null s'il n'y a rien à faire
+const sauvegardeRappel = () => {
+    if (!Sauvegarde.verifiee || window.Capacitor?.isNativePlatform?.() || window.matchMedia?.('(max-width: 768px)').matches) return null;
+    const derniere = sauvegardeDerniere();
+    if (!sauvegardeAncienne(derniere) || !ALL_TABLES.some(table => (DB.get(table) || []).length)) return null;
+    return {
+        level: 'warning',
+        title: 'Sauvegarde à faire',
+        text: derniere ? `Dernière sauvegarde le ${formatDate(derniere)}` : 'Aucune sauvegarde enregistrée',
+        attrs: { 'data-click': 'sauvegarde-maintenant' }
+    };
+};
+
+// Ouverture de l'app, puis toutes les heures : copie de la semaine dans le dossier,
+// seulement quand toutes les tables sont à jour avec le serveur
+const verifierSauvegarde = () => {
+    Sauvegarde.enCours ||= (async () => {
+        const session = _appSessionGen;
+        const donneesCompletes = () => session === _appSessionGen && window.firebaseReady && navigator.onLine && V11._isReady
+            && V11._liveTables.size === ALL_TABLES.length && !V11._syncIssues.size && !V11._memoryProtectedTables.size;
+        if (!donneesCompletes()) return;
+        if (!Sauvegarde.dossier && sauvegardeDossierPossible()) {
+            Sauvegarde.dossier = await baseAppareil(SAUVEGARDE_BASE, 'dossier', 'readonly', s => s.get('dossier')).catch(() => null) || null;
+        }
+        const avant = JSON.stringify(sauvegardeRappel());
+        if (Sauvegarde.dossier && sauvegardeAncienne(Sauvegarde.dossier.ecriteLe) && donneesCompletes()) await copierDansDossier();
+        if (sauvegardeAncienne(sauvegardeDerniere())) {
+            try {
+                const partagee = v11MajMs((await window.firebaseApi.getDoc(sauvegardeRef())).data());
+                if (session !== _appSessionGen) return;
+                if (partagee > sauvegardeDerniere()) localStorage.setItem(SAUVEGARDE_DATE_KEY, String(partagee));
+            } catch (e) {
+                console.warn('[sauvegarde] lecture de la date :', e);
+                return;
+            }
+        }
+        if (session !== _appSessionGen) return;
+        Sauvegarde.verifiee = true;
+        if (JSON.stringify(sauvegardeRappel()) !== avant) rafraichirRappelSauvegarde();
+    })().finally(() => { Sauvegarde.enCours = null; });
+    return Sauvegarde.enCours;
+};
+
+const demarrerSauvegardes = () => {
+    Sauvegarde.minuteur ||= setInterval(verifierSauvegarde, 3600000);
+    return verifierSauvegarde();
+};
+
+const sauvegardeEtatHtml = () => {
+    const derniere = sauvegardeDerniere();
+    const dossier = Sauvegarde.dossier?.acces.name;
+    if (!derniere && !dossier && !sauvegardeDossierPossible()) return '';
+    return ligneParametreHtml(`
+                            <div class="settings-item-info">
+                                <span>${dossier ? `Copie chaque semaine dans « ${escapeHtml(dossier)} »` : 'Dernière sauvegarde'}</span>
+                                <span class="text-muted">${derniere ? `${dossier ? 'Dernière sauvegarde le ' : ''}${formatDate(derniere)}` : 'Aucune'}</span>
+                            </div>`, sauvegardeDossierPossible() ? `
+                                <button class="btn btn-sm btn-secondary" data-click="sauvegarde-dossier">${dossier ? 'Changer de dossier' : 'Choisir un dossier'}</button>` : '');
+};
+
+CLICK_HANDLERS['sauvegarde-maintenant'] = () => sauvegarderMaintenant();
+CLICK_HANDLERS['sauvegarde-dossier'] = () => choisirDossierSauvegarde();
+CLICK_HANDLERS['sauvegarde-telecharger'] = () => telechargerSauvegarde();
 
 const validateImportData = (data) => {
     const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -198,7 +371,7 @@ const importAllData = (event) => {
                     showToast('Restauration suspendue. Vérifiez les mouvements en attente, les conflits et le stockage des tables concernées.', 'error');
                     return;
                 }
-                const sauvegardeExportee = await exportAllData();
+                const sauvegardeExportee = await enregistrerSauvegarde();
                 if (session !== _appSessionGen) return;
                 if (!sauvegardeExportee) {
                     showToast('Restauration annulée. Aucun export préalable n’a été confirmé.', 'warning');

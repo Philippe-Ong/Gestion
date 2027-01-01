@@ -425,7 +425,7 @@ const importerPointagesExcel = async () => {
         const ok = await confirmDialog(`Remplacer les heures du ${formatDate(prevu.debut)} au ${formatDate(prevu.fin)} ? `
             + `${dashPlural(prevu.supprimees.length, 'plage supprimée', 'plages supprimées')}, ${twinFmtInt(prevu.nouvelles.length)} dans le fichier.`
             + (rejetees ? ` ${dashPlural(rejetees, 'ligne à vérifier ne sera pas importée', 'lignes à vérifier ne seront pas importées')}.` : ''),
-        { danger: true, confirmLabel: 'Remplacer' });
+        { danger: true, confirmLabel: 'Remplacer', sauvegarde: true });
         if (session !== _appSessionGen) return;
         if (!ok) {
             showPointageImportModal();

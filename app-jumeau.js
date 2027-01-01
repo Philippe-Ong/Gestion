@@ -609,9 +609,15 @@ const twinRenderPanel = () => {
     if (!el || !model) return;
     const tab = DB.getFilter('twin_tab') || 'alertes';
     const scroll = el.querySelector('.twin-panel-body')?.scrollTop || 0;
-    const alertsHtml = model.alerts.length === 0
+    const rappel = sauvegardeRappel();
+    const rappelHtml = rappel ? `
+            <button type="button" class="twin-alert twin-alert--${rappel.level}" ${dashAttrs(rappel.attrs)}>
+                <span class="twin-alert-dot" aria-hidden="true"></span>
+                <span class="twin-alert-text"><strong>${escapeHtml(rappel.title)}</strong><small>${escapeHtml(rappel.text)}</small></span>
+            </button>` : '';
+    const alertsHtml = model.alerts.length === 0 && !rappel
         ? '<p class="twin-empty">Aucune alerte — l\'atelier est en ordre ✓</p>'
-        : model.alerts.map(a => `
+        : rappelHtml + model.alerts.map(a => `
             <button type="button" class="twin-alert twin-alert--${a.level} ${a.id === Twin.selectedId ? 'is-selected' : ''}" data-click="twin-select" data-id="${escapeHtml(a.id)}" data-fly="1">
                 <span class="twin-alert-dot" aria-hidden="true"></span>
                 <span class="twin-alert-text"><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.text)}</small></span>

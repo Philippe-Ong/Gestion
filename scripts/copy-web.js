@@ -20,15 +20,14 @@ if (process.argv.includes('--spm-paths')) {
 const FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'app-core.js', 'app-sync-local.js', 'app-db.js', 'app-sync-envoi.js', 'app-sync.js', 'app-ui.js', 'app-dashboard.js', 'app-jumeau-modele.js', 'app-jumeau-moteur.js', 'app-jumeau-atelier.js', 'app-jumeau.js',
-  'app-recherche.js', 'app-stock.js', 'app-historique.js', 'app-tracabilite.js', 'app-pointage.js', 'app-pointage-import.js', 'app-commandes.js', 'app-commandes-livraison.js', 'app-livraisons.js', 'app-bl-export.js', 'app-factures.js',
+  'app-recherche.js', 'app-stock.js', 'app-historique.js', 'app-tracabilite.js', 'app-pointage.js', 'app-pointage-import.js', 'app-commandes.js', 'app-commandes-livraison.js', 'app-livraisons.js', 'app-modeles.js', 'app-bl-export.js', 'app-factures.js',
   'app-production.js', 'app-hygiene.js', 'app-inventaire.js', 'app-etiquettes.js', 'app-inventaire-excel.js', 'app-parametres.js', 'app-sauvegardes.js', 'app-compta.js', 'app-compta-saisie.js', 'app-compta-excel.js', 'app.js'
 ];
-const DIRS = ['templates', 'icons', 'vendor'];
+const DIRS = ['icons', 'vendor'];
 
 const assets = [
-  'templates/bl_template.xlsx', 'templates/compta_template.xlsx', 'templates/facture_template.xlsx',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'signature.png', 'mountain.png'].map(name => `icons/bl-template/${name}`),
+  ...['logo.jpeg', 'tagline.png', 'contact.png', 'title.png', 'mountain.png'].map(name => `icons/bl-template/${name}`),
   ...['logo.jpeg', 'contact.png', 'titre.jpeg'].map(name => `icons/facture-template/${name}`),
   'vendor/fonts/roboto-latin-wght-normal.woff2', 'vendor/fonts/roboto-latin-ext-wght-normal.woff2',
   'vendor/fonts/Carlito-Regular.ttf', 'vendor/fonts/LICENSE-Carlito.txt',
@@ -58,6 +57,9 @@ if (fs.existsSync(oldStressTest)) {
   fs.rmSync(oldStressTest);
   console.log('cleaned www/stress-test.js');
 }
+
+// Modèles Excel des builds d'avant la v15.5 : ils ne sont plus embarqués
+fs.rmSync(path.join(www, 'templates'), { recursive: true, force: true });
 
 for (const f of FILES) {
   const src = path.join(root, f);

@@ -400,7 +400,7 @@ const saveInventaireImport = async () => {
         const remplaces = choisies.filter(l => l.deja).length;
         if (remplaces || aSupprimer.size) {
             const bilan = invImportBilan({ ajoutes: choisies.length - remplaces, remplaces, supprimes: aSupprimer.size });
-            const ok = await confirmDialog(`Remplacer l’inventaire ? ${bilan}.`, { danger: true, confirmLabel: 'Remplacer' });
+            const ok = await confirmDialog(`Remplacer l’inventaire ? ${bilan}.`, { danger: true, confirmLabel: 'Remplacer', sauvegarde: true });
             if (session !== _appSessionGen) return;
             if (!ok) {
                 showInventaireImportModal();

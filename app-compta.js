@@ -3,7 +3,7 @@
 // v2.4) repris tel quel : même plan comptable (emplacements fixes), même journal
 // en partie double (le n° d'écriture est la ligne Excel et sert de n° de facture),
 // mêmes bilans, compte de résultat, créances clients et dettes. Le classeur
-// s'importe et s'exporte dans le même format (templates/compta_template.xlsx).
+// s'importe et s'exporte dans le même format (modèle « compta », app-modeles.js).
 // =============================================================================
 
 // Emplacements du plan comptable, dans l'ordre du classeur (feuille « Plan de Compte »)
@@ -14,7 +14,6 @@ const COMPTA_CLASSES = [
     { id: 'produit', label: 'Produits', places: 16, lignePlan: 74 }
 ];
 const COMPTA_XLSX = {
-    modele: 'templates/compta_template.xlsx',
     journal: [12, 1619],      // lignes d'écritures du Journal
     creances: [7, 199],       // feuille Créance-client
     dettes: [9, 97],          // feuille Dette fournisseur
@@ -579,7 +578,7 @@ const comptaDeuxCotesHtml = (calc, cotes) => {
         </div>`;
 };
 
-const comptaBilanHtml = ({ ex, calc }) => {
+const comptaBilanHtml = ({ ex, calc, exercices, toutes }) => {
     const ouverture = DB.getFilter('compta_bilan_mode') === 'ouverture';
     if (ouverture && comptaOuvertureEdition) return comptaOuvertureEditionHtml({ ex, calc });
     const r = calc.resultat;
@@ -604,7 +603,7 @@ const comptaBilanHtml = ({ ex, calc }) => {
                 <div class="segmented-filter" role="group" aria-label="Bilan">${mode('ouverture', 'Ouverture')}${mode('cloture', 'Clôture')}</div>
                 ${ouverture ? '<button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture">Modifier</button>' : ''}
             </div>
-            ${avert.map(a => `<p class="cpt-avert">${escapeHtml(a)}</p>`).join('')}
+            ${avert.map(a => `<p class="cpt-avert">${escapeHtml(a)}</p>`).join('')}${comptaEcartsOuvertureHtml(ex, exercices, toutes)}
             ${comptaDeuxCotesHtml(calc, cotes)}
         </section>`;
 };
@@ -1156,7 +1155,9 @@ CLICK_HANDLERS['compta-exercice-donnees-enregistrer'] = () => enregistrerComptaD
 CLICK_HANDLERS['compta-ouverture'] = () => ouvrirComptaOuverture();
 CLICK_HANDLERS['compta-ouverture-annuler'] = () => { fermerComptaOuverture(); renderComptabilite(); };
 CLICK_HANDLERS['compta-ouverture-enregistrer'] = () => enregistrerComptaOuverture();
+CLICK_HANDLERS['compta-ouverture-reprendre'] = () => reprendreComptaOuverture();
 CLICK_HANDLERS['compta-exercice-nouveau'] = () => creerComptaExercice();
+CLICK_HANDLERS['compta-exercice-manquant'] = (el) => creerComptaExerciceManquant(el);
 CLICK_HANDLERS['compta-exercice-supprimer'] = () => supprimerComptaExercice();
 CLICK_HANDLERS['compta-exercice-cloture'] = () => basculerClotureComptaExercice();
 CLICK_HANDLERS['compta-ecart-ignorer'] = (el) => ignorerComptaEcarts(String(el.dataset.ids || '').split(' ').filter(Boolean), true);

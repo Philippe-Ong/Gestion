@@ -210,6 +210,7 @@ window.handleLogout = async () => {
             showToast(`Déconnexion suspendue. ${obstacleRecent} Vérifiez la synchronisation et réessayez.`, 'warning');
             return;
         }
+        await oublierModeles();
         if (window.firebaseAuth) await window.firebaseAuth.signOut();
         resetAppSession();
         terminerDeconnexionPartagee();
@@ -411,6 +412,8 @@ const bootLocal = () => {
 const bootFirebaseSync = async () => {
     // V11 flow: migration + real-time listeners
     await v11BootFirebase();
+    await prechargerModeles();
+    await demarrerSauvegardes();
 };
 
 // Fonction idempotente appelée par le module Firebase après authentification

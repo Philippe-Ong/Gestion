@@ -2,6 +2,15 @@
  "firestore": [
   {
    "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
    "chemin": "tables/clients/records/c1",
    "donnees": {
     "record": {
@@ -121,6 +130,7 @@
  },
  "file": [],
  "messages": [
+  "success : Sauvegarde exportée",
   "success : Clients remplacés · 2 supprimé(s), 1 mis à jour, 1 ajouté(s)"
  ],
  "erreurs": []

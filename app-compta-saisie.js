@@ -40,6 +40,7 @@ const brancherComptaEcritureForm = (form, edition) => {
         }
         majComptaEcriturePiece();
     });
+    suivreComptaExerciceManquant(form);
     form.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches?.('input')) return;
         ev.preventDefault();
@@ -357,6 +358,7 @@ const showComptaReglerModal = (id) => {
             const exercice = comptaExercicePourDate(form.elements.date.value);
             if (exercice) form.elements.compte.innerHTML = comptaOptionsComptes(exercice, exercice.compteBanque, { vide: false, classes: ['actif', 'passif'] });
         });
+        suivreComptaExerciceManquant(form);
     }
 };
 
@@ -725,36 +727,166 @@ const enregistrerComptaOuverture = async () => {
     renderComptabilite();
 };
 
-// Nouvel exercice : plan repris du dernier, bilan d'ouverture = bilan final,
-// résultat reporté sur le compte « Report » (2200 Report bénéficiaire)
-const creerComptaExercice = async () => {
-    const exercices = comptaExercices();
+// Bilan final d'un exercice tel que le suivant doit l'ouvrir : une place par compte du
+// plan, résultat reporté sur le compte « Report » (2200 Report bénéficiaire)
+const comptaBilanReporte = (ex, toutes) => {
+    const calc = comptaCalcul(ex, comptaEcrituresDe(ex.annee, toutes));
+    const report = calc.comptes.find(c => c.actif && c.classe === 'passif' && /report/i.test(c.nom));
+    const comptes = calc.comptes.map(c => ({
+        classe: c.classe, numero: c.numero, nom: c.nom || '', remarque: c.remarque || '',
+        ouverture: comptaEstClasseBilan(c.classe) && c.actif ? comptaRound(c.solde + (report && c.place === report.place ? calc.resultat : 0)) : 0
+    }));
+    return { comptes, report, resultat: calc.resultat };
+};
+
+// Exercice qui suit le dernier, prêt à enregistrer, avec le texte de confirmation
+const comptaExerciceSuivant = (exercices, toutes) => {
     const dernier = exercices[exercices.length - 1] || null;
     const annee = dernier ? dernier.annee + 1 : new Date().getFullYear();
     let comptes = comptaPlanVide();
     let message = `Créer l'exercice ${annee} avec un plan comptable vide ?`;
     if (dernier) {
-        const calc = comptaCalcul(dernier, comptaEcrituresDe(dernier.annee));
-        const report = calc.comptes.find(c => c.actif && c.classe === 'passif' && /report/i.test(c.nom));
-        comptes = calc.comptes.map(c => ({
-            classe: c.classe, numero: c.numero, nom: c.nom || '', remarque: c.remarque || '',
-            ouverture: comptaEstClasseBilan(c.classe) && c.actif ? comptaRound(c.solde + (report && c.place === report.place ? calc.resultat : 0)) : 0
-        }));
+        const { report, resultat, ...reporte } = comptaBilanReporte(dernier, toutes);
+        comptes = reporte.comptes;
         message = `Créer l'exercice ${annee} ? Le plan comptable de ${dernier.annee} est repris et son bilan final devient le bilan d'ouverture`
-            + (calc.resultat && report ? `, ${calc.resultat > 0 ? 'bénéfice' : 'perte'} de ${comptaFmt(Math.abs(calc.resultat))} CHF reporté${calc.resultat > 0 ? '' : 'e'} sur ${report.numero} ${report.nom}.` : '.');
+            + (resultat && report ? `, ${resultat > 0 ? 'bénéfice' : 'perte'} de ${comptaFmt(Math.abs(resultat))} CHF reporté${resultat > 0 ? '' : 'e'} sur ${report.numero} ${report.nom}.` : '.');
     }
-    const ok = await confirmDialog(message, { confirmLabel: 'Créer' });
-    if (!ok) return;
-    const actuels = DB.get('compta_exercices') || [];
-    if (actuels.some(x => x.annee === annee)) { showToast(`L'exercice ${annee} existe déjà`, 'warning'); return; }
     const ex = {
         id: `exercice-${annee}`, annee, entreprise: dernier?.entreprise || '', siege: dernier?.siege || '',
         debut: `${annee}-01-01`, fin: `${annee}-12-31`, comptes,
         compteCreances: dernier?.compteCreances || '', compteDettes: dernier?.compteDettes || '', compteBanque: dernier?.compteBanque || ''
     };
-    if (!DB.set('compta_exercices', [...actuels, ex])) return;
+    return { ex, message };
+};
+
+// Relit les données au moment d'écrire
+const ajouterComptaExercice = (annee) => {
+    const { ex } = comptaExerciceSuivant(comptaExercices(), DB.get('compta_ecritures') || []);
+    const actuels = DB.get('compta_exercices') || [];
+    if (ex.annee !== annee || actuels.some(x => x.annee === annee)) { showToast(`L'exercice ${annee} existe déjà`, 'warning'); return false; }
+    if (!DB.set('compta_exercices', [...actuels, ex])) return false;
     DB.setFilter('compta_annee', String(annee));
     showToast(`Exercice ${annee} créé`);
+    renderCurrentView();
+    return true;
+};
+
+const creerComptaExercice = async () => {
+    const { ex, message } = comptaExerciceSuivant(comptaExercices(), DB.get('compta_ecritures') || []);
+    const ok = await confirmDialog(message, { confirmLabel: 'Créer' });
+    if (ok) ajouterComptaExercice(ex.annee);
+};
+
+// Date sans exercice dans une fenêtre de saisie (facture, écriture, règlement) : propose
+// de créer l'exercice suivant sans fermer la fenêtre ni perdre la saisie
+const majComptaExerciceManquant = (form) => {
+    form.querySelector('.cpt-exercice-manquant')?.remove();
+    const date = form.elements.date.value;
+    const exercices = comptaExercices();
+    if (!comptaIsoValide(date) || !exercices.length || comptaExercicePourDate(date, exercices)) return;
+    const { ex, message } = comptaExerciceSuivant(exercices, DB.get('compta_ecritures') || []);
+    if (date < ex.debut || date > ex.fin) return;
+    form.insertAdjacentHTML('afterbegin', `
+        <div class="cpt-avert cpt-exercice-manquant" role="status">
+            <p>Aucun exercice pour le ${escapeHtml(comptaDate(date))}. ${escapeHtml(message)}</p>
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-exercice-manquant" data-annee="${ex.annee}">Créer l'exercice ${ex.annee}</button>
+        </div>`);
+};
+
+const suivreComptaExerciceManquant = (form) => {
+    form.elements.date.addEventListener('change', () => majComptaExerciceManquant(form));
+    majComptaExerciceManquant(form);
+};
+
+const creerComptaExerciceManquant = (el) => {
+    const form = el.closest('form');
+    if (!form || !ajouterComptaExercice(Number(el.getAttribute('data-annee')))) return;
+    // Les listes de comptes suivent la date, comme après un changement de date
+    form.elements.date.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+// Bilan d'ouverture comparé au bilan final de l'exercice précédent (v15.5) : les écritures
+// ajoutées ensuite à celui-ci ne suivent pas seules. Comparaison par numéro de compte ;
+// null sans exercice précédent
+const comptaEcartsOuverture = (ex, exercices, toutes) => {
+    const precedent = exercices.find(x => x.annee === ex.annee - 1);
+    if (!precedent) return null;
+    const totaux = (comptes) => {
+        const parNumero = new Map();
+        comptes.filter(c => comptaEstClasseBilan(c.classe) && comptaCompteActif(c)).forEach(c => {
+            const numero = comptaNum(c.numero);
+            const avant = parNumero.get(numero);
+            parNumero.set(numero, { ...(avant || c), numero, ouverture: comptaRound((avant?.ouverture || 0) + (Number(c.ouverture) || 0)) });
+        });
+        return parNumero;
+    };
+    const attendus = totaux(comptaBilanReporte(precedent, toutes).comptes);
+    const actuels = totaux(ex.comptes || []);
+    const ecarts = [...new Set([...attendus.keys(), ...actuels.keys()])].map(numero => ({
+        numero, compte: attendus.get(numero) || actuels.get(numero), nouveau: !actuels.has(numero),
+        avant: actuels.get(numero)?.ouverture || 0, apres: attendus.get(numero)?.ouverture || 0
+    })).filter(e => e.avant !== e.apres);
+    return { precedent, attendus, ecarts };
+};
+
+const comptaEcartsOuvertureTexte = (ecarts) => {
+    const premiers = ecarts.slice(0, 3).map(e => `${e.numero} ${e.compte.nom} ${comptaFmt(e.avant)} au lieu de ${comptaFmt(e.apres)}`).join(', ');
+    return premiers + (ecarts.length > 3 ? ` et ${dashPlural(ecarts.length - 3, 'autre compte', 'autres comptes')}` : '');
+};
+
+const comptaEcartsOuvertureHtml = (ex, exercices, toutes) => {
+    const etat = comptaEcartsOuverture(ex, exercices, toutes);
+    if (!etat?.ecarts.length || etat.precedent.cloture) return '';
+    return `
+        <div class="cpt-avert cpt-ouverture-ecart">
+            <p>Bilan d'ouverture différent du bilan final de ${etat.precedent.annee} : ${escapeHtml(comptaEcartsOuvertureTexte(etat.ecarts))}</p>
+            <button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture-reprendre">Reprendre le bilan de ${etat.precedent.annee}</button>
+        </div>`;
+};
+
+// Un compte apparu dans l'exercice précédent prend la même place du plan si elle est
+// libre, sinon la première place libre de sa classe ; null si la classe est pleine
+const comptaReprendreOuverture = (ex, { attendus }, comptesPrecedents) => {
+    const comptes = (ex.comptes || []).map(c => ({ ...c, ...(comptaEstClasseBilan(c.classe) ? { ouverture: 0 } : {}) }));
+    for (const [numero, attendu] of attendus) {
+        let place = comptes.findIndex(c => c.classe === attendu.classe && comptaCompteActif(c) && comptaNum(c.numero) === numero);
+        if (place < 0) {
+            if (!attendu.ouverture) continue;
+            const libre = (c) => c?.classe === attendu.classe && !comptaNum(c.numero) && !String(c.nom || '').trim();
+            const origine = comptesPrecedents.findIndex(c => c.classe === attendu.classe && comptaNum(c.numero) === numero);
+            place = libre(comptes[origine]) ? origine : comptes.findIndex(libre);
+            if (place < 0 || comptes.some(c => comptaNum(c.numero) === numero)) return null;
+            comptes[place] = { ...comptes[place], numero, nom: attendu.nom, remarque: attendu.remarque || '' };
+        }
+        comptes[place].ouverture = attendu.ouverture;
+    }
+    return { ...ex, comptes };
+};
+
+const reprendreComptaOuverture = async () => {
+    const session = _appSessionGen;
+    const annee = comptaExerciceCourant()?.annee;
+    const lire = () => {
+        const exercices = comptaExercices();
+        const ex = exercices.find(x => x.annee === annee);
+        return ex ? { ex, etat: comptaEcartsOuverture(ex, exercices, DB.get('compta_ecritures') || []) } : {};
+    };
+    const avant = lire().etat;
+    if (!avant?.ecarts.length) { renderCurrentView(); return; }
+    const ok = await confirmDialog(`Reprendre le bilan final de ${avant.precedent.annee} comme bilan d'ouverture ${annee} ? ${dashPlural(avant.ecarts.length, 'compte change', 'comptes changent')}.`, { confirmLabel: 'Reprendre' });
+    if (!ok || session !== _appSessionGen) return;
+    // Relecture après la confirmation
+    const { ex, etat } = lire();
+    if (!etat?.ecarts.length) { renderCurrentView(); return; }
+    const suivant = comptaReprendreOuverture(ex, etat, etat.precedent.comptes || []);
+    if (!suivant) {
+        const manquant = etat.ecarts.find(e => e.nouveau);
+        showToast(`Ajoutez d'abord le compte ${manquant ? `${manquant.numero} ${manquant.compte.nom}` : 'manquant'} au plan comptable ${annee}`, 'error');
+        return;
+    }
+    if (!comptaEnregistrerExercice(annee, () => suivant)) return;
+    fermerComptaOuverture();
+    showToast(`Bilan d'ouverture ${annee} repris de ${etat.precedent.annee}`);
     renderCurrentView();
 };
 
@@ -787,7 +919,7 @@ const supprimerComptaExercice = async () => {
     const nb = avant.ids.size;
     const message = `Supprimer l'exercice ${annee}${nb ? ` et ${nb === 1 ? 'son écriture' : `ses ${nb} écritures`}` : ''} ?`
         + (avant.factures.length ? ` ${avant.factures.length === 1 ? 'La facture est retirée de son BL' : `Les ${avant.factures.length} factures sont retirées de leurs BL`}.` : '');
-    const ok = await confirmDialog(message, { danger: true, confirmLabel: 'Supprimer' });
+    const ok = await confirmDialog(message, { danger: true, confirmLabel: 'Supprimer', sauvegarde: true });
     if (!ok || session !== _appSessionGen) return;
     // Relecture au moment d'écrire
     const exercices = DB.get('compta_exercices') || [];
@@ -825,8 +957,12 @@ const basculerClotureComptaExercice = async () => {
     if (!ex) return;
     const annee = ex.annee;
     const fermer = !ex.cloture;
+    const exercices = comptaExercices();
+    const suivant = exercices.find(x => x.annee === annee + 1);
+    const perime = fermer && suivant && comptaEcartsOuverture(suivant, exercices, DB.get('compta_ecritures') || []).ecarts.length;
     const ok = await confirmDialog(fermer
         ? `Clôturer l'exercice ${annee} ? Les exercices suivants ne reprennent plus ses factures et dettes ouvertes ni leurs écarts : seul leur bilan d'ouverture compte.`
+            + (perime ? ` Attention, le bilan d'ouverture ${suivant.annee} est différent du bilan final de ${annee}.` : '')
         : `Rouvrir l'exercice ${annee} ? Ses factures et dettes ouvertes reviennent dans les exercices suivants.`,
     { confirmLabel: fermer ? 'Clôturer' : 'Rouvrir' });
     if (!ok || session !== _appSessionGen) return;

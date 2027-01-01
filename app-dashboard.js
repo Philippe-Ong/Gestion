@@ -218,6 +218,8 @@ const buildDashboardModel = () => {
         });
     });
     priorites.sort((a, b) => DASH_LEVEL_ORDER[a.level] - DASH_LEVEL_ORDER[b.level]);
+    const rappel = sauvegardeRappel();
+    if (rappel) priorites.unshift(rappel);
 
     // Commandes à livrer : en retard + 7 prochains jours (twin.orders est trié par échéance)
     const semaine = Array.from({ length: 7 }, (_, i) => {

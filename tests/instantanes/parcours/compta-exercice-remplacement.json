@@ -170,6 +170,15 @@
   },
   {
    "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
    "chemin": "tables/compta_ecritures/records/ecr-2",
    "donnees": {
     "record": {
@@ -538,6 +547,15 @@
   },
   {
    "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
    "chemin": "syncMeta/journal-2026",
    "donnees": {
     "derniere": 19,
@@ -667,7 +685,9 @@
  "file": [],
  "messages": [
   "warning : Facture créée. Son numéro sera attribué à la synchronisation.",
+  "success : Sauvegarde exportée",
   "success : Exercice 2026 remplacé",
+  "success : Sauvegarde exportée",
   "success : Exercice 2026 remplacé"
  ],
  "erreurs": []
