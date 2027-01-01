@@ -21,6 +21,13 @@ const HYGIENE_EXEMPLE = `localStorage.setItem('thecol_hygiene', ${JSON.stringify
     }))
 ]))})`;
 
+// Étiquettes : trois arômes, un format manquant, un arôme inconnu, bouchons et dates
+const ETIQUETTES_EXEMPLE = `DB._applyRemoteSnapshot('inventaire', [...DB.get('inventaire'), ...[
+    ['Etiquette 25cl hibiscus', 900], ['Etiquette 50cl hibiscus', 20], ['Etiquette 100cl hibiscus', 100],
+    ['Etiquette 50cl menthe', 265], ['Etiquette 25cl pêches', 400], ['Etiquette 25cl Noël', 100],
+    ['Etiquette bouchon (feuille)', 6500], ['Rouleau étiquette date', 3, 'rouleau']
+].map(([nom, quantite, unite = 'pcs'], i) => ({ id: 'e' + (i + 1), nom, quantite, unite, seuilAlerte: 0, categorie: 'consommable', type: 'emballage', prixAchat: { montant: 0.13, unite } }))])`;
+
 const PAGES = [
     ['tableau-de-bord', 'dashboard'],
     ['jumeau', 'jumeau'],
@@ -78,6 +85,7 @@ const PAGES = [
     ['inventaire', 'inventaire'],
     ['inventaire-ingredients', 'inventaire', { inventaire_type: 'ingredient' }],
     ['inventaire-emballages', 'inventaire', { inventaire_type: 'emballage' }],
+    ['inventaire-etiquettes', 'inventaire', { inventaire_type: 'emballage' }, {}, ETIQUETTES_EXEMPLE],
     ['inventaire-equipement', 'inventaire', { inventaire_type: 'equipement' }],
     ['inventaire-equipement-ouvert', 'inventaire', { inventaire_equip: 'open' }],
     ['inventaire-recherche', 'inventaire', { inventaire_search: 'aarberg' }],
@@ -107,6 +115,10 @@ const FENETRES = [
     ['fiche-production', 'showProductionFiche(getProductionsJournal()[0].key)'],
     ['fiche-article-lots', "showArticleFiche('i2')"],
     ['fiche-article', "showArticleFiche(DB.get('inventaire').find(i => !isLotSuiviArticle(i)).id)"],
+    ['fiche-article-etiquette', `${ETIQUETTES_EXEMPLE}; showArticleFiche('e2')`],
+    ['inventaire-article-etiquette', `${ETIQUETTES_EXEMPLE}; showInventaireModal('consommable', 'e1')`],
+    ['livraison-etiquettes', `${ETIQUETTES_EXEMPLE}; showLivraisonBouteillesModal('k4')`],
+    ['commande-details-etiquettes', `${ETIQUETTES_EXEMPLE}; showCommandeDetails('k4')`],
     ['lot-rappel', "showLotRappelModal('000101')"],
     ['lot-vente', "showVendreModal('l6')"],
     ['livraison-details', "showLivraisonDetails('bl1')"],

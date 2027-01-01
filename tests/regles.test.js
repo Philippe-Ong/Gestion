@@ -180,3 +180,49 @@ test('comptabilité : un écart ignoré sort de la liste et de l’avertissement
     })()`);
     assert.deepEqual(r, { liste: ['q'], sansPiece: 20, ignores: ['p'], ignore: -50 });
 });
+
+test('étiquettes : le nom désigne un seul arôme et un format, ou le bouchon', () => {
+    const lien = (nom, extra = {}) => app.json(app.evaluer(`etiquetteLien(${JSON.stringify({ id: 'x', nom, unite: 'pcs', ...extra })},
+        ['Poire à botzi', 'Mûre sauvage', 'Herbes des alpes', 'Menthe', 'Menthe poivrée'].map((nom, i) => ({ id: 'a' + i, nom, actif: true })),
+        [25, 50, 100].map(cl => ({ id: 'f' + cl, nom: cl === 100 ? '1L' : cl + 'cl', contenanceCl: cl })))`));
+    assert.deepEqual(lien('Etiquette 25cl poire'), { aromeId: 'a0', formatId: 'f25' });
+    assert.deepEqual(lien('Étiquettes 50 cl mûres sauvages '), { aromeId: 'a1', formatId: 'f50' });
+    assert.deepEqual(lien('Etiquette 1L herbe'), { aromeId: 'a2', formatId: 'f100' });
+    assert.deepEqual(lien('Etiquette 100cl menthe'), { aromeId: 'a3', formatId: 'f100' });
+    assert.deepEqual(lien('Etiquette bouchon (feuille)'), { bouchon: true });
+    assert.equal(lien('Etiquette 25cl Noël'), null);
+    assert.equal(lien('Etiquette 25cl'), null);
+    assert.equal(lien('Rouleau étiquette date', { unite: 'rouleau' }), null);
+    assert.equal(lien('Etiqueteuse', { categorie: 'equipement' }), null);
+    assert.equal(lien('Etiquette 25cl poire', { etiquette: 'aucune' }), null);
+    assert.deepEqual(lien('Autocollant rond', { etiquette: 'a3|f25' }), { aromeId: 'a3', formatId: 'f25' });
+});
+
+test('étiquettes : alerte sous 250 sans seuil choisi, arrêt à 0, gâchées et manquantes tracées', () => {
+    const seuil = (item) => app.evaluer(`invSeuil(${JSON.stringify({ nom: 'Etiquette 25cl poire', unite: 'pcs', ...item })})`);
+    assert.equal(seuil({}), 250);
+    assert.equal(seuil({ seuilAlerte: 40 }), 40);
+    assert.equal(seuil({ seuilAlerte: 0, sansAlerte: true }), 0);
+    assert.equal(seuil({ nom: 'Bouteilles 25cl' }), 0);
+    const retrait = (quantite, n, gachees) => app.json(app.evaluer(
+        `retirerEtiquette({ id: 'e', nom: 'E', unite: 'pcs', quantite: ${quantite}, prixAchat: { montant: 0.13, unite: 'pcs' } }, ${n}, ${gachees})`));
+    const ligne = { itemId: 'e', article: 'E', prixUnitaire: 0.13 };
+    assert.deepEqual(retrait(20, 12, 3), { stock: 5, trace: [{ ...ligne, quantite: 12 }, { ...ligne, quantite: 3, gachee: true }] });
+    assert.deepEqual(retrait(10, 12, 1), { stock: 0, trace: [
+        { ...ligne, quantite: 10 }, { ...ligne, quantite: 2, horsStock: true }, { ...ligne, quantite: 1, gachee: true, horsStock: true }] });
+});
+
+test('étiquettes : leur prix entre dans le coût estimé d’une commande', () => {
+    const tables = jeuDeDonnees();
+    const cout = (inventaire) => {
+        const a = chargerApp({ tables: { ...tables, inventaire } });
+        return a.json(a.evaluer("estimerCoutCommande(getItems(DB.get('commandes').find(c => c.id === 'k4')), DB.get('aromes'), DB.get('formats'))"));
+    };
+    const etiquette = (id, nom, montant) => ({ id, nom, unite: 'pcs', quantite: 50, categorie: 'consommable', type: 'emballage', prixAchat: { montant, unite: 'pcs' } });
+    const prix = (i) => ({ ...i, prixAchat: { montant: 1, unite: i.unite } });
+    const base = tables.inventaire.map(prix);
+    const sans = cout(base);
+    const avec = cout([...base, etiquette('e1', 'Etiquette 50cl hibiscus', 0.19), etiquette('e2', 'Etiquette bouchon', 0.11)]);
+    assert.deepEqual(sans.manquants, []);
+    assert.equal(Math.round((avec.cout - sans.cout) * 100), 300); // 10 bouteilles × (0.19 + 0.11)
+});

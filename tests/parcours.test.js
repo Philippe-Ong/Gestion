@@ -97,7 +97,102 @@ const creerLot = async (s, champs) => {
     await envoyer(s);
 };
 
+// Étiquettes de l'inventaire : 50cl Hibiscus (trop peu pour 10 bouteilles) et bouchons
+const avecEtiquettes = (t) => ({
+    ...t,
+    inventaire: [
+        ...t.inventaire,
+        { id: 'e1', nom: 'Etiquette 50cl hibiscus', unite: 'pcs', quantite: 7, seuilAlerte: 0, categorie: 'consommable', type: 'emballage', prixAchat: { montant: 0.2, unite: 'pcs' } },
+        { id: 'e2', nom: 'Etiquette bouchon (feuille)', unite: 'pcs', quantite: 300, seuilAlerte: 0, categorie: 'consommable', type: 'emballage', prixAchat: { montant: 0.1, unite: 'pcs' } }
+    ]
+});
+const stockEtiquettes = (s) => JSON.parse(s.evaluer("JSON.stringify(DB.get('inventaire').filter(i => /^e[12]$/.test(i.id)).map(i => i.quantite))"));
+const livrerK4 = async (s) => {
+    s.evaluer("showLivraisonBouteillesModal('k4')");
+    await s.cliquer('#confirm-livraison-btn');
+    await s.attendre(20);
+    await s.confirmer(false);
+    await s.attendre(20);
+};
+const vendreL1 = async (s, quantite) => {
+    s.evaluer("showVendreModal('l1')");
+    await s.saisir('#sortieQuantite', quantite);
+    await s.cliquer('[data-click="vendre-lot"]');
+    await s.attendre(20);
+    if (s.ctx.document.getElementById('__confirmOkBtn')) await s.confirmer();
+    await s.attendre(20);
+};
+
 const PARCOURS = {
+    // Étiquettes (v15.4) : une par bouteille et une par bouchon, arrêt à 0, gâchées en plus
+    'livraison-etiquettes': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.evaluer("showLivraisonBouteillesModal('k4')");
+            assert.ok(s.ctx.document.getElementById('livEtiquettes').open);
+            await s.saisir('[data-input="livraison-gachees"][data-id="e2"]', 4);
+            await s.cliquer('#confirm-livraison-btn');
+            await s.attendre(20);
+            await s.confirmer(false);
+            await s.attendre(20);
+            assert.deepEqual(stockEtiquettes(s), [0, 286]);
+        }
+    },
+    'livraison-etiquettes-puis-restauration': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            await livrerK4(s);
+            assert.deepEqual(stockEtiquettes(s), [0, 290]);
+            s.evaluer("restaurerCommande('k4')");
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+            assert.deepEqual(stockEtiquettes(s), [7, 300]);
+        }
+    },
+    // La fiche des étiquettes est en conflit : la livraison passe, son stock reste
+    'livraison-etiquettes-en-attente': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.ctx.navigator.onLine = false;
+            s.evaluer("DB.set('inventaire', DB.get('inventaire').map(i => (i.id === 'e1' ? { ...i, quantite: 9 } : i)))");
+            modifierDistant(s, 'inventaire', 'e1', { quantite: 3 });
+            s.ctx.navigator.onLine = true;
+            await envoyer(s);
+            await livrerK4(s);
+            assert.deepEqual(stockEtiquettes(s), [3, 290]);
+        }
+    },
+    // Un autre appareil a changé les deux stocks avant l'envoi de la vente
+    'vente-etiquettes-stock-distant': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.ctx.navigator.onLine = false;
+            await vendreL1(s, 5);
+            assert.deepEqual(stockEtiquettes(s), [2, 295]);
+            modifierDistant(s, 'inventaire', 'e1', { quantite: 3 });
+            modifierDistant(s, 'inventaire', 'e2', { quantite: 1300 });
+            s.ctx.navigator.onLine = true;
+            await envoyer(s);
+            assert.equal(s.firestore.lire('tables/inventaire/records/e1').record.quantite, 0);
+            assert.equal(s.firestore.lire('tables/inventaire/records/e2').record.quantite, 1295);
+        }
+    },
+    'sortie-sans-etiquettes': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.evaluer("showVendreModal('l1')");
+            await s.saisir('#sortieMotif', 'casse');
+            await s.saisir('#sortieQuantite', 5);
+            await s.cliquer('[data-click="vendre-lot"]');
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            assert.equal(s.evaluer("DB.get('lots').find(l => l.id === 'l1').quantite"), 35);
+            assert.deepEqual(stockEtiquettes(s), [7, 300]);
+        }
+    },
     'livraison-complete': async (s) => {
         s.evaluer("showLivraisonBouteillesModal('k4')");
         await s.cliquer('#confirm-livraison-btn');

@@ -1,0 +1,129 @@
+<title>Modifier l'article
+</title>
+<form id="inventaireForm">
+<div class="form-group">
+<label for="invNom">Nom
+</label>
+<input type="text" id="invNom" name="nom" autocapitalize="sentences" value="Etiquette 25cl hibiscus" maxlength="80" required>
+</div>
+<div class="form-group">
+<label for="invType">Type
+</label>
+<select id="invType" name="type">
+<option value="ingredient">Ingrédient
+</option>
+<option value="emballage" selected>Emballage (bouteilles, bouchons, cartons)
+</option>
+<option value="entretien">Nettoyage et hygiène
+</option>
+<option value="fourniture">Fourniture
+</option>
+<option value="equipement">Équipement
+</option>
+</select>
+</div>
+<div class="form-group" id="invEtiquetteRow">
+<label for="invEtiquette">Étiquette de
+</label>
+<select id="invEtiquette" name="etiquette">
+<option value="" selected>D’après le nom (Hibiscus 25cl)
+</option>
+<option value="bouchon">Chaque bouchon
+</option>
+<option value="aucune">Aucune bouteille
+</option>
+<optgroup label="Hibiscus">
+<option value="a1|f1">Hibiscus 25cl
+</option>
+<option value="a1|f2">Hibiscus 50cl
+</option>
+<option value="a1|f3">Hibiscus 1L
+</option>
+</optgroup>
+<optgroup label="Menthe">
+<option value="a2|f1">Menthe 25cl
+</option>
+<option value="a2|f2">Menthe 50cl
+</option>
+<option value="a2|f3">Menthe 1L
+</option>
+</optgroup>
+<optgroup label="Pêche">
+<option value="a3|f1">Pêche 25cl
+</option>
+<option value="a3|f2">Pêche 50cl
+</option>
+<option value="a3|f3">Pêche 1L
+</option>
+</optgroup>
+</select>
+</div>
+<div class="form-row">
+<div class="form-group">
+<label for="invUnite">Unité
+</label>
+<select id="invUnite" name="unite" required>
+<option value="pcs" selected>pcs
+</option>
+<option value="kg">kg
+</option>
+<option value="g">g
+</option>
+<option value="L">L
+</option>
+<option value="mL">mL
+</option>
+<option value="m">m
+</option>
+<option value="caisse(s)">caisse(s)
+</option>
+<option value="bâton">bâton
+</option>
+<option value="rouleau">rouleau
+</option>
+<option value="paquet">paquet
+</option>
+<option value="boîte">boîte
+</option>
+<option value="sachet">sachet
+</option>
+<option value="carton">carton
+</option>
+<option value="bidon">bidon
+</option>
+<option value="flacon">flacon
+</option>
+<option value="bouteille">bouteille
+</option>
+<option value="feuille">feuille
+</option>
+<option value="paire">paire
+</option>
+<option value="ensemble">ensemble
+</option>
+</select>
+</div>
+</div>
+<div class="form-row" id="invSeuilRow">
+<div class="form-group">
+<label for="invSeuil">Seuil d’alerte en pcs
+</label>
+<input type="number" id="invSeuil" name="seuilAlerte" value="250" min="0" step="any">
+</div>
+</div>
+<div class="form-group">
+<label for="invUrl">Site d’achat
+</label>
+<input type="text" id="invUrl" name="urlAchat" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2000" placeholder="https://…" value="">
+</div>
+<button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-prix" data-id="e1">Prix d’achat et pièce comptable
+</button>
+<p id="invConversion" class="trace-alert" role="status" hidden>
+</p>
+</form>
+<footer>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-primary" data-click="save-inventaire-item" data-id="e1">Enregistrer
+</button>
+</footer>

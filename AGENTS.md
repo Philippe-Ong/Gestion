@@ -46,7 +46,7 @@ python -m http.server 8000
 | `app-pointage.js`, `app-pointage-import.js` | Time tracking; Excel import of hours. |
 | `app-commandes.js`, `app-commandes-livraison.js` | Orders and archives; delivery transaction and modal. |
 | `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Delivery notes; BL PDF/Excel export; invoices. |
-| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; accounting inventory workbook. |
+| `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-etiquettes.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; labels; accounting inventory workbook. |
 | `app-parametres.js`, `app-sauvegardes.js` | Settings and JSON backups. |
 | `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité: views; entries and fiscal years; workbook import/export. |
 | `app.js` | Global listeners, authentication, session lifecycle and startup. Loaded last. |

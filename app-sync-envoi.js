@@ -162,6 +162,13 @@ const v11ApplyInventoryDelta = (base, local, remote) => {
     return updated;
 };
 
+// Étiquettes d'une vente ou d'une livraison annulée (v15.4) : le mouvement s'ajoute au
+// stock du serveur, jamais sous 0, et ne fait jamais refuser la vente
+const v11ApplyEtiquettes = (base, local, remote) => (!remote || remote.unite !== base.unite ? remote : {
+    ...remote,
+    quantite: Math.max(0, arrondiInv(Number(remote.quantite) + Number(local.quantite) - Number(base.quantite)))
+});
+
 const v11InitialLotNumber = async counterRef => {
     const { getDoc, getDocs } = window.firebaseApi;
     const counter = await getDoc(counterRef);
@@ -203,6 +210,9 @@ const v11StockRecord = (op, change, remote, locks) => {
     if (table === 'inventaire' && base && !v11Equal(base, remote) &&
         (op.action === 'production' || op.action === 'annulation de production')) {
         return v11ApplyInventoryDelta(base, record, remote);
+    }
+    if (table === 'inventaire' && base && !v11Equal(base, remote) && (op.action === 'vente' || op.action === 'restitution')) {
+        return v11ApplyEtiquettes(base, record, remote);
     }
     if (table === 'lots') {
         const source = base || record;

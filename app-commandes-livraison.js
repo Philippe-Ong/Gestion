@@ -9,6 +9,7 @@
 //  2. Lire chaque lot alloué (exiger stock, DLC, arome/format)
 //  3. Écrire commande → « livrée » avec lotsUtilises
 //  4. Mettre à jour ou supprimer les lots
+//  5. Retirer les étiquettes de l'inventaire (jamais sous 0, jamais bloquant)
 //  Toute divergence annule la transaction sans modifier aucun document.
 //
 // allocations attend : [{ lotId, quantite, expectedArome, expectedFormat }]
@@ -17,7 +18,9 @@
 // livrées en plus de la commande, incluses dans les allocations ; partielle —
 // autorise à livrer moins que commandé, le reste devient un reliquat « en attente »
 // (reliquatId, reliquatNumero) écrit dans la même transaction.
-// Renvoie { lotsUtilises, reliquat }.
+// etiquettesGachees { itemId: nombre } (v15.4) — étiquettes perdues, retirées en plus
+// d'une par bouteille et d'une par bouchon.
+// Renvoie { lotsUtilises, reliquat, etiquettesIgnorees }.
 
 const normaliserLivraison = (s) => (s || '').toString().toLowerCase().trim();
 
@@ -334,7 +337,7 @@ const commandeLivree = (commande, itemsLivres, articles, tarifs, lotsUtilises, d
 // Le reste d'une livraison partielle : une commande « en attente » liée
 const reliquatLivraison = (commande, commandeId, reliquatId, reliquatNumero, itemsReliquat) => {
     const reliquat = { ...commande, id: reliquatId, numero: reliquatNumero || `${getCommandeNumero(commande)}-2`, statut: 'en_attente', items: itemsReliquat, reliquatDe: commandeId };
-    ['lotsUtilises', 'dateLivraisonEffective', 'clientLivraison', 'numeroBL', 'blGenerationId', 'reliquatId'].forEach(f => delete reliquat[f]);
+    ['lotsUtilises', 'dateLivraisonEffective', 'clientLivraison', 'numeroBL', 'blGenerationId', 'reliquatId', 'etiquettes'].forEach(f => delete reliquat[f]);
     return reliquat;
 };
 
@@ -363,7 +366,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         throw new Error('Quantité ou lot invalide. Livraison annulée.');
     }
     const bases = new Map();
-    for (const [table, ids] of cibles) {
+    for (const [table, ids] of [...cibles, ['inventaire', (DB.get('inventaire') || []).filter(isEtiquette).map(i => i.id)]]) {
         bases.set(table, new Map([...ids].map(id => [id, v11GetBase(table, id)])));
     }
 
@@ -399,8 +402,11 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         const blocages = await v11ReadLotLocks(transaction, updatedLots.map(entry => entry.lot));
         if (blocages.size) throw new Error('Un numéro de lot de cette livraison est bloqué. Livraison annulée.');
 
+        const etiquettes = await lireEtiquettesLivraison(transaction, itemsLivres, options.etiquettesGachees);
+
         // --- 3. Commande livrée et reliquat ---
         const updatedCommande = commandeLivree(commande, itemsLivres, articles, tarifs, lotsUtilises, destinataire, now);
+        if (etiquettes.trace.length) updatedCommande.etiquettes = etiquettes.trace;
         verifierSynchronisation();
         const lotsActuels = DB.get('lots');
         if (updatedLots.some(({ lot }) => numeroLotBloque(lot, lotsActuels))) {
@@ -435,10 +441,18 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             }
         }
 
+        // --- 5. Étiquettes collées, retirées de l'inventaire ---
+        etiquettes.ecritures.forEach(({ ref, apres }) => transaction.set(ref, {
+            record: apres,
+            updatedAt: v11Maj(),
+            _version: txVersion
+        }));
+
         return {
             updatedCommande,
             reliquat,
             lotsUtilises,
+            etiquettes,
             lotResults: updatedLots.map(({ lot, newQty }) => ({
                 id: lot.id,
                 avant: bases.get('lots').get(lot.id),
@@ -453,10 +467,13 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
             id: apres.id, avant: bases.get('commandes').get(apres.id), apres
         })), txVersion);
         appliquerLivraisonLocale('lots', result.lotResults, txVersion + 1);
+        appliquerLivraisonLocale('inventaire', result.etiquettes.ecritures.map(({ id, apres }) => ({
+            id, avant: bases.get('inventaire').get(id), apres
+        })), txVersion);
         v11SaveVersions();
     }
 
-    return { lotsUtilises: result.lotsUtilises, reliquat: result.reliquat };
+    return { lotsUtilises: result.lotsUtilises, reliquat: result.reliquat, etiquettesIgnorees: result.etiquettes.ignorees };
 };
 
 // --- Livraison d'une commande (v13.0) ---
@@ -592,6 +609,7 @@ const majPiedLivraison = () => {
         note.textContent = `Il manque ${reliquat} bt : les bouteilles prêtes partent maintenant et un reliquat ${livraisonState.reliquatNumero} de ${reliquat} bt reste « en attente » (même client, même date).`;
     }
     const btn = document.getElementById('confirm-livraison-btn');
+    majEtiquettesLivraison();
     if (btn && !btn.disabled) btn.textContent = depasse ? 'Livrer' : reliquat > 0 && alloue > 0 ? `Livrer ${alloue} bt · reliquat de ${reliquat}` : `Livrer ${alloue} bt`;
 };
 
@@ -792,13 +810,14 @@ const showLivraisonBouteillesModal = (commandeId) => {
         remplirLigneLivraison(l, l.commande);
     });
 
-    livraisonState = { commandeId, commandeAttendue: cmd, clientAttendu: client, minJours, autresParLot, lignes, reliquatNumero: `#${prochainNumeroReliquat(getCommandeNumero(cmd))}` };
+    livraisonState = { commandeId, commandeAttendue: cmd, clientAttendu: client, minJours, autresParLot, lignes, gachees: {}, reliquatNumero: `#${prochainNumeroReliquat(getCommandeNumero(cmd))}` };
 
     modal.show(`Livrer #${getCommandeNumero(cmd)} · ${clientName}`, `
         <div class="liv-modal">
             <p class="text-muted liv-intro">Livraison prévue ${escapeHtml(formatDateLivraison(cmd))}${minJours ? ` · durée de vie minimale du client : ${minJours} j` : ''}</p>
             <div id="livLignes">${lignes.map(livraisonLigneHtml).join('')}</div>
             <div id="livHorsCommande" class="liv-hors" hidden></div>
+            ${etiquettesLivraisonHtml()}
             <p id="livReliquatNote" class="trace-alert" hidden></p>
         </div>
     `, `
@@ -808,6 +827,7 @@ const showLivraisonBouteillesModal = (commandeId) => {
         <button class="btn btn-success" id="confirm-livraison-btn" data-click="livraison-confirmer">Livrer</button>
     `, 'large');
     majPiedLivraison();
+    document.getElementById('livEtiquettes').open = etiquettesLivraison().some(l => l.manque > 0);
 };
 
 // Bouteilles saisies dans la fenêtre de livraison : allocations par lot, bouteilles
@@ -884,7 +904,7 @@ const confirmerLivraison = async () => {
     try {
         const session = _appSessionGen;
         const { commandeAttendue, clientAttendu } = state;
-        const options = { extras, partielle, commandeAttendue, clientAttendu };
+        const options = { extras, partielle, commandeAttendue, clientAttendu, etiquettesGachees: state.gachees };
         if (partielle) {
             options.reliquatId = generateId();
             options.reliquatNumero = prochainNumeroReliquat(getCommandeNumero(commandeAttendue));
@@ -898,6 +918,7 @@ const confirmerLivraison = async () => {
         if (resultat?.reliquat) {
             showToast(`Reliquat #${resultat.reliquat.numero} créé : ${getItems(resultat.reliquat).reduce((s, i) => s + (Number(i.quantite) || 0), 0)} bt en attente`, 'warning');
         }
+        avertirEtiquettesIgnorees(resultat?.etiquettesIgnorees || []);
         renderCurrentView();
         confirmDialog('Générer un bulletin de livraison maintenant ?').then(ok => {
             if (!ok) return;

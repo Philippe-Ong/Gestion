@@ -1,0 +1,95 @@
+<title>Livrer #249 · Épicerie Bio
+</title>
+<div class="liv-modal">
+<p class="text-muted liv-intro">Livraison prévue 16.06.2026
+</p>
+<div id="livLignes">
+<section class="liv-ligne" data-ligne="l0">
+<div class="liv-ligne-head">
+<span class="liv-ligne-nom">Hibiscus 50cl
+</span>
+<span class="liv-ligne-statut" id="livStatut-l0">
+<span class="liv-statut is-ok">10 / 10 ✓
+</span>
+</span>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Hibiscus 50cl">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="livraison-en-plus" data-ligne="l0">Ajouter des bouteilles en plus
+</button>
+</div>
+</details>
+</div>
+<ul class="liv-lots">
+<li class="liv-lot">
+<span class="liv-lot-num">#000101
+</span>
+<span class="liv-lot-info">40 bt · DLV 01.09.2026 (78 j)
+<span class="liv-lot-autres">prévu pour #250 (30 bt, en retard (ven. 12.06))
+</span>
+</span>
+<input type="number" class="liv-lot-qte" min="0" max="40" step="1" inputmode="numeric" value="10" data-ligne="l0" data-lot="l1" aria-label="Bouteilles du lot 000101" data-input="livraison-qte">
+</li>
+</ul>
+</section>
+</div>
+<div id="livHorsCommande" class="liv-hors" hidden>
+</div>
+<details id="livEtiquettes" class="liv-etiquettes">
+<summary>Étiquettes
+<span id="livEtiquettesResume">
+<span class="liv-statut">20
+</span>
+</span>
+</summary>
+<ul id="livEtiquettesListe">
+<li>
+<span class="liv-etiq-nom">Etiquette 50cl hibiscus
+<small data-info="e2">10 · reste 10
+</small>
+</span>
+<label>gâchées
+<input type="number" min="0" step="1" inputmode="numeric" value="" data-id="e2" aria-label="Etiquette 50cl hibiscus gâchées" data-input="livraison-gachees">
+</label>
+</li>
+<li>
+<span class="liv-etiq-nom">Etiquette bouchon (feuille)
+<small data-info="e7">10 · reste 6'490
+</small>
+</span>
+<label>gâchées
+<input type="number" min="0" step="1" inputmode="numeric" value="" data-id="e7" aria-label="Etiquette bouchon (feuille) gâchées" data-input="livraison-gachees">
+</label>
+</li>
+</ul>
+</details>
+<p id="livReliquatNote" class="trace-alert" hidden>Il manque 0 bt : les bouteilles prêtes partent maintenant et un reliquat #249-2 de 0 bt reste « en attente » (même client, même date).
+</p>
+</div>
+<footer>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : livraison">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="livraison-hors-commande">Ajouter un article hors commande
+</button>
+</div>
+</details>
+<span id="livRecap" class="liv-recap">10 bt à livrer
+</span>
+<button class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button class="btn btn-success" id="confirm-livraison-btn" data-click="livraison-confirmer">Livrer 10 bt
+</button>
+</footer>

@@ -211,7 +211,7 @@ const twinModeleConsommables = ({ inventaire }) => inventaire
     .sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'))
     .map(i => {
         const quantite = Number(i.quantite) || 0;
-        const seuil = Number(i.seuilAlerte) || 0;
+        const seuil = invSeuil(i);
         const state = seuil > 0
             ? (quantite <= seuil ? 'critical' : quantite <= seuil * 2 ? 'low' : 'ok')
             : (quantite <= 0 ? 'empty' : 'unknown');
