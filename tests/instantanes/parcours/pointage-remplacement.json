@@ -1,6 +1,15 @@
 {
  "firestore": [
   {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
    "type": "update",
    "chemin": "tables/pointages/records/p3",
    "donnees": {
@@ -355,6 +364,7 @@
  },
  "file": [],
  "messages": [
+  "success : Sauvegarde exportée",
   "success : 3 plages importées · 4 supprimées · synchronisation en attente"
  ],
  "erreurs": []

@@ -578,7 +578,7 @@ const comptaDeuxCotesHtml = (calc, cotes) => {
         </div>`;
 };
 
-const comptaBilanHtml = ({ ex, calc }) => {
+const comptaBilanHtml = ({ ex, calc, exercices, toutes }) => {
     const ouverture = DB.getFilter('compta_bilan_mode') === 'ouverture';
     if (ouverture && comptaOuvertureEdition) return comptaOuvertureEditionHtml({ ex, calc });
     const r = calc.resultat;
@@ -603,7 +603,7 @@ const comptaBilanHtml = ({ ex, calc }) => {
                 <div class="segmented-filter" role="group" aria-label="Bilan">${mode('ouverture', 'Ouverture')}${mode('cloture', 'Clôture')}</div>
                 ${ouverture ? '<button type="button" class="btn btn-sm btn-secondary" data-click="compta-ouverture">Modifier</button>' : ''}
             </div>
-            ${avert.map(a => `<p class="cpt-avert">${escapeHtml(a)}</p>`).join('')}
+            ${avert.map(a => `<p class="cpt-avert">${escapeHtml(a)}</p>`).join('')}${comptaEcartsOuvertureHtml(ex, exercices, toutes)}
             ${comptaDeuxCotesHtml(calc, cotes)}
         </section>`;
 };
@@ -1155,7 +1155,9 @@ CLICK_HANDLERS['compta-exercice-donnees-enregistrer'] = () => enregistrerComptaD
 CLICK_HANDLERS['compta-ouverture'] = () => ouvrirComptaOuverture();
 CLICK_HANDLERS['compta-ouverture-annuler'] = () => { fermerComptaOuverture(); renderComptabilite(); };
 CLICK_HANDLERS['compta-ouverture-enregistrer'] = () => enregistrerComptaOuverture();
+CLICK_HANDLERS['compta-ouverture-reprendre'] = () => reprendreComptaOuverture();
 CLICK_HANDLERS['compta-exercice-nouveau'] = () => creerComptaExercice();
+CLICK_HANDLERS['compta-exercice-manquant'] = (el) => creerComptaExerciceManquant(el);
 CLICK_HANDLERS['compta-exercice-supprimer'] = () => supprimerComptaExercice();
 CLICK_HANDLERS['compta-exercice-cloture'] = () => basculerClotureComptaExercice();
 CLICK_HANDLERS['compta-ecart-ignorer'] = (el) => ignorerComptaEcarts(String(el.dataset.ids || '').split(' ').filter(Boolean), true);

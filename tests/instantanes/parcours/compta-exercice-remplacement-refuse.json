@@ -2,6 +2,15 @@
  "firestore": [
   {
    "type": "set",
+   "chemin": "syncMeta/mouvement-sauvegarde",
+   "donnees": {
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
    "chemin": "tables/compta_ecritures/records/ecr-3",
    "donnees": {
     "record": {
@@ -243,6 +252,7 @@
  "file": [],
  "messages": [
   "error : Un paiement relie cet exercice à l'écriture n° 2027-12. Supprimez d'abord ce paiement.",
+  "success : Sauvegarde exportée",
   "success : Exercice 2026 remplacé"
  ],
  "erreurs": []

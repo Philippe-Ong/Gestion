@@ -807,6 +807,58 @@ const PARCOURS = {
         await s.cliquer('[data-click="facture-enregistrer"]');
         await s.attendre(20);
     },
+    // Facture datée de 2027 : l'exercice manquant se crée dans la fenêtre, la saisie reste
+    'facture-exercice-suivant': async (s) => {
+        s.evaluer("showFactureModal('bl2')");
+        for (const champ of s.ctx.document.querySelectorAll('#factureForm [name="articlePrix"]')) {
+            if (!champ.value) await s.saisir(champ, '4.50');
+        }
+        await s.saisir('#factureDate', '2027-01-10');
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        assert.ok(s.element('.cpt-exercice-manquant').textContent.includes("Créer l'exercice 2027"));
+        assert.deepEqual(s.changementsLocaux(), {});
+        await s.cliquer('[data-click="compta-exercice-manquant"]');
+        assert.ok(!s.ctx.document.querySelector('.cpt-exercice-manquant'));
+        await s.cliquer('[data-click="facture-enregistrer"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
+    // Écritures de 2026 saisies après la création de 2027 : avertissement, puis bilan repris,
+    // avec un compte que 2027 n'avait pas encore
+    'compta-ouverture-reprise': async (s) => {
+        s.evaluer(`{
+            const exercices = DB.get('compta_exercices');
+            const libre = exercices[0].comptes.find(c => c.classe === 'passif' && !c.numero);
+            Object.assign(libre, { numero: '2200', nom: 'Report bénéficiaire' });
+            DB.set('compta_exercices', exercices);
+        }`);
+        s.evaluer("creerComptaExercice()");
+        await s.confirmer();
+        s.evaluer("DB.setFilter('compta_vue', 'bilan'); window._appStarted = true; window.location.hash = '#comptabilite'; navigateTo('comptabilite')");
+        assert.ok(!s.ctx.document.querySelector('.cpt-ouverture-ecart'));
+        s.evaluer(`{
+            const exercices = DB.get('compta_exercices');
+            const place = exercices.find(x => x.annee === 2026).comptes.findIndex(c => c.classe === 'actif' && !c.numero);
+            Object.assign(exercices.find(x => x.annee === 2026).comptes[place], { numero: '1099', nom: 'Compte de dépôt' });
+            DB.set('compta_exercices', exercices);
+            DB.set('compta_ecritures', [...DB.get('compta_ecritures'),
+                { id: 'ecr-tard', annee: 2026, ligne: 60, date: '2026-12-31', debit: '6000', credit: '1001', libelle: 'Loyer décembre', montant: 1200 },
+                { id: 'ecr-depot', annee: 2026, ligne: 61, date: '2026-12-31', debit: '1099', credit: '1001', libelle: 'Dépôt', montant: 500 }]);
+            renderComptabilite();
+        }`);
+        assert.ok(s.element('.cpt-ouverture-ecart').textContent.includes('1099 Compte de dépôt 0'));
+        await s.cliquer('[data-click="compta-ouverture-reprendre"]');
+        await s.confirmer();
+        await s.attendre(20);
+        assert.ok(!s.ctx.document.querySelector('.cpt-ouverture-ecart'));
+        const totaux = s.json(s.evaluer(`(() => { const t = DB.get('compta_ecritures');
+            const [a, b] = comptaExercices().map(x => comptaCalcul(x, comptaEcrituresDe(x.annee, t)));
+            return { final: a.actifs, ecart: a.ecart, ouverture: b.ouvertureActifs, passifs: b.ouverturePassifs, depot: b.parNum.get('1099').ouverture }; })()`));
+        assert.equal(totaux.ouverture, totaux.final);
+        assert.equal(totaux.passifs, totaux.final - totaux.ecart, 'bénéfice ou perte reporté');
+        assert.equal(totaux.depot, 500);
+        await envoyer(s);
+    },
     // Exercice 2026 retiré après une facture : écritures supprimées, facture retirée de son BL,
     // lien de la pièce d'inventaire enlevé, index du journal 2026 recalculé (vide)
     'compta-exercice-suppression': {
@@ -852,6 +904,9 @@ for (const [nom, definition] of Object.entries(PARCOURS)) {
     const { donnees = t => t, parcours } = typeof definition === 'function' ? { parcours: definition } : definition;
     test(`parcours : ${nom}`, async () => {
         const s = ouvrirSession({ tables: donnees(jeuDeDonnees()) });
+        // Téléchargements sans effet (sauvegarde faite avant une suppression)
+        s.ctx.Blob = Blob;
+        s.ctx.URL = class extends URL { static createObjectURL() { return 'blob:test'; } static revokeObjectURL() {} };
         await parcours(s);
         instantaneJson(`parcours/${nom}`, { ...bilan(s), erreurs: s.journal.erreurs });
     });

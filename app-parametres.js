@@ -379,7 +379,7 @@ const parametresCarteSauvegarde = (syncConflicts) => `
                     <button class="btn btn-secondary" data-click="import-data-choisir">📂 Restaurer depuis JSON</button>
                     <input type="file" id="importDataFile" accept=".json" style="display:none" data-change="import-data">
                 </div>
-                ${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
+                ${sauvegardeEtatHtml()}${syncConflicts.length > 0 ? `<p class="text-warning" style="padding: 0 12px 12px;">${syncConflicts.length} modification(s) en conflit à vérifier. La sauvegarde JSON inclut les opérations en attente et les conflits.</p>` : ''}
                 ${syncConflicts.filter(conflitChampsExaminable).map(op => `
                     <div class="settings-item">
                         <div class="settings-item-info">
@@ -1359,7 +1359,7 @@ const importerClientsLus = async () => {
     const prevu = preparer();
     if (prevu.supprimes.length || prevu.modifies.length) {
         const ok = await confirmDialog(`Remplacer les clients ? ${twinFmtInt(prevu.supprimes.length)} à supprimer, ${twinFmtInt(prevu.modifies.length)} à mettre à jour, ${twinFmtInt(prevu.ajoutes.length)} à ajouter.`,
-            { danger: true, confirmLabel: 'Remplacer' });
+            { danger: true, confirmLabel: 'Remplacer', sauvegarde: true });
         if (session !== _appSessionGen) return;
         if (!ok) {
             showClientsImportModal();
@@ -1420,7 +1420,7 @@ const resetClients = () => {
     const conserves = clients.length - aEffacer.size;
     const message = `Effacer ${aEffacer.size} client(s) sans commande ?`
         + (conserves > 0 ? ` ${conserves} client(s) lié(s) à des commandes seront conservé(s).` : '');
-    confirmDialog(message, { danger: true, confirmLabel: 'Effacer' }).then(ok => {
+    confirmDialog(message, { danger: true, confirmLabel: 'Effacer', sauvegarde: true }).then(ok => {
         if (!ok) return;
         // Relecture après la confirmation : seuls les clients listés, et toujours
         // sans commande, sont effacés (un autre appareil a pu en ajouter entre-temps).

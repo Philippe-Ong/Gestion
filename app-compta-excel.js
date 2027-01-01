@@ -461,7 +461,7 @@ const remplacerComptaExercice = async (imp, options) => {
     const nbFactures = avant.liens.factures.length;
     const ok = await confirmDialog(`Remplacer l'exercice ${imp.annee} ? ${dashPlural(avant.plan.supprimees.length, 'écriture supprimée', 'écritures supprimées')}, ${twinFmtInt(avant.plan.nouvelles.length)} dans le fichier.`
         + (nbFactures ? ` ${nbFactures === 1 ? 'Une facture est retirée de son BL' : `${nbFactures} factures sont retirées de leurs BL`}.` : ''),
-    { danger: true, confirmLabel: 'Remplacer' });
+    { danger: true, confirmLabel: 'Remplacer', sauvegarde: true });
     if (session !== _appSessionGen) return;
     if (!ok) {
         showComptaImportModal();

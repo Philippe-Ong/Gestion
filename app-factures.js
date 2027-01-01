@@ -255,6 +255,7 @@ const brancherFactureForm = (form, date) => {
         }
         majFactureForm();
     });
+    suivreComptaExerciceManquant(form);
     majFactureForm();
 };
 

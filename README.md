@@ -10,6 +10,9 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 - **📄 Modèles Excel dans Firestore** — Les modèles du bulletin de livraison, de la facture et de la comptabilité ne sont plus des fichiers du site : ils s’importent une fois dans Paramètres, carte « Modèles Excel », et servent à tous les appareils, qui en gardent une copie pour exporter sans réseau. « Télécharger » rend le modèle pour le modifier dans Excel ; un fichier non reconnu ou déjà rempli est refusé.
 - **✍️ Signature du BL** — Le PDF du bulletin de livraison prend la signature et le nom du signataire dans le modèle Excel. Sans modèle, il s’exporte sans signature, avec un avertissement.
+- **🔁 Reprendre le bilan d’ouverture** — Quand des écritures sont ajoutées à une année après la création de la suivante, le Bilan de la suivante l’indique avec les comptes concernés ; « Reprendre le bilan de 2026 » met l’ouverture à jour.
+- **📅 Exercice manquant** — Une facture, une écriture ou un règlement daté de l’année suivante propose de créer cet exercice dans la même fenêtre, sans perdre la saisie.
+- **💾 Sauvegarde chaque semaine** — Sur un ordinateur avec Chrome ou Edge, un dossier choisi une fois reçoit une copie JSON par semaine à l’ouverture de l’app. Après 7 jours sans sauvegarde, un rappel apparaît sur l’Accueil et dans l’atelier 3D. Supprimer un exercice, effacer les clients ou importer en remplaçant enregistre d’abord une sauvegarde (case à décocher).
 - **🧹 Exports plus propres** — Un fichier Excel exporté ne contient que les textes de ses cellules, et « ThéCol » comme auteur.
 
 ### Nouveautés v15.4
@@ -327,6 +330,7 @@ Les scripts `app-*.js` sont chargés dans l’ordre indiqué dans `index.html`, 
 Pour sauvegarder vos données:
 1. Allez dans **Paramètres** → **Sauvegarde & Restauration**
 2. Cliquez sur **"Sauvegarder tout (JSON)"**
+3. Sur un ordinateur avec Chrome ou Edge, **« Choisir un dossier »** : il reçoit ensuite une copie par semaine. Si le navigateur redemande l’accès au dossier, choisissez « Autoriser à chaque visite ».
 
 Pour restaurer:
 1. Cliquez sur **"Restaurer depuis JSON"**

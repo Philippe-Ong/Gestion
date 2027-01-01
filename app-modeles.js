@@ -53,18 +53,21 @@ const avecDelaiModele = (promesse, ms) => {
 
 // --- Copie de l'appareil ---------------------------------------------------------------
 
-const copieModeles = (mode, action) => new Promise((resolve, reject) => {
-    const ouverture = indexedDB.open(MODELES_BASE, 1);
-    ouverture.onupgradeneeded = () => ouverture.result.createObjectStore('modeles');
+// Base IndexedDB de l'appareil à un seul magasin (modèles, dossier de sauvegarde)
+const baseAppareil = (nom, magasin, mode, action) => new Promise((resolve, reject) => {
+    const ouverture = indexedDB.open(nom, 1);
+    ouverture.onupgradeneeded = () => ouverture.result.createObjectStore(magasin);
     ouverture.onerror = () => reject(ouverture.error);
     ouverture.onsuccess = () => {
         const base = ouverture.result;
-        const transaction = base.transaction('modeles', mode);
-        const demande = action(transaction.objectStore('modeles'));
+        const transaction = base.transaction(magasin, mode);
+        const demande = action(transaction.objectStore(magasin));
         transaction.oncomplete = () => { base.close(); resolve(demande.result); };
         transaction.onabort = () => { base.close(); reject(transaction.error); };
     };
 });
+
+const copieModeles = (mode, action) => baseAppareil(MODELES_BASE, 'modeles', mode, action);
 
 // La copie n'est qu'un secours : son absence n'empêche jamais un export en ligne
 const lireCopieModele = (cle) => copieModeles('readonly', s => s.get(cle)).then(m => m || null, () => null);

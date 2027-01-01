@@ -1,0 +1,1264 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/compta_exercices/records/exercice-2027",
+   "donnees": {
+    "record": {
+     "id": "exercice-2027",
+     "annee": 2027,
+     "entreprise": "ThéCol Sàrl",
+     "siege": "Fribourg",
+     "debut": "2027-01-01",
+     "fin": "2027-12-31",
+     "comptes": [
+      {
+       "classe": "actif",
+       "numero": "1000",
+       "nom": "Caisse",
+       "remarque": "",
+       "ouverture": 490
+      },
+      {
+       "classe": "actif",
+       "numero": "1001",
+       "nom": "Banque",
+       "remarque": "",
+       "ouverture": 7200
+      },
+      {
+       "classe": "actif",
+       "numero": "1010",
+       "nom": "Créances clients",
+       "remarque": "",
+       "ouverture": 421.5
+      },
+      {
+       "classe": "actif",
+       "numero": "1200",
+       "nom": "Stock de marchandises",
+       "remarque": "",
+       "ouverture": 3000
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "2010",
+       "nom": "Dettes fournisseurs",
+       "remarque": "",
+       "ouverture": 312.4
+      },
+      {
+       "classe": "passif",
+       "numero": "2800",
+       "nom": "Capital",
+       "remarque": "",
+       "ouverture": 15500
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "4000",
+       "nom": "Achats de matières",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "6000",
+       "nom": "Loyer",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "5000",
+       "nom": "Salaires",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3000",
+       "nom": "Ventes de boissons",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3400",
+       "nom": "Autres produits",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      }
+     ],
+     "compteCreances": "1010",
+     "compteDettes": "2010",
+     "compteBanque": "1001"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/journal-2027",
+   "donnees": {
+    "derniere": 12,
+    "lignes": {
+     "12": [
+      "_000000030000"
+     ]
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/livraisons/records/bl2",
+   "donnees": {
+    "record": {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [],
+     "facture": {
+      "ecritureId": "_000000030000",
+      "date": "2027-01-10",
+      "livreLe": "2026-06-16",
+      "articles": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "offert": true,
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0
+       }
+      ],
+      "autres": [],
+      "choix": {
+       "livraison": "offerte",
+       "poste": false,
+       "caissesVertesRendues": 0,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0,
+        "offert": true
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison offerte",
+        "prix": 0
+       }
+      ],
+      "total": 45,
+      "destinataire": {
+       "societe": "",
+       "nom": "Épicerie Bio",
+       "adresse": "Rue 2, 1630 Bulle",
+       "localite": ""
+      },
+      "prive": false
+     }
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/compta_ecritures/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "annee": 2027,
+     "ligne": 12,
+     "date": "2027-01-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2027-02-09"
+     },
+     "livraisonId": "bl2"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000040000",
+   "donnees": {
+    "action": "création de facture",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null,
+    "numerosJournal": [
+     {
+      "id": "_000000030000",
+      "annee": 2027,
+      "avant": 12,
+      "ligne": 12
+     }
+    ]
+   }
+  }
+ ],
+ "local": {
+  "livraisons": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "bl2",
+     "numeroBL": "121",
+     "commandeId": "k4",
+     "clientId": "c2",
+     "dateBL": "2026-06-16",
+     "lignes": [
+      {
+       "aromeId": "a1",
+       "formatId": "f2",
+       "quantite": 10
+      },
+      {
+       "aromeId": "a2",
+       "formatId": "f1",
+       "quantite": 2,
+       "offert": true
+      }
+     ],
+     "facturationMode": "",
+     "lotsTraces": [],
+     "facture": {
+      "ecritureId": "_000000030000",
+      "date": "2027-01-10",
+      "livreLe": "2026-06-16",
+      "articles": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "offert": true,
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0
+       }
+      ],
+      "autres": [],
+      "choix": {
+       "livraison": "offerte",
+       "poste": false,
+       "caissesVertesRendues": 0,
+       "caissesNoiresRendues": 0
+      },
+      "lignes": [
+       {
+        "quantite": 10,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Hibiscus",
+        "format": "50 cl",
+        "prix": 4.5
+       },
+       {
+        "quantite": 2,
+        "description": "ThéCol - Thé Froid Artisanal",
+        "arome": "Menthe",
+        "format": "25 cl",
+        "prix": 0,
+        "offert": true
+       }
+      ],
+      "frais": [
+       {
+        "quantite": 1,
+        "description": "Livraison offerte",
+        "prix": 0
+       }
+      ],
+      "total": 45,
+      "destinataire": {
+       "societe": "",
+       "nom": "Épicerie Bio",
+       "adresse": "Rue 2, 1630 Bulle",
+       "localite": ""
+      },
+      "prive": false
+     }
+    }
+   ],
+   "retirees": []
+  },
+  "compta_exercices": {
+   "ajoutees": [
+    {
+     "id": "exercice-2027",
+     "annee": 2027,
+     "entreprise": "ThéCol Sàrl",
+     "siege": "Fribourg",
+     "debut": "2027-01-01",
+     "fin": "2027-12-31",
+     "comptes": [
+      {
+       "classe": "actif",
+       "numero": "1000",
+       "nom": "Caisse",
+       "remarque": "",
+       "ouverture": 490
+      },
+      {
+       "classe": "actif",
+       "numero": "1001",
+       "nom": "Banque",
+       "remarque": "",
+       "ouverture": 7200
+      },
+      {
+       "classe": "actif",
+       "numero": "1010",
+       "nom": "Créances clients",
+       "remarque": "",
+       "ouverture": 421.5
+      },
+      {
+       "classe": "actif",
+       "numero": "1200",
+       "nom": "Stock de marchandises",
+       "remarque": "",
+       "ouverture": 3000
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "actif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "2010",
+       "nom": "Dettes fournisseurs",
+       "remarque": "",
+       "ouverture": 312.4
+      },
+      {
+       "classe": "passif",
+       "numero": "2800",
+       "nom": "Capital",
+       "remarque": "",
+       "ouverture": 15500
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "passif",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "4000",
+       "nom": "Achats de matières",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "6000",
+       "nom": "Loyer",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "5000",
+       "nom": "Salaires",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "charge",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3000",
+       "nom": "Ventes de boissons",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "3400",
+       "nom": "Autres produits",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      },
+      {
+       "classe": "produit",
+       "numero": "",
+       "nom": "",
+       "remarque": "",
+       "ouverture": 0
+      }
+     ],
+     "compteCreances": "1010",
+     "compteDettes": "2010",
+     "compteBanque": "1001"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  },
+  "compta_ecritures": {
+   "ajoutees": [
+    {
+     "id": "_000000030000",
+     "annee": 2027,
+     "ligne": 12,
+     "date": "2027-01-10",
+     "debit": "1010",
+     "credit": "3000",
+     "libelle": "Facture Épicerie Bio BL-121",
+     "montant": 45,
+     "piece": {
+      "texte": "Épicerie Bio",
+      "echeance": "2027-02-09"
+     },
+     "livraisonId": "bl2"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "error : Aucun exercice comptable pour le 10.01.2027",
+  "success : Exercice 2027 créé",
+  "warning : Facture créée. Son numéro sera attribué à la synchronisation."
+ ],
+ "erreurs": []
+}

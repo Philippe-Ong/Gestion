@@ -6331,6 +6331,8 @@ button.bottom-sheet-item {
     color: var(--warning-dark);
     font-size: 14px;
 }
+.cpt-ouverture-ecart, .cpt-exercice-manquant { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.cpt-ouverture-ecart p, .cpt-exercice-manquant p { margin: 0; flex: 1 1 260px; }
 .cpt-deux {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

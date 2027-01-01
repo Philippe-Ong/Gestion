@@ -413,6 +413,7 @@ const bootFirebaseSync = async () => {
     // V11 flow: migration + real-time listeners
     await v11BootFirebase();
     await prechargerModeles();
+    await demarrerSauvegardes();
 };
 
 // Fonction idempotente appelée par le module Firebase après authentification
