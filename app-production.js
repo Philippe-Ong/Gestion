@@ -1224,8 +1224,9 @@ const majProductionModal = () => {
         form.matieresPrevues = { ingredients, contenants, warnings };
         const parArticle = new Map();
         [...ingredients, ...contenants].forEach(l => {
-            const e = parArticle.get(l.article) || { article: l.article, itemId: l.itemId, unite: l.unite, quantite: 0, lots: [] };
-            e.quantite = arrondiInv(e.quantite + l.quantite);
+            const e = parArticle.get(l.article) || { article: l.article, itemId: l.itemId, unite: l.unite, quantite: 0, manque: 0, lots: [] };
+            if (l.horsStock) e.manque = arrondiInv(e.manque + l.quantite);
+            else e.quantite = arrondiInv(e.quantite + l.quantite);
             if (l.numLot) e.lots.push([l.numLot, l.fournisseur, l.dateLimite ? formatDate(l.dateLimite) : ''].filter(Boolean).join(' · '));
             parArticle.set(l.article, e);
         });
@@ -1233,10 +1234,10 @@ const majProductionModal = () => {
             const apres = invStockProduction(copie.find(c => c.id === e.itemId));
             const item = inventaire.find(i => i.id === e.itemId);
             return `
-                <li class="prod-mat${apres < -1e-9 ? ' is-short' : ''}">
+                <li class="prod-mat${e.manque > 0 ? ' is-short' : ''}">
                     <span class="prod-mat-name">${escapeHtml(e.article)}${e.lots.length ? `<small> · lot${e.lots.length > 1 ? 's' : ''} ${escapeHtml([...new Set(e.lots)].join(', '))}</small>` : ''}</span>
                     <span class="prod-mat-num"><span class="prod-mat-lbl">Déduit</span>${escapeHtml(invFmtQtePrecis(e.quantite, item?.unite || e.unite))}</span>
-                    <span class="prod-mat-num prod-mat-after"><span class="prod-mat-lbl">${apres < -1e-9 ? 'Manque' : 'Reste'}</span>${escapeHtml(invFmtQte(Math.abs(apres), item?.unite || e.unite))}</span>
+                    <span class="prod-mat-num prod-mat-after"><span class="prod-mat-lbl">${e.manque > 0 ? 'Manque' : 'Reste'}</span>${escapeHtml(invFmtQte(e.manque > 0 ? e.manque : apres, item?.unite || e.unite))}</span>
                 </li>`;
         }).join('');
         const notes = [...conversionErrors, ...warnings.filter(w => !w.startsWith('Stock insuffisant'))];
@@ -1332,12 +1333,16 @@ const deduireIngredientProduction = (etat, inventaire, ing, litresProduit, planc
 
 // Bouteilles vides et bouchons (par taille : 25cl / 50-100cl, avec la marge), puis le
 // coût matières d'une bouteille de chaque format. Renvoie les coûts par format.
-const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresProduit) => {
+const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresProduit, plancher) => {
     const { warnings, contenants, manquantsLiquide, coutLiquide } = etat;
     const deduireContenant = (item, quantite) => {
         if ((item.quantite || 0) < quantite) warnings.push(`Stock insuffisant: ${item.nom}`);
-        item.quantite = (item.quantite || 0) - quantite;
-        contenants.push({ itemId: item.id, article: item.nom, unite: displayUnit(item.unite), quantite });
+        const stock = Number(item.quantite) || 0;
+        const deduit = plancher ? Math.max(0, Math.min(stock, quantite)) : quantite;
+        const ligne = { itemId: item.id, article: item.nom, unite: displayUnit(item.unite) };
+        if (deduit > 0) contenants.push({ ...ligne, quantite: deduit });
+        if (deduit < quantite) contenants.push({ ...ligne, quantite: arrondiInv(quantite - deduit), horsStock: true });
+        item.quantite = plancher ? Math.max(0, arrondiInv(stock - deduit)) : stock - deduit;
     };
 
     let btPetitBouchon = 0, btGrandBouchon = 0;
@@ -1392,9 +1397,9 @@ const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresP
 // vides, bouchons) appliquées au tableau `inventaire` fourni. N'écrit rien en base.
 // `ingredients` : lots d'ingrédients consommés, dans l'ordre d'utilisation
 // ({ itemId, article, unite, numLot, fournisseur, quantite } ; numLot '' = sans n° de lot).
-// `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite }),
+// `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite, horsStock? }),
 // pour pouvoir annuler la production à l'identique.
-// plancher (production réelle et ses contrôles) : un ingrédient ne descend pas sous
+// plancher (production réelle et ses contrôles) : aucun article ne descend sous
 // zéro ; la part au-delà du stock est tracée horsStock et n'est pas rendue à l'annulation.
 // Les simulations (manques, prévisions) gardent le stock négatif pour mesurer le manque.
 const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, litresProduit, { plancher = false } = {}) => {
@@ -1421,7 +1426,7 @@ const deduireInventaireProduction = (inventaire, aromeNom, producedByFormat, lit
         etat.manquantsLiquide.add(`recette ${aromeNom}`);
         etat.warnings.push(`Recette introuvable pour ${aromeNom}`);
     }
-    const couts = deduireEmballagesProduction(etat, inventaire, producedByFormat, litresProduit);
+    const couts = deduireEmballagesProduction(etat, inventaire, producedByFormat, litresProduit, plancher);
 
     const { warnings, conversionErrors, ingredients, contenants, alertesLots } = etat;
     warnings.push(...alertesLots);

@@ -9,6 +9,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 ### Nouveautés v15.4
 
 - **🏷️ Noms de l’inventaire comptable** — L’app comprend les noms du classeur : « Bouteilles 100cl », « Bouchon petit » (25 cl), « Bouchon grand » (50 cl et 1 L), « Acide citrique classique ». En remplaçant l’inventaire, un article absent du fichier peut être relié à son nouveau nom (proposé quand il se reconnaît) : il garde son seuil et ses lots, et ses recettes suivent. Renommer un ingrédient sur sa fiche renomme aussi ses recettes. L’export écrit « pce ».
+- **🍾 Emballages jamais sous zéro** — Comme les ingrédients, les bouteilles vides et les bouchons s’arrêtent à 0 : la fenêtre de production montre ce qui manque, demande confirmation, et l’annulation rend seulement ce qui a été retiré.
 
 ### Nouveautés v15.3
 

@@ -488,7 +488,7 @@ validation, y compris pour les anciennes données locales.
   "productionId": "string (PROD- du planificateur, v12.9 — commun aux formats d'une même production)",
   "ingredients": "[{ itemId, article, unite, lotFournisseurId?, numLot, fournisseur, dateLimite?, quantite, horsStock? }] (PROD-, v12.9 ; itemId v13.2 ; horsStock v14.4 : part au-delà du stock, non déduite car un ingrédient ne descend pas sous zéro, et non rendue à l’annulation)",
   "litres": "number (PROD-, v13.2 — litres en bouteilles de toute la production)",
-  "contenants": "[{ itemId, article, unite, quantite }] (PROD-, v13.2 — bouteilles vides et bouchons effectivement déduits ; étiquettes sur les productions antérieures)",
+  "contenants": "[{ itemId, article, unite, quantite, horsStock? }] (PROD-, v13.2 — bouteilles vides et bouchons déduits ; horsStock v15.4 : part au-delà du stock, ni déduite ni rendue à l’annulation, comme pour les ingrédients ; étiquettes sur les productions antérieures)",
   "commandes": "[{ id, numero }] (PROD-, v13.2 — commandes passées « produite » par cette production)"
 }
 ```
@@ -748,9 +748,10 @@ Voir §3.5 (v13.2). Répartition d'un brassin en récipients (`getProductionReci
 - Reste supérieur à 9L: cuves 25L équilibrées
 
 7. **Déduction des bouchons :** Lors de la confirmation de production, les bouchons sont déduits de l'inventaire par taille :
-   - **"Bouchons 25cl"** pour les formats dont la contenance est < 50 cl
-   - **"Bouchons 50cl/100cl"** pour les formats ≥ 50 cl
+   - **"Bouchon petit"** pour les formats dont la contenance est < 50 cl
+   - **"Bouchon grand"** pour les formats ≥ 50 cl
    - Une marge de 5 % est ajoutée au nombre de bouchons déduits
+   - Comme les ingrédients, bouteilles vides et bouchons s’arrêtent à 0 (v15.4, choix de l’utilisateur) : la part manquante est tracée `horsStock: true`
    - Ces articles sont créés ou migrés automatiquement depuis l'ancien nom "Capsules" par `syncRecettesInventaire`
 
 8. **Pas d’étiquettes (v14.6, choix de l’utilisateur).** La production ne déduit aucune étiquette et le coût n’en compte pas. L’annulation rend uniquement les quantités enregistrées dans `contenants`, y compris les étiquettes déduites par d’anciennes productions.

@@ -232,6 +232,25 @@ const PARCOURS = {
         s.firestore.ecrire('syncMeta/numbering-lots', { lastNumber: 110 });
         await confirmerHygiene(s);
     },
+    // Emballages insuffisants : le stock s'arrête à 0, l'annulation rend ce qui a été retiré
+    'production-emballages-insuffisants-puis-annulation': async (s) => {
+        s.evaluer("DB.set('inventaire', DB.get('inventaire').map(i => (i.type === 'emballage' ? { ...i, quantite: 5 } : i)))");
+        await envoyer(s);
+        const emballages = () => s.evaluer("JSON.stringify(DB.get('inventaire').filter(i => i.type === 'emballage').map(i => i.quantite))");
+        s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+        assert.match(s.ctx.document.getElementById('prodModalMatieres').textContent, /Bouteilles vides 50cl\s*Déduit5 pcs\s*Manque\d+ pcs/);
+        s.evaluer('modal.hide()');
+        await produire(s);
+        assert.ok(JSON.parse(emballages()).every(q => q >= 0), emballages());
+        assert.ok(JSON.parse(emballages()).includes(0));
+        const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");
+        s.evaluer(`annulerProduction(${JSON.stringify(id)})`);
+        await s.attendre(20);
+        await s.confirmer();
+        await s.attendre(20);
+        await envoyer(s);
+        assert.ok(JSON.parse(emballages()).every(q => q === 5), emballages());
+    },
     'production-annulation': async (s) => {
         await produire(s);
         const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");

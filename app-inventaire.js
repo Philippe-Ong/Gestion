@@ -358,12 +358,9 @@ const saveInventairePrix = (id) => {
 };
 
 const invLotsEnStock = (item) => (item?.lots || []).filter(l => Number(l.quantite) > 0);
-// Stock de départ d'une réception, d'un ajustement ou d'une correction : un
-// ingrédient encore négatif (données d'avant la v14.4) repart de 0.
-const invStockDepart = (item) => {
-    const q = Number(item?.quantite) || 0;
-    return isIngredientArticle(item) ? Math.max(0, q) : q;
-};
+// Stock affiché et stock de départ d'une réception, d'un ajustement ou d'une
+// correction : un article encore négatif (données d'avant la v15.4) repart de 0.
+const invStockDepart = (item) => Math.max(0, Number(item?.quantite) || 0);
 const invSansLot = (item) => Math.max(0, arrondiInv((Number(item?.quantite) || 0) - invLotsEnStock(item).reduce((s, l) => s + Number(l.quantite), 0)));
 const invDateTri = (d) => {
     const t = d ? dateOnly(d).getTime() : NaN;
@@ -498,9 +495,8 @@ const invLotsResumeHtml = (item) => {
 
 // État d'un article d'après son stock, la production prévue et son seuil
 const invEtatArticle = (item, besoin = 0) => {
-    const stockBrut = Number(item.quantite) || 0;
-    // Un ingrédient n'affiche jamais de stock négatif (v14.4, choix de Philippe)
-    const stock = isIngredientArticle(item) ? Math.max(0, stockBrut) : stockBrut;
+    // Jamais de stock négatif affiché (ingrédients v14.4, tous v15.4, choix de Philippe)
+    const stock = invStockDepart(item);
     const apres = arrondiInv(invStockProduction(item) - besoin);
     const equipement = item.categorie === 'equipement';
     const etat = !equipement && apres < 0 ? 'manque' : !equipement && invACommander(item, besoin) > 0 ? 'commander' : 'ok';

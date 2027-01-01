@@ -703,7 +703,7 @@
      "id": "i13",
      "nom": "Bouchons 50cl/100cl",
      "unite": "pcs",
-     "quantite": -12,
+     "quantite": 0,
      "seuilAlerte": 100,
      "categorie": "consommable",
      "type": "emballage",
@@ -789,7 +789,14 @@
        "itemId": "i13",
        "article": "Bouchons 50cl/100cl",
        "unite": "pcs",
-       "quantite": 76
+       "quantite": 64
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 12,
+       "horsStock": true
       }
      ],
      "ingredients": [
@@ -874,7 +881,14 @@
        "itemId": "i13",
        "article": "Bouchons 50cl/100cl",
        "unite": "pcs",
-       "quantite": 76
+       "quantite": 64
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 12,
+       "horsStock": true
       }
      ],
      "ingredients": [
@@ -1199,7 +1213,7 @@
      "id": "i13",
      "nom": "Bouchons 50cl/100cl",
      "unite": "pcs",
-     "quantite": -12,
+     "quantite": 0,
      "seuilAlerte": 100,
      "categorie": "consommable",
      "type": "emballage",
@@ -1240,7 +1254,14 @@
        "itemId": "i13",
        "article": "Bouchons 50cl/100cl",
        "unite": "pcs",
-       "quantite": 76
+       "quantite": 64
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 12,
+       "horsStock": true
       }
      ],
      "ingredients": [
@@ -1315,7 +1336,14 @@
        "itemId": "i13",
        "article": "Bouchons 50cl/100cl",
        "unite": "pcs",
-       "quantite": 76
+       "quantite": 64
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 12,
+       "horsStock": true
       }
      ],
      "ingredients": [
