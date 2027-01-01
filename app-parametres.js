@@ -454,6 +454,7 @@ ${[
         parametresCarteAromes(aromes),
         parametresCarteRecettes(DB.get('recettes') || [], aromes),
         parametresCarteClients(DB.get('clients') || []),
+        parametresCarteModeles(),
         parametresCarteSauvegarde(v11GetQueue().filter(op => op.blockedReason)),
         parametresCarteCompte()
     ].join('\n\n')}
@@ -461,6 +462,7 @@ ${[
     `;
 
     safeRender(html);
+    actualiserListeModeles();
 
     // Attacher l'écouteur du bouton Déconnexion (rendu via innerHTML)
     const logoutSettingsBtn = document.getElementById('logoutBtnSettings');

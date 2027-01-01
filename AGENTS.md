@@ -6,7 +6,7 @@ Guidance for agentic coding agents working in this repository.
 
 ThéCol Gestion is a single-page business management app for a cold tea company. The entire UI is in French. It is hosted on GitHub Pages with **no build step, no bundler, and no framework**. The application logic relies entirely on vanilla JavaScript, HTML, and CSS.
 
-**Current Version:** v15.4
+**Current Version:** v15.5
 
 ## 1. Build, Lint, and Test Commands
 
@@ -53,9 +53,8 @@ python -m http.server 8000
 | `tests/`, `eslint.config.mjs` | Node tests and snapshots; ESLint configuration. |
 | `styles.css` | All styling, CSS custom properties, responsive breakpoints. |
 | `SPEC.md` | Data schemas and feature specifications. |
-| `templates/compta_template.xlsx` | Modèle Excel de la comptabilité SàRL. |
-| `templates/bl_template.xlsx` | Excel template for Bulletin de Livraison (BL) export. |
-| `icons/bl-template/` | Pictures of the delivery note template (logo, tagline, contact, title, signature, mountain) used by the PDF export |
+| `app-modeles.js` | Excel templates (BL, invoice, accounting) kept in Firestore: read, device copy, import in Paramètres. Never commit a real template; `tests/modeles/` holds fictional copies. |
+| `icons/bl-template/` | Pictures of the delivery note template (logo, tagline, contact, title, mountain) used by the PDF export; the signature comes from the template |
 | `capacitor.config.json` | Capacitor 8 config (appId, webDir). |
 | `scripts/copy-web.js` | Copies root web files into `www/` for native sync. |
 | `android/` `ios/` | Native scaffolds — committed, not edited manually. |
@@ -227,7 +226,7 @@ Dual-category inventory system:
 Delivery note generation and export:
 - **Generation:** `generateBL(commandeId)` — creates BL from delivered order
 - **Arome resolution:** `getAromeBLName()` — resolves any configured aroma (active or inactive) via `DB.get('aromes')` instead of a static mapping
-- **Excel export:** `exportBLExcel(livraisonId)` — fills `templates/bl_template.xlsx` with data. Excel rejects the whole workbook for a single format slip, so: new cells go in column order (`cellAt`), text passes through `xmlSafeText`, template shared strings are kept and new ones appended, the date in F5 is an Excel serial (`excelDateSerial`), and D57:F59 (the mountain picture placed in the cell, `vm="1"`, fallback value `#VALUE!`) must never be cleared. With more than 24 lines the footer, merges, table range and footer drawings shift together (`shiftRef`); the table filter is rewritten to `QTT ≠ 0`, the rule used to hide empty rows. A4 printing: print area `A1:F<last row>` (the title picture overhangs column G by 1 mm and used to add a blank page), centred horizontally; up to 24 items the sheet is fitted to one page; beyond, 100 % scale with the manual row breaks of `paginerBL` and row 14 repeated as print title. Long texts never clip: recipient rows are merged C:F and shrunk, long aromas wrap in a taller row, the billing address shrinks then wraps, and the opaque « À » picture sits on row 6, above the name.
+- **Excel export:** `exportBLExcel(livraisonId)` — fills the BL template (`ouvrirModele('bl')`) with data. Excel rejects the whole workbook for a single format slip, so: new cells go in column order (`cellAt`), text passes through `xmlSafeText`, new shared strings are appended and those no cell uses are dropped at the end (`finirChaines`), the date in F5 is an Excel serial (`excelDateSerial`), and D57:F59 (the mountain picture placed in the cell, `vm="1"`, fallback value `#VALUE!`) must never be cleared. With more than 24 lines the footer, merges, table range and footer drawings shift together (`shiftRef`); the table filter is rewritten to `QTT ≠ 0`, the rule used to hide empty rows. A4 printing: print area `A1:F<last row>` (the title picture overhangs column G by 1 mm and used to add a blank page), centred horizontally; up to 24 items the sheet is fitted to one page; beyond, 100 % scale with the manual row breaks of `paginerBL` and row 14 repeated as print title. Long texts never clip: recipient rows are merged C:F and shrunk, long aromas wrap in a taller row, the billing address shrinks then wraps, and the opaque « À » picture sits on row 6, above the name.
 - **PDF export:** `exportBLPDF(livraisonId)` — real `.pdf` file via **jsPDF 3.0.3** (cdnjs, SRI), drawn as vectors at the Excel template's printed positions (`BL_LAYOUT`). Items, line wraps and pages come from `prepareBLExport()` / `paginerBL()`, shared with the Excel export: change both together and compare them with real Excel. Helvetica at 90 % matches Calibri's apparent width. If jsPDF is not loaded (offline), an error toast is shown and nothing is generated.
 - **Dynamic row filling:** sorts items alphabetically and fills rows starting at line 15; inserts extra rows if needed and shifts the footer (facturation, IFCO, signature) accordingly — no longer relies on a static `ROW_MAP`
 - **Facturation du BL:** the Préparer BL modal offers E-mail / Poste (+ 1 CHF) / Autre (`BL_FACTURATION_MODES`, click the active one again to clear) and the « À » line (`facturationDestinataire`). Initial values come from the BL itself, else from the client's latest BL with a mode (`blFacturationInitiale`); picking E-mail pre-fills the first e-mail found in the client's `email`/`coord`, Autre pre-fills « sur place à la livraison ». Both exports tick the box and print the « À » line (Excel E51, PDF white patch over the raster text); without a mode the template text stays. The BL date is printed as JJ.MM.AAAA in both exports (`blDateCH`; Excel F5 gets a cloned style with format `dd\.mm\.yyyy`).

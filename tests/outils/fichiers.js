@@ -1,4 +1,4 @@
-// Exports sans navigateur : les modèles et images sont lus sur le disque
+// Exports sans navigateur : les images et polices sont lues sur le disque
 // (XMLHttpRequest, fetch, FileReader), JSZip est le vrai, XLSX et jsPDF sont des
 // enregistreurs qui gardent ce que l'app leur demande (classeur, appels de
 // dessin). Chaque téléchargement est capturé avec son nom de fichier.
@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const JSZip = require('jszip');
 const { DOMParser, HTMLCanvasElement } = require('linkedom');
 const { RACINE } = require('./charger');
+const { MODELES, lireModele } = require('./modeles');
 
 const lireFichier = (url) => {
     const chemin = path.join(RACINE, decodeURIComponent(String(url).replace(/^\.?\//, '').split(/[?#]/)[0]));
@@ -221,11 +222,10 @@ const brancherFichiers = (ctx) => {
     const partiesModeles = async () => {
         if (modeles) return modeles;
         modeles = new Map();
-        const dossier = path.join(RACINE, 'templates');
-        for (const fichier of fs.readdirSync(dossier).filter(f => f.endsWith('.xlsx')).sort()) {
-            const zip = await JSZip.loadAsync(fs.readFileSync(path.join(dossier, fichier)));
+        for (const cle of MODELES) {
+            const zip = await JSZip.loadAsync(lireModele(cle));
             for (const [nom, partie] of Object.entries(zip.files)) {
-                if (!partie.dir) modeles.set(`${nom}|${empreinte(await partie.async('nodebuffer'))}`, `templates/${fichier}`);
+                if (!partie.dir) modeles.set(`${nom}|${empreinte(await partie.async('nodebuffer'))}`, `tests/modeles/${cle}.xlsx`);
             }
         }
         return modeles;

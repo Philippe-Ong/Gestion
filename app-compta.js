@@ -3,7 +3,7 @@
 // v2.4) repris tel quel : même plan comptable (emplacements fixes), même journal
 // en partie double (le n° d'écriture est la ligne Excel et sert de n° de facture),
 // mêmes bilans, compte de résultat, créances clients et dettes. Le classeur
-// s'importe et s'exporte dans le même format (templates/compta_template.xlsx).
+// s'importe et s'exporte dans le même format (modèle « compta », app-modeles.js).
 // =============================================================================
 
 // Emplacements du plan comptable, dans l'ordre du classeur (feuille « Plan de Compte »)
@@ -14,7 +14,6 @@ const COMPTA_CLASSES = [
     { id: 'produit', label: 'Produits', places: 16, lignePlan: 74 }
 ];
 const COMPTA_XLSX = {
-    modele: 'templates/compta_template.xlsx',
     journal: [12, 1619],      // lignes d'écritures du Journal
     creances: [7, 199],       // feuille Créance-client
     dettes: [9, 97],          // feuille Dette fournisseur

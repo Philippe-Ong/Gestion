@@ -4,7 +4,13 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.4**
+**v15.5**
+
+### Nouveautés v15.5
+
+- **📄 Modèles Excel dans Firestore** — Les modèles du bulletin de livraison, de la facture et de la comptabilité ne sont plus des fichiers du site : ils s’importent une fois dans Paramètres, carte « Modèles Excel », et servent à tous les appareils, qui en gardent une copie pour exporter sans réseau. « Télécharger » rend le modèle pour le modifier dans Excel ; un fichier non reconnu ou déjà rempli est refusé.
+- **✍️ Signature du BL** — Le PDF du bulletin de livraison prend la signature et le nom du signataire dans le modèle Excel. Sans modèle, il s’exporte sans signature, avec un avertissement.
+- **🧹 Exports plus propres** — Un fichier Excel exporté ne contient que les textes de ses cellules, et « ThéCol » comme auteur.
 
 ### Nouveautés v15.4
 
@@ -252,7 +258,7 @@ Depuis la racine du dépôt, démarrez un serveur HTTP local.
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Ouvrez l’[application locale](http://127.0.0.1:8000/) et connectez-vous avec le mot de passe habituel de ThéCol Gestion. Firebase est embarqué dans `vendor/firebase/` ; le navigateur doit pouvoir joindre les serveurs Firebase (`*.googleapis.com`) pour se connecter, et `cdn.sheetjs.com` et `cdnjs.cloudflare.com` pour les exports.
+Ouvrez l’[application locale](http://127.0.0.1:8000/) et connectez-vous avec le mot de passe habituel de ThéCol Gestion. Firebase est embarqué dans `vendor/firebase/` ; le navigateur doit pouvoir joindre les serveurs Firebase (`*.googleapis.com`) pour se connecter, et `cdn.sheetjs.com` et `cdnjs.cloudflare.com` pour les exports. Les modèles Excel viennent de Firestore (Paramètres, « Modèles Excel »).
 
 ### Configuration Firebase
 
@@ -287,6 +293,7 @@ L’application web est emballée via **Capacitor 8**. Le code source reste à l
 | `app-recherche.js`, `app-stock.js`, `app-historique.js`, `app-tracabilite.js` | Recherche et suggestions ; stock ; historique des mouvements ; traçabilité et rappel |
 | `app-commandes.js`, `app-commandes-livraison.js`, `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Commandes ; livraison d’une commande ; BL ; export PDF et Excel des BL ; factures |
 | `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production ; hygiène ; inventaire ; inventaire comptable Excel |
+| `app-modeles.js` | Modèles Excel (BL, facture, comptabilité) rangés dans Firestore : lecture, copie de l’appareil, import |
 | `app-pointage.js`, `app-pointage-import.js`, `app-parametres.js`, `app-sauvegardes.js` | Pointage ; import Excel des heures ; paramètres ; sauvegarde et restauration |
 | `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité : vues ; saisie et exercices ; import et export Excel |
 | `app.js` | Démarrage, authentification et cycle de vie de la session (chargé en dernier) |
@@ -294,7 +301,6 @@ L’application web est emballée via **Capacitor 8**. Le code source reste à l
 | `eslint.config.mjs` | Configuration ESLint (`npm run lint`) |
 | `styles.css` | Styles, variables de thème, responsive, écran de connexion |
 | `firestore.rules` | Modèle des règles Firestore à publier dans la console |
-| `templates/` | Modèles Excel du BL (`bl_template.xlsx`) et de la comptabilité (`compta_template.xlsx`) |
 | `icons/` | Icônes de l’application et images du BL (`icons/bl-template/`) |
 | `vendor/three/` | Three.js 0.185.1 (MIT) pour l’Atelier 3D |
 | `vendor/fonts/` | Police Carlito du BL PDF et police Roboto de l’application mobile |
@@ -552,16 +558,16 @@ Correctifs de l'audit du 23.10.2026 :
   - Typographie `Calibri` pour correspondre au template Excel.
   - Pied de page « BL-XXX · Page X / N » uniquement si plusieurs pages.
   - **L'export Excel reste inchangé** et disponible en parallèle.
-  - Les 6 médias individuels de v11.10 (`logo.jpeg`, `contact.png`, `title.png`, `to.jpeg`, `signature.png`, `mountain.png`) sont conservés mais ne sont plus utilisés par `exportBLPDF`.
+  - Les 6 médias individuels de v11.10 (`logo.jpeg`, `contact.png`, `title.png`, `to.jpeg`, signature, `mountain.png`) sont conservés mais ne sont plus utilisés par `exportBLPDF`.
 
 ### Nouveautés v11.10
 
 - **📄 PDF BL fidèle au template Excel** — L'aperçu HTML A4 de l'export PDF des Bulletins de Livraison (`exportBLPDF`) a été entièrement repensé pour reproduire fidèlement la mise en page du template Excel `templates/bl_template.xlsx`. Le mécanisme reste HTML + `window.print()` (pas de conversion XLSX→PDF), mais le rendu visuel s'appuie désormais sur 6 médias extraits dans `icons/bl-template/` :
-  - **Logo ThéCol** (`logo.jpeg`), **coordonnées** (`contact.png`), **titre « Bulletin de Livraison »** (`title.png`), **glyphe « À »** (`to.jpeg`), **signature Noah Bevegni** (`signature.png`), **décor montagne** (`mountain.png`).
+  - **Logo ThéCol** (`logo.jpeg`), **coordonnées** (`contact.png`), **titre « Bulletin de Livraison »** (`title.png`), **glyphe « À »** (`to.jpeg`), **signature**, **décor montagne** (`mountain.png`).
   - **En-tête** : logo et coordonnées à gauche ; titre, numéro BL discret, date et bloc destinataire (avec glyphe « À ») à droite.
   - **Tableau** : fond blanc, grille noire intégrale (pas de fond vert d'en-tête).
   - **IFCO et facturation** : disposition et libellés identiques au template (caisses vertes/noires livrées et retour, cases à cocher facturation).
-  - **Bas de page** : société cliente, auteur « Noah Bevegni, ThéCol », image de signature et décor montagne.
+  - **Bas de page** : société cliente, nom du signataire, image de signature et décor montagne.
   - **Pagination multi-page** conservée avec en-têtes répétés et pied de page « BL-XXX · Page X / N ».
   - **L'export Excel reste inchangé** et disponible en parallèle.
 

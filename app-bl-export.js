@@ -1,5 +1,5 @@
 // =============================================================================
-// Bulletins de livraison — export PDF (jsPDF) et Excel (templates/bl_template.xlsx) :
+// Bulletins de livraison — export PDF (jsPDF) et Excel (modèle « bl », app-modeles.js) :
 // images du modèle, mise en page commune, pagination, police Carlito, XML du classeur.
 // =============================================================================
 
@@ -322,12 +322,36 @@ const dessinerPiedBL = ({ doc, s, texte, image, cadre }, data, img, base) => {
     });
 
     texte(clientSociete || clientContact, COL.A + 2.3, base + 209.4, { taille: 16, largeur: 438 });
-    texte('Noah Bevegni, ThéCol', COL.A + 2.3, base + 272.4, { taille: 16 });
-    image(img.signature, 'PNG', 30.9, (base + 263) * echelleY, 95.5, 112.1);
+    if (img.signature) {
+        texte(img.signature.nom, COL.A + 2.3, base + 272.4, { taille: 16 });
+        if (img.signature.src) image(img.signature.src, img.signature.type, 30.9, (base + 263) * echelleY, 95.5, 112.1);
+    }
     image(img.montagne, 'PNG', 254.2, (base + 277.5) * echelleY, 189.2, 80.5);
 };
 
-const BL_PDF_IMAGES = { logo: 'logo.jpeg', slogan: 'tagline.png', contact: 'contact.png', titre: 'title.png', signature: 'signature.png', montagne: 'mountain.png' };
+const BL_PDF_IMAGES = { logo: 'logo.jpeg', slogan: 'tagline.png', contact: 'contact.png', titre: 'title.png', montagne: 'mountain.png' };
+
+// Signature du modèle Excel : image posée à gauche sous le tableau et nom du signataire
+const lireSignatureBL = async () => {
+    const zip = await ouvrirModele('bl');
+    const lire = async (nom) => new DOMParser().parseFromString(await zip.file(nom).async('string'), 'text/xml');
+    const [feuille, chaines] = await Promise.all(['xl/worksheets/sheet1.xml', 'xl/sharedStrings.xml'].map(lire));
+    const cellule = Array.from(feuille.getElementsByTagName('c')).find(c => c.getAttribute('r') === BL_XLSX.signataire);
+    const rang = cellule?.getAttribute('t') === 's' ? Number(cellule.getElementsByTagName('v')[0]?.textContent) : -1;
+    const nom = Array.from(chaines.getElementsByTagName('si')[rang]?.getElementsByTagName('t') || [], t => t.textContent).join('');
+    if (!zip.file('xl/drawings/drawing1.xml')) return { nom };
+
+    const [dessin, liens] = await Promise.all(['xl/drawings/drawing1.xml', 'xl/drawings/_rels/drawing1.xml.rels'].map(lire));
+    const nombre = (ancre, balise) => Number(ancre.getElementsByTagName('xdr:from')[0]?.getElementsByTagName(balise)[0]?.textContent);
+    const ancre = ['xdr:twoCellAnchor', 'xdr:oneCellAnchor'].flatMap(b => Array.from(dessin.getElementsByTagName(b)))
+        .find(a => nombre(a, 'xdr:col') === 0 && nombre(a, 'xdr:row') > BL_XLSX.fin);
+    const id = ancre?.getElementsByTagName('a:blip')[0]?.getAttribute('r:embed');
+    const cible = Array.from(liens.getElementsByTagName('Relationship')).find(l => l.getAttribute('Id') === id)?.getAttribute('Target');
+    const fichier = cible && zip.file(cible.replace(/^(?:\.\.|\/xl)\//, 'xl/'));
+    if (!fichier) return { nom };
+    const png = /\.png$/i.test(cible);
+    return { nom, type: png ? 'PNG' : 'JPEG', src: `data:image/${png ? 'png' : 'jpeg'};base64,${await fichier.async('base64')}` };
+};
 
 const exportBLPDF = async (livraisonId) => {
     const session = _appSessionGen;
@@ -342,6 +366,14 @@ const exportBLPDF = async (livraisonId) => {
         const chargees = await Promise.all([...noms.map(nom => loadBLTemplateAsset(BL_PDF_IMAGES[nom])), chargerPoliceBL()]);
         const police = chargees.pop();
         const img = Object.fromEntries(noms.map((nom, i) => [nom, chargees[i]]));
+        // Modèle absent ou injoignable : le BL part quand même, sans signature
+        let sansSignature = '';
+        try {
+            img.signature = await lireSignatureBL();
+        } catch (e) {
+            console.warn('Signature du BL :', e);
+            sansSignature = `PDF sans signature. ${e.message}`;
+        }
 
         const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4', compress: true });
         if (police) {
@@ -367,6 +399,7 @@ const exportBLPDF = async (livraisonId) => {
 
         const blob = doc.output('blob');
         await downloadBLExport(blob, `BL-${blNum}_${data.blDate}.pdf`, livraisonId, 'Bulletin de livraison exporté en PDF', session);
+        if (sansSignature && session === _appSessionGen) showToast(sansSignature, 'warning');
     } catch (e) {
         console.error('exportBLPDF: échec de génération', e);
         showToast('Erreur lors de la génération du PDF', 'error');
@@ -409,11 +442,11 @@ const serializeXlsxXml = (doc) => {
         : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + cleaned;
 };
 
-// --- Export Excel du BL : édition du XML de templates/bl_template.xlsx ---
+// --- Export Excel du BL : édition du XML du modèle ---
 
 // Lignes du tableau des articles dans le modèle ; au-delà de 24 articles, le
 // pied de page descend d'autant de lignes.
-const BL_XLSX = { modele: 'templates/bl_template.xlsx', debut: 15, fin: 38 };
+const BL_XLSX = { debut: 15, fin: 38, signataire: 'A56' };
 
 // Outils d'écriture dans la feuille du modèle : chaînes partagées (celles du
 // modèle restent telles quelles, mise en forme comprise, les nouvelles s'ajoutent
@@ -543,19 +576,24 @@ const editeurFeuilleBL = (sheetDoc, ssDoc, stylesDoc) => {
         mergeCells.appendChild(merge);
         mergeCells.setAttribute('count', String(mergeCells.getElementsByTagName('mergeCell').length));
     };
-    // Compteurs des chaînes partagées, à jour après toutes les écritures
-    const compterChaines = () => {
-        const cellEls = sheetDoc.getElementsByTagName('c');
-        let stringRefs = 0;
-        for (let ci = 0; ci < cellEls.length; ci++) {
-            if (cellEls[ci].getAttribute('t') === 's') stringRefs++;
-        }
-        sstEl.setAttribute('count', String(stringRefs));
-        sstEl.setAttribute('uniqueCount', String(ssTotal));
+    // Après toutes les écritures : seules les chaînes encore citées par une cellule
+    // restent (les exemples du modèle ne partent pas dans le fichier), renumérotées
+    const finirChaines = () => {
+        const valeurs = Array.from(sheetDoc.getElementsByTagName('c'))
+            .filter(c => c.getAttribute('t') === 's').map(c => c.getElementsByTagName('v')[0]);
+        const citees = new Set(valeurs.map(v => Number(v.textContent)));
+        const rangs = new Map();
+        Array.from(sstEl.getElementsByTagName('si')).forEach((si, i) => {
+            if (citees.has(i)) rangs.set(i, rangs.size);
+            else sstEl.removeChild(si);
+        });
+        valeurs.forEach(v => { v.textContent = String(rangs.get(Number(v.textContent))); });
+        sstEl.setAttribute('count', String(valeurs.length));
+        sstEl.setAttribute('uniqueCount', String(rangs.size));
     };
 
     return {
-        sheetDoc, vider, valeur, texte, cellule, celluleCreee, fusionner, aligner, dateSuisse, compterChaines,
+        sheetDoc, vider, valeur, texte, cellule, celluleCreee, fusionner, aligner, dateSuisse, finirChaines,
         stylesModifies: () => stylesModifies
     };
 };
@@ -834,16 +872,6 @@ const blDessinXml = (drawingXml, FO) => drawingXml.replace(
     '<xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff>$1<xdr:row>5</xdr:row><xdr:rowOff>198695</xdr:rowOff>'
 ).replace(/<xdr:row>(\d+)<\/xdr:row>/g, (m, r) => `<xdr:row>${Number(r) >= BL_XLSX.fin ? Number(r) + FO : r}</xdr:row>`);
 
-// Modèle Excel du BL chargé en ArrayBuffer (requête terminée, quel que soit son statut)
-const chargerModeleBL = () => new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', BL_XLSX.modele, true);
-    xhr.responseType = 'arraybuffer';
-    xhr.onload = () => resolve(xhr);
-    xhr.onerror = () => reject(new Error('Chargement du modèle impossible'));
-    xhr.send();
-});
-
 // Parties XML du modèle, null (avec un message) si la feuille ou ses chaînes manquent
 const lirePartiesModeleBL = async (zip) => {
     const fichiers = {
@@ -887,7 +915,7 @@ const remplirModeleBL = (zip, xml, data) => {
     const noFolders = { createFolders: false };
     const workbookXml = xml.workbook && blZoneImpression(xml.workbook, derniereLigne, FO);
     if (workbookXml) zip.file('xl/workbook.xml', workbookXml, noFolders);
-    ed.compterChaines();
+    ed.finirChaines();
 
     zip.file('xl/worksheets/sheet1.xml', serializeXlsxXml(sheetDoc), noFolders);
     zip.file('xl/sharedStrings.xml', serializeXlsxXml(ssDoc), noFolders);
@@ -903,25 +931,14 @@ const exportBLExcel = async (livraisonId) => {
     const data = prepareBLExport(livraisonId);
     if (!data) return;
 
-    let xhr;
-    try {
-        xhr = await chargerModeleBL();
-    } catch {
-        showToast('Erreur chargement template', 'error');
-        return;
-    }
-    if (xhr.status !== 200) {
-        showToast('Template non trouvé: ' + BL_XLSX.modele, 'error');
-        return;
-    }
     let zip;
     let parties;
     try {
-        zip = await JSZip.loadAsync(xhr.response);
+        zip = await ouvrirModele('bl');
         parties = await lirePartiesModeleBL(zip);
     } catch (err) {
-        console.error('JSZip error:', err);
-        showToast('Erreur ouverture template', 'error');
+        console.error('Modèle du BL :', err);
+        showToast(err.message, 'error');
         return;
     }
     if (!parties) return;
