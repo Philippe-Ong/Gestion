@@ -18,8 +18,6 @@
 // livrées en plus de la commande, incluses dans les allocations ; partielle —
 // autorise à livrer moins que commandé, le reste devient un reliquat « en attente »
 // (reliquatId, reliquatNumero) écrit dans la même transaction.
-// etiquettesGachees { itemId: nombre } (v15.4) — étiquettes perdues, retirées en plus
-// d'une par bouteille et d'une par bouchon.
 // Renvoie { lotsUtilises, reliquat, etiquettesIgnorees }.
 
 const normaliserLivraison = (s) => (s || '').toString().toLowerCase().trim();
@@ -402,7 +400,7 @@ const deliverCommandeTransaction = async (commandeId, allocations, options = {})
         const blocages = await v11ReadLotLocks(transaction, updatedLots.map(entry => entry.lot));
         if (blocages.size) throw new Error('Un numéro de lot de cette livraison est bloqué. Livraison annulée.');
 
-        const etiquettes = await lireEtiquettesLivraison(transaction, itemsLivres, options.etiquettesGachees);
+        const etiquettes = await lireEtiquettesLivraison(transaction, itemsLivres);
 
         // --- 3. Commande livrée et reliquat ---
         const updatedCommande = commandeLivree(commande, itemsLivres, articles, tarifs, lotsUtilises, destinataire, now);
@@ -609,7 +607,11 @@ const majPiedLivraison = () => {
         note.textContent = `Il manque ${reliquat} bt : les bouteilles prêtes partent maintenant et un reliquat ${livraisonState.reliquatNumero} de ${reliquat} bt reste « en attente » (même client, même date).`;
     }
     const btn = document.getElementById('confirm-livraison-btn');
-    majEtiquettesLivraison();
+    const noteEtiquettes = document.getElementById('livEtiquettesNote');
+    if (noteEtiquettes) {
+        noteEtiquettes.textContent = etiquettesManquantesLivraison();
+        noteEtiquettes.hidden = !noteEtiquettes.textContent;
+    }
     if (btn && !btn.disabled) btn.textContent = depasse ? 'Livrer' : reliquat > 0 && alloue > 0 ? `Livrer ${alloue} bt · reliquat de ${reliquat}` : `Livrer ${alloue} bt`;
 };
 
@@ -810,14 +812,14 @@ const showLivraisonBouteillesModal = (commandeId) => {
         remplirLigneLivraison(l, l.commande);
     });
 
-    livraisonState = { commandeId, commandeAttendue: cmd, clientAttendu: client, minJours, autresParLot, lignes, gachees: {}, reliquatNumero: `#${prochainNumeroReliquat(getCommandeNumero(cmd))}` };
+    livraisonState = { commandeId, commandeAttendue: cmd, clientAttendu: client, minJours, autresParLot, lignes, reliquatNumero: `#${prochainNumeroReliquat(getCommandeNumero(cmd))}` };
 
     modal.show(`Livrer #${getCommandeNumero(cmd)} · ${clientName}`, `
         <div class="liv-modal">
             <p class="text-muted liv-intro">Livraison prévue ${escapeHtml(formatDateLivraison(cmd))}${minJours ? ` · durée de vie minimale du client : ${minJours} j` : ''}</p>
             <div id="livLignes">${lignes.map(livraisonLigneHtml).join('')}</div>
             <div id="livHorsCommande" class="liv-hors" hidden></div>
-            ${etiquettesLivraisonHtml()}
+            <p id="livEtiquettesNote" class="trace-alert" hidden></p>
             <p id="livReliquatNote" class="trace-alert" hidden></p>
         </div>
     `, `
@@ -827,7 +829,6 @@ const showLivraisonBouteillesModal = (commandeId) => {
         <button class="btn btn-success" id="confirm-livraison-btn" data-click="livraison-confirmer">Livrer</button>
     `, 'large');
     majPiedLivraison();
-    document.getElementById('livEtiquettes').open = etiquettesLivraison().some(l => l.manque > 0);
 };
 
 // Bouteilles saisies dans la fenêtre de livraison : allocations par lot, bouteilles
@@ -904,7 +905,7 @@ const confirmerLivraison = async () => {
     try {
         const session = _appSessionGen;
         const { commandeAttendue, clientAttendu } = state;
-        const options = { extras, partielle, commandeAttendue, clientAttendu, etiquettesGachees: state.gachees };
+        const options = { extras, partielle, commandeAttendue, clientAttendu };
         if (partielle) {
             options.reliquatId = generateId();
             options.reliquatNumero = prochainNumeroReliquat(getCommandeNumero(commandeAttendue));

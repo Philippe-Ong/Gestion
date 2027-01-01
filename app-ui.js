@@ -265,7 +265,6 @@ INPUT_HANDLERS['sortie-reserve'] = (el) => updateSortieReserveWarning(el);
 INPUT_HANDLERS['prix-client'] = () => onPrixInputChange();
 INPUT_HANDLERS['commande-matrice'] = (el) => onMatrixCellInput(el);
 INPUT_HANDLERS['livraison-qte'] = (el) => majLivraisonQte(el);
-INPUT_HANDLERS['livraison-gachees'] = (el) => majLivraisonGachees(el);
 INPUT_HANDLERS['livraison-en-plus'] = (el) => majLivraisonEnPlus(el);
 INPUT_HANDLERS['inventaire-ajuster-apercu'] = () => majApercuAjusterInventaire();
 TOGGLE_HANDLERS['inventaire-equip'] = (el) => {

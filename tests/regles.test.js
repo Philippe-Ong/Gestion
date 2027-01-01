@@ -198,18 +198,17 @@ test('étiquettes : le nom désigne un seul arôme et un format, ou le bouchon',
     assert.deepEqual(lien('Autocollant rond', { etiquette: 'a3|f25' }), { aromeId: 'a3', formatId: 'f25' });
 });
 
-test('étiquettes : alerte sous 250 sans seuil choisi, arrêt à 0, gâchées et manquantes tracées', () => {
+test('étiquettes : alerte sous 250 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
     const seuil = (item) => app.evaluer(`invSeuil(${JSON.stringify({ nom: 'Etiquette 25cl poire', unite: 'pcs', ...item })})`);
     assert.equal(seuil({}), 250);
     assert.equal(seuil({ seuilAlerte: 40 }), 40);
     assert.equal(seuil({ seuilAlerte: 0, sansAlerte: true }), 0);
     assert.equal(seuil({ nom: 'Bouteilles 25cl' }), 0);
-    const retrait = (quantite, n, gachees) => app.json(app.evaluer(
-        `retirerEtiquette({ id: 'e', nom: 'E', unite: 'pcs', quantite: ${quantite}, prixAchat: { montant: 0.13, unite: 'pcs' } }, ${n}, ${gachees})`));
+    const retrait = (quantite, n) => app.json(app.evaluer(
+        `retirerEtiquette({ id: 'e', nom: 'E', unite: 'pcs', quantite: ${quantite}, prixAchat: { montant: 0.13, unite: 'pcs' } }, ${n})`));
     const ligne = { itemId: 'e', article: 'E', prixUnitaire: 0.13 };
-    assert.deepEqual(retrait(20, 12, 3), { stock: 5, trace: [{ ...ligne, quantite: 12 }, { ...ligne, quantite: 3, gachee: true }] });
-    assert.deepEqual(retrait(10, 12, 1), { stock: 0, trace: [
-        { ...ligne, quantite: 10 }, { ...ligne, quantite: 2, horsStock: true }, { ...ligne, quantite: 1, gachee: true, horsStock: true }] });
+    assert.deepEqual(retrait(20, 12), { stock: 8, trace: [{ ...ligne, quantite: 12 }] });
+    assert.deepEqual(retrait(10, 12), { stock: 0, trace: [{ ...ligne, quantite: 10 }, { ...ligne, quantite: 2, horsStock: true }] });
 });
 
 test('étiquettes : leur prix entre dans le coût estimé d’une commande', () => {

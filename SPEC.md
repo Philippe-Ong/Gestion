@@ -297,7 +297,7 @@ Champ client facultatif (v13.0) : `dureeVieMinJours` — durée de vie minimale 
   ],
   "dateLivraisonEffective": "datetime ISO (optionnel, v11.12 — horodatage de la transaction de livraison)",
   "clientLivraison": "object (optionnel, v11.12 — instantané { societe, nom, adresse, npa, coord, localite et email facultatifs } du client au moment de la livraison)",
-  "etiquettes": "[{ itemId, article, quantite, prixUnitaire?, gachee?, horsStock? }] (optionnel, v15.4 — étiquettes retirées à la livraison)",
+  "etiquettes": "[{ itemId, article, quantite, prixUnitaire?, horsStock? }] (optionnel, v15.4 — étiquettes retirées à la livraison)",
   "numeroBL": "string (optionnel, v11.12 — n° du BL généré pour cette livraison)",
   "blGenerationId": "string (optionnel, v13.1 — nouveau cycle BL après restauration d'une livraison)"
 }
@@ -844,9 +844,9 @@ La quantité déduite de chaque article est la somme des allocations enregistré
 **Comptage.** « Compter le stock » ouvre une page de saisie de toutes les quantités, par type, avec la recherche et les onglets. Un ingrédient suivi se compte lot par lot (plus le stock sans n° de lot s'il y en a) ; les autres articles sur une ligne. « + Article » crée un article trouvé pendant le comptage, compté avec la quantité saisie ; « = stock » reprend la quantité enregistrée ; chaque ligne affiche l'écart. Le brouillon (`inventaire_comptage`, propre à l'appareil) survit aux changements de page et aux rechargements. « Enregistrer » applique les quantités saisies en une seule écriture (`DB.setMany`, trace « comptage d'inventaire ») après relecture de l'inventaire : un lot compté prend la quantité saisie, le total d'un ingrédient devient la somme de ses lots et du stock sans n° de lot, un article non saisi garde son stock. « Abandonner » efface le brouillon sans toucher au stock.
 
 **Étiquettes (v15.4, `app-etiquettes.js`, demande de l'utilisateur).** Un article nommé « Etiquette … » en pièces est relié par son nom (`etiquetteLien`) : taille (« 25cl », « 1L ») et mots de l'arôme, sans accents ni pluriel, s'ils ne désignent qu'un arôme (« poire » → « Poire à botzi ») ; « bouchon » = une par bouteille, tous arômes et formats. La liste « Étiquette de » de la fiche corrige ce lien (`etiquette` : `bouchon`, `aucune` ou `aromeId|formatId`).
-- *Retrait* : dans la transaction de livraison (`lireEtiquettesLivraison`) et à la vente directe (motif « vente » seulement), une étiquette d'arôme et une de bouchon par bouteille, offertes et en plus comprises. Arrêt à 0 ; rien ne bloque : une fiche en conflit, en attente d'envoi ou absente du serveur est laissée telle quelle, avec un message. La trace va dans `commande.etiquettes` ou dans l'entrée VENTE (`etiquettes` : `[{ itemId, article, quantite, prixUnitaire?, gachee?, horsStock? }]`).
-- *Gâchées* : saisies par étiquette dans le bloc « Étiquettes » de la fenêtre de livraison (ouvert quand il en manque).
-- *Restauration d'une commande livrée* : rend les étiquettes collées, ni les gâchées ni les `horsStock`.
+- *Retrait* : dans la transaction de livraison (`lireEtiquettesLivraison`) et à la vente directe (motif « vente » seulement), une étiquette d'arôme et une de bouchon par bouteille, offertes et en plus comprises. Arrêt à 0 ; rien ne bloque : une fiche en conflit, en attente d'envoi ou absente du serveur est laissée telle quelle, avec un message. La trace va dans `commande.etiquettes` ou dans l'entrée VENTE (`etiquettes` : `[{ itemId, article, quantite, prixUnitaire?, horsStock? }]`).
+- *Fenêtre de livraison* : aucune saisie (choix de l'utilisateur), un avertissement seulement quand il en manque.
+- *Restauration d'une commande livrée* : rend les étiquettes retirées, pas les `horsStock`.
 - *Synchronisation* : une vente ou une restauration en attente ajoute son mouvement au stock du serveur, sans descendre sous 0 (`v11ApplyEtiquettes`).
 - *Alerte* : seuil de 250 (`CONSTANTS.ETIQUETTE_SEUIL`, `invSeuil`) tant que la fiche n'en a pas un autre ; 0 saisi sur la fiche le désactive (`sansAlerte`). Le besoin prévu compte toutes les commandes `en_attente` et `produite`.
 - *Coût* : prix des étiquettes ajouté au coût matières et à la marge des commandes, estimés ou livrés.

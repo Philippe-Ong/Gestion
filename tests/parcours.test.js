@@ -124,18 +124,17 @@ const vendreL1 = async (s, quantite) => {
 };
 
 const PARCOURS = {
-    // Étiquettes (v15.4) : une par bouteille et une par bouchon, arrêt à 0, gâchées en plus
+    // Étiquettes (v15.4) : une par bouteille et une par bouchon, arrêt à 0
     'livraison-etiquettes': {
         donnees: avecEtiquettes,
         parcours: async (s) => {
             s.evaluer("showLivraisonBouteillesModal('k4')");
-            assert.ok(s.ctx.document.getElementById('livEtiquettes').open);
-            await s.saisir('[data-input="livraison-gachees"][data-id="e2"]', 4);
+            assert.equal(s.ctx.document.getElementById('livEtiquettesNote').textContent, 'Il manque des étiquettes : Etiquette 50cl hibiscus (3).');
             await s.cliquer('#confirm-livraison-btn');
             await s.attendre(20);
             await s.confirmer(false);
             await s.attendre(20);
-            assert.deepEqual(stockEtiquettes(s), [0, 286]);
+            assert.deepEqual(stockEtiquettes(s), [0, 290]);
         }
     },
     'livraison-etiquettes-puis-restauration': {

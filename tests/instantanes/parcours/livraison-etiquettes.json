@@ -64,13 +64,6 @@
        "article": "Etiquette bouchon (feuille)",
        "prixUnitaire": 0.1,
        "quantite": 10
-      },
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
-       "quantite": 4,
-       "gachee": true
       }
      ]
     },
@@ -131,7 +124,7 @@
      "id": "e2",
      "nom": "Etiquette bouchon (feuille)",
      "unite": "pcs",
-     "quantite": 286,
+     "quantite": 290,
      "seuilAlerte": 0,
      "categorie": "consommable",
      "type": "emballage",
@@ -227,13 +220,6 @@
        "article": "Etiquette bouchon (feuille)",
        "prixUnitaire": 0.1,
        "quantite": 10
-      },
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
-       "quantite": 4,
-       "gachee": true
       }
      ]
     }
@@ -260,7 +246,7 @@
      "id": "e2",
      "nom": "Etiquette bouchon (feuille)",
      "unite": "pcs",
-     "quantite": 286,
+     "quantite": 290,
      "seuilAlerte": 0,
      "categorie": "consommable",
      "type": "emballage",

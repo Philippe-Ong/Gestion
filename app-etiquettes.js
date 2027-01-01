@@ -79,20 +79,17 @@ const invSeuil = (item) => {
     return seuil > 0 || item?.sansAlerte || !isEtiquette(item) ? seuil : CONSTANTS.ETIQUETTE_SEUIL;
 };
 
-// Retrait d'étiquettes, collées puis gâchées : stock restant (jamais sous 0) et trace
-// [{ itemId, article, quantite, prixUnitaire?, gachee?, horsStock? }]
-const retirerEtiquette = (item, quantite, gachees = 0) => {
+// Retrait d'étiquettes : stock restant (jamais sous 0) et trace
+// [{ itemId, article, quantite, prixUnitaire?, horsStock? }]
+const retirerEtiquette = (item, quantite) => {
     const prix = prixAchatDansUnite(item, 'pcs');
     const ligne = { itemId: item.id, article: item.nom, ...(estMontantConnu(prix) ? { prixUnitaire: prix } : {}) };
+    const stock = invStockDepart(item);
+    const pris = Math.min(stock, quantite);
     const trace = [];
-    let stock = invStockDepart(item);
-    [[quantite, {}], [gachees, { gachee: true }]].forEach(([n, extra]) => {
-        const pris = Math.min(stock, n);
-        stock = arrondiInv(stock - pris);
-        if (pris > 0) trace.push({ ...ligne, quantite: pris, ...extra });
-        if (pris < n) trace.push({ ...ligne, quantite: arrondiInv(n - pris), ...extra, horsStock: true });
-    });
-    return { stock, trace };
+    if (pris > 0) trace.push({ ...ligne, quantite: pris });
+    if (pris < quantite) trace.push({ ...ligne, quantite: arrondiInv(quantite - pris), horsStock: true });
+    return { stock: arrondiInv(stock - pris), trace };
 };
 
 // Coût des étiquettes retirées ; « manquants » : celles sans prix d'achat
@@ -133,12 +130,12 @@ const retirerEtiquettesVente = (items, bouteilles) => {
     return { trace, ignorees };
 };
 
-// Livraison annulée : les étiquettes collées reviennent au stock, pas les gâchées ni
-// celles qui n'y étaient pas. Renvoie true si « items » (modifiée ici) a changé.
+// Livraison annulée : les étiquettes retirées reviennent au stock, pas celles qui n'y
+// étaient pas. Renvoie true si « items » (modifiée ici) a changé.
 const rendreEtiquettes = (items, trace = []) => {
     let change = false;
     const ignorees = [];
-    trace.filter(t => !t.gachee && !t.horsStock).forEach(t => {
+    trace.filter(t => !t.horsStock).forEach(t => {
         const item = items.find(i => i.id === t.itemId);
         if (!item) return;
         if (!etiquetteModifiable(item.id)) { ignorees.push(item.nom); return; }
@@ -149,7 +146,7 @@ const rendreEtiquettes = (items, trace = []) => {
 };
 
 // Étiquettes d'une livraison, lues sur le serveur dans sa transaction (avant toute écriture)
-const lireEtiquettesLivraison = async (transaction, bouteilles, gachees = {}) => {
+const lireEtiquettesLivraison = async (transaction, bouteilles) => {
     const enAttente = new Set(v11PendingRecords().filter(op => op.table === 'inventaire').map(op => op.recordId));
     const noms = new Map((DB.get('inventaire') || []).map(i => [i.id, i.nom]));
     const resultat = { ecritures: [], trace: [], ignorees: [] };
@@ -162,67 +159,23 @@ const lireEtiquettesLivraison = async (transaction, bouteilles, gachees = {}) =>
     }));
     lectures.forEach(({ id, ref, quantite, item }) => {
         if (!item) { resultat.ignorees.push(noms.get(id)); return; }
-        const { stock, trace } = retirerEtiquette(item, quantite, gachees[id]);
+        const { stock, trace } = retirerEtiquette(item, quantite);
         resultat.ecritures.push({ id, ref, apres: { ...item, quantite: stock } });
         resultat.trace.push(...trace);
     });
     return resultat;
 };
 
-// --- Fenêtre de livraison ---
-
-// Étiquettes des bouteilles saisies : besoin, gâchées, ce qui manque ou reste
-const etiquettesLivraison = () => {
+// Fenêtre de livraison : étiquettes qui manquent pour les bouteilles saisies, '' sinon
+const etiquettesManquantesLivraison = () => {
     const items = DB.get('inventaire') || [];
     const bouteilles = livraisonState.lignes.map(l => ({ aromeId: l.aromeId, formatId: l.formatId, quantite: livraisonTotalLigne(l) }));
-    return [...besoinsEtiquettes(bouteilles, indexEtiquettes(items))].map(([id, besoin]) => {
+    const manques = [...besoinsEtiquettes(bouteilles, indexEtiquettes(items))].map(([id, besoin]) => {
         const item = items.find(i => i.id === id);
-        const gachees = livraisonState.gachees[id] || 0;
-        const reste = invStockDepart(item) - besoin - gachees;
-        return { id, item, besoin, gachees, reste: Math.max(0, reste), manque: Math.max(0, -reste) };
-    });
+        return { nom: item.nom, manque: arrondiInv(besoin - invStockDepart(item)) };
+    }).filter(m => m.manque > 0);
+    return manques.length ? `Il manque des étiquettes : ${manques.map(m => `${m.nom} (${twinFmtInt(m.manque)})`).join(', ')}.` : '';
 };
-
-const etiquettesLivraisonResume = (lignes) => {
-    const manque = lignes.reduce((s, l) => s + l.manque, 0);
-    return manque > 0 ? `<span class="liv-statut is-danger">il en manque ${escapeHtml(twinFmtInt(manque))}</span>`
-        : `<span class="liv-statut">${escapeHtml(twinFmtInt(lignes.reduce((s, l) => s + l.besoin + l.gachees, 0)))}</span>`;
-};
-
-const etiquetteLivraisonInfo = ({ besoin, reste, manque }) => `${twinFmtInt(besoin)} · ${manque > 0
-    ? `<span class="is-danger">manque ${escapeHtml(twinFmtInt(manque))}</span>` : `reste ${escapeHtml(twinFmtInt(reste))}`}`;
-
-// « saisie » : on tape dans un champ de la liste, qui n'est alors pas redessinée
-const majEtiquettesLivraison = (saisie = false) => {
-    const bloc = document.getElementById('livEtiquettes');
-    if (!bloc || !livraisonState) return;
-    const lignes = etiquettesLivraison();
-    bloc.hidden = lignes.length === 0;
-    document.getElementById('livEtiquettesResume').innerHTML = etiquettesLivraisonResume(lignes);
-    if (saisie) {
-        lignes.forEach(l => {
-            const info = [...bloc.querySelectorAll('[data-info]')].find(e => e.dataset.info === l.id);
-            if (info) info.innerHTML = etiquetteLivraisonInfo(l);
-        });
-        return;
-    }
-    document.getElementById('livEtiquettesListe').innerHTML = lignes.map(l => `<li>
-        <span class="liv-etiq-nom">${escapeHtml(invMajuscule(l.item.nom))}<small data-info="${escapeHtml(l.id)}">${etiquetteLivraisonInfo(l)}</small></span>
-        <label>gâchées <input type="number" min="0" step="1" inputmode="numeric" value="${l.gachees || ''}" data-id="${escapeHtml(l.id)}"
-            aria-label="${escapeHtml(`${l.item.nom} gâchées`)}" data-input="livraison-gachees"></label>
-    </li>`).join('');
-};
-
-const majLivraisonGachees = (input) => {
-    if (!livraisonState) return;
-    livraisonState.gachees[input.dataset.id] = Math.max(0, parseInt(input.value, 10) || 0);
-    majEtiquettesLivraison(true);
-};
-
-const etiquettesLivraisonHtml = () => `<details id="livEtiquettes" class="liv-etiquettes" hidden>
-    <summary>Étiquettes <span id="livEtiquettesResume"></span></summary>
-    <ul id="livEtiquettesListe"></ul>
-</details>`;
 
 // --- Inventaire ---
 
