@@ -1,9 +1,8 @@
 // =============================================================================
 // Étiquettes (v15.4, demande de Philippe) : chaque étiquette de l'inventaire est
-// reliée à un arôme × format, ou au bouchon de chaque bouteille. Celles d'arôme sont
-// collées juste avant la livraison : la livraison d'une commande et la vente directe les
-// retirent du stock, qui s'arrête à 0 et ne bloque jamais rien. Celle du bouchon part à
-// la production, avec la bouteille vide et le bouchon (v15.7, deduireEmballagesProduction).
+// reliée à un arôme × format, ou au bouchon de chaque bouteille. Elles sont collées
+// juste avant la livraison : la livraison d'une commande et la vente directe les
+// retirent du stock, qui s'arrête à 0 et ne bloque jamais rien.
 // =============================================================================
 
 const motsEtiquette = (texte) => String(texte || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -84,15 +83,16 @@ const indexEtiquettes = (items = DB.get('inventaire') || []) => {
 };
 
 // Étiquettes à coller sur des bouteilles ([{ aromeId, formatId, quantite }]) :
-// itemId → nombre, une étiquette d'arôme par bouteille
+// itemId → nombre, une étiquette d'arôme et une de bouchon par bouteille
 const besoinsEtiquettes = (bouteilles, index = indexEtiquettes()) => {
     const formats = DB.get('formats') || [];
     const besoins = new Map();
     bouteilles.forEach(b => {
         const quantite = Number(b.quantite) || 0;
         const formatId = resolveCommandeFormat(b, formats)?.format.id || b.formatId;
-        const item = index.bouteilles.get(`${b.aromeId}|${formatId}`);
-        if (item && quantite > 0) besoins.set(item.id, (besoins.get(item.id) || 0) + quantite);
+        [index.bouteilles.get(`${b.aromeId}|${formatId}`), index.bouchon].forEach(item => {
+            if (item && quantite > 0) besoins.set(item.id, (besoins.get(item.id) || 0) + quantite);
+        });
     });
     return besoins;
 };
