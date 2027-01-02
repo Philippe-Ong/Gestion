@@ -6625,6 +6625,32 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 }
 .cpt-check input { width: auto; }
 
+/* Zone dangereuse des Paramètres (v15.6) */
+.settings-card--danger .settings-card-header { border-bottom: 0; }
+.settings-card--danger h3 { color: var(--danger); }
+.reinit-liste { list-style: none; border-top: 1px solid var(--border-light); }
+.reinit-liste li { border-bottom: 1px solid var(--border-light); }
+.reinit-ligne {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+    cursor: pointer;
+}
+.reinit-ligne input { width: auto; flex-shrink: 0; }
+.reinit-nom { flex: 1; min-width: 0; font-weight: 500; }
+.reinit-ligne .text-muted { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.reinit-ligne:has(input:disabled) { opacity: 0.55; cursor: default; }
+.reinit-note { margin: 0 0 8px 26px; font-size: 13px; color: var(--warning); }
+@media (min-width: 769px) { .reinit-ligne { min-height: 34px; } }
+#reinitBtn:disabled { opacity: 0.45; }
+.reinit-erreur { margin-top: 6px; font-size: 13px; color: var(--danger); }
+#reinitForm .cpt-check { margin-bottom: 14px; }
+
 @container cpt (max-width: 1080px) {
     .cpt-stats-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

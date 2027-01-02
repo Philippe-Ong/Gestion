@@ -523,7 +523,7 @@ const v11SettleGroup = (op, result) => {
         if (result.numero && result.numero !== op.provisional && !v11ConfirmLotNumber(op, result.numero, queue)) return;
         if (result.renumerotes?.length && !v11ReporterReservations(result.renumerotes, queue)) return;
         if (Number.isSafeInteger(result.compteur) && result.compteur > compteurLotsConnu()) {
-            try { localStorage.setItem(LOTS_COMPTEUR_KEY, String(result.compteur)); } catch { /* plancher facultatif */ }
+            noterCompteurLots(result.compteur);
         }
     }
     const waiting = new Set(v11PendingRecords(queue.filter(item => !item.blockedReason)).map(c => c.table + '/' + c.recordId));

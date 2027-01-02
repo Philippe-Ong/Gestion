@@ -541,6 +541,12 @@ const compteurLotsConnu = () => {
     const n = parseInt(localStorage.getItem(LOTS_COMPTEUR_KEY) || '', 10);
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
 };
+const noterCompteurLots = (n) => {
+    try {
+        if (n > 0) localStorage.setItem(LOTS_COMPTEUR_KEY, String(n));
+        else localStorage.removeItem(LOTS_COMPTEUR_KEY);
+    } catch { /* plancher facultatif */ }
+};
 const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || [], plancher = compteurLotsConnu()) => {
     let max = plancher;
     const scan = (v) => {

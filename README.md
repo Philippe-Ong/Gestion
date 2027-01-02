@@ -11,6 +11,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 - **📦 Inventaire sans prévision** — Les mentions « prévu » et « après » sont retirées. « À commander » compare seulement le stock actuel au seuil de chaque article ; la fenêtre de production montre toujours ce qui manque.
 - **🍑 Arômes et recettes réunis** — Dans Paramètres, un arôme et sa recette forment une seule fiche : nom, couleur, « Terroir Fribourg » et ingrédients pour 1 litre s’enregistrent ensemble. Supprimer un arôme supprime aussi sa recette. Les recettes existantes sont conservées.
 - **🧾 Recettes aux noms de l’inventaire** — Dans Paramètres, menu « ⋯ » de la carte « Arômes et recettes », « Noms de l’inventaire » propose pour chaque ingrédient l’article actuel (« Sucre » → « Paquet de sucre 1kg », « Hibiscus » → « Infusion hibiscus ») et le renomme dans toutes les recettes en une fois. Les quantités ne changent pas.
+- **⚠️ Zone dangereuse** — En bas des Paramètres, « Remettre à zéro… » efface au choix l’inventaire, le stock et son historique, les commandes et BL, l’hygiène, le pointage, la comptabilité, les clients, les arômes, les employés ou les tâches, et fait repartir les numéros de lot, de commande et de BL. Le mot de passe est redemandé et une sauvegarde est proposée. Un numéro encore utilisé par une fiche conservée n’est jamais redonné.
 - **🧾 Pièce comptable dans la fiche** — La liste de l’Inventaire ne montre plus la pièce comptable ; elle reste dans la fiche de l’article et dans « Prix d’achat et pièce comptable ».
 - **🏷️ Étiquettes** — Les étiquettes « Noël » sont reliées à l’arôme « Orange sanguine et cannelle » et retirées à ses livraisons. La grille de l’Inventaire montre aussi les étiquettes sans arôme reconnu. Le seuil commun passe de 250 à 100.
 
@@ -300,7 +301,7 @@ L’application web est emballée via **Capacitor 8**. Le code source reste à l
 | `app-commandes.js`, `app-commandes-livraison.js`, `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Commandes ; livraison d’une commande ; BL ; export PDF et Excel des BL ; factures |
 | `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-inventaire-excel.js` | Production ; hygiène ; inventaire ; inventaire comptable Excel |
 | `app-modeles.js` | Modèles Excel (BL, facture, comptabilité) rangés dans Firestore : lecture, copie de l’appareil, import |
-| `app-pointage.js`, `app-pointage-import.js`, `app-parametres.js`, `app-sauvegardes.js` | Pointage ; import Excel des heures ; paramètres ; sauvegarde et restauration |
+| `app-pointage.js`, `app-pointage-import.js`, `app-parametres.js`, `app-sauvegardes.js`, `app-reinitialisation.js` | Pointage ; import Excel des heures ; paramètres ; sauvegarde et restauration |
 | `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité : vues ; saisie et exercices ; import et export Excel |
 | `app.js` | Démarrage, authentification et cycle de vie de la session (chargé en dernier) |
 | `tests/` | Tests Node et instantanés (`npm test`) |

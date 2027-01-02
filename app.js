@@ -43,6 +43,15 @@ if (!window.__v11OnlineListenerRegistered) {
 // Authentification — Login / Logout
 // =============================================================================
 
+// Erreurs Firebase en français, sans révéler l'email technique
+const messageErreurAuth = (code = '') => {
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') return 'Mot de passe incorrect.';
+    if (code === 'auth/too-many-requests') return 'Trop de tentatives. Réessayez plus tard.';
+    if (code === 'auth/network-request-failed' || code === 'auth/internal-error') return 'Erreur réseau. Vérifiez votre connexion.';
+    if (code === 'auth/invalid-email') return 'Identifiant invalide.';
+    return 'Erreur de connexion. Vérifiez votre mot de passe et votre réseau.';
+};
+
 // Connexion : appelée depuis le formulaire de l'écran de verrouillage.
 // Lit le mot de passe saisi, appelle Firebase Auth (email technique fixe),
 // affiche les erreurs en français sans révéler l'adresse email.
@@ -93,21 +102,8 @@ window.handleLogin = async () => {
         passwordInput.focus();
         passwordInput.select();
 
-        // Traduire les erreurs Firebase en français sans révéler l'email technique
         const code = e?.code || '';
-        let message;
-        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
-            message = 'Mot de passe incorrect.';
-        } else if (code === 'auth/too-many-requests') {
-            message = 'Trop de tentatives. Réessayez plus tard.';
-        } else if (code === 'auth/network-request-failed' || code === 'auth/internal-error') {
-            message = 'Erreur réseau. Vérifiez votre connexion.';
-        } else if (code === 'auth/invalid-email') {
-            message = 'Identifiant invalide.';
-        } else {
-            message = 'Erreur de connexion. Vérifiez votre mot de passe et votre réseau.';
-        }
-        if (errorEl) { errorEl.textContent = message; errorEl.style.display = 'block'; }
+        if (errorEl) { errorEl.textContent = messageErreurAuth(code); errorEl.style.display = 'block'; }
         console.error('[Login]', code, e?.message);
     }
 };
@@ -301,6 +297,7 @@ const resetAppSession = () => {
 
     // 2. Arrêt des listeners temps réel et debounce
     v11StopAllListeners();
+    arreterCompteurLots();
     V11._bootPromise = null;
     V11._syncIssues.clear();
     V11._lastConfirmedAt = null;
@@ -412,6 +409,7 @@ const bootLocal = () => {
 const bootFirebaseSync = async () => {
     // V11 flow: migration + real-time listeners
     await v11BootFirebase();
+    suivreCompteurLots();
     await prechargerModeles();
     await demarrerSauvegardes();
 };

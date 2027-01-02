@@ -134,6 +134,7 @@ const FENETRES = [
     ['arome', "showAromeModal('a3')"],
     ['arome-sans-recette', "showAromeModal('a4')"],
     ['arome-nouveau', 'showAromeModal()'],
+    ['reinitialisation', 'showReinitialisationModal()'],
     ['recettes-noms', 'showRecettesNomsModal()'],
     ['inventaire-article', "showInventaireModal('consommable', 'i2')"],
     ['inventaire-lots', "showInventaireLotsModal('i2')"],

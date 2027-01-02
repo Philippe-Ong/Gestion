@@ -47,7 +47,7 @@ python -m http.server 8000
 | `app-commandes.js`, `app-commandes-livraison.js` | Orders and archives; delivery transaction and modal. |
 | `app-livraisons.js`, `app-bl-export.js`, `app-factures.js` | Delivery notes; BL PDF/Excel export; invoices. |
 | `app-production.js`, `app-hygiene.js`, `app-inventaire.js`, `app-etiquettes.js`, `app-inventaire-excel.js` | Production; hygiene; inventory; labels; accounting inventory workbook. |
-| `app-parametres.js`, `app-sauvegardes.js` | Settings; JSON backups, weekly copy into a PC folder and reminder. |
+| `app-parametres.js`, `app-sauvegardes.js`, `app-reinitialisation.js` | Settings; JSON backups, weekly copy into a PC folder and reminder; danger zone (password-protected resets). |
 | `app-compta.js`, `app-compta-saisie.js`, `app-compta-excel.js` | Comptabilité: views; entries and fiscal years; workbook import/export. |
 | `app.js` | Global listeners, authentication, session lifecycle and startup. Loaded last. |
 | `tests/`, `eslint.config.mjs` | Node tests and snapshots; ESLint configuration. |

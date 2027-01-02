@@ -1,0 +1,159 @@
+<title>Remettre à zéro
+</title>
+<form id="reinitForm" data-no-submit="">
+<label class="reinit-ligne reinit-tout">
+<input type="checkbox" id="reinitTout" data-change="reinit-tout">
+<span class="reinit-nom">Tout sélectionner
+</span>
+</label>
+<ul class="reinit-liste">
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="inventaire" data-change="reinit-choix">
+<span class="reinit-nom">Inventaire
+</span>
+<span class="text-muted" data-compte="inventaire">15 articles
+</span>
+</label>
+<p class="reinit-note" data-note="inventaire" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="lots" data-change="reinit-choix">
+<span class="reinit-nom">Stock et historique
+</span>
+<span class="text-muted" data-compte="lots">8 lots, 5 mouvements
+</span>
+</label>
+<p class="reinit-note" data-note="lots" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="commandes" data-change="reinit-choix">
+<span class="reinit-nom">Commandes et BL
+</span>
+<span class="text-muted" data-compte="commandes">7 commandes, 2 BL
+</span>
+</label>
+<p class="reinit-note" data-note="commandes" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="hygiene" data-change="reinit-choix" disabled>
+<span class="reinit-nom">Hygiène
+</span>
+<span class="text-muted" data-compte="hygiene">0 contrôle
+</span>
+</label>
+<p class="reinit-note" data-note="hygiene" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="pointages" data-change="reinit-choix">
+<span class="reinit-nom">Pointage
+</span>
+<span class="text-muted" data-compte="pointages">6 plages
+</span>
+</label>
+<p class="reinit-note" data-note="pointages" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="compta" data-change="reinit-choix">
+<span class="reinit-nom">Comptabilité
+</span>
+<span class="text-muted" data-compte="compta">1 exercice, 7 écritures
+</span>
+</label>
+<p class="reinit-note" data-note="compta" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="clients" data-change="reinit-choix">
+<span class="reinit-nom">Clients
+</span>
+<span class="text-muted" data-compte="clients">3 clients
+</span>
+</label>
+<p class="reinit-note" data-note="clients" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="aromes" data-change="reinit-choix">
+<span class="reinit-nom">Arômes et recettes
+</span>
+<span class="text-muted" data-compte="aromes">4 arômes, 3 recettes
+</span>
+</label>
+<p class="reinit-note" data-note="aromes" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="employees" data-change="reinit-choix">
+<span class="reinit-nom">Employés
+</span>
+<span class="text-muted" data-compte="employees">3 employés
+</span>
+</label>
+<p class="reinit-note" data-note="employees" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="todos" data-change="reinit-choix">
+<span class="reinit-nom">Tâches de l’accueil
+</span>
+<span class="text-muted" data-compte="todos">2 tâches
+</span>
+</label>
+<p class="reinit-note" data-note="todos" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="numerosLots" data-change="reinit-choix">
+<span class="reinit-nom">Numéros de lot
+</span>
+<span class="text-muted" data-compte="numerosLots">
+</span>
+</label>
+<p class="reinit-note" data-note="numerosLots" role="status" hidden>
+</p>
+</li>
+<li>
+<label class="reinit-ligne">
+<input type="checkbox" name="partie" value="numerosDocuments" data-change="reinit-choix">
+<span class="reinit-nom">Numéros de commande et de BL
+</span>
+<span class="text-muted" data-compte="numerosDocuments">
+</span>
+</label>
+<p class="reinit-note" data-note="numerosDocuments" role="status" hidden>
+</p>
+</li>
+</ul>
+<label class="cpt-check">
+<input type="checkbox" id="reinitSauvegarde" checked> Enregistrer une sauvegarde avant
+</label>
+<div class="form-group">
+<label for="reinitMotDePasse">Mot de passe de l’application
+</label>
+<input type="password" id="reinitMotDePasse" autocomplete="current-password" required>
+<p id="reinitErreur" class="reinit-erreur" role="alert" hidden>
+</p>
+</div>
+</form>
+<footer>
+<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+</button>
+<button type="button" class="btn btn-danger" id="reinitBtn" data-click="reinitialiser" disabled>Effacer définitivement
+</button>
+</footer>

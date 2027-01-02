@@ -447,7 +447,8 @@ ${[
         parametresCarteClients(DB.get('clients') || []),
         parametresCarteModeles(),
         parametresCarteSauvegarde(v11GetQueue().filter(op => op.blockedReason)),
-        parametresCarteCompte()
+        parametresCarteCompte(),
+        parametresCarteDanger()
     ].join('\n\n')}
         </div>
     `;
