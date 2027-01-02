@@ -76,6 +76,14 @@ const PAGES = [
         choisirPosteProduction(plein);
         choisirPosteProduction(vide);
     })()`],
+    ['production-en-plus-cuves', 'production', {}, {}, `(() => {
+        navigateTo('production');
+        productionEnPlusOuvert = true;
+        productionBouteillesEnPlus = { 'a1|f2': 56 };
+        productionSelectedCommandes = new Set();
+        computeProductionPlan();
+        basculerCasseroleProduction(productionPlannerState.brassins[0].key);
+    })()`],
     ['production-volumes-regles', 'production', {}, {}, `(() => {
         navigateTo('production');
         const b = productionPlannerState.brassins.find(x => x.recipients.length > 1);

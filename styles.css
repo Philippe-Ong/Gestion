@@ -1158,6 +1158,11 @@ input[type="checkbox"] {
     font-variant-numeric: tabular-nums;
 }
 
+/* Mode Commandes : bouteilles en plus (v15.7), titre au style des « Plages de la semaine » */
+.prod-en-plus { margin-bottom: 22px; }
+.prod-en-plus-actions { display: flex; justify-content: flex-end; }
+.prod-recipient-bascule { align-self: flex-start; }
+
 /* Planning de l'atelier */
 .prod-fournees {
     display: grid;
@@ -1227,6 +1232,7 @@ input[type="checkbox"] {
     font-size: 12px;
     color: var(--text-light);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .prod-recipient-head .btn { min-height: 30px; padding: 0 12px; font-size: 12px; }
 .prod-fill {
@@ -3041,6 +3047,7 @@ input[type="checkbox"] {
 /* Plages de la semaine : bloc repliable, présenté comme « Équipement » dans l'Inventaire */
 .ptg-plages { margin-bottom: 22px; }
 .ptg-plages-summary,
+.prod-en-plus-summary,
 .inv-equip-summary {
     display: flex;
     align-items: center;
@@ -3054,10 +3061,13 @@ input[type="checkbox"] {
     color: var(--text);
 }
 .ptg-plages-summary::-webkit-details-marker,
+.prod-en-plus-summary::-webkit-details-marker,
 .inv-equip-summary::-webkit-details-marker { display: none; }
 .ptg-plages-summary::after,
+.prod-en-plus-summary::after,
 .inv-equip-summary::after { content: '▸'; margin-left: auto; color: var(--text-light); transition: transform 0.15s; }
 .ptg-plages[open] .ptg-plages-summary::after,
+.prod-en-plus[open] .prod-en-plus-summary::after,
 .inv-equip[open] .inv-equip-summary::after { transform: rotate(90deg); }
 
 /* Listes : en cours, plages de la semaine (total du jour sur la ligne du titre, même sur téléphone) */

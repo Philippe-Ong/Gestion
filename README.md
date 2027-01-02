@@ -9,6 +9,8 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 ### Nouveautés v15.7
 
 - **📐 Paramètres alignés** — Sur ordinateur, « Employés » et « Arômes et recettes » occupent toute la largeur, comme les autres cartes. Les mentions « Terroir Fribourg » et « Inactif » qui passent à la ligne s’alignent sous le nom.
+- **🍾 Bouteilles en plus** — Dans Production, onglet « Commandes », le bloc « Bouteilles en plus » ajoute au plan des bouteilles qui ne sont dans aucune commande, par arôme et par format. Elles sont brassées avec celles des commandes et sortent de la saisie une fois produites.
+- **🫙 Cuve à la place de la casserole** — Dans un brassin réparti entre une cuve et une casserole, « Remplacer par une cuve » partage le volume entre deux cuves ; « Remettre la casserole » revient en arrière.
 
 ### Nouveautés v15.6
 

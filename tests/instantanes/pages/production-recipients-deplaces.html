@@ -122,6 +122,107 @@
 </ul>
 </div>
 </section>
+<details class="prod-en-plus" data-toggle="production-en-plus">
+<summary class="prod-en-plus-summary">
+<span>Bouteilles en plus
+</span>
+<span class="stock-section-meta" id="prodEnPlusResume">
+</span>
+</summary>
+<div class="stock-group prod-manual" id="productionManual">
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f1" data-format-cl="25" aria-label="Hibiscus 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f2" data-format-cl="50" aria-label="Hibiscus 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f3" data-format-cl="100" aria-label="Hibiscus 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Hibiscus">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>Menthe
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f1" data-format-cl="25" aria-label="Menthe 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f2" data-format-cl="50" aria-label="Menthe 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f3" data-format-cl="100" aria-label="Menthe 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Menthe">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>Pêche
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f1" data-format-cl="25" aria-label="Pêche 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f2" data-format-cl="50" aria-label="Pêche 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f3" data-format-cl="100" aria-label="Pêche 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Pêche">0,0 L
+</output>
+</div>
+</div>
+</div>
+<div class="prod-en-plus-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="production-manual-reset">Tout remettre à zéro
+</button>
+</div>
+</details>
 <div id="productionResults">
 <section class="stock-section" id="productionAtelier" aria-labelledby="prodAtelierTitle">
 <div class="stock-section-head">
@@ -307,6 +408,8 @@
 </div>
 <div class="prod-recipient-bt" data-role="bouteilles">2 × 25cl · 1 × 50cl
 </div>
+<button type="button" class="btn btn-sm btn-secondary prod-recipient-bascule" data-click="production-casserole" data-brassin="menthe">Remplacer par une cuve
+</button>
 <ul class="ingredient-list prod-ingredients" data-role="ingredients">
 <li>
 <span>Eau

@@ -15,6 +15,9 @@ let productionSelectedCommandes = null; // Set des commandes retenues ; null = t
 let productionFocusTarget = null; // 'selectAll' | 'deselectAll' | commandeId
 let productionMode = null; // 'auto' | 'manuel' — initialisé paresseusement depuis le filtre persistant
 let productionManualQuantities = {}; // { `${aromeId}|${formatId}`: nombre de bouteilles }
+let productionBouteillesEnPlus = {}; // mode auto : bouteilles hors commande, mêmes clés que ci-dessus
+let productionEnPlusOuvert = false; // bloc « Bouteilles en plus » déplié
+let productionCuvesSeules = new Set(); // brassins dont la casserole est remplacée par une cuve (clés)
 let productionVolumes = {}; // litres réglés au curseur : { [clé du brassin]: [litres par récipient] }
 let productionAffectations = null;
 let productionPosteSelectionne = null;
@@ -69,6 +72,13 @@ const getProductionRecipients = (litresTotal) => {
     }
 
     return distributeBalancedCuves(litres);
+};
+
+// Récipients d'un brassin ; `cuvesSeules` : sa casserole est remplacée par une cuve (v15.7)
+const recipientsBrassin = (volume, cuvesSeules) => {
+    const recipients = getProductionRecipients(volume);
+    const remplacer = cuvesSeules && recipients.some(r => r.type === 'casserole');
+    return { recipients: remplacer ? distributeBalancedCuves(volume) : recipients, ...(remplacer ? { casseroleRemplacee: true } : {}) };
 };
 
 const calculerIngredientsRecipient = (recette, litres) => {
@@ -177,9 +187,9 @@ const besoinsProduction = (formats) => {
     return { besoins, besoinDe };
 };
 
-// Mode manuel : bouteilles saisies par « idArôme|idFormat »
-const ajouterBesoinsManuels = (besoinDe, manuel, aromes, formats) => {
-    Object.entries(manuel).forEach(([key, qty]) => {
+// Bouteilles saisies par « idArôme|idFormat » : mode manuel, ou en plus des commandes (enPlus)
+const ajouterBesoinsSaisis = (besoinDe, saisie, aromes, formats, enPlus = false) => {
+    Object.entries(saisie).forEach(([key, qty]) => {
         const quantite = Math.max(0, parseInt(qty, 10) || 0);
         const sep = key.indexOf('|');
         if (quantite <= 0 || sep < 0) return;
@@ -189,6 +199,7 @@ const ajouterBesoinsManuels = (besoinDe, manuel, aromes, formats) => {
         const b = besoinDe(arome, format);
         b.demande += quantite;
         b.aProduire += quantite;
+        if (enPlus) b.enPlus = quantite;
     });
 };
 
@@ -219,7 +230,7 @@ const ajouterBesoinsCommandes = (besoinDe, plan, selection) => {
 
 // Un brassin par arôme : formats du plus petit au plus grand, volume arrondi au
 // demi-litre supérieur, commandes couvertes par date de livraison, récipients
-const brassinProduction = ([key, liste], recettes) => {
+const brassinProduction = ([key, liste], recettes, cuvesSeules) => {
     const arome = liste[0].arome;
     liste.sort((a, b) => a.contenanceCl - b.contenanceCl);
     const litres = Math.round(liste.reduce((s, b) => s + b.aProduire * b.contenanceCl / 100, 0) * 1000) / 1000;
@@ -240,12 +251,12 @@ const brassinProduction = ([key, liste], recettes) => {
         commandes: cmds,
         dateEcheance: cmds[0]?.commande.dateLivraison || '',
         echeance: cmds.length ? twinDaysUntil(cmds[0].commande.dateLivraison) : null,
-        recipients: getProductionRecipients(volume)
+        ...recipientsBrassin(volume, cuvesSeules?.has(key))
     };
 };
 
 // Brassins triés par échéance, puis par volume décroissant
-const brassinsProduction = (besoins, recettes) => {
+const brassinsProduction = (besoins, recettes, cuvesSeules) => {
     const parArome = new Map();
     besoins.forEach(b => {
         if (b.aProduire <= 0) return;
@@ -253,7 +264,7 @@ const brassinsProduction = (besoins, recettes) => {
         if (!parArome.has(k)) parArome.set(k, []);
         parArome.get(k).push(b);
     });
-    return [...parArome.entries()].map(e => brassinProduction(e, recettes))
+    return [...parArome.entries()].map(e => brassinProduction(e, recettes, cuvesSeules))
         .sort((a, b) => (a.echeance ?? 9999) - (b.echeance ?? 9999) || b.volume - a.volume);
 };
 
@@ -286,18 +297,19 @@ const appliquerReglagesProduction = (brassins, postes, volumes, destinations) =>
     brassins.forEach(majRecipientsBrassin);
 };
 
-const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, volumes = {}, affectations = null, referenceDate = new Date(), attribution = null } = {}) => {
+const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, enPlus = {}, cuvesSeules = null, volumes = {}, affectations = null, referenceDate = new Date(), attribution = null } = {}) => {
     const aromes = DB.get('aromes') || [];
     const formats = DB.get('formats') || [];
     const { besoins, besoinDe } = besoinsProduction(formats);
     let commandes = [];
     if (mode === 'manuel') {
-        ajouterBesoinsManuels(besoinDe, manuel, aromes, formats);
+        ajouterBesoinsSaisis(besoinDe, manuel, aromes, formats);
     } else {
         commandes = ajouterBesoinsCommandes(besoinDe, (attribution || planAttributionCommandes(referenceDate)).plan, selection);
+        ajouterBesoinsSaisis(besoinDe, enPlus, aromes, formats, true);
     }
 
-    const brassins = brassinsProduction(besoins, DB.get('recettes') || []);
+    const brassins = brassinsProduction(besoins, DB.get('recettes') || [], cuvesSeules);
     const fournees = planifierAtelier(brassins);
     const postes = new Map(fournees.flatMap(f => [...f.cuves, ...f.casseroles]).map(p => [productionPosteId(p), p]));
     const cleAffectations = JSON.stringify(brassins.map(b => [b.key, b.volume, b.recipients.length]));
@@ -348,6 +360,8 @@ const computeProductionPlan = () => {
         mode: productionMode === 'manuel' ? 'manuel' : 'auto',
         selection: productionSelectedCommandes,
         manuel: productionManualQuantities,
+        enPlus: productionBouteillesEnPlus,
+        cuvesSeules: productionCuvesSeules,
         volumes: productionVolumes,
         affectations: productionAffectations
     });
@@ -412,31 +426,23 @@ const productionCommandesHtml = (plan) => {
         </section>`;
 };
 
-// Mode manuel : une ligne par arôme actif, un champ par format actif
-const productionManualHtml = () => {
+// Saisie de bouteilles : une ligne par arôme actif, un champ par format actif
+const productionSaisieHtml = (quantites) => {
     const aromesActifs = getActive('aromes');
     const formatsActifs = trierFormatsProduction(getActive('formats'));
-    if (aromesActifs.length === 0 || formatsActifs.length === 0) {
-        return `<section class="stock-section"><div class="commande-empty">Aucun arôme ou format actif.</div></section>`;
-    }
+    if (aromesActifs.length === 0 || formatsActifs.length === 0) return '';
     return `
-        <section class="stock-section" aria-labelledby="prodManualTitle">
-            <div class="stock-section-head">
-                <h2 class="stock-section-title" id="prodManualTitle">Bouteilles à produire</h2>
-                <span class="stock-section-meta">Pour le stock, sans lien avec les commandes</span>
-                <button type="button" class="btn btn-sm btn-secondary stock-section-action" data-click="production-manual-reset">Tout remettre à zéro</button>
-            </div>
             <div class="stock-group prod-manual" id="productionManual">
                 ${aromesActifs.map(arome => {
                     const litres = formatsActifs.reduce((total, f) => total
-                        + (productionManualQuantities[`${arome.id}|${f.id}`] || 0) * productionFormatCl(f) / 100, 0);
+                        + (quantites[`${arome.id}|${f.id}`] || 0) * productionFormatCl(f) / 100, 0);
                     return `
                     <div class="prod-manual-row">
                         <span class="prod-manual-arome"><span class="aroma-tile-dot" style="background:${safeColor(arome.couleur)}"></span>${escapeHtml(arome.nom)}</span>
                         <div class="prod-manual-fields">
                             ${formatsActifs.map(format => {
                                 const key = `${arome.id}|${format.id}`;
-                                const val = productionManualQuantities[key];
+                                const val = quantites[key];
                                 return `
                                   <label class="prod-manual-field">
                                     <span>${escapeHtml(format.nom)}</span>
@@ -454,8 +460,55 @@ const productionManualHtml = () => {
                         </div>
                     </div>`;
                 }).join('')}
-            </div>
+            </div>`;
+};
+
+const productionManualHtml = () => {
+    const saisie = productionSaisieHtml(productionManualQuantities);
+    if (!saisie) return `<section class="stock-section"><div class="commande-empty">Aucun arôme ou format actif.</div></section>`;
+    return `
+        <section class="stock-section" aria-labelledby="prodManualTitle">
+            <div class="stock-section-head">
+                <h2 class="stock-section-title" id="prodManualTitle">Bouteilles à produire</h2>
+                <span class="stock-section-meta">Pour le stock, sans lien avec les commandes</span>
+                <button type="button" class="btn btn-sm btn-secondary stock-section-action" data-click="production-manual-reset">Tout remettre à zéro</button>
+            </div>${saisie}
         </section>`;
+};
+
+// Mode auto : bouteilles à produire en plus des commandes (v15.7), bloc replié
+const productionEnPlusResume = () => {
+    const total = Object.values(productionBouteillesEnPlus).reduce((s, n) => s + n, 0);
+    return total ? `${twinFmtInt(total)} bt` : '';
+};
+const productionEnPlusHtml = () => {
+    const saisie = productionSaisieHtml(productionBouteillesEnPlus);
+    if (!saisie) return '';
+    return `
+        <details class="prod-en-plus"${productionEnPlusOuvert ? ' open' : ''} data-toggle="production-en-plus">
+            <summary class="prod-en-plus-summary"><span>Bouteilles en plus</span><span class="stock-section-meta" id="prodEnPlusResume">${escapeHtml(productionEnPlusResume())}</span></summary>${saisie}
+            <div class="prod-en-plus-actions"><button type="button" class="btn btn-sm btn-secondary" data-click="production-manual-reset">Tout remettre à zéro</button></div>
+        </details>`;
+};
+
+// Quantités saisies du mode affiché
+const productionQuantitesSaisies = () => (productionMode === 'manuel' ? productionManualQuantities : productionBouteillesEnPlus);
+
+const reinitialiserSaisieProduction = () => {
+    if (productionMode === 'manuel') productionManualQuantities = {};
+    else productionBouteillesEnPlus = {};
+    productionVolumes = {};
+    productionAffectations = null;
+    renderProduction();
+};
+
+// Casserole d'un brassin remplacée par une cuve, ou remise (v15.7)
+const basculerCasseroleProduction = (brassinKey) => {
+    if (!productionCuvesSeules.delete(brassinKey)) productionCuvesSeules.add(brassinKey);
+    delete productionVolumes[brassinKey];
+    productionAffectations = null;
+    refreshProductionResults();
+    [...document.querySelectorAll('[data-click="production-casserole"]')].find(el => el.dataset.brassin === brassinKey)?.focus();
 };
 
 const productionAtelierHtml = (plan) => {
@@ -503,6 +556,8 @@ const productionAtelierHtml = (plan) => {
 };
 
 const productionRecipientHtml = (b, r, index) => {
+    const bascule = b.casseroleRemplacee && index === b.recipients.length - 1 ? 'Remettre la casserole'
+        : !b.casseroleRemplacee && b.recipients.length > 1 && r.posteKind === 'casserole' ? 'Remplacer par une cuve' : '';
     const fill = r.capacite > 0 ? Math.round((r.litres / r.capacite) * 100) : 0;
     const bouteilles = b.besoins.filter(x => r.bouteilles[x.format.id] > 0)
         .map(x => `${twinFmtInt(r.bouteilles[x.format.id])} × ${x.formatNom}`).join(' · ');
@@ -521,7 +576,8 @@ const productionRecipientHtml = (b, r, index) => {
                        data-brassin="${escapeHtml(b.key)}" data-recipient-index="${index}"
                        aria-label="${escapeHtml(`Litres dans ${prodPosteLabel(r)}`)}">
             </div>` : ''}
-            <div class="prod-recipient-bt" data-role="bouteilles">${escapeHtml(bouteilles || '—')}</div>
+            <div class="prod-recipient-bt" data-role="bouteilles">${escapeHtml(bouteilles || '—')}</div>${bascule ? `
+            <button type="button" class="btn btn-sm btn-secondary prod-recipient-bascule" data-click="production-casserole" data-brassin="${escapeHtml(b.key)}">${bascule}</button>` : ''}
             ${r.ingredients.length ? `
             <ul class="ingredient-list prod-ingredients" data-role="ingredients">${prodIngredientsHtml(r.ingredients)}</ul>` : ''}
         </li>`;
@@ -545,7 +601,7 @@ const productionBrassinHtml = (b) => {
                     aria-label="${escapeHtml(`Produire tout le brassin ${b.aromeNom}`)}">${b.recipients.length > 1 ? 'Produire tout' : 'Produire'}</button>
             </div>
             <div class="prod-brassin-meta">
-                <span class="prod-brassin-formats">${escapeHtml(b.besoins.map(x => `${twinFmtInt(x.aProduire)} × ${x.formatNom}`).join(' · '))}</span>
+                <span class="prod-brassin-formats">${escapeHtml(b.besoins.map(x => `${twinFmtInt(x.aProduire)} × ${x.formatNom}${x.enPlus ? ` (dont ${twinFmtInt(x.enPlus)} en plus)` : ''}`).join(' · '))}</span>
                 ${etat}
                 ${b.dateEcheance ? prodEcheanceHtml(b.dateEcheance) : ''}
             </div>
@@ -800,7 +856,7 @@ const renderProduction = () => {
     const plan = computeProductionPlan();
     safeRender(`
         ${toolbar}
-        ${productionMode === 'manuel' ? productionManualHtml() : productionCommandesHtml(plan)}
+        ${productionMode === 'manuel' ? productionManualHtml() : productionCommandesHtml(plan) + productionEnPlusHtml()}
         <div id="productionResults">${productionResultsHtml(plan)}</div>
     `);
     attacherProductionEvents();
@@ -857,12 +913,15 @@ const attacherProductionEvents = () => {
             const key = e.target.dataset.manualKey;
             if (!key) return;
             const v = Math.max(0, parseInt(e.target.value, 10) || 0);
-            if (v > 0) productionManualQuantities[key] = v;
-            else delete productionManualQuantities[key];
+            const quantites = productionQuantitesSaisies();
+            if (v > 0) quantites[key] = v;
+            else delete quantites[key];
             const ligne = e.target.closest('.prod-manual-row');
             const litres = [...ligne.querySelectorAll('[data-manual-key]')].reduce((total, champ) => total
-                + (productionManualQuantities[champ.dataset.manualKey] || 0) * Number(champ.dataset.formatCl) / 100, 0);
+                + (quantites[champ.dataset.manualKey] || 0) * Number(champ.dataset.formatCl) / 100, 0);
             ligne.querySelector('output').textContent = prodFmtL(litres);
+            const resume = document.getElementById('prodEnPlusResume');
+            if (resume) resume.textContent = productionEnPlusResume();
             refreshProductionResults();
         });
     });
@@ -1576,6 +1635,7 @@ const validerProduction = async (event) => {
     const brassinKey = form.dataset.brassin;
     const { producedByFormat, totalBouteilles, litresProduit } = productionSaisie(form);
     const commandeIds = [...form.querySelectorAll('#prodModalCommandes input[data-commande-id]:checked')].map(i => i.dataset.commandeId);
+    const besoinsPlan = productionPlannerState?.brassins.find(b => b.key === brassinKey)?.besoins || [];
     if (producedByFormat.length === 0) {
         showToast('Veuillez saisir au moins une quantité produite', 'warning');
         return;
@@ -1593,6 +1653,13 @@ const validerProduction = async (event) => {
         if (arome) {
             producedByFormat.forEach(({ format, quantite }) => {
                 const key = `${arome.id}|${format.id}`;
+                // Mode auto : la production couvre d'abord les commandes, le reste sort des bouteilles en plus
+                const besoin = besoinsPlan.find(x => x.format.id === format.id);
+                if (besoin?.enPlus && productionBouteillesEnPlus[key]) {
+                    const aGarder = Math.min(besoin.enPlus, besoin.aProduire - quantite);
+                    if (aGarder > 0) productionBouteillesEnPlus[key] = aGarder;
+                    else delete productionBouteillesEnPlus[key];
+                }
                 if (!productionManualQuantities[key]) return;
                 const reste = productionManualQuantities[key] - quantite;
                 if (reste > 0) productionManualQuantities[key] = reste;
@@ -1600,6 +1667,7 @@ const validerProduction = async (event) => {
             });
         }
         delete productionVolumes[brassinKey];
+        productionCuvesSeules.delete(brassinKey);
 
         const cmds = result.commandes.length ? ` · ${result.commandes.map(c => `#${c.numero}`).join(', ')} produite${result.commandes.length > 1 ? 's' : ''}` : '';
         showToast(`Production en attente de synchronisation · ${totalBouteilles} bt, lot provisoire #${formatLotNumero(result.numLot)}${cmds}`, 'warning');
