@@ -1,0 +1,65 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/e1",
+   "donnees": {
+    "record": {
+     "id": "e1",
+     "nom": "Etiquette 25cl Noël",
+     "quantite": 100,
+     "unite": "pcs",
+     "seuilAlerte": 0,
+     "categorie": "consommable",
+     "type": "emballage"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/e1",
+   "donnees": {
+    "record": {
+     "id": "e1",
+     "nom": "Etiquette 25cl Noël",
+     "quantite": 100,
+     "unite": "pcs",
+     "seuilAlerte": 250,
+     "categorie": "consommable",
+     "type": "emballage"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  }
+ ],
+ "local": {
+  "inventaire": {
+   "ajoutees": [
+    {
+     "id": "e1",
+     "nom": "Etiquette 25cl Noël",
+     "quantite": 100,
+     "unite": "pcs",
+     "seuilAlerte": 250,
+     "categorie": "consommable",
+     "type": "emballage"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Article enregistré",
+  "success : Article enregistré"
+ ],
+ "erreurs": []
+}

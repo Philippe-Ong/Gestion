@@ -11,7 +11,7 @@ const CONSTANTS = {
     DLV_WARN_DAYS: 7,          // DLV warning threshold in days (« DLV proche »)
     POINTAGE_OUVERT_MAX_H: 16, // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
     BL_ARCHIVAGE_MOIS: 1,      // un BL passe seul dans les archives ce nombre de mois après sa date
-    ETIQUETTE_SEUIL: 250,      // seuil d'alerte d'une étiquette sans seuil choisi (v15.4)
+    ETIQUETTE_SEUIL: 100,      // seuil d'alerte d'une étiquette sans seuil choisi (v15.6)
     SAUVEGARDE_JOURS: 7        // copie automatique et rappel de sauvegarde (v15.5)
 };
 

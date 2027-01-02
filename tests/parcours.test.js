@@ -556,6 +556,23 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    // Fiche d'une étiquette enregistrée sans toucher au seuil commun : il n'est pas figé dessus
+    'etiquette-seuil-commun': async (s) => {
+        s.evaluer("DB.set('inventaire', [...DB.get('inventaire'), { id: 'e1', nom: 'Etiquette 25cl Noël', quantite: 100, unite: 'pcs', seuilAlerte: 0, categorie: 'consommable', type: 'emballage' }])");
+        await s.attendre(20);
+        s.evaluer("showInventaireModal('consommable', 'e1')");
+        assert.equal(s.evaluer("document.getElementById('invSeuil').getAttribute('value')"), '100');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        const fiche = () => s.evaluer("JSON.stringify((({ seuilAlerte, sansAlerte }) => ({ seuilAlerte, sansAlerte }))(DB.get('inventaire').find(i => i.id === 'e1')))");
+        assert.equal(fiche(), '{"seuilAlerte":0}');
+        s.evaluer("showInventaireModal('consommable', 'e1')");
+        await s.saisir('#invSeuil', '250');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        assert.equal(fiche(), '{"seuilAlerte":250}');
+        await envoyer(s);
+    },
     // Recettes aux anciens noms, inventaire aux noms du classeur : chaque ingrédient est relié
     // à l'article actuel, un choix est changé à la main, un absent est ajouté à l'inventaire
     'recettes-noms-inventaire': async (s) => {

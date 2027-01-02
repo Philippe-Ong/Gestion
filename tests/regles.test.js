@@ -219,9 +219,9 @@ test('étiquettes : le nom désigne un seul arôme et un format, ou le bouchon',
     assert.deepEqual(lien('Autocollant rond', { etiquette: 'a3|f25' }), { aromeId: 'a3', formatId: 'f25' });
 });
 
-test('étiquettes : alerte sous 250 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
+test('étiquettes : alerte sous 100 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
     const seuil = (item) => app.evaluer(`invSeuil(${JSON.stringify({ nom: 'Etiquette 25cl poire', unite: 'pcs', ...item })})`);
-    assert.equal(seuil({}), 250);
+    assert.equal(seuil({}), 100);
     assert.equal(seuil({ seuilAlerte: 40 }), 40);
     assert.equal(seuil({ seuilAlerte: 0, sansAlerte: true }), 0);
     assert.equal(seuil({ nom: 'Bouteilles 25cl' }), 0);

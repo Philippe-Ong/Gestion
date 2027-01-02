@@ -1647,6 +1647,8 @@ const modifierArticleInventaire = (item, form, formData, { nom, urlAchat, type }
     appliquerChoixEtiquette(item, formData);
     if (isEtiquette(item) && seuil === 0) item.sansAlerte = true;
     else delete item.sansAlerte;
+    // Seuil commun laissé tel quel : non enregistré, il suit la valeur commune
+    if (isEtiquette(item) && seuil === CONSTANTS.ETIQUETTE_SEUIL) item.seuilAlerte = 0;
     // Champ « Bouteille vide » retiré (v14.7, choix de Philippe) : l'atelier 3D
     // déduit la taille du nom
     delete item.bouteilleCl;
