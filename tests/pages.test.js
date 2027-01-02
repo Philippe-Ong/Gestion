@@ -103,6 +103,8 @@ const PAGES = [
     ['parametres-conflits', 'parametres', {}, { thecol_v11_queue: fileAvecConflits() }]
 ];
 
+const PIECE_EXEMPLE = "DB.setMany({ inventaire: DB.get('inventaire').map(i => (i.id === 'i2' ? { ...i, refPiece: '45', refAnnee: '2026' } : i)) })";
+
 // Fenêtres : [nom, expression qui l'ouvre]
 const FENETRES = [
     ['commande-details', "showCommandeDetails('k2')"],
@@ -116,6 +118,8 @@ const FENETRES = [
     ['fiche-production', 'showProductionFiche(getProductionsJournal()[0].key)'],
     ['fiche-article-lots', "showArticleFiche('i2')"],
     ['fiche-article', "showArticleFiche(DB.get('inventaire').find(i => !isLotSuiviArticle(i)).id)"],
+    // Pièce comptable : dans la fiche, jamais dans la liste
+    ['fiche-article-piece', `${PIECE_EXEMPLE}; showArticleFiche('i2')`],
     ['fiche-article-etiquette', `${ETIQUETTES_EXEMPLE}; showArticleFiche('e2')`],
     ['inventaire-article-etiquette', `${ETIQUETTES_EXEMPLE}; showInventaireModal('consommable', 'e1')`],
     ['livraison-etiquettes', `${ETIQUETTES_EXEMPLE}; showLivraisonBouteillesModal('k4')`],
@@ -180,6 +184,13 @@ for (const [nom, ouvrir] of FENETRES) {
         instantaneHtml(`fenetres/${nom}`, `<title>${titre}</title>${html(app, 'modalBody')}<footer>${html(app, 'modalFooter')}</footer>`);
     });
 }
+
+test('inventaire : la pièce comptable n’est pas dans la liste', () => {
+    const app = chargerApp({ tables: jeuDeDonnees(), dom: true });
+    app.evaluer(PIECE_EXEMPLE);
+    app.evaluer("navigateTo('inventaire')");
+    assert.doesNotMatch(html(app, 'content'), /pièce 45/i);
+});
 
 // Panneau d'information du jumeau 3D, pour chaque objet de l'atelier
 test('jumeau : panneau de chaque objet', () => {

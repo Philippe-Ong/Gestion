@@ -276,7 +276,7 @@ const etiquettesGrilleHtml = (toutes, visible) => {
 };
 
 // Section « Étiquettes » : la grille, puis les autres étiquettes (bouchons, dates, sans format)
-const inventaireEtiquettesHtml = (articles, index, visible, ecritures) => {
+const inventaireEtiquettesHtml = (articles, index, visible) => {
     const lignes = etiquettesLignes(articles, index);
     const enGrille = new Set(lignes.flatMap(l => [...l.items.values()].map(i => i.id)));
     const grille = etiquettesGrilleHtml(lignes, visible);
@@ -289,6 +289,6 @@ const inventaireEtiquettesHtml = (articles, index, visible, ecritures) => {
                     <span class="stock-section-meta">${escapeHtml(invNombreArticles(articles.length))}</span>
                 </div>
                 ${grille}
-                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>` : ''}
+                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(invRowHtml).join('')}</ul></div>` : ''}
             </section>`;
 };

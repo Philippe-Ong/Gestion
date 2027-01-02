@@ -474,6 +474,7 @@ const invAlerteLots = (item) => {
     return proche ? `limite le ${formatDate(proche.dateLimite)}` : '';
 };
 
+// Pièce comptable : dans la fiche et la fenêtre du prix, jamais dans la liste (v15.6, choix de l'utilisateur)
 const invRefHtml = (ref) => (ref.ecriture
     ? `<button type="button" class="btn btn-sm btn-ghost" data-click="compta-ecriture-modifier" data-id="${escapeHtml(ref.ecriture.id)}">${escapeHtml(`Pièce n° ${ref.piece} · ${ref.annee}`)}</button>`
     : ref.piece ? `<span class="inv-ref">${escapeHtml(`pièce ${ref.piece}${ref.annee ? ` · ${ref.annee}` : ''}`)}</span>` : '');
@@ -515,12 +516,11 @@ const showArticleFiche = (itemId) => {
     });
 };
 
-const invRowHtml = (item, ecritures = DB.get('compta_ecritures') || []) => {
+const invRowHtml = (item) => {
     const id = escapeHtml(item.id);
     const { stock, equipement, etat, texte } = invEtatArticle(item);
     const seuil = invSeuil(item);
     const prix = prixAchatDansUnite(item, item.unite);
-    const ref = invRefComptable(item, ecritures);
     const chip = texte ? `<span class="badge ${etat === 'manque' ? 'badge-expire' : 'badge-bientot'}">${escapeHtml(texte)}</span>` : '';
     const echelle = Math.max(stock, seuil * 2, 1);
     const pct = (v) => safeNumAttr(Math.round(Math.min(100, Math.max(0, v / echelle * 100)) * 10) / 10);
@@ -549,7 +549,6 @@ const invRowHtml = (item, ecritures = DB.get('compta_ecritures') || []) => {
                     ${estMontantConnu(prix) ? escapeHtml(`${formatChfUnitaire(prix)} / ${displayUnit(item.unite)}`) : 'Saisir le prix d’achat'}
                 </button>
                 ${invLienSiteHtml(item)}
-                ${invRefHtml(ref)}
                 ${equipement ? '' : `<div class="inv-bar" aria-hidden="true"><span style="width:${pct(stock)}%"></span>${seuil > 0 ? `<i style="left:${pct(seuil)}%"></i>` : ''}</div>`}
                 ${suivi ? invLotsResumeHtml(item) : ''}
             </div>
@@ -623,7 +622,7 @@ const inventaireCommanderHtml = (aCommander) => (aCommander.length ? `
 const invNombreArticles = n => `${n} article${n > 1 ? 's' : ''}`;
 
 // Section d'un type d'article : ses articles qui correspondent à la recherche
-const inventaireSectionHtml = (k, articles, visible, ecritures) => {
+const inventaireSectionHtml = (k, articles, visible) => {
     const rows = articles.filter(visible);
     if (rows.length === 0) return '';
     const meta = `${invNombreArticles(articles.length)}${k === 'ingredient' ? ' · suivis par lot' : ''}`;
@@ -633,19 +632,19 @@ const inventaireSectionHtml = (k, articles, visible, ecritures) => {
                     <h2 class="stock-section-title" id="invTitre-${k}">${escapeHtml(INV_TYPES[k].titre)}</h2>
                     <span class="stock-section-meta">${escapeHtml(meta)}</span>
                 </div>
-                <div class="stock-group"><ul class="inv-list">${rows.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>
+                <div class="stock-group"><ul class="inv-list">${rows.map(invRowHtml).join('')}</ul></div>
             </section>`;
 };
 
 // Vue « Tout » : l'équipement reste replié, comme avant (ouvert par la recherche)
-const inventaireEquipementReplieHtml = (equipement, visible, q, ecritures) => {
+const inventaireEquipementReplieHtml = (equipement, visible, q) => {
     const equipVisibles = equipement.filter(visible);
     if (!equipement.length || (q && !equipVisibles.length)) return '';
     const equipOpen = q ? equipVisibles.length > 0 : DB.getFilter('inventaire_equip') === 'open';
     return `
         <details class="inv-equip"${equipOpen ? ' open' : ''} data-toggle="inventaire-equip"${q ? ' data-recherche' : ''}>
             <summary class="inv-equip-summary">Équipement <span class="stock-section-meta">${invNombreArticles(equipement.length)}</span></summary>
-            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(item => invRowHtml(item, ecritures)).join('')}</ul></div>
+            <div class="stock-group"><ul class="inv-list">${equipVisibles.map(invRowHtml).join('')}</ul></div>
         </details>`;
 };
 
@@ -669,22 +668,21 @@ const renderInventaire = () => {
     const query = (DB.getFilter('inventaire_search') || '').toString();
     const q = query.trim();
     const onglet = invOngletActif(items);
-    const ecritures = DB.get('compta_ecritures') || [];
     const visible = (item) => includesText(`${item.nom} ${item.unite || ''} ${invSiteNom(invUrlAchat(item.urlAchat) || '')} ${(item.lots || []).map(l => `${l.numLot} ${l.fournisseur || ''}`).join(' ')}`, q);
     const parType = (k) => items.filter(i => invTypeArticle(i) === k).sort(invParNom);
     const index = indexEtiquettes(items);
     const reliees = new Set([...index.bouteilles.values()].map(i => i.id));
     const estEtiquette = (i) => reliees.has(i.id) || normalizeName(i.nom).includes('etiquette');
-    const section = (k) => (k !== 'emballage' ? inventaireSectionHtml(k, parType(k), visible, ecritures)
-        : inventaireSectionHtml(k, parType(k).filter(i => !estEtiquette(i)), visible, ecritures)
-            + inventaireEtiquettesHtml(parType(k).filter(estEtiquette), index, visible, ecritures));
+    const section = (k) => (k !== 'emballage' ? inventaireSectionHtml(k, parType(k), visible)
+        : inventaireSectionHtml(k, parType(k).filter(i => !estEtiquette(i)), visible)
+            + inventaireEtiquettesHtml(parType(k).filter(estEtiquette), index, visible));
 
     const commanderHtml = inventaireCommanderHtml(inventaireACommander(items, onglet));
 
     const vide = items.length === 0;
     const sections = onglet
         ? section(onglet)
-        : Object.keys(INV_TYPES).filter(k => k !== 'equipement').map(section).join('') + inventaireEquipementReplieHtml(parType('equipement'), visible, q, ecritures);
+        : Object.keys(INV_TYPES).filter(k => k !== 'equipement').map(section).join('') + inventaireEquipementReplieHtml(parType('equipement'), visible, q);
 
     const html = `
         ${inventaireBarreHtml(vide, onglet, query)}
