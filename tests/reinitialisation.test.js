@@ -142,3 +142,32 @@ test('pas à jour avec le serveur : refus avant de vérifier le mot de passe', a
     assert.equal(s.ctx.essais.length, 0);
     assert.ok(taille(s, 'pointages') > 0);
 });
+
+// Constaté par l'utilisateur en v15.7 : la synchronisation relancée par la vérification
+// du mot de passe faisait croire à un changement de données
+test('synchronisation relancée pendant la vérification : l’effacement attend son retour', async () => {
+    const s = await ouvrir();
+    await choisir(s, 'inventaire');
+    s.ctx.firebaseAuth.verifierMotDePasse = async () => {
+        s.evaluer("V11._liveTables.clear(); setTimeout(() => ALL_TABLES.forEach(t => V11._liveTables.add(t)), 50)");
+        // Les fiches relues du serveur reviennent dans un autre ordre, champs compris
+        s.evaluer("DB._applyRemoteSnapshot('inventaire', DB.get('inventaire').reverse().map(i => Object.fromEntries(Object.entries(i).reverse())))");
+    };
+    await effacer(s, 'bon');
+    await s.attendre(300);
+    assert.equal(taille(s, 'inventaire'), 0);
+});
+
+test('fiche modifiée pendant la vérification : refus seulement pour une partie à effacer', async () => {
+    const s = await ouvrir();
+    await choisir(s, 'inventaire');
+    const modifier = (table) => `DB._applyRemoteSnapshot('${table}', DB.get('${table}').map((r, i) => (i ? r : { ...r, nom: 'Modifié', texte: 'Modifié' })))`;
+    s.ctx.firebaseAuth.verifierMotDePasse = async () => { s.evaluer(modifier('inventaire')); };
+    await effacer(s, 'bon');
+    assert.match(erreur(s), /des données viennent de changer \(Inventaire\)/);
+    assert.ok(taille(s, 'inventaire') > 0);
+    s.ctx.firebaseAuth.verifierMotDePasse = async () => { s.evaluer(modifier('todos')); };
+    await effacer(s, 'bon');
+    assert.equal(taille(s, 'inventaire'), 0);
+    assert.ok(taille(s, 'todos') > 0);
+});

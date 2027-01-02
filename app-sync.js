@@ -1110,7 +1110,7 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     } = firestoreSdk;
     const {
         getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-        setPersistence, browserLocalPersistence, EmailAuthProvider, reauthenticateWithCredential
+        setPersistence, browserLocalPersistence, initializeAuth, inMemoryPersistence
     } = authSdk;
 
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -1165,8 +1165,17 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     window.firebaseAuth = {
         signIn: (password) => signInWithEmailAndPassword(auth, FIREBASE_AUTH_EMAIL, password),
         signOut: () => signOut(auth),
-        // Redemande le mot de passe sans toucher à la session (zone dangereuse des Paramètres)
-        verifierMotDePasse: (password) => reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(FIREBASE_AUTH_EMAIL, password)),
+        // Redemande le mot de passe (zone dangereuse des Paramètres) dans une session à part,
+        // gardée en mémoire : réauthentifier la session de l'app changerait son jeton, et
+        // Firestore couperait puis relancerait tous les écouteurs (v15.8)
+        verifierMotDePasse: async (password) => {
+            const nom = 'verification';
+            const existante = getApps().find(a => a.name === nom);
+            const verification = existante ? getAuth(existante)
+                : initializeAuth(initializeApp(firebaseConfig, nom), { persistence: inMemoryPersistence });
+            await signInWithEmailAndPassword(verification, FIREBASE_AUTH_EMAIL, password);
+            await signOut(verification);
+        },
         isAuthenticated: () => !!auth.currentUser
     };
 };

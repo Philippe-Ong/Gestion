@@ -4,7 +4,11 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.7**
+**v15.8**
+
+### Nouveautés v15.8
+
+- **⚠️ Remise à zéro débloquée** — La vérification du mot de passe ne coupe plus la synchronisation : « Remettre à zéro… » n’affiche plus à tort « des données viennent de changer ». L’app attend le retour « En direct » et, si une partie à effacer a vraiment changé, la nomme.
 
 ### Nouveautés v15.7
 
