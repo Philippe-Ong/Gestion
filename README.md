@@ -4,7 +4,11 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 ## Version
 
-**v15.6**
+**v15.7**
+
+### Nouveautés v15.7
+
+- **📐 Paramètres alignés** — Sur ordinateur, « Employés » et « Arômes et recettes » occupent toute la largeur, comme les autres cartes. Les mentions « Terroir Fribourg » et « Inactif » qui passent à la ligne s’alignent sous le nom.
 
 ### Nouveautés v15.6
 
