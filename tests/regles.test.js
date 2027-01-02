@@ -219,6 +219,17 @@ test('étiquettes : le nom désigne un seul arôme et un format, ou le bouchon',
     assert.deepEqual(lien('Autocollant rond', { etiquette: 'a3|f25' }), { aromeId: 'a3', formatId: 'f25' });
 });
 
+test('étiquettes : Noël désigne l’arôme « Orange sanguine et cannelle »', () => {
+    const lien = (...aromes) => app.json(app.evaluer(`etiquetteLien({ id: 'x', nom: 'Etiquette 100cl Noël ', unite: 'pcs' },
+        ${JSON.stringify(aromes.map((nom, i) => ({ id: 'a' + i, nom, actif: true })))}, [{ id: 'f100', nom: '1L', contenanceCl: 100 }])`))?.aromeId ?? null;
+    assert.equal(lien('Hibiscus', 'Orange sanguine et cannelle'), 'a1');
+    assert.equal(lien('Orange sanguine', 'Orange sanguine & cannelle'), 'a1');
+    assert.equal(lien('Orange sanguine canelle', 'Menthe'), 'a0');
+    // Un arôme nommé « Noël » passe avant ; sans aucun des deux, pas de lien
+    assert.equal(lien('Orange sanguine et cannelle', 'Thé de Noël'), 'a1');
+    assert.equal(lien('Hibiscus', 'Cannelle'), null);
+});
+
 test('étiquettes : alerte sous 100 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
     const seuil = (item) => app.evaluer(`invSeuil(${JSON.stringify({ nom: 'Etiquette 25cl poire', unite: 'pcs', ...item })})`);
     assert.equal(seuil({}), 100);

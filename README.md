@@ -10,7 +10,7 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 
 - **📦 Inventaire sans prévision** — Les mentions « prévu » et « après » sont retirées. « À commander » compare seulement le stock actuel au seuil de chaque article ; la fenêtre de production montre toujours ce qui manque.
 - **🧾 Recettes aux noms de l’inventaire** — Dans Paramètres, Recettes, « Noms de l’inventaire » propose pour chaque ingrédient l’article actuel (« Sucre » → « Paquet de sucre 1kg », « Hibiscus » → « Infusion hibiscus ») et le renomme dans toutes les recettes en une fois. Les quantités ne changent pas.
-- **🏷️ Étiquettes** — La grille de l’Inventaire montre aussi les étiquettes sans arôme dans les Paramètres, comme Noël. Le seuil commun passe de 250 à 100.
+- **🏷️ Étiquettes** — Les étiquettes « Noël » sont reliées à l’arôme « Orange sanguine et cannelle » et retirées à ses livraisons. La grille de l’Inventaire montre aussi les étiquettes sans arôme reconnu. Le seuil commun passe de 250 à 100.
 
 ### Nouveautés v15.5
 

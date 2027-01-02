@@ -16,6 +16,10 @@ const isEtiquette = (item) => {
     return !!item.etiquette || (/^etiquettes?/.test(normalizeName(item.nom)) && normalizeUnit(item.unite) === 'pcs');
 };
 
+// Étiquettes qui portent un autre nom que leur arôme (v15.6, choix de Philippe) : Noël est
+// l'arôme « Orange sanguine et cannelle »
+const ETIQUETTE_SYNONYMES = { noel: [['orange', 'sanguine', 'cannelle'], ['orange', 'sanguine']] };
+
 // Format et mots de parfum écrits dans le nom : « Etiquette 25cl Noël » → 25cl, « Noël »
 const lireNomEtiquette = (nom, formats) => {
     const taille = /(\d+)\s*(cl|l)\b/i.exec(nom);
@@ -42,9 +46,12 @@ const etiquetteLien = (item, aromes = DB.get('aromes') || [], formats = DB.get('
     const { format, parfum } = lireNomEtiquette(item.nom, formats);
     if (!format || !parfum.length) return null;
     const inclus = (a, b) => a.every(m => b.includes(m));
-    const proches = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) }))
-        .filter(x => x.mots.length && (inclus(parfum, x.mots) || inclus(x.mots, parfum)));
-    const exacts = proches.filter(x => x.mots.length === parfum.length);
+    const nommes = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) })).filter(x => x.mots.length);
+    const prochesDe = (mots) => nommes.filter(x => inclus(mots, x.mots) || (mots === parfum && inclus(x.mots, mots)));
+    // Le nom écrit d'abord, puis ses synonymes (tous leurs mots dans le nom de l'arôme)
+    const cherches = [parfum, ...(ETIQUETTE_SYNONYMES[parfum.join(' ')] || [])].find(m => prochesDe(m).length) || parfum;
+    const proches = prochesDe(cherches);
+    const exacts = proches.filter(x => x.mots.length === cherches.length);
     const choix = exacts.length ? exacts : proches;
     const actifs = choix.filter(x => x.arome.actif !== false);
     const retenus = choix.length > 1 ? actifs : choix;
