@@ -5,7 +5,7 @@
 // recettes » : « Pour produire : X litres », « Il faut : », en formules.
 // =============================================================================
 
-const RECETTES_XLSX = { entetes: ['Arôme', 'Ingrédient', 'Quantité pour 1 litre', 'Unité'], litres: 10, lignesBloc: 10, blocsParRang: 3 };
+const RECETTES_XLSX = { entetes: ['Arôme', 'Ingrédient', 'Quantité pour 1 litre', 'Unité'], litres: 1, lignesBloc: 10, blocsParRang: 3 };
 const RECETTES_COULEURS = ['#5D7B3E', '#C2475A', '#D98E32', '#6A5A9E', '#3F7F93', '#A65A2E', '#8A9A3B', '#B0578D'];
 let recettesImport = null;
 
