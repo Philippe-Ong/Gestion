@@ -555,8 +555,24 @@ const productionAtelierHtml = (plan) => {
         </section>`;
 };
 
+// Postes proposés pour un récipient, par fournée ; un poste occupé échange son contenu
+const productionPostesOptionsHtml = (b, r) => {
+    const plan = productionPlannerState;
+    const source = plan.postes.get(r.posteId);
+    const option = (p) => {
+        const id = productionPosteId(p);
+        const nom = p.kind === 'cuve' ? `Cuve ${p.numero}` : `Casserole ${p.capacite} L`;
+        if (p === source) return `<option value="${id}" selected>${escapeHtml(prodPosteLabel(r))}</option>`;
+        const possible = litresApresDeplacement(b, source, p);
+        const occupant = p.recipient && plan.brassins.find(x => x.recipients.includes(p.recipient));
+        const detail = occupant ? `${possible ? 'échanger avec ' : ''}${occupant.aromeNom} ${prodFmtL(p.recipient.litres)}` : possible ? 'libre' : 'trop petite';
+        return `<option value="${id}"${possible ? '' : ' disabled'}>${escapeHtml(`${nom} · ${detail}`)}</option>`;
+    };
+    return plan.fournees.map(f => `<optgroup label="Fournée ${f.numero}">${[...f.cuves, ...f.casseroles].map(option).join('')}</optgroup>`).join('');
+};
+
 const productionRecipientHtml = (b, r, index) => {
-    const bascule = b.casseroleRemplacee && index === b.recipients.length - 1 ? 'Remettre la casserole'
+    const bascule = b.casseroleRemplacee && index === b.recipients.length - 1 && !b.recipients.some(x => x.posteKind === 'casserole') ? 'Remettre la casserole'
         : !b.casseroleRemplacee && b.recipients.length > 1 && r.posteKind === 'casserole' ? 'Remplacer par une cuve' : '';
     const fill = r.capacite > 0 ? Math.round((r.litres / r.capacite) * 100) : 0;
     const bouteilles = b.besoins.filter(x => r.bouteilles[x.format.id] > 0)
@@ -564,7 +580,8 @@ const productionRecipientHtml = (b, r, index) => {
     return `
         <li class="prod-recipient" data-brassin="${escapeHtml(b.key)}" data-recipient-index="${index}">
             <div class="prod-recipient-head">
-                <span class="prod-recipient-poste">${escapeHtml(prodPosteLabel(r))}</span>
+                <select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="${escapeHtml(r.posteId)}"
+                    aria-label="${escapeHtml(`Poste de ${b.aromeNom}`)}">${productionPostesOptionsHtml(b, r)}</select>
                 <span class="prod-recipient-litres" data-role="litres">${escapeHtml(`${prodFmtL(r.litres)} / ${r.capacite} L · ${fill} %`)}</span>
                 ${b.recipients.length > 1 ? `<button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="${escapeHtml(b.key)}" data-index="${index}"
                     aria-label="${escapeHtml(`Produire ${b.aromeNom}, ${prodPosteLabel(r)}`)}">Produite</button>` : ''}
@@ -877,6 +894,11 @@ const attacherProductionEvents = () => {
             if (atelier) {
                 productionPosteSelectionne = null;
                 atelier.outerHTML = productionAtelierHtml(productionPlannerState);
+                // Les postes possibles dépendent des litres réglés
+                productionPlannerState.brassins.forEach(b => b.recipients.forEach(r => {
+                    const liste = document.querySelector(`.prod-recipient-poste[data-poste="${r.posteId}"]`);
+                    if (liste) liste.innerHTML = productionPostesOptionsHtml(b, r);
+                }));
             }
         });
         content.addEventListener('dragstart', (e) => {
@@ -941,27 +963,56 @@ const attacherProductionEvents = () => {
     productionFocusTarget = null;
 };
 
-const deplacerRecipientProduction = (origine, destination) => {
+// Litres de chaque récipient du brassin si `source` et `cible` échangent leur contenu : ce qui
+// ne tient plus dans un poste plus petit passe dans les autres récipients du brassin.
+// null si le déplacement est impossible.
+const litresApresDeplacement = (brassin, source, cible) => {
+    const a = source.recipient;
+    const b = cible.recipient;
+    if (b && !brassin.recipients.includes(b) && b.litres > source.capacite) return null;
+    const capacites = brassin.recipients.map(r => (r === a ? cible.capacite : r === b ? source.capacite : r.capacite));
+    const litres = brassin.recipients.map((r, i) => Math.min(r.litres, capacites[i]));
+    let reste = brassin.recipients.reduce((s, r, i) => s + r.litres - litres[i], 0);
+    litres.forEach((l, i) => {
+        const ajout = Math.min(reste, capacites[i] - l);
+        litres[i] += ajout;
+        reste -= ajout;
+    });
+    return reste > 0 ? null : litres;
+};
+
+const deplacerRecipientProduction = (origine, destination, focus = null) => {
     const plan = productionPlannerState;
     const source = plan?.postes.get(origine);
     const cible = plan?.postes.get(destination);
     if (!source?.recipient || !cible || source === cible) return;
     const a = source.recipient;
     const b = cible.recipient;
-    if (a.litres > cible.capacite || (b && b.litres > source.capacite)) {
+    const brassinA = plan.brassins.find(x => x.recipients.includes(a));
+    const litres = litresApresDeplacement(brassinA, source, cible);
+    if (!litres) {
         showToast('Le volume dépasse la capacité d’un des postes.', 'warning');
         return;
     }
     affecterPosteProduction(source, b);
     affecterPosteProduction(cible, a);
+    if (litres.some((l, i) => l !== brassinA.recipients[i].litres)) {
+        brassinA.recipients.forEach((r, i) => { r.litres = litres[i]; });
+        productionVolumes[brassinA.key] = litres;
+        majRecipientsBrassin(brassinA);
+    }
     productionAffectations = {
         cle: plan.cleAffectations,
         destinations: plan.brassins.flatMap(brassin => brassin.recipients.map(r => r.posteId))
     };
     productionPosteSelectionne = null;
     document.getElementById('productionResults').innerHTML = productionResultsHtml(plan);
-    document.querySelector(`.prod-poste[data-poste="${productionPosteId(cible)}"]`)?.focus();
+    document.querySelector(focus || `.prod-poste[data-poste="${productionPosteId(cible)}"]`)?.focus({ preventScroll: !!focus });
 };
+
+// Liste « F1 · Cuve 2 » d'un brassin : le récipient passe sur le poste choisi (v15.7)
+const choisirPosteRecipient = (origine, destination) =>
+    deplacerRecipientProduction(origine, destination, `.prod-recipient-poste[data-poste="${destination}"]`);
 
 const choisirPosteProduction = (id) => {
     if (productionPosteSelectionne && productionPosteSelectionne !== id) {

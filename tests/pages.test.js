@@ -84,6 +84,16 @@ const PAGES = [
         computeProductionPlan();
         basculerCasseroleProduction(productionPlannerState.brassins[0].key);
     })()`],
+    ['production-poste-choisi', 'production', {}, {}, `(() => {
+        navigateTo('production');
+        productionEnPlusOuvert = false;
+        productionBouteillesEnPlus = { 'a1|f2': 56 };
+        productionSelectedCommandes = new Set();
+        computeProductionPlan();
+        const cle = productionPlannerState.brassins[0].key;
+        if (!productionCuvesSeules.has(cle)) basculerCasseroleProduction(cle);
+        choisirPosteRecipient('1-cuve-2', '1-casserole-1');
+    })()`],
     ['production-volumes-regles', 'production', {}, {}, `(() => {
         navigateTo('production');
         const b = productionPlannerState.brassins.find(x => x.recipients.length > 1);

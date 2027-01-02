@@ -1226,7 +1226,7 @@ input[type="checkbox"] {
     background: var(--bg-secondary);
 }
 .prod-recipient-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.prod-recipient-poste { font-size: 13px; font-weight: 700; color: var(--primary-darker); }
+.prod-recipient-poste { width: auto; max-width: 170px; min-height: 30px; padding: 2px 26px 2px 8px; background-position: right 8px center; font-size: 13px; font-weight: 700; color: var(--primary-darker); background-color: var(--white); cursor: pointer; field-sizing: content; }
 .prod-recipient-litres {
     flex: 1;
     font-size: 12px;
@@ -6984,6 +6984,7 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
     .hist-entry-lot,
     .hist-entry-del { min-height: 36px; min-width: 36px; }
     .prod-recipient-head .btn { min-height: 40px; }
+    .prod-recipient-poste { min-height: 40px; }
     .prod-modal-cmd { min-height: 40px; }
     .ptg-nav-btn { min-width: 40px; }
     .ptg-plages-summary,

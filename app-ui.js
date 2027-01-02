@@ -285,6 +285,7 @@ CLICK_HANDLERS['export-bl-pdf'] = (el) => exportPreparedBL(el.getAttribute('data
 CLICK_HANDLERS['production-mode'] = (el) => setProductionMode(el.getAttribute('data-value'));
 CLICK_HANDLERS['production-select'] = (el) => productionSelect(el.getAttribute('data-value'));
 CLICK_HANDLERS['production-manual-reset'] = () => reinitialiserSaisieProduction();
+CHANGE_HANDLERS['production-poste-recipient'] = (el) => choisirPosteRecipient(el.dataset.poste, el.value);
 CLICK_HANDLERS['production-casserole'] = (el) => basculerCasseroleProduction(el.dataset.brassin);
 TOGGLE_HANDLERS['production-en-plus'] = (el) => { productionEnPlusOuvert = el.open; };
 CLICK_HANDLERS['production-poste'] = (el) => choisirPosteProduction(el.dataset.poste);
