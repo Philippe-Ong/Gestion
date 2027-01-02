@@ -1161,7 +1161,6 @@ input[type="checkbox"] {
 /* Mode Commandes : bouteilles en plus (v15.7), titre au style des « Plages de la semaine » */
 .prod-en-plus { margin-bottom: 22px; }
 .prod-en-plus-actions { display: flex; justify-content: flex-end; }
-.prod-recipient-bascule { align-self: flex-start; }
 
 /* Planning de l'atelier */
 .prod-fournees {

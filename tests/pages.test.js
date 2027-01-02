@@ -76,23 +76,21 @@ const PAGES = [
         choisirPosteProduction(plein);
         choisirPosteProduction(vide);
     })()`],
-    ['production-en-plus-cuves', 'production', {}, {}, `(() => {
+    ['production-en-plus', 'production', {}, {}, `(() => {
         navigateTo('production');
         productionEnPlusOuvert = true;
         productionBouteillesEnPlus = { 'a1|f2': 56 };
         productionSelectedCommandes = new Set();
-        computeProductionPlan();
-        basculerCasseroleProduction(productionPlannerState.brassins[0].key);
     })()`],
     ['production-poste-choisi', 'production', {}, {}, `(() => {
         navigateTo('production');
         productionEnPlusOuvert = false;
         productionBouteillesEnPlus = { 'a1|f2': 56 };
         productionSelectedCommandes = new Set();
-        computeProductionPlan();
-        const cle = productionPlannerState.brassins[0].key;
-        if (!productionCuvesSeules.has(cle)) basculerCasseroleProduction(cle);
-        choisirPosteRecipient('1-cuve-2', '1-casserole-1');
+        renderProduction();
+        // 28 L : la cuve de 25 L passe dans la casserole de 9 L, le surplus dans l'autre récipient
+        choisirPosteRecipient('1-casserole-2', '1-cuve-2');
+        choisirPosteRecipient('1-cuve-1', '1-casserole-1');
     })()`],
     ['production-volumes-regles', 'production', {}, {}, `(() => {
         navigateTo('production');

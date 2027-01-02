@@ -244,28 +244,26 @@
 </span>
 </div>
 <div class="dash-postes prod-postes" role="group" aria-label="Postes de la fournée 1">
-<button type="button" class="dash-poste prod-poste" data-click="production-poste" data-poste="1-cuve-1" draggable="true" aria-pressed="false" aria-label="Fournée 1, Cuve 1, Hibiscus · 14,0 L">
+<button type="button" class="dash-poste prod-poste" data-click="production-poste" data-poste="1-cuve-1" draggable="true" aria-pressed="false" aria-label="Fournée 1, Cuve 1, Hibiscus · 25,0 L">
 <span class="dash-vessel dash-vessel--cuve" aria-hidden="true">
-<span class="dash-vessel-fill" style="height:56%;--fill:#b03060">
+<span class="dash-vessel-fill" style="height:100%;--fill:#b03060">
 </span>
 </span>
 <span class="dash-poste-name" aria-hidden="true">Cuve 1
 </span>
 <span class="dash-poste-sub" aria-hidden="true">Hibiscus
 </span>
-<span class="dash-poste-sub prod-poste-l" aria-hidden="true">14,0 L
+<span class="dash-poste-sub prod-poste-l" aria-hidden="true">25,0 L
 </span>
 </button>
-<button type="button" class="dash-poste prod-poste" data-click="production-poste" data-poste="1-cuve-2" draggable="true" aria-pressed="false" aria-label="Fournée 1, Cuve 2, Hibiscus · 14,0 L">
+<button type="button" class="dash-poste prod-poste is-idle" data-click="production-poste" data-poste="1-cuve-2" draggable="false" aria-pressed="false" aria-label="Fournée 1, Cuve 2, libre">
 <span class="dash-vessel dash-vessel--cuve" aria-hidden="true">
-<span class="dash-vessel-fill" style="height:56%;--fill:#b03060">
+<span class="dash-vessel-fill" style="height:0%;--fill:#cccccc">
 </span>
 </span>
 <span class="dash-poste-name" aria-hidden="true">Cuve 2
 </span>
-<span class="dash-poste-sub" aria-hidden="true">Hibiscus
-</span>
-<span class="dash-poste-sub prod-poste-l" aria-hidden="true">14,0 L
+<span class="dash-poste-sub" aria-hidden="true">Libre
 </span>
 </button>
 <button type="button" class="dash-poste prod-poste is-idle" data-click="production-poste" data-poste="1-cuve-3" draggable="false" aria-pressed="false" aria-label="Fournée 1, Cuve 3, libre">
@@ -298,14 +296,16 @@
 <span class="dash-poste-sub" aria-hidden="true">Libre
 </span>
 </button>
-<button type="button" class="dash-poste prod-poste is-idle" data-click="production-poste" data-poste="1-casserole-2" draggable="false" aria-pressed="false" aria-label="Fournée 1, Cass. 4 L, libre">
+<button type="button" class="dash-poste prod-poste" data-click="production-poste" data-poste="1-casserole-2" draggable="true" aria-pressed="false" aria-label="Fournée 1, Cass. 4 L, Hibiscus · 3,0 L">
 <span class="dash-vessel dash-vessel--casserole" aria-hidden="true">
-<span class="dash-vessel-fill" style="height:0%;--fill:#cccccc">
+<span class="dash-vessel-fill" style="height:75%;--fill:#b03060">
 </span>
 </span>
 <span class="dash-poste-name" aria-hidden="true">Cass. 4 L
 </span>
-<span class="dash-poste-sub" aria-hidden="true">Libre
+<span class="dash-poste-sub" aria-hidden="true">Hibiscus
+</span>
+<span class="dash-poste-sub prod-poste-l" aria-hidden="true">3,0 L
 </span>
 </button>
 </div>
@@ -343,66 +343,66 @@
 <optgroup label="Fournée 1">
 <option value="1-cuve-1" selected>F1 · Cuve 1
 </option>
-<option value="1-cuve-2">Cuve 2 · échanger avec Hibiscus 14,0 L
+<option value="1-cuve-2">Cuve 2 · libre
 </option>
 <option value="1-cuve-3">Cuve 3 · libre
 </option>
 <option value="1-cuve-4">Cuve 4 · libre
 </option>
-<option value="1-casserole-1">Casserole 9 L · libre
+<option value="1-casserole-1" disabled>Casserole 9 L · trop petite
 </option>
-<option value="1-casserole-2">Casserole 4 L · libre
+<option value="1-casserole-2">Casserole 4 L · échanger avec Hibiscus 3,0 L
 </option>
 </optgroup>
 </select>
-<span class="prod-recipient-litres" data-role="litres">14,0 L / 25 L · 56 %
+<span class="prod-recipient-litres" data-role="litres">25,0 L / 25 L · 100 %
 </span>
 <button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="hibiscus" data-index="0" aria-label="Produire Hibiscus, F1 · Cuve 1">Produite
 </button>
 </div>
 <div class="prod-fill" aria-hidden="true">
-<span data-role="fill" style="width:56%;background:#b03060">
+<span data-role="fill" style="width:100%;background:#b03060">
 </span>
 </div>
 <div class="cuve-slider-row">
-<input type="range" class="cuve-slider" min="0.5" max="25" step="0.5" value="14" data-brassin="hibiscus" data-recipient-index="0" aria-label="Litres dans F1 · Cuve 1">
+<input type="range" class="cuve-slider" min="0.5" max="25" step="0.5" value="25" data-brassin="hibiscus" data-recipient-index="0" aria-label="Litres dans F1 · Cuve 1">
 </div>
-<div class="prod-recipient-bt" data-role="bouteilles">28 × 50cl
+<div class="prod-recipient-bt" data-role="bouteilles">50 × 50cl
 </div>
 <ul class="ingredient-list prod-ingredients" data-role="ingredients">
 <li>
 <span>Eau
 </span>
-<strong>14 L
+<strong>25 L
 </strong>
 </li>
 <li>
 <span>Sucre
 </span>
-<strong>840 g
+<strong>1'500 g
 </strong>
 </li>
 <li>
 <span>Hibiscus
 </span>
-<strong>112 g
+<strong>200 g
 </strong>
 </li>
 <li>
 <span>Acide citrique
 </span>
-<strong>28 g
+<strong>50 g
 </strong>
 </li>
 </ul>
 </li>
 <li class="prod-recipient" data-brassin="hibiscus" data-recipient-index="1">
 <div class="prod-recipient-head">
-<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-cuve-2" aria-label="Poste de Hibiscus">
+<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-casserole-2" aria-label="Poste de Hibiscus">
 <optgroup label="Fournée 1">
-<option value="1-cuve-1">Cuve 1 · échanger avec Hibiscus 14,0 L
+<option value="1-cuve-1">Cuve 1 · échanger avec Hibiscus 25,0 L
 </option>
-<option value="1-cuve-2" selected>F1 · Cuve 2
+<option value="1-cuve-2">Cuve 2 · libre
 </option>
 <option value="1-cuve-3">Cuve 3 · libre
 </option>
@@ -410,49 +410,47 @@
 </option>
 <option value="1-casserole-1">Casserole 9 L · libre
 </option>
-<option value="1-casserole-2">Casserole 4 L · libre
+<option value="1-casserole-2" selected>F1 · Casserole 4 L
 </option>
 </optgroup>
 </select>
-<span class="prod-recipient-litres" data-role="litres">14,0 L / 25 L · 56 %
+<span class="prod-recipient-litres" data-role="litres">3,0 L / 4 L · 75 %
 </span>
-<button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="hibiscus" data-index="1" aria-label="Produire Hibiscus, F1 · Cuve 2">Produite
+<button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="hibiscus" data-index="1" aria-label="Produire Hibiscus, F1 · Casserole 4 L">Produite
 </button>
 </div>
 <div class="prod-fill" aria-hidden="true">
-<span data-role="fill" style="width:56%;background:#b03060">
+<span data-role="fill" style="width:75%;background:#b03060">
 </span>
 </div>
 <div class="cuve-slider-row">
-<input type="range" class="cuve-slider" min="0.5" max="25" step="0.5" value="14" data-brassin="hibiscus" data-recipient-index="1" aria-label="Litres dans F1 · Cuve 2">
+<input type="range" class="cuve-slider" min="0.5" max="4" step="0.5" value="3" data-brassin="hibiscus" data-recipient-index="1" aria-label="Litres dans F1 · Casserole 4 L">
 </div>
-<div class="prod-recipient-bt" data-role="bouteilles">28 × 50cl
+<div class="prod-recipient-bt" data-role="bouteilles">6 × 50cl
 </div>
-<button type="button" class="btn btn-sm btn-secondary prod-recipient-bascule" data-click="production-casserole" data-brassin="hibiscus">Remettre la casserole
-</button>
 <ul class="ingredient-list prod-ingredients" data-role="ingredients">
 <li>
 <span>Eau
 </span>
-<strong>14 L
+<strong>3 L
 </strong>
 </li>
 <li>
 <span>Sucre
 </span>
-<strong>840 g
+<strong>180 g
 </strong>
 </li>
 <li>
 <span>Hibiscus
 </span>
-<strong>112 g
+<strong>24 g
 </strong>
 </li>
 <li>
 <span>Acide citrique
 </span>
-<strong>28 g
+<strong>6 g
 </strong>
 </li>
 </ul>
