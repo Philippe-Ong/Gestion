@@ -32,6 +32,24 @@ const lireNomEtiquette = (nom, formats) => {
     };
 };
 
+// Arôme désigné par des mots (« mûres sauvages » → Mûre sauvage) : un seul arôme doit
+// convenir, sinon null. « complets » : tous les mots doivent être dans le nom de l'arôme
+// (« Verveine citron » n'est pas l'arôme « Citron »)
+const aromeParMots = (parfum, aromes, complets = false) => {
+    if (!parfum.length) return null;
+    const inclus = (a, b) => a.every(m => b.includes(m));
+    const nommes = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) })).filter(x => x.mots.length);
+    const prochesDe = (mots) => nommes.filter(x => inclus(mots, x.mots) || (!complets && mots === parfum && inclus(x.mots, mots)));
+    // Le nom écrit d'abord, puis ses synonymes (tous leurs mots dans le nom de l'arôme)
+    const cherches = [parfum, ...(ETIQUETTE_SYNONYMES[parfum.join(' ')] || [])].find(m => prochesDe(m).length) || parfum;
+    const proches = prochesDe(cherches);
+    const exacts = proches.filter(x => x.mots.length === cherches.length);
+    const choix = exacts.length ? exacts : proches;
+    const actifs = choix.filter(x => x.arome.actif !== false);
+    const retenus = choix.length > 1 ? actifs : choix;
+    return retenus.length === 1 ? retenus[0].arome : null;
+};
+
 // Bouteille ou bouchon que l'étiquette habille : { aromeId, formatId }, { bouchon: true }
 // ou null. « Etiquette 25cl mûres sauvages » → Mûre sauvage 25cl : les mots du nom
 // doivent désigner un seul arôme.
@@ -45,17 +63,8 @@ const etiquetteLien = (item, aromes = DB.get('aromes') || [], formats = DB.get('
     if (mots.includes('bouchon')) return { bouchon: true };
     const { format, parfum } = lireNomEtiquette(item.nom, formats);
     if (!format || !parfum.length) return null;
-    const inclus = (a, b) => a.every(m => b.includes(m));
-    const nommes = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) })).filter(x => x.mots.length);
-    const prochesDe = (mots) => nommes.filter(x => inclus(mots, x.mots) || (mots === parfum && inclus(x.mots, mots)));
-    // Le nom écrit d'abord, puis ses synonymes (tous leurs mots dans le nom de l'arôme)
-    const cherches = [parfum, ...(ETIQUETTE_SYNONYMES[parfum.join(' ')] || [])].find(m => prochesDe(m).length) || parfum;
-    const proches = prochesDe(cherches);
-    const exacts = proches.filter(x => x.mots.length === cherches.length);
-    const choix = exacts.length ? exacts : proches;
-    const actifs = choix.filter(x => x.arome.actif !== false);
-    const retenus = choix.length > 1 ? actifs : choix;
-    return retenus.length === 1 ? { aromeId: retenus[0].arome.id, formatId: format.id } : null;
+    const arome = aromeParMots(parfum, aromes);
+    return arome ? { aromeId: arome.id, formatId: format.id } : null;
 };
 
 // Étiquettes de l'inventaire par article vendu (« aromeId|formatId »), et celles de bouchon

@@ -322,7 +322,10 @@ const parametresCarteAromes = (aromes, recettes) => {
                     <h3>Arômes et recettes</h3>
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <button class="btn btn-sm btn-primary" data-click="show-arome-modal">+ Ajouter</button>
-                        ${rowMenuHtml('toutes les recettes', '<button type="button" data-click="recettes-noms">Noms de l’inventaire</button>')}
+                        ${rowMenuHtml('toutes les recettes', `
+                            <button type="button" data-click="recettes-import">Importer un Excel</button>
+                            <button type="button" data-click="recettes-export">Exporter en Excel</button>
+                            <button type="button" data-click="recettes-noms">Noms de l’inventaire</button>`)}
                     </div>
                 </div>
                 <ul class="settings-list">

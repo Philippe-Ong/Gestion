@@ -7190,6 +7190,12 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .inv-import-option { margin-bottom: 12px; }
 .inv-import-titre { margin: 16px 0 8px; font-size: 14px; }
 .inv-import-alerte { color: var(--danger); }
+.recette-import { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
+.recette-import-ligne { padding: 8px 12px; }
+.recette-import-ligne + .recette-import-ligne { border-top: 1px solid var(--border); }
+.recette-import-ligne.is-muted { color: var(--text-light); }
+.recette-import-ligne label > span { margin-left: 6px; }
+.recette-import-ligne > ul { list-style: none; margin: 4px 0 0; padding: 0 0 0 28px; font-size: 14px; }
 .inv-import-table { max-height: 60vh; overflow: auto; }
 .inv-import-table td { vertical-align: middle; }
 .inv-import-table tr.is-muted td { color: var(--text-light); }

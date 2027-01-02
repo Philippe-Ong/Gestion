@@ -354,6 +354,10 @@ CLICK_HANDLERS['retirer-ingredient'] = (el) => el.closest('.ingredient-row')?.re
 CLICK_HANDLERS['save-client'] = (el, e) => saveClient(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['recettes-noms'] = () => showRecettesNomsModal();
 CLICK_HANDLERS['save-recettes-noms'] = () => saveRecettesNoms();
+CLICK_HANDLERS['recettes-import'] = () => ouvrirImportRecettes();
+CLICK_HANDLERS['recettes-import-save'] = () => saveRecettesImport();
+CLICK_HANDLERS['recettes-export'] = () => exporterRecettesExcel();
+CHANGE_HANDLERS['recettes-import-fichier'] = (el) => lireRecettesExcel(el);
 CLICK_HANDLERS['export-clients-excel'] = () => exportClientsExcel();
 CLICK_HANDLERS['trigger-import-clients'] = () => document.getElementById('importClientsFile').click();
 CLICK_HANDLERS['reset-clients'] = () => resetClients();

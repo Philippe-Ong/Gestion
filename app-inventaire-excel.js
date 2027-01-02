@@ -88,19 +88,20 @@ const analyserInventaireExcel = (wb) => {
     return lignes;
 };
 
-const ouvrirImportInventaire = () => {
-    let input = document.getElementById('inventaireImportFile');
+const choisirFichierExcel = (id, change) => {
+    let input = document.getElementById(id);
     if (!input) {
         input = document.createElement('input');
         input.type = 'file';
-        input.id = 'inventaireImportFile';
+        input.id = id;
         input.accept = '.xlsx,.xlsm,.xls,.ods';
         input.hidden = true;
-        input.setAttribute('data-change', 'inventaire-import-fichier');
+        input.setAttribute('data-change', change);
         document.body.appendChild(input);
     }
     input.click();
 };
+const ouvrirImportInventaire = () => choisirFichierExcel('inventaireImportFile', 'inventaire-import-fichier');
 
 const lireInventaireExcel = async (input) => {
     const fichier = input.files?.[0];
