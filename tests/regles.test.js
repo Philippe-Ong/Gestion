@@ -120,6 +120,37 @@ test('récipients de production : cuves de 25 L, casserole pour un petit reste',
     assert.deepEqual(recipients(60), [['cuve', 25, 20], ['cuve', 25, 20], ['cuve', 25, 20]]);
 });
 
+test('production : bouteilles en plus des commandes', () => {
+    const plan = (options) => appel(`(() => {
+        const p = buildProductionPlan({ selection: new Set(), ${options} });
+        return p.brassins.map(b => [b.aromeNom, b.bouteilles, b.volume, b.recipients.map(r => [r.posteKind, r.litres])]);
+    })()`);
+    const nom = evaluer("DB.get('aromes').find(a => a.id === 'a1').nom");
+    // 56 bouteilles de 50 cl = 28 L, sans aucune commande retenue
+    assert.deepEqual(plan("enPlus: { 'a1|f2': 56 }"), [[nom, 56, 28, [['cuve', 25], ['casserole', 3]]]]);
+    // Les bouteilles en plus s'ajoutent au manque des commandes
+    const total = (options) => appel(`buildProductionPlan({ ${options} }).totaux.bouteilles`);
+    assert.equal(total("enPlus: { 'a1|f2': 7 }"), total('') + 7);
+});
+
+test('production : poste choisi dans la liste, échange et litres qui ne tiennent pas', () => {
+    const poste = (kind, capacite, recipient = null) => ({ kind, capacite, recipient });
+    const calcul = (litres, cible) => appel(`(() => {
+        const rs = ${JSON.stringify(litres)}.map(l => ({ litres: l, capacite: 25 }));
+        const source = { capacite: 25, recipient: rs[0] };
+        const cible = ${JSON.stringify(cible)};
+        if (cible.recipient === 'autre du brassin') cible.recipient = rs[1];
+        return litresApresDeplacement({ recipients: rs }, source, cible);
+    })()`);
+    assert.deepEqual(calcul([13, 13], poste('cuve', 25)), [13, 13]);
+    assert.deepEqual(calcul([13, 13], poste('casserole', 9)), [9, 17]); // le surplus passe dans l'autre cuve
+    assert.equal(calcul([21, 21], poste('casserole', 9)), null);
+    assert.equal(calcul([12], poste('casserole', 9)), null);
+    assert.deepEqual(calcul([8], poste('casserole', 9)), [8]);
+    assert.deepEqual(calcul([20, 3], poste('casserole', 4, 'autre du brassin')), [4, 19]); // échange dans le brassin
+    assert.equal(calcul([5], poste('cuve', 25, { litres: 26 })), null); // l'autre brassin ne tiendrait pas
+});
+
 test('comptabilité : soldes, résultat et écritures sur un compte inconnu', () => {
     const r = appel("comptaCalcul(DB.get('compta_exercices')[0], DB.get('compta_ecritures'))");
     const solde = (numero) => r.comptes.find(c => c.numero === numero).solde;

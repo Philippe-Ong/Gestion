@@ -1158,6 +1158,10 @@ input[type="checkbox"] {
     font-variant-numeric: tabular-nums;
 }
 
+/* Mode Commandes : bouteilles en plus (v15.7), titre au style des « Plages de la semaine » */
+.prod-en-plus { margin-bottom: 22px; }
+.prod-en-plus-actions { display: flex; justify-content: flex-end; }
+
 /* Planning de l'atelier */
 .prod-fournees {
     display: grid;
@@ -1221,12 +1225,13 @@ input[type="checkbox"] {
     background: var(--bg-secondary);
 }
 .prod-recipient-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.prod-recipient-poste { font-size: 13px; font-weight: 700; color: var(--primary-darker); }
+.prod-recipient-poste { width: auto; max-width: 170px; min-height: 30px; padding: 2px 26px 2px 8px; background-position: right 8px center; font-size: 13px; font-weight: 700; color: var(--primary-darker); background-color: var(--white); cursor: pointer; field-sizing: content; }
 .prod-recipient-litres {
     flex: 1;
     font-size: 12px;
     color: var(--text-light);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .prod-recipient-head .btn { min-height: 30px; padding: 0 12px; font-size: 12px; }
 .prod-fill {
@@ -1356,7 +1361,7 @@ input[type="checkbox"] {
 /* ── Settings ────────────────────────────────────────────── */
 .settings-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -1413,6 +1418,10 @@ input[type="checkbox"] {
     flex: 1;
     min-width: 0;
 }
+
+/* Mentions qui passent à la ligne : alignées sous le nom, pas sous la pastille de couleur */
+.settings-item-info:has(> .color-dot) { padding-left: 30px; }
+.settings-item-info > .color-dot { margin-left: -30px; }
 
 /* Les lignes « client » utilisent des <div> (société / adresse) : chacun sur sa propre ligne */
 .settings-item-info > div {
@@ -3037,6 +3046,7 @@ input[type="checkbox"] {
 /* Plages de la semaine : bloc repliable, présenté comme « Équipement » dans l'Inventaire */
 .ptg-plages { margin-bottom: 22px; }
 .ptg-plages-summary,
+.prod-en-plus-summary,
 .inv-equip-summary {
     display: flex;
     align-items: center;
@@ -3050,10 +3060,13 @@ input[type="checkbox"] {
     color: var(--text);
 }
 .ptg-plages-summary::-webkit-details-marker,
+.prod-en-plus-summary::-webkit-details-marker,
 .inv-equip-summary::-webkit-details-marker { display: none; }
 .ptg-plages-summary::after,
+.prod-en-plus-summary::after,
 .inv-equip-summary::after { content: '▸'; margin-left: auto; color: var(--text-light); transition: transform 0.15s; }
 .ptg-plages[open] .ptg-plages-summary::after,
+.prod-en-plus[open] .prod-en-plus-summary::after,
 .inv-equip[open] .inv-equip-summary::after { transform: rotate(90deg); }
 
 /* Listes : en cours, plages de la semaine (total du jour sur la ligne du titre, même sur téléphone) */
@@ -6970,6 +6983,7 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
     .hist-entry-lot,
     .hist-entry-del { min-height: 36px; min-width: 36px; }
     .prod-recipient-head .btn { min-height: 40px; }
+    .prod-recipient-poste { min-height: 40px; }
     .prod-modal-cmd { min-height: 40px; }
     .ptg-nav-btn { min-width: 40px; }
     .ptg-plages-summary,

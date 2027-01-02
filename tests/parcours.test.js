@@ -307,6 +307,21 @@ const PARCOURS = {
         await produire(s);
         await produire(s);
     },
+    'production-bouteilles-en-plus': async (s) => {
+        // Premier récipient d'un brassin commande + 56 en plus, puis le reste : plus rien en plus à la fin
+        s.evaluer("productionBouteillesEnPlus = { 'a1|f2': 56 }; navigateTo('production')");
+        const cle = s.evaluer("productionPlannerState.brassins.find(b => b.besoins.some(x => x.enPlus)).key");
+        for (const index of [0, null]) {
+            s.evaluer(`showProductionModal(${JSON.stringify(cle)}, ${index})`);
+            await s.cliquer('[data-click="production-valider"]');
+            await s.attendre(20);
+            for (let i = 0; i < 3 && s.ctx.document.getElementById('__confirmOkBtn'); i++) { await s.confirmer(); await s.attendre(20); }
+            if (index === 0) assert.ok(s.evaluer("productionBouteillesEnPlus['a1|f2']") > 0);
+        }
+        assert.equal(s.evaluer("Object.keys(productionBouteillesEnPlus).length"), 0);
+        assert.ok(!s.evaluer("computeProductionPlan().brassins.some(b => b.besoins.some(x => x.enPlus))"));
+        await envoyer(s);
+    },
     'production-lot-du-jour-bloque-pendant-la-saisie': async (s) => {
         s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
         s.evaluer(`DB.set('lots', [...DB.get('lots'), { id: 'lb', numLot: '000105', arome: productionPlannerState.brassins[0].aromeNom,

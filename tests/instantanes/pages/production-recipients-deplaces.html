@@ -122,6 +122,107 @@
 </ul>
 </div>
 </section>
+<details class="prod-en-plus" data-toggle="production-en-plus">
+<summary class="prod-en-plus-summary">
+<span>Bouteilles en plus
+</span>
+<span class="stock-section-meta" id="prodEnPlusResume">
+</span>
+</summary>
+<div class="stock-group prod-manual" id="productionManual">
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#b03060">
+</span>Hibiscus
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f1" data-format-cl="25" aria-label="Hibiscus 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f2" data-format-cl="50" aria-label="Hibiscus 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a1|f3" data-format-cl="100" aria-label="Hibiscus 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Hibiscus">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#3cb371">
+</span>Menthe
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f1" data-format-cl="25" aria-label="Menthe 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f2" data-format-cl="50" aria-label="Menthe 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a2|f3" data-format-cl="100" aria-label="Menthe 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Menthe">0,0 L
+</output>
+</div>
+</div>
+<div class="prod-manual-row">
+<span class="prod-manual-arome">
+<span class="aroma-tile-dot" style="background:#ffa07a">
+</span>Pêche
+</span>
+<div class="prod-manual-fields">
+<label class="prod-manual-field">
+<span>25cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f1" data-format-cl="25" aria-label="Pêche 25cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>50cl
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f2" data-format-cl="50" aria-label="Pêche 50cl, bouteilles" value="">
+</label>
+<label class="prod-manual-field">
+<span>1L
+</span>
+<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-manual-key="a3|f3" data-format-cl="100" aria-label="Pêche 1L, bouteilles" value="">
+</label>
+</div>
+<div class="prod-manual-field prod-manual-total">
+<span>Total litres
+</span>
+<output aria-label="Total litres, Pêche">0,0 L
+</output>
+</div>
+</div>
+</div>
+<div class="prod-en-plus-actions">
+<button type="button" class="btn btn-sm btn-secondary" data-click="production-manual-reset">Tout remettre à zéro
+</button>
+</div>
+</details>
 <div id="productionResults">
 <section class="stock-section" id="productionAtelier" aria-labelledby="prodAtelierTitle">
 <div class="stock-section-head">
@@ -252,8 +353,22 @@
 <ul class="prod-recipient-list">
 <li class="prod-recipient" data-brassin="menthe" data-recipient-index="0">
 <div class="prod-recipient-head">
-<span class="prod-recipient-poste">F1 · Cuve 4
-</span>
+<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-cuve-4" aria-label="Poste de Menthe">
+<optgroup label="Fournée 1">
+<option value="1-cuve-1">Cuve 1 · libre
+</option>
+<option value="1-cuve-2">Cuve 2 · échanger avec Pêche 21,0 L
+</option>
+<option value="1-cuve-3">Cuve 3 · échanger avec Pêche 21,0 L
+</option>
+<option value="1-cuve-4" selected>F1 · Cuve 4
+</option>
+<option value="1-casserole-1" disabled>Casserole 9 L · trop petite
+</option>
+<option value="1-casserole-2">Casserole 4 L · échanger avec Menthe 1,0 L
+</option>
+</optgroup>
+</select>
 <span class="prod-recipient-litres" data-role="litres">25,0 L / 25 L · 100 %
 </span>
 <button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="menthe" data-index="0" aria-label="Produire Menthe, F1 · Cuve 4">Produite
@@ -291,8 +406,22 @@
 </li>
 <li class="prod-recipient" data-brassin="menthe" data-recipient-index="1">
 <div class="prod-recipient-head">
-<span class="prod-recipient-poste">F1 · Casserole 4 L
-</span>
+<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-casserole-2" aria-label="Poste de Menthe">
+<optgroup label="Fournée 1">
+<option value="1-cuve-1">Cuve 1 · libre
+</option>
+<option value="1-cuve-2" disabled>Cuve 2 · Pêche 21,0 L
+</option>
+<option value="1-cuve-3" disabled>Cuve 3 · Pêche 21,0 L
+</option>
+<option value="1-cuve-4">Cuve 4 · échanger avec Menthe 25,0 L
+</option>
+<option value="1-casserole-1">Casserole 9 L · libre
+</option>
+<option value="1-casserole-2" selected>F1 · Casserole 4 L
+</option>
+</optgroup>
+</select>
 <span class="prod-recipient-litres" data-role="litres">1,0 L / 4 L · 25 %
 </span>
 <button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="menthe" data-index="1" aria-label="Produire Menthe, F1 · Casserole 4 L">Produite
@@ -358,8 +487,22 @@
 <ul class="prod-recipient-list">
 <li class="prod-recipient" data-brassin="peche" data-recipient-index="0">
 <div class="prod-recipient-head">
-<span class="prod-recipient-poste">F1 · Cuve 2
-</span>
+<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-cuve-2" aria-label="Poste de Pêche">
+<optgroup label="Fournée 1">
+<option value="1-cuve-1">Cuve 1 · libre
+</option>
+<option value="1-cuve-2" selected>F1 · Cuve 2
+</option>
+<option value="1-cuve-3">Cuve 3 · échanger avec Pêche 21,0 L
+</option>
+<option value="1-cuve-4">Cuve 4 · échanger avec Menthe 25,0 L
+</option>
+<option value="1-casserole-1" disabled>Casserole 9 L · trop petite
+</option>
+<option value="1-casserole-2" disabled>Casserole 4 L · Menthe 1,0 L
+</option>
+</optgroup>
+</select>
 <span class="prod-recipient-litres" data-role="litres">21,0 L / 25 L · 84 %
 </span>
 <button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="peche" data-index="0" aria-label="Produire Pêche, F1 · Cuve 2">Produite
@@ -409,8 +552,22 @@
 </li>
 <li class="prod-recipient" data-brassin="peche" data-recipient-index="1">
 <div class="prod-recipient-head">
-<span class="prod-recipient-poste">F1 · Cuve 3
-</span>
+<select class="prod-recipient-poste" data-change="production-poste-recipient" data-poste="1-cuve-3" aria-label="Poste de Pêche">
+<optgroup label="Fournée 1">
+<option value="1-cuve-1">Cuve 1 · libre
+</option>
+<option value="1-cuve-2">Cuve 2 · échanger avec Pêche 21,0 L
+</option>
+<option value="1-cuve-3" selected>F1 · Cuve 3
+</option>
+<option value="1-cuve-4">Cuve 4 · échanger avec Menthe 25,0 L
+</option>
+<option value="1-casserole-1" disabled>Casserole 9 L · trop petite
+</option>
+<option value="1-casserole-2" disabled>Casserole 4 L · Menthe 1,0 L
+</option>
+</optgroup>
+</select>
 <span class="prod-recipient-litres" data-role="litres">21,0 L / 25 L · 84 %
 </span>
 <button type="button" class="btn btn-sm btn-secondary" data-click="production-produire" data-brassin="peche" data-index="1" aria-label="Produire Pêche, F1 · Cuve 3">Produite
@@ -460,179 +617,5 @@
 </li>
 </ul>
 </article>
-</section>
-<section class="stock-section" aria-labelledby="prodMatieresTitle">
-<div class="stock-section-head">
-<h2 class="stock-section-title" id="prodMatieresTitle">Matières nécessaires
-</h2>
-<span class="stock-section-meta">10 articles · 2 en manque
-</span>
-<a href="#inventaire" class="btn btn-sm btn-secondary stock-section-action">Inventaire
-</a>
-</div>
-<div class="stock-group">
-<ul class="prod-mat-list">
-<li class="prod-mat is-short">
-<span class="prod-mat-name">Bouchons 50cl/100cl
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>102 pcs
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>90 pcs
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Manque
-</span>12 pcs
-</span>
-</li>
-<li class="prod-mat is-short">
-<span class="prod-mat-name">Menthe
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>0,1319 kg
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>-0,2 kg
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Manque
-</span>0,3 kg
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Acide citrique terroir
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>0,0853 kg
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>0,4 kg
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>0,3 kg
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Arôme pêche
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>0,0426 L
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>0,1 L
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>0,01 L
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Bouchons 25cl
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>51 pcs
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>500 pcs
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>449 pcs
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Bouteilles vides 1L
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>16 pcs
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>25 pcs
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>9 pcs
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Bouteilles vides 25cl
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>48 pcs
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>300 pcs
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>252 pcs
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Bouteilles vides 50cl
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>80 pcs
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>80 pcs
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>0 pcs
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Sucre
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>3,6641 kg
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>12,5 kg
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>8,8 kg
-</span>
-</li>
-<li class="prod-mat">
-<span class="prod-mat-name">Thé noir
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Besoin
-</span>255,78 g
-</span>
-<span class="prod-mat-num">
-<span class="prod-mat-lbl">Stock
-</span>900 g
-</span>
-<span class="prod-mat-num prod-mat-after">
-<span class="prod-mat-lbl">Après
-</span>644,2 g
-</span>
-</li>
-</ul>
-</div>
 </section>
 </div>

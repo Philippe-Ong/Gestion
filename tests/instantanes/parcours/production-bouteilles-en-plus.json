@@ -1,0 +1,739 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "syncMeta/numbering-lots",
+   "donnees": {
+    "lastNumber": 105
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 10.9775,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 2.9775,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i3",
+   "donnees": {
+    "record": {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 0.097,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.097,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i5",
+   "donnees": {
+    "record": {
+     "id": "i5",
+     "nom": "Acide citrique",
+     "unite": "kg",
+     "quantite": 1.9493,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i10",
+   "donnees": {
+    "record": {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 30,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i13",
+   "donnees": {
+    "record": {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 37,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 50,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/PROD-1781512200000-kyo557e2i",
+   "donnees": {
+    "record": {
+     "id": "PROD-1781512200000-kyo557e2i",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 50,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 25,
+     "contenants": [
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 50
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 53
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.5225
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "lotFournisseurId": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.203
+      },
+      {
+       "itemId": "i5",
+       "article": "Acide citrique",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.0507
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000040000",
+   "donnees": {
+    "action": "production",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": "000105"
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 9.2723,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.2723,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i3",
+   "donnees": {
+    "record": {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 0,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i5",
+   "donnees": {
+    "record": {
+     "id": "i5",
+     "nom": "Acide citrique",
+     "unite": "kg",
+     "quantite": 1.8925,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i10",
+   "donnees": {
+    "record": {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 0,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i13",
+   "donnees": {
+    "record": {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 0,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/_000000030000",
+   "donnees": {
+    "record": {
+     "id": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 106,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/PROD-1781512200000-iponqsuac",
+   "donnees": {
+    "record": {
+     "id": "PROD-1781512200000-iponqsuac",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 56,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000050000",
+     "litres": 28,
+     "contenants": [
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 30
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 26,
+       "horsStock": true
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 37
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 22,
+       "horsStock": true
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.7052
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "lotFournisseurId": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.097
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1304,
+       "horsStock": true
+      },
+      {
+       "itemId": "i5",
+       "article": "Acide citrique",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.0568
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000060000",
+   "donnees": {
+    "action": "production",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "lots": {
+   "ajoutees": [
+    {
+     "id": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantite": 106,
+     "dateProduction": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15"
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  },
+  "inventaire": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Sucre",
+     "unite": "kg",
+     "quantite": 9.2723,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.2723,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "nom": "Hibiscus",
+     "unite": "kg",
+     "quantite": 0,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ]
+    },
+    {
+     "id": "i5",
+     "nom": "Acide citrique",
+     "unite": "kg",
+     "quantite": 1.8925,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    {
+     "id": "i10",
+     "nom": "Bouteilles vides 50cl",
+     "unite": "pcs",
+     "quantite": 0,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.45
+    },
+    {
+     "id": "i13",
+     "nom": "Bouchons 50cl/100cl",
+     "unite": "pcs",
+     "quantite": 0,
+     "seuilAlerte": 100,
+     "categorie": "consommable",
+     "type": "emballage",
+     "prixAchat": 0.05
+    }
+   ],
+   "retirees": []
+  },
+  "history": {
+   "ajoutees": [
+    {
+     "id": "PROD-1781512200000-iponqsuac",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 56,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000050000",
+     "litres": 28,
+     "contenants": [
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 30
+      },
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 26,
+       "horsStock": true
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 37
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 22,
+       "horsStock": true
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.7052
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "lotFournisseurId": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.097
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.1304,
+       "horsStock": true
+      },
+      {
+       "itemId": "i5",
+       "article": "Acide citrique",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.0568
+      }
+     ]
+    },
+    {
+     "id": "PROD-1781512200000-kyo557e2i",
+     "lotId": "_000000030000",
+     "numLot": "000105",
+     "arome": "Hibiscus",
+     "format": "50cl",
+     "quantity": 50,
+     "productionDate": "2026-06-15",
+     "dlv": "2026-07-15",
+     "dlc": "2026-12-15",
+     "dateAdded": "2026-06-15T08:30:00.000Z",
+     "productionId": "_000000020000",
+     "litres": 25,
+     "contenants": [
+      {
+       "itemId": "i10",
+       "article": "Bouteilles vides 50cl",
+       "unite": "pcs",
+       "quantite": 50
+      },
+      {
+       "itemId": "i13",
+       "article": "Bouchons 50cl/100cl",
+       "unite": "pcs",
+       "quantite": 53
+      }
+     ],
+     "ingredients": [
+      {
+       "itemId": "i2",
+       "article": "Sucre",
+       "unite": "kg",
+       "lotFournisseurId": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 1.5225
+      },
+      {
+       "itemId": "i3",
+       "article": "Hibiscus",
+       "unite": "kg",
+       "lotFournisseurId": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.203
+      },
+      {
+       "itemId": "i5",
+       "article": "Acide citrique",
+       "unite": "kg",
+       "numLot": "",
+       "fournisseur": "",
+       "quantite": 0.0507
+      }
+     ]
+    }
+   ],
+   "modifiees": [],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "warning : Production en attente de synchronisation · 50 bt, lot provisoire #000105",
+  "warning : Production en attente de synchronisation · 56 bt, lot provisoire #000105",
+  "warning : Attention: Stock insuffisant: Hibiscus (+2)"
+ ],
+ "erreurs": []
+}
