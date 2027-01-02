@@ -139,6 +139,27 @@ test('comptabilité : solde d’une pièce avec acompte', () => {
     assert.equal(solde.manuel, false);
 });
 
+test('recettes : les anciens noms retrouvent l’article du classeur d’inventaire', () => {
+    const proposer = (nom, stock = {}) => evaluer(`articlePourIngredient({ nom: ${JSON.stringify(nom)}, unite: 'g' }, ${JSON.stringify([
+        'Bâton de cannelle', 'Paquet de sucre 1kg', 'Thé noir', 'Infusion orange sanguine', 'Infusion mûre sauvage', 'Infusion sureau',
+        'Acide citrique classique', 'Acide citrique terroir', 'Herbe de alpes', 'Infusion hibiscus', 'Poire à botzi', 'Fleurs de Pensée',
+        'Coing', 'Verveine citronnée', 'Menthe', 'Romarin'
+    ].map((n, i) => ({ id: `x${i}`, nom: n, unite: 'kg', quantite: 1, categorie: 'consommable', type: 'ingredient' }))
+        .concat(Object.entries(stock).map(([n, quantite]) => ({ id: n, nom: n, unite: 'kg', quantite, categorie: 'consommable', type: 'ingredient' }))))})?.nom || null`);
+    assert.equal(proposer('Sucre'), 'Paquet de sucre 1kg');
+    assert.equal(proposer('Hibiscus'), 'Infusion hibiscus');
+    assert.equal(proposer('Mûres sauvages'), 'Infusion mûre sauvage');
+    assert.equal(proposer('Sureau'), 'Infusion sureau');
+    assert.equal(proposer('Herbes des alpes'), 'Herbe de alpes');
+    assert.equal(proposer('Verveine'), 'Verveine citronnée');
+    assert.equal(proposer('Acide citrique'), 'Acide citrique classique');
+    assert.equal(proposer('Poire à botzi'), 'Poire à botzi');
+    assert.equal(proposer('Citron'), null);
+    // Ancien article encore présent : gardé s'il a du stock, sinon l'article actuel
+    assert.equal(proposer('Sucre', { Sucre: 0 }), 'Paquet de sucre 1kg');
+    assert.equal(proposer('Sucre', { Sucre: 3 }), 'Sucre');
+});
+
 test('inventaire : affichage au dixième, précision complète pour les dosages', () => {
     assert.equal(evaluer('invFmtNombre(12.46)'), '12,5');
     assert.equal(evaluer('invFmtNombre(0.04)'), '0,04');

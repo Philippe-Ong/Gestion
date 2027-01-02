@@ -556,6 +556,31 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    // Recettes aux anciens noms, inventaire aux noms du classeur : chaque ingrédient est relié
+    // à l'article actuel, un choix est changé à la main, un absent est ajouté à l'inventaire
+    'recettes-noms-inventaire': async (s) => {
+        const noms = { i2: 'Paquet de sucre 1kg', i3: 'Infusion hibiscus', i4: 'Menthe', i5: 'Acide citrique classique', i7: 'Thé noir' };
+        s.evaluer(`DB.set('inventaire', DB.get('inventaire').filter(i => i.id !== 'i8').map(i => ({ ...i, nom: ${JSON.stringify(noms)}[i.id] || i.nom }))
+            .concat({ id: 'i30', nom: 'Menthe du jardin', quantite: 0.5, unite: 'kg', categorie: 'consommable', type: 'ingredient' }))`);
+        await s.attendre(20);
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="recettes-noms"]');
+        const choix = s.evaluer(`[...document.querySelectorAll('.recette-lien')].map(l => [l.querySelector('strong').textContent, l.querySelector('option[selected]')?.textContent || l.querySelector('option').textContent].join(' = '))`);
+        assert.deepEqual([...choix], [
+            'Acide citrique = Acide citrique classique · 2 kg',
+            'Arôme pêche = Absent de l’inventaire',
+            'Hibiscus = Infusion hibiscus · 0,3 kg',
+            'Menthe = Menthe du jardin · 0,5 kg',
+            'Sucre = Paquet de sucre 1kg · 12,5 kg',
+            'Thé noir = Thé noir · 900 g'
+        ]);
+        await s.saisir('[data-ingredient="menthe"]', 'i4');
+        await s.saisir('[data-ingredient="aromepeche"]', 'ajouter');
+        await s.cliquer('[data-click="save-recettes-noms"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     // Sans « Remplacer », un nom déjà présent reste intact
     'inventaire-import-ajout': async (s) => {
         s.evaluer("navigateTo('inventaire')");

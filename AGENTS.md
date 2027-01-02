@@ -220,7 +220,7 @@ Dual-category inventory system:
 - **To order (v15.6, user's choice: no consumption forecast in the Inventaire):** an item is « à commander » when its current usable stock is under its threshold (`invACommander(item)`, `invSeuil`, rounded up); an item without threshold is never listed
 - **Ingredient lots (v12.9):** ingredients (not containers, not water) carry `lots[]` with the supplier lot number; production consumes them oldest-expiry first and records them on its `PROD-` entries (`ingredients`, `productionId`) — see SPEC « Traçabilité amont »
 - **Adjust:** Réception / Recomptage / Sortie dialog for containers and equipment; ingredients are adjusted lot by lot. Rendering never writes (empty inventory → explicit « Créer les articles de base » button)
-- **Recipe sync:** `syncRecettesInventaire()` auto-adds missing ingredients from recipes
+- **Recipe names (v15.6):** `showRecettesNomsModal()` / `saveRecettesNoms()` rename the recipes' ingredients to the inventory article names (suggestion by `articlePourIngredient`), or add a missing article on choice
 
 ### Bulletins de Livraison (BL) (`#livraisons`)
 Delivery note generation and export:

@@ -315,7 +315,7 @@ const parametresCarteRecettes = (recettes, aromes) => `
                 <div class="settings-card-header">
                     <h3>Recettes</h3>
                     <div style="display: flex; gap: 8px;">
-                        <button class="btn btn-sm btn-secondary" data-click="sync-recettes-inventaire">Synchroniser inventaire</button>
+                        <button class="btn btn-sm btn-secondary" data-click="recettes-noms">Noms de l’inventaire</button>
                         <button class="btn btn-sm btn-primary" data-click="show-recette-modal">+ Ajouter</button>
                     </div>
                 </div>
@@ -660,11 +660,15 @@ const deleteArome = (id) => {
 };
 
 // Settings - Recettes
+// Nom d'un ingrédient tel qu'il est écrit dans l'inventaire (« Sucre » → « Paquet de sucre 1kg »)
+const nomDansInventaire = (nom, unite = 'g') =>
+    articlePourIngredient({ nom, unite }, (DB.get('inventaire') || []).filter(i => i.categorie !== 'equipement'))?.nom || nom;
+
 const recetteModele = (terroir = false) => [
     { nom: 'Eau', unite: 'L' },
-    { nom: 'Sucre', unite: 'g' },
-    { nom: 'Thé noir', unite: 'g' },
-    { nom: terroir ? NOM_ACIDE_TERROIR : NOM_ACIDE_CITRIQUE, unite: 'g' }
+    { nom: nomDansInventaire('Sucre'), unite: 'g' },
+    { nom: nomDansInventaire('Thé noir'), unite: 'g' },
+    { nom: terroir ? NOM_ACIDE_TERROIR : nomDansInventaire(NOM_ACIDE_CITRIQUE), unite: 'g' }
 ];
 
 const ingredientRowHtml = (ing = {}) => `
@@ -699,7 +703,7 @@ const addIngredient = (form) => {
 
 const actualiserAcideRecette = (form, terroir) => {
     form.querySelectorAll('[name="ingredientNom"]').forEach(input => {
-        if (estAcideCitrique(input.value)) input.value = terroir ? NOM_ACIDE_TERROIR : NOM_ACIDE_CITRIQUE;
+        if (estAcideCitrique(input.value)) input.value = terroir ? NOM_ACIDE_TERROIR : nomDansInventaire(NOM_ACIDE_CITRIQUE);
     });
 };
 
@@ -824,66 +828,91 @@ const deleteRecette = (id) => {
     });
 };
 
-const syncRecettesInventaire = () => {
-    const recettes = DB.get('recettes') || [];
-    const aromes = DB.get('aromes');
-    const inventaire = DB.get('inventaire') || [];
-
-    const uniqueIngredients = new Map();
-
-    recettes.forEach(recette => {
-        const arome = aromes.find(a => a.id === recette.aromeId);
-        (recetteAvecAcideTerroir(recette, arome).ingredients || []).forEach(ing => {
-            if (isWaterIngredient(ing.nom)) return;
-            const normalized = normalizeName(ing.nom);
-            if (!uniqueIngredients.has(normalized)) {
-                uniqueIngredients.set(normalized, { nom: ing.nom, unite: ing.unite || 'pcs' });
-            }
+// Ingrédients des recettes sous les noms de l'inventaire (v15.6, demande de l'utilisateur) :
+// une ligne par nom distinct. L'eau et l'acide des arômes « Terroir Fribourg » (choisi par
+// l'arôme, recetteAvecAcideTerroir) n'y sont pas.
+const ingredientsDesRecettes = () => {
+    const aromes = DB.get('aromes') || [];
+    const parNom = new Map();
+    (DB.get('recettes') || []).forEach(recette => {
+        const terroir = aromes.find(a => a.id === recette.aromeId)?.terroirFribourg;
+        (recette.ingredients || []).forEach(ing => {
+            if (isWaterIngredient(ing.nom) || (terroir && estAcideCitrique(ing.nom))) return;
+            const cle = normalizeName(ing.nom);
+            if (!parNom.has(cle)) parNom.set(cle, { cle, nom: ing.nom, unite: ing.unite, recettes: new Set() });
+            parNom.get(cle).recettes.add(recette.nom);
         });
     });
+    return [...parNom.values()];
+};
 
-    let ajouteCount = 0;
+// Article proposé : même nom ou nom équivalent, sinon le nom qui lui ressemble
+// (« Hibiscus » et « Infusion hibiscus »), préféré aussi à un ancien article sans stock
+const articlePourIngredient = (ing, articles) => {
+    const reconnu = findInventaireItemByName(articles, ing.nom);
+    if (reconnu && invStockDepart(reconnu) > 0) return reconnu;
+    const autres = articles.filter(i => i !== reconnu && isLotSuiviArticle(i) && (!reconnu || invStockDepart(i) > 0));
+    const proche = invImportSuggestion({ nom: ing.nom, unite: ing.unite, type: 'ingredient', categorie: 'consommable' },
+        autres.map(article => ({ nom: article.nom, unite: article.unite, type: 'ingredient', article })));
+    return proche?.article || reconnu;
+};
 
-    uniqueIngredients.forEach(({ nom, unite }, normalized) => {
-        const existing = findInventaireItemByName(inventaire, nom);
-        if (!existing) {
-            inventaire.push({
-                id: generateId(),
-                categorie: 'consommable',
-                nom,
-                quantite: 0,
-                unite,
-                seuilAlerte: 0
-            });
-            ajouteCount++;
+const showRecettesNomsModal = () => {
+    const articles = (DB.get('inventaire') || []).filter(i => i.categorie !== 'equipement').sort(invParNom);
+    const lignes = ingredientsDesRecettes().map(ing => {
+        const article = articlePourIngredient(ing, articles);
+        return { ...ing, article, change: !article || article.nom !== ing.nom };
+    }).sort((a, b) => Number(b.change) - Number(a.change) || invParNom(a, b));
+    if (!lignes.length) {
+        showToast('Aucun ingrédient dans les recettes', 'warning');
+        return;
+    }
+    const ligneHtml = ({ cle, nom, unite, recettes, article }) => {
+        const choix = articles.filter(i => i === article || (isLotSuiviArticle(i) && areUnitsCompatible(i.unite, unite)));
+        return `<div class="recette-lien">
+            <label for="recetteLien-${escapeHtml(cle)}"><strong>${escapeHtml(nom)}</strong><span class="text-muted">${escapeHtml([...recettes].join(', '))}</span></label>
+            <select id="recetteLien-${escapeHtml(cle)}" data-ingredient="${escapeHtml(cle)}">
+                ${article ? '' : '<option value="">Absent de l’inventaire</option>'}
+                ${choix.map(i => `<option value="${escapeHtml(i.id)}"${i === article ? ' selected' : ''}>${escapeHtml(`${invMajuscule(i.nom)} · ${invFmtQte(invStockDepart(i), i.unite)}`)}</option>`).join('')}
+                ${findInventaireItemByName(articles, nom) ? '' : `<option value="ajouter">${escapeHtml(`Ajouter « ${nom} » à l’inventaire`)}</option>`}
+            </select>
+        </div>`;
+    };
+    modal.show('Ingrédients des recettes', `<form id="recettesNomsForm" data-no-submit>${lignes.map(ligneHtml).join('')}</form>`, `
+        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
+        <button type="button" class="btn btn-primary" data-click="save-recettes-noms">Enregistrer</button>`, 'large');
+};
+
+const saveRecettesNoms = () => {
+    const form = document.getElementById('recettesNomsForm');
+    if (!form) return;
+    const inventaire = DB.get('inventaire') || [];
+    const recettes = DB.get('recettes') || [];
+    const actuels = new Map(ingredientsDesRecettes().map(ing => [ing.cle, ing]));
+    const renommes = new Map();
+    let ajoutes = 0;
+    form.querySelectorAll('select[data-ingredient]').forEach(select => {
+        const ing = actuels.get(select.dataset.ingredient);
+        if (!ing || !select.value) return;
+        if (select.value === 'ajouter') {
+            if (findInventaireItemByName(inventaire, ing.nom)) return;
+            inventaire.push({ id: generateId(), categorie: 'consommable', type: 'ingredient', nom: ing.nom, quantite: 0, unite: displayUnit(ing.unite), seuilAlerte: 0 });
+            ajoutes += 1;
+            return;
         }
+        const article = inventaire.find(i => i.id === select.value);
+        if (article && article.nom !== ing.nom) renommes.set(ing.cle, article.nom);
     });
-
-    // Migration bouchons : 2 articles distincts par taille (25cl vs 50/100cl)
-    const bouchon25Existant = findInventaireItemByName(inventaire, 'Bouchon petit');
-    const bouchon50Existant = findInventaireItemByName(inventaire, 'Bouchon grand');
-    const capsulesAncien = inventaire.find(item => normalizeName(item.nom).includes('capsule'));
-
-    if (capsulesAncien && !bouchon50Existant) {
-        capsulesAncien.nom = 'Bouchon grand';
+    const change = renommerDansRecettes(recettes, renommes);
+    if (change || ajoutes) {
+        if (!DB.setMany({ ...(change ? { recettes } : {}), ...(ajoutes ? { inventaire } : {}) }, 'ingrédients des recettes')) return;
     }
-    if (!bouchon25Existant && !findInventaireItemByName(inventaire, 'Bouchon petit')) {
-        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchon petit', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
-        ajouteCount++;
-    }
-    if (!findInventaireItemByName(inventaire, 'Bouchon grand') && !capsulesAncien) {
-        inventaire.push({ id: generateId(), categorie: 'consommable', nom: 'Bouchon grand', quantite: 0, unite: 'pcs', seuilAlerte: 0 });
-        ajouteCount++;
-    }
-
-    if (!DB.set('inventaire', inventaire)) return;
-
-    if (ajouteCount === 0) {
-        showToast('Inventaire déjà synchronisé — aucun ingrédient manquant');
-    } else {
-        showToast(`${ajouteCount} ingrédient(s) ajouté(s) à l'inventaire`);
-        renderInventaire();
-    }
+    modal.hide();
+    showToast([
+        renommes.size ? dashPlural(renommes.size, 'ingrédient renommé', 'ingrédients renommés') : '',
+        ajoutes ? dashPlural(ajoutes, 'article ajouté', 'articles ajoutés') : ''
+    ].filter(Boolean).join(' · ') || 'Aucun changement');
+    renderCurrentView();
 };
 
 // Settings - Clients

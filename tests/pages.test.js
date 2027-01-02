@@ -127,6 +127,7 @@ const FENETRES = [
     ['facture-resume', "showFactureModal('bl1')"],
     ['client-details', "showClientDetails('c1')"],
     ['recette', "showRecetteModal('r3')"],
+    ['recettes-noms', 'showRecettesNomsModal()'],
     ['inventaire-article', "showInventaireModal('consommable', 'i2')"],
     ['inventaire-lots', "showInventaireLotsModal('i2')"],
     ['pointage-jour', "showPointageJourModal({ employeId: 'e1', date: '2026-06-12' })"],
