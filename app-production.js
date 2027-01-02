@@ -307,10 +307,10 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, enP
     const cleAffectations = JSON.stringify(brassins.map(b => [b.key, b.volume, b.recipients.length]));
     appliquerReglagesProduction(brassins, postes, volumes, affectations?.cle === cleAffectations ? affectations.destinations : null);
 
-    const matieres = controlerMatieresProduction(brassins);
+    controlerMatieresProduction(brassins);
     const retenues = commandes.filter(c => c.retenue && c.aProduire > 0);
     return {
-        mode, brassins, fournees, commandes, matieres, postes, cleAffectations,
+        mode, brassins, fournees, commandes, postes, cleAffectations,
         totaux: {
             litres: brassins.reduce((s, b) => s + b.litres, 0),
             volume: brassins.reduce((s, b) => s + b.volume, 0),
@@ -324,26 +324,15 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, enP
 // Contrôle des matières du plan : même déduction qu'une production confirmée
 // (recette × litres × pertes, bouteilles vides, bouchons + marge), simulée sur
 // une copie de l'inventaire, brassin après brassin dans l'ordre des échéances.
-// Renseigne brassin.manques / brassin.alertes ; renvoie les lignes par article.
+// Renseigne brassin.manques / brassin.alertes.
 const controlerMatieresProduction = (brassins) => {
-    const origine = DB.get('inventaire') || [];
-    const copie = JSON.parse(JSON.stringify(origine));
-    const erreurs = [];
+    const copie = JSON.parse(JSON.stringify(DB.get('inventaire') || []));
     brassins.forEach(b => {
         const produits = b.besoins.map(x => ({ format: x.format, quantite: x.aProduire }));
         const { warnings, conversionErrors } = deduireInventaireProduction(copie, b.aromeNom, produits, b.litres);
         b.manques = warnings.filter(w => w.startsWith('Stock insuffisant: ')).map(w => w.slice('Stock insuffisant: '.length));
         b.alertes = [...conversionErrors, ...warnings.filter(w => !w.startsWith('Stock insuffisant') && !w.startsWith('Recette introuvable'))];
-        erreurs.push(...conversionErrors);
     });
-    const lignes = origine.map((item, i) => {
-        const stock = invStockProduction(item);
-        const apres = invStockProduction(copie[i]);
-        const besoin = arrondiInv(stock - apres);
-        if (besoin <= 0) return null;
-        return { item, besoin, stock, apres, manque: apres < -1e-9 };
-    }).filter(Boolean).sort((a, b) => (b.manque - a.manque) || String(a.item.nom).localeCompare(String(b.item.nom), 'fr'));
-    return { lignes, erreurs: [...new Set(erreurs)] };
 };
 
 // Plan de la page (mode et sélection courants), mémorisé pour les curseurs et la validation
@@ -607,29 +596,6 @@ const productionBrassinHtml = (b) => {
         </article>`;
 };
 
-const productionMatieresHtml = (plan) => {
-    if (plan.brassins.length === 0) return '';
-    const { lignes } = plan.matieres;
-    const row = (l) => `
-        <li class="prod-mat${l.manque ? ' is-short' : ''}">
-            <span class="prod-mat-name">${escapeHtml(l.item.nom)}</span>
-            <span class="prod-mat-num"><span class="prod-mat-lbl">Besoin</span>${escapeHtml(invFmtQtePrecis(l.besoin, l.item.unite))}</span>
-            <span class="prod-mat-num"><span class="prod-mat-lbl">Stock</span>${escapeHtml(invFmtQte(l.stock, l.item.unite))}</span>
-            <span class="prod-mat-num prod-mat-after"><span class="prod-mat-lbl">${l.manque ? 'Manque' : 'Après'}</span>${escapeHtml(invFmtQte(l.manque ? -l.apres : l.apres, l.item.unite))}</span>
-        </li>`;
-    return `
-        <section class="stock-section" aria-labelledby="prodMatieresTitle">
-            <div class="stock-section-head">
-                <h2 class="stock-section-title" id="prodMatieresTitle">Matières nécessaires</h2>
-                <span class="stock-section-meta">${escapeHtml(`${dashPlural(lignes.length, 'article')}${lignes.some(l => l.manque) ? ` · ${lignes.filter(l => l.manque).length} en manque` : ''}`)}</span>
-                <a href="#inventaire" class="btn btn-sm btn-secondary stock-section-action">Inventaire</a>
-            </div>
-            ${lignes.length
-                ? `<div class="stock-group"><ul class="prod-mat-list">${lignes.map(row).join('')}</ul></div>`
-                : '<div class="commande-empty">Aucun article de l\'inventaire n\'est concerné.</div>'}
-        </section>`;
-};
-
 const productionResultsHtml = (plan) => {
     if (plan.brassins.length === 0) return '';
     return `
@@ -640,8 +606,7 @@ const productionResultsHtml = (plan) => {
                 <span class="stock-section-meta">${escapeHtml(`${dashPlural(plan.brassins.length, 'arôme')} · par échéance`)}</span>
             </div>
             ${plan.brassins.map(productionBrassinHtml).join('')}
-        </section>
-        ${productionMatieresHtml(plan)}`;
+        </section>`;
 };
 
 // --- Journal des productions (entrées PROD- de l'historique, groupées par production) ---
