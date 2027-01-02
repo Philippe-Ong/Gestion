@@ -9,7 +9,8 @@ Application de gestion pour une entreprise de thé froid : stock, commandes, liv
 ### Nouveautés v15.6
 
 - **📦 Inventaire sans prévision** — Les mentions « prévu » et « après » sont retirées. « À commander » compare seulement le stock actuel au seuil de chaque article ; la fenêtre de production montre toujours ce qui manque.
-- **🧾 Recettes aux noms de l’inventaire** — Dans Paramètres, Recettes, « Noms de l’inventaire » propose pour chaque ingrédient l’article actuel (« Sucre » → « Paquet de sucre 1kg », « Hibiscus » → « Infusion hibiscus ») et le renomme dans toutes les recettes en une fois. Les quantités ne changent pas.
+- **🍑 Arômes et recettes réunis** — Dans Paramètres, un arôme et sa recette forment une seule fiche : nom, couleur, « Terroir Fribourg » et ingrédients pour 1 litre s’enregistrent ensemble. Supprimer un arôme supprime aussi sa recette. Les recettes existantes sont conservées.
+- **🧾 Recettes aux noms de l’inventaire** — Dans Paramètres, menu « ⋯ » de la carte « Arômes et recettes », « Noms de l’inventaire » propose pour chaque ingrédient l’article actuel (« Sucre » → « Paquet de sucre 1kg », « Hibiscus » → « Infusion hibiscus ») et le renomme dans toutes les recettes en une fois. Les quantités ne changent pas.
 - **🏷️ Étiquettes** — Les étiquettes « Noël » sont reliées à l’arôme « Orange sanguine et cannelle » et retirées à ses livraisons. La grille de l’Inventaire montre aussi les étiquettes sans arôme reconnu. Le seuil commun passe de 250 à 100.
 
 ### Nouveautés v15.5
@@ -218,10 +219,7 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 - Suivi des consommables et équipements
 - Ajustement rapide des quantités (+/−)
 - Alertes de stock bas (seuil configurable)
-- **Synchronisation automatique** avec les recettes:
-  - Suggestions d'ingrédients à la saisie (datalist)
-  - Bouton "Synchroniser inventaire" dans Paramètres > Recettes
-  - Ajout automatique des ingrédients manquants depuis les recettes
+- Lien avec les recettes : suggestions d'ingrédients à la saisie, « Noms de l’inventaire » dans Paramètres > Arômes et recettes
 
 ### Hygiène
 - Contrôles saisis par récipient pendant la production (cuve ≥ 95 °C, tête de bouteille ≥ 75 °C, pH ≤ 4,4, lave-vaisselle ≥ 50 °C, pièce < 25 °C, nettoyages)
@@ -242,12 +240,10 @@ Une version qui regroupe la refonte du style (v14.4) et les retouches de la vers
 
 ### Paramètres
 - **Employés**: Ajout, modification, activation/désactivation
-- **Arômes**: Gestion des aromes avec couleurs
-- **Formats**: Gestion des formats (25cl, 50cl, 100cl)
-- **Recettes**: Ingrédients par litre pour chaque arôme
+- **Arômes et recettes**: une fiche par arôme (couleur, actif, « Terroir Fribourg ») avec ses ingrédients par litre
   - Suggestions d'ingrédients depuis l'inventaire (datalist)
   - Vérification à la sauvegarde: alerte si ingrédient absent de l'inventaire
-  - Bouton **"Synchroniser inventaire"**: ajoute automatiquement les ingrédients manquants
+  - **« Noms de l’inventaire »**: reprend les noms des articles dans toutes les recettes
 - **Clients**: 
   - Société, Prénom & Nom, Adresse, NPA & Localité
   - Tarifs (25cl/50cl/100cl), Mode facturation, Coordonnées

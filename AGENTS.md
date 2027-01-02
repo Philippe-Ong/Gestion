@@ -80,7 +80,7 @@ After startup and authentication, `router()` reads the hash and calls `navigateT
 - `production` - Planificateur de production avec calcul automatique des ingrédients et gestion des cuves
 - `inventaire` - Inventaire (v12.9) : « À commander » d'après le stock et les seuils (v15.6), ingrédients suivis par lot fournisseur (réception, ordre d'utilisation, rappel fournisseur), contenants, équipement
 - `comptabilite` - Comptabilité (v13.6) : journal en partie double, bilan, résultat, statistiques, créances, dettes, import et export Excel
-- `parametres` - Configuration employés, arômes, formats, recettes, clients
+- `parametres` - Configuration employés, arômes et recettes (une seule fiche, v15.6), clients, modèles Excel, sauvegardes
 - `archives` - Historique des commandes livrées avec filtres
 
 ### View Pattern

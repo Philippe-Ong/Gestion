@@ -341,7 +341,6 @@ CLICK_HANDLERS['show-employe-modal'] = (el) => showEmployeModal(el.getAttribute(
 CLICK_HANDLERS['delete-employe'] = (el) => deleteEmploye(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-arome-modal'] = (el) => showAromeModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-arome'] = (el) => deleteArome(el.getAttribute('data-id'));
-CLICK_HANDLERS['show-recette-modal'] = (el) => showRecetteModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-recette'] = (el) => deleteRecette(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-client-modal'] = (el) => showClientModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-client-details'] = (el) => showClientDetails(el.getAttribute('data-id'));
@@ -350,7 +349,6 @@ CLICK_HANDLERS['examiner-refus-stock'] = el => examinerRefusStock(el.dataset.id)
 CLICK_HANDLERS['delete-client'] = (el) => deleteClient(el.getAttribute('data-id'));
 CLICK_HANDLERS['save-employe'] = (el, e) => saveEmploye(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['save-arome'] = (el, e) => saveArome(e, el.getAttribute('data-id') || '');
-CLICK_HANDLERS['save-recette'] = (el, e) => saveRecette(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['ajouter-ingredient'] = (el) => addIngredient(el.form);
 CLICK_HANDLERS['retirer-ingredient'] = (el) => el.closest('.ingredient-row')?.remove();
 CLICK_HANDLERS['save-client'] = (el, e) => saveClient(e, el.getAttribute('data-id') || '');

@@ -288,55 +288,48 @@ const parametresCarteEmployes = (employes) => `
                 </ul>
             </div>`;
 
-const parametresCarteAromes = (aromes) => `
-            <div class="settings-card">
-                <div class="settings-card-header">
-                    <h3>Arômes</h3>
-                     <button class="btn btn-sm btn-primary" data-click="show-arome-modal">+ Ajouter</button>
-                </div>
-                <ul class="settings-list">
-                    ${aromes.length === 0 ? '<li class="settings-item text-muted">Aucun arôme</li>' :
-                      aromes.map(a => `
-                        ${ligneParametreHtml(`
+// Recette d'un arôme : la seule qui compte en production (la première trouvée)
+const recetteDeArome = (recettes, aromeId) => recettes.find(r => r.aromeId === aromeId) || null;
+
+// Un arôme et sa recette sont une seule fiche (v15.6, demande de l'utilisateur) ; les données
+// restent dans les deux tables « aromes » et « recettes »
+const parametresCarteAromes = (aromes, recettes) => {
+    const ligneArome = (a) => {
+        const nb = recetteDeArome(recettes, a.id)?.ingredients?.length || 0;
+        return ligneParametreHtml(`
                             <div class="settings-item-info">
                                 <span class="color-dot" style="background: ${safeColor(a.couleur)}"></span>
                                 <span>${escapeHtml(a.nom)}</span>
+                                ${nb ? `<span class="text-muted">${dashPlural(nb, 'ingrédient')}</span>` : '<span class="badge badge-bientot">Sans recette</span>'}
                                 ${a.terroirFribourg ? '<span class="badge badge-default">Terroir Fribourg</span>' : ''}
                                 ${a.actif ? '' : '<span class="badge badge-default">Inactif</span>'}
                             </div>`, `
                                  <button class="btn btn-sm btn-secondary" data-click="show-arome-modal" data-id="${escapeHtml(a.id)}">Modifier</button>
-                                 ${rowMenuHtml(a.nom, `<button type="button" class="is-danger" data-click="delete-arome" data-id="${escapeHtml(a.id)}">Supprimer</button>`)}`)}
-                      `).join('')}
-                </ul>
-            </div>`;
-
-const parametresCarteRecettes = (recettes, aromes) => `
+                                 ${rowMenuHtml(a.nom, `<button type="button" class="is-danger" data-click="delete-arome" data-id="${escapeHtml(a.id)}">Supprimer</button>`)}`);
+    };
+    // Recettes d'un arôme disparu ou en double (ignorées par la production) : seulement supprimables
+    const isolees = recettes.filter(r => !aromes.some(a => a.id === r.aromeId) || recetteDeArome(recettes, r.aromeId) !== r);
+    const ligneIsolee = (r) => ligneParametreHtml(`
+                            <div class="settings-item-info">
+                                <span class="color-dot" style="background: ${safeColor('')}"></span>
+                                <span>${escapeHtml(r.nom)}</span>
+                                <span class="badge badge-bientot">${aromes.some(a => a.id === r.aromeId) ? 'Recette en double' : 'Recette sans arôme'}</span>
+                            </div>`, `
+                                 ${rowMenuHtml(r.nom, `<button type="button" class="is-danger" data-click="delete-recette" data-id="${escapeHtml(r.id)}">Supprimer</button>`)}`);
+    return `
             <div class="settings-card">
                 <div class="settings-card-header">
-                    <h3>Recettes</h3>
-                    <div style="display: flex; gap: 8px;">
-                        <button class="btn btn-sm btn-secondary" data-click="recettes-noms">Noms de l’inventaire</button>
-                        <button class="btn btn-sm btn-primary" data-click="show-recette-modal">+ Ajouter</button>
+                    <h3>Arômes et recettes</h3>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <button class="btn btn-sm btn-primary" data-click="show-arome-modal">+ Ajouter</button>
+                        ${rowMenuHtml('toutes les recettes', '<button type="button" data-click="recettes-noms">Noms de l’inventaire</button>')}
                     </div>
                 </div>
                 <ul class="settings-list">
-                    ${recettes.length === 0 ? '<li class="settings-item text-muted">Aucune recette</li>' :
-                      recettes.map(r => {
-                          const arome = aromes.find(a => a.id === r.aromeId);
-                          const ingredientCount = Array.isArray(r.ingredients) ? r.ingredients.length : 0;
-                          return `
-                            ${ligneParametreHtml(`
-                                <div class="settings-item-info">
-                                    <span class="color-dot" style="background: ${safeColor(arome?.couleur)}"></span>
-                                    <span>${escapeHtml(r.nom)}</span>
-                                    <span class="text-muted">(${ingredientCount} ingrédient${ingredientCount > 1 ? 's' : ''})</span>
-                                </div>`, `
-                                    <button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="${escapeHtml(r.id)}">Modifier</button>
-                                    ${rowMenuHtml(r.nom, `<button type="button" class="is-danger" data-click="delete-recette" data-id="${escapeHtml(r.id)}">Supprimer</button>`)}`)}
-                          `;
-                      }).join('')}
+                    ${aromes.length + isolees.length === 0 ? '<li class="settings-item text-muted">Aucun arôme</li>' : aromes.map(ligneArome).concat(isolees.map(ligneIsolee)).join('')}
                 </ul>
             </div>`;
+};
 
 const parametresCarteClients = (clients) => `
             <div class="settings-card" style="grid-column: 1 / -1;">
@@ -446,13 +439,11 @@ const parametresConflitHtml = (op) => {
 };
 
 const renderParametres = () => {
-    const aromes = DB.get('aromes') || [];
     const html = `
         <div class="settings-grid">
 ${[
         parametresCarteEmployes(DB.get('employees') || []),
-        parametresCarteAromes(aromes),
-        parametresCarteRecettes(DB.get('recettes') || [], aromes),
+        parametresCarteAromes(DB.get('aromes') || [], DB.get('recettes') || []),
         parametresCarteClients(DB.get('clients') || []),
         parametresCarteModeles(),
         parametresCarteSauvegarde(v11GetQueue().filter(op => op.blockedReason)),
@@ -552,10 +543,12 @@ const deleteEmploye = (id) => {
     });
 };
 
-// Settings - Aromes
+// Settings - Arômes et recettes
 const showAromeModal = (id = null) => {
     const aromes = DB.get('aromes');
     const arome = id ? aromes.find(a => a.id === id) : null;
+    const recette = arome && recetteDeArome(DB.get('recettes') || [], arome.id);
+    const ingredients = recette ? recetteAvecAcideTerroir(recette, arome).ingredients || [] : recetteModele(arome?.terroirFribourg);
 
     modal.show(id ? 'Modifier arôme' : 'Nouvel arôme', `
         <form id="aromeForm">
@@ -579,17 +572,21 @@ const showAromeModal = (id = null) => {
                     Terroir Fribourg
                 </label>
             </div>
-            ${id ? '' : ingredientsFormHtml(recetteModele())}
+            ${ingredientsFormHtml(ingredients)}
         </form>
     `, `
         <button class="btn btn-secondary" data-click="close-modal">Annuler</button>
         <button class="btn btn-primary" data-click="save-arome" data-id="${escapeHtml(id || '')}">Enregistrer</button>
-    `, id ? '' : 'large');
+    `, 'large');
     const form = document.getElementById('aromeForm');
+    form.dataset.recetteOuverte = empreinteRecette(form);
     form.elements.terroirFribourg.addEventListener('change', (e) => {
         actualiserAcideRecette(form, e.target.checked);
     });
 };
+
+// Lignes d'ingrédients telles que saisies : une recette laissée intacte n'est pas réécrite
+const empreinteRecette = (form) => JSON.stringify([...form.querySelectorAll('.ingredient-row input')].map(i => i.value));
 
 const saveArome = (event, id) => {
     const reenable = disableSaveBtn(event);
@@ -613,22 +610,20 @@ const saveArome = (event, id) => {
             actif: formData.has('actif'),
             terroirFribourg: formData.has('terroirFribourg')
         };
-        let ingredients = null;
-        if (!id && formData.getAll('ingredientQuantite').some(q => q !== '')) {
-            ingredients = lireIngredientsRecette(form, arome);
-            if (!ingredients) return;
-        }
+        const recettes = DB.get('recettes') || [];
+        const enregistree = appliquerRecetteArome(form, arome, recettes);
+        if (!enregistree) return;
         if (index < 0) aromes.push(arome);
         else aromes[index] = arome;
-        if (!DB.set('aromes', aromes)) return;
+        if (!DB.setMany({ aromes, recettes }, 'arôme et recette')) return;
         // Répercute le renommage sur les lots/historique/livraisons (référencés par nom)
         if (id && ancienNom && ancienNom !== arome.nom) {
             cascadeRenameLots('arome', ancienNom, arome.nom);
         }
-        if (ingredients && !enregistrerRecetteArome(form, arome, ingredients)) return;
+        if (enregistree.recette) avertirIngredientsAbsents(enregistree.recette, arome);
 
         modal.hide();
-        showToast(ingredients ? 'Arôme et recette enregistrés' : 'Arôme enregistré');
+        showToast('Arôme enregistré');
         renderParametres();
     } catch (e) {
         console.error('Error saving arome:', e);
@@ -639,21 +634,16 @@ const saveArome = (event, id) => {
 };
 
 const deleteArome = (id) => {
-    const commandes = DB.get('commandes');
-    const recettes = DB.get('recettes');
-
-    const isUsedInCommandes = commandes.some(c => getItems(c).some(i => i.aromeId === id));
-    const isUsedInRecettes = recettes.some(r => r.aromeId === id);
-
-    if (isUsedInCommandes || isUsedInRecettes) {
-        showToast('Impossible de supprimer cet arôme : il est utilisé dans des commandes ou des recettes. Vous pouvez le désactiver à la place.', 'error');
+    if (DB.get('commandes').some(c => getItems(c).some(i => i.aromeId === id))) {
+        showToast('Impossible de supprimer cet arôme : il est utilisé dans des commandes. Vous pouvez le désactiver à la place.', 'error');
         return;
     }
 
-    confirmDialog('Êtes-vous sûr de vouloir supprimer cet arôme ?', { danger: true }).then(ok => {
+    confirmDialog('Supprimer cet arôme et sa recette ?', { danger: true }).then(ok => {
         if (!ok) return;
         const aromes = DB.get('aromes').filter(a => a.id !== id);
-        if (!DB.set('aromes', aromes)) return;
+        const recettes = DB.get('recettes').filter(r => r.aromeId !== id);
+        if (!DB.setMany({ aromes, recettes }, 'suppression d’arôme')) return;
         showToast('Arôme supprimé');
         renderParametres();
     });
@@ -732,89 +722,36 @@ const lireIngredientsRecette = (form, arome) => {
     return ingredients;
 };
 
-const enregistrerRecetteArome = (form, arome, ingredients, id = '') => {
-    const recettes = DB.get('recettes');
-    const recetteId = id || (form.dataset.nouvelleRecetteId ||= generateId());
-    const index = recettes.findIndex(r => r.id === recetteId);
-    if (id && index < 0) {
-        showToast('Cette recette n’est plus disponible.', 'error');
-        return false;
+// Reporte les ingrédients saisis dans `recettes` (rien n'est écrit ici). Renvoie { recette }
+// (null sans recette), ou null si la saisie est refusée. Toutes les lignes retirées : la
+// recette est supprimée ; un arôme sans recette dont aucune quantité n'est saisie n'en crée pas.
+const appliquerRecetteArome = (form, arome, recettes) => {
+    const index = recettes.findIndex(r => r.aromeId === arome.id);
+    const actuelle = recettes[index];
+    if (form.dataset.recetteOuverte === empreinteRecette(form)) {
+        if (actuelle && actuelle.nom !== arome.nom) recettes[index] = { ...actuelle, nom: arome.nom };
+        return { recette: null };
     }
-    if (recettes.some(r => r.aromeId === arome.id && r.id !== recetteId)) {
-        showToast('Une recette existe déjà pour cet arôme.', 'error');
-        return false;
+    const lignes = [...form.querySelectorAll('.ingredient-row')];
+    if (!lignes.length) {
+        if (actuelle) recettes.splice(index, 1);
+        return { recette: null };
     }
-    const recette = { ...recettes[index], id: recetteId, aromeId: arome.id, nom: arome.nom, ingredients };
-    if (index < 0) recettes.push(recette);
-    else recettes[index] = recette;
-    if (!DB.set('recettes', recettes)) return false;
+    if (!actuelle && lignes.every(l => l.querySelector('[name="ingredientQuantite"]').value === '')) return { recette: null };
+    const ingredients = lireIngredientsRecette(form, arome);
+    if (!ingredients) return null;
+    const recette = { ...actuelle, id: actuelle?.id || (form.dataset.nouvelleRecetteId ||= generateId()), aromeId: arome.id, nom: arome.nom, ingredients };
+    if (actuelle) recettes[index] = recette;
+    else recettes.push(recette);
+    return { recette };
+};
 
-    const inventaire = DB.get('inventaire');
+const avertirIngredientsAbsents = (recette, arome) => {
+    const inventaire = DB.get('inventaire') || [];
     const manquants = recetteAvecAcideTerroir(recette, arome).ingredients
         .filter(i => !isWaterIngredient(i.nom) && !findInventaireItemByName(inventaire, i.nom));
     if (manquants.length) {
         showToast(`Ingrédients absents de l’inventaire : ${manquants.map(i => i.nom).join(', ')}.`, 'warning');
-    }
-    return true;
-};
-
-const showRecetteModal = (id = null) => {
-    const aromes = DB.get('aromes');
-    const recettes = DB.get('recettes');
-    const recette = id ? recettes.find(r => r.id === id) : null;
-    if (id && !recette) {
-        showToast('Cette recette n’est plus disponible.', 'error');
-        return;
-    }
-    const disponibles = recette
-        ? aromes.filter(a => a.id === recette.aromeId)
-        : aromes.filter(a => a.actif !== false && !recettes.some(r => r.aromeId === a.id));
-    if (disponibles.length === 0) {
-        showToast('Aucun arôme disponible pour cette recette.', 'warning');
-        return;
-    }
-    const arome = disponibles[0];
-    const ingredients = recette ? recetteAvecAcideTerroir(recette, arome).ingredients : recetteModele(arome.terroirFribourg);
-
-    modal.show(id ? 'Modifier recette' : 'Nouvelle recette', `
-        <form id="recetteForm">
-            <div class="form-group">
-                <label for="recetteArome">Arôme</label>
-                <select id="recetteArome" name="aromeId" required ${id ? 'disabled' : ''}>
-                    ${disponibles.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nom)}</option>`).join('')}
-                </select>
-            </div>
-            ${ingredientsFormHtml(ingredients || [])}
-        </form>
-    `, `
-        <button type="button" class="btn btn-secondary" data-click="close-modal">Annuler</button>
-        <button type="button" class="btn btn-primary" data-click="save-recette" data-id="${escapeHtml(id || '')}">Enregistrer</button>
-    `, 'large');
-    const form = document.getElementById('recetteForm');
-    form.elements.aromeId.addEventListener('change', (e) => {
-        actualiserAcideRecette(form, disponibles.find(a => a.id === e.target.value)?.terroirFribourg);
-    });
-};
-
-const saveRecette = (event, id) => {
-    const reenable = disableSaveBtn(event);
-    try {
-        const form = document.getElementById('recetteForm');
-        const arome = form && DB.get('aromes').find(a => a.id === form.elements.aromeId.value);
-        if (!arome) {
-            showToast('Arôme de recette invalide.', 'error');
-            return;
-        }
-        const ingredients = lireIngredientsRecette(form, arome);
-        if (!ingredients || !enregistrerRecetteArome(form, arome, ingredients, id)) return;
-        modal.hide();
-        showToast('Recette enregistrée');
-        renderParametres();
-    } catch (e) {
-        console.error('Erreur lors de l’enregistrement de la recette :', e);
-        showToast('Erreur lors de l’enregistrement de la recette.', 'error');
-    } finally {
-        if (reenable) reenable();
     }
 };
 

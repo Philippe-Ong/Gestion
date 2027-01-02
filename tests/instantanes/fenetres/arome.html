@@ -1,13 +1,25 @@
-<title>Modifier recette
+<title>Modifier arôme
 </title>
-<form id="recetteForm">
+<form data-recette-ouverte="[&quot;Eau&quot;,&quot;1&quot;,&quot;L&quot;,&quot;Sucre&quot;,&quot;55&quot;,&quot;g&quot;,&quot;Thé noir&quot;,&quot;6&quot;,&quot;g&quot;,&quot;Arôme pêche&quot;,&quot;1&quot;,&quot;mL&quot;,&quot;Acide citrique terroir&quot;,&quot;2&quot;,&quot;g&quot;]" id="aromeForm">
 <div class="form-group">
-<label for="recetteArome">Arôme
+<label>Nom
 </label>
-<select id="recetteArome" name="aromeId" required disabled>
-<option value="a3">Pêche
-</option>
-</select>
+<input type="text" name="nom" value="Pêche" required>
+</div>
+<div class="form-group">
+<label>Couleur (code hex)
+</label>
+<input type="color" name="couleur" value="#ffa07a" style="height: 40px; padding: 4px;">
+</div>
+<div class="form-group">
+<label class="checkbox-label">
+<input type="checkbox" name="actif" checked> Actif
+</label>
+</div>
+<div class="form-group">
+<label class="checkbox-label">
+<input type="checkbox" name="terroirFribourg" checked> Terroir Fribourg
+</label>
 </div>
 <fieldset class="form-group recette-ingredients">
 <legend>Ingrédients pour 1 litre
@@ -112,8 +124,8 @@
 </fieldset>
 </form>
 <footer>
-<button type="button" class="btn btn-secondary" data-click="close-modal">Annuler
+<button class="btn btn-secondary" data-click="close-modal">Annuler
 </button>
-<button type="button" class="btn btn-primary" data-click="save-recette" data-id="r3">Enregistrer
+<button class="btn btn-primary" data-click="save-arome" data-id="a3">Enregistrer
 </button>
 </footer>

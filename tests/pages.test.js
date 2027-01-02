@@ -99,6 +99,7 @@ const PAGES = [
     ...['journal', 'grand-livre', 'bilan', 'resultat', 'creances', 'dettes', 'plan', 'stats']
         .map(vue => [`compta-${vue}`, 'comptabilite', { compta_vue: vue }]),
     ['parametres', 'parametres'],
+    ['parametres-recettes-isolees', 'parametres', {}, {}, "localStorage.setItem('thecol_recettes', JSON.stringify([...JSON.parse(localStorage.getItem('thecol_recettes')), { id: 'r8', aromeId: 'a1', nom: 'Hibiscus', ingredients: [] }, { id: 'r9', aromeId: 'parti', nom: 'Ancien', ingredients: [] }]))"],
     ['parametres-conflits', 'parametres', {}, { thecol_v11_queue: fileAvecConflits() }]
 ];
 
@@ -126,7 +127,9 @@ const FENETRES = [
     ['facture', "showFactureModal('bl2')"],
     ['facture-resume', "showFactureModal('bl1')"],
     ['client-details', "showClientDetails('c1')"],
-    ['recette', "showRecetteModal('r3')"],
+    ['arome', "showAromeModal('a3')"],
+    ['arome-sans-recette', "showAromeModal('a4')"],
+    ['arome-nouveau', 'showAromeModal()'],
     ['recettes-noms', 'showRecettesNomsModal()'],
     ['inventaire-article', "showInventaireModal('consommable', 'i2')"],
     ['inventaire-lots', "showInventaireLotsModal('i2')"],
