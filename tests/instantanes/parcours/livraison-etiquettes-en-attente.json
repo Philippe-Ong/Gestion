@@ -44,15 +44,7 @@
       "email": "bio@exemple.ch",
       "coord": ""
      },
-     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z",
-     "etiquettes": [
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
-       "quantite": 10
-      }
-     ]
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z"
     },
     "updatedAt": {
      "horodatage": "2026-06-15T08:30:00.000Z"
@@ -78,29 +70,6 @@
      "horodatage": "2026-06-15T08:30:00.000Z"
     },
     "_version": 1781512200001
-   }
-  },
-  {
-   "type": "set",
-   "chemin": "tables/inventaire/records/e2",
-   "donnees": {
-    "record": {
-     "id": "e2",
-     "nom": "Etiquette bouchon (feuille)",
-     "unite": "pcs",
-     "quantite": 290,
-     "seuilAlerte": 0,
-     "categorie": "consommable",
-     "type": "emballage",
-     "prixAchat": {
-      "montant": 0.1,
-      "unite": "pcs"
-     }
-    },
-    "updatedAt": {
-     "horodatage": "2026-06-15T08:30:00.000Z"
-    },
-    "_version": 1781512200000
    }
   }
  ],
@@ -164,15 +133,7 @@
       "email": "bio@exemple.ch",
       "coord": ""
      },
-     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z",
-     "etiquettes": [
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
-       "quantite": 10
-      }
-     ]
+     "dateLivraisonEffective": "2026-06-15T08:30:00.000Z"
     }
    ],
    "retirees": []
@@ -190,19 +151,6 @@
      "type": "emballage",
      "prixAchat": {
       "montant": 0.2,
-      "unite": "pcs"
-     }
-    },
-    {
-     "id": "e2",
-     "nom": "Etiquette bouchon (feuille)",
-     "unite": "pcs",
-     "quantite": 290,
-     "seuilAlerte": 0,
-     "categorie": "consommable",
-     "type": "emballage",
-     "prixAchat": {
-      "montant": 0.1,
       "unite": "pcs"
      }
     }

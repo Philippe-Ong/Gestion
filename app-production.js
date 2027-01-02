@@ -322,7 +322,7 @@ const buildProductionPlan = ({ mode = 'auto', selection = null, manuel = {}, enP
 };
 
 // Contrôle des matières du plan : même déduction qu'une production confirmée
-// (recette × litres × pertes, bouteilles vides, bouchons + marge), simulée sur
+// (recette × litres × pertes, bouteilles vides, bouchons + marge et étiquettes), simulée sur
 // une copie de l'inventaire, brassin après brassin dans l'ordre des échéances.
 // Renseigne brassin.manques / brassin.alertes.
 const controlerMatieresProduction = (brassins) => {
@@ -1385,8 +1385,9 @@ const deduireIngredientProduction = (etat, inventaire, ing, litresProduit, planc
     if (plancher && item.quantite < 0) item.quantite = 0;
 };
 
-// Bouteilles vides et bouchons (par taille : 25cl / 50-100cl, avec la marge), puis le
-// coût matières d'une bouteille de chaque format. Renvoie les coûts par format.
+// Bouteilles vides, bouchons (par taille : 25cl / 50-100cl, avec la marge) et une étiquette
+// de bouchon par bouteille (v15.7, si l'inventaire en a une), puis le coût matières d'une
+// bouteille de chaque format. Renvoie les coûts par format.
 const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresProduit, plancher) => {
     const { warnings, contenants, manquantsLiquide, coutLiquide } = etat;
     const deduireContenant = (item, quantite) => {
@@ -1411,6 +1412,7 @@ const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresP
     const nomGrand = 'Bouchon grand';
     const bouchonPetitItem = findInventaireItemByName(inventaire, nomPetit);
     const bouchonGrandItem = findInventaireItemByName(inventaire, nomGrand);
+    const etiquetteBouchon = indexEtiquettes(inventaire).bouchon;
     const couts = new Map();
 
     producedByFormat.forEach(({ format, quantite }) => {
@@ -1426,7 +1428,8 @@ const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresP
         const emballages = [
             { item: bottleItem, nom: `Bouteilles vides ${format.nom}`, parBouteille: 1 },
             { item: petit ? bouchonPetitItem : bouchonGrandItem, nom: petit ? nomPetit : nomGrand,
-                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon }
+                parBouteille: petit ? bouchonsPetitsNecessaires / btPetitBouchon : bouchonsGrandsNecessaires / btGrandBouchon },
+            ...(etiquetteBouchon ? [{ item: etiquetteBouchon, nom: etiquetteBouchon.nom, parBouteille: 1 }] : [])
         ];
         emballages.forEach(({ item, nom, parBouteille }) => {
             const prix = prixAchatDansUnite(item, 'pcs');
@@ -1444,14 +1447,15 @@ const deduireEmballagesProduction = (etat, inventaire, producedByFormat, litresP
         if (bouchonGrandItem) deduireContenant(bouchonGrandItem, bouchonsGrandsNecessaires);
         else warnings.push('Bouchon grand absent de l\'inventaire');
     }
+    if (etiquetteBouchon && btPetitBouchon + btGrandBouchon > 0) deduireContenant(etiquetteBouchon, btPetitBouchon + btGrandBouchon);
     return couts;
 };
 
 // Déductions d'inventaire d'une production (ingrédients de la recette, bouteilles
-// vides, bouchons) appliquées au tableau `inventaire` fourni. N'écrit rien en base.
+// vides, bouchons et leurs étiquettes) appliquées au tableau `inventaire` fourni. N'écrit rien en base.
 // `ingredients` : lots d'ingrédients consommés, dans l'ordre d'utilisation
 // ({ itemId, article, unite, numLot, fournisseur, quantite } ; numLot '' = sans n° de lot).
-// `contenants` : bouteilles vides et bouchons déduits ({ itemId, article, unite, quantite, horsStock? }),
+// `contenants` : bouteilles vides, bouchons et étiquettes de bouchon déduits ({ itemId, article, unite, quantite, horsStock? }),
 // pour pouvoir annuler la production à l'identique.
 // plancher (production réelle et ses contrôles) : aucun article ne descend sous
 // zéro ; la part au-delà du stock est tracée horsStock et n'est pas rendue à l'annulation.

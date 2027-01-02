@@ -124,7 +124,7 @@ const vendreL1 = async (s, quantite) => {
 };
 
 const PARCOURS = {
-    // Étiquettes (v15.4) : une par bouteille et une par bouchon, arrêt à 0
+    // Étiquettes (v15.4) : une par bouteille, arrêt à 0 ; celle du bouchon part à la production (v15.7)
     'livraison-etiquettes': {
         donnees: avecEtiquettes,
         parcours: async (s) => {
@@ -134,14 +134,14 @@ const PARCOURS = {
             await s.attendre(20);
             await s.confirmer(false);
             await s.attendre(20);
-            assert.deepEqual(stockEtiquettes(s), [0, 290]);
+            assert.deepEqual(stockEtiquettes(s), [0, 300]);
         }
     },
     'livraison-etiquettes-puis-restauration': {
         donnees: avecEtiquettes,
         parcours: async (s) => {
             await livrerK4(s);
-            assert.deepEqual(stockEtiquettes(s), [0, 290]);
+            assert.deepEqual(stockEtiquettes(s), [0, 300]);
             s.evaluer("restaurerCommande('k4')");
             await s.attendre(20);
             await s.confirmer();
@@ -160,7 +160,7 @@ const PARCOURS = {
             s.ctx.navigator.onLine = true;
             await envoyer(s);
             await livrerK4(s);
-            assert.deepEqual(stockEtiquettes(s), [3, 290]);
+            assert.deepEqual(stockEtiquettes(s), [3, 300]);
         }
     },
     // Un autre appareil a changé les deux stocks avant l'envoi de la vente
@@ -169,13 +169,13 @@ const PARCOURS = {
         parcours: async (s) => {
             s.ctx.navigator.onLine = false;
             await vendreL1(s, 5);
-            assert.deepEqual(stockEtiquettes(s), [2, 295]);
+            assert.deepEqual(stockEtiquettes(s), [2, 300]);
             modifierDistant(s, 'inventaire', 'e1', { quantite: 3 });
             modifierDistant(s, 'inventaire', 'e2', { quantite: 1300 });
             s.ctx.navigator.onLine = true;
             await envoyer(s);
             assert.equal(s.firestore.lire('tables/inventaire/records/e1').record.quantite, 0);
-            assert.equal(s.firestore.lire('tables/inventaire/records/e2').record.quantite, 1295);
+            assert.equal(s.firestore.lire('tables/inventaire/records/e2').record.quantite, 1300);
         }
     },
     'sortie-sans-etiquettes': {
@@ -359,6 +359,26 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
         assert.ok(JSON.parse(emballages()).every(q => q === 5), emballages());
+    },
+    // Une étiquette de bouchon par bouteille produite (v15.7), rendue à l'annulation
+    'production-etiquette-bouchon-puis-annulation': {
+        donnees: avecEtiquettes,
+        parcours: async (s) => {
+            s.evaluer("navigateTo('production'); showProductionModal(productionPlannerState.brassins[0].key)");
+            assert.match(s.ctx.document.getElementById('prodModalMatieres').textContent, /Etiquette bouchon \(feuille\)\s*Déduit\d+ pcs/);
+            s.evaluer('modal.hide()');
+            await produire(s);
+            const id = s.evaluer("DB.get('history').find(h => h.productionId)?.productionId");
+            const bouteilles = s.evaluer(`DB.get('history').filter(h => h.productionId === ${JSON.stringify(id)}).reduce((t, h) => t + h.quantity, 0)`);
+            assert.ok(bouteilles > 0);
+            assert.deepEqual(stockEtiquettes(s), [7, 300 - bouteilles]);
+            s.evaluer(`annulerProduction(${JSON.stringify(id)})`);
+            await s.attendre(20);
+            await s.confirmer();
+            await s.attendre(20);
+            await envoyer(s);
+            assert.deepEqual(stockEtiquettes(s), [7, 300]);
+        }
     },
     'production-annulation': async (s) => {
         await produire(s);

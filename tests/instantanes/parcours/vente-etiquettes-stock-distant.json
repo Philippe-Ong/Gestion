@@ -42,12 +42,6 @@
        "article": "Etiquette 50cl hibiscus",
        "prixUnitaire": 0.2,
        "quantite": 5
-      },
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
-       "quantite": 5
       }
      ]
     },
@@ -71,29 +65,6 @@
      "type": "emballage",
      "prixAchat": {
       "montant": 0.2,
-      "unite": "pcs"
-     }
-    },
-    "_version": 1781512200000,
-    "updatedAt": {
-     "horodatage": "2026-06-15T08:30:00.000Z"
-    }
-   }
-  },
-  {
-   "type": "set",
-   "chemin": "tables/inventaire/records/e2",
-   "donnees": {
-    "record": {
-     "id": "e2",
-     "nom": "Etiquette bouchon (feuille)",
-     "unite": "pcs",
-     "quantite": 1295,
-     "seuilAlerte": 0,
-     "categorie": "consommable",
-     "type": "emballage",
-     "prixAchat": {
-      "montant": 0.1,
       "unite": "pcs"
      }
     },
@@ -145,19 +116,6 @@
       "montant": 0.2,
       "unite": "pcs"
      }
-    },
-    {
-     "id": "e2",
-     "nom": "Etiquette bouchon (feuille)",
-     "unite": "pcs",
-     "quantite": 1295,
-     "seuilAlerte": 0,
-     "categorie": "consommable",
-     "type": "emballage",
-     "prixAchat": {
-      "montant": 0.1,
-      "unite": "pcs"
-     }
     }
    ],
    "retirees": []
@@ -181,12 +139,6 @@
        "itemId": "e1",
        "article": "Etiquette 50cl hibiscus",
        "prixUnitaire": 0.2,
-       "quantite": 5
-      },
-      {
-       "itemId": "e2",
-       "article": "Etiquette bouchon (feuille)",
-       "prixUnitaire": 0.1,
        "quantite": 5
       }
      ]
