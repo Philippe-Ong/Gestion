@@ -25,6 +25,7 @@ const REINIT_NUMEROS = {
 };
 
 const REINIT_VERROUS_MAX = 5000;
+const REINIT_ATTENTE_DIRECT_MS = 15000;
 
 const reinitTables = () => Object.fromEntries(ALL_TABLES.map(table => [table, DB.get(table) || []]));
 
@@ -178,14 +179,31 @@ const reinitCompteurs = async (choix, numeros) => {
     if (choix.has('numerosLots')) noterCompteurLots(numeros.lots.max);
 };
 
+// Mêmes fiches, quel que soit leur ordre ou celui de leurs champs
+const reinitMemesFiches = (a, b) => {
+    const parId = new Map(b.map(r => [r.id, r]));
+    return a.length === b.length && a.every(r => v11Equal(r, parId.get(r.id)));
+};
+
+// La synchronisation peut se relancer pendant la vérification ou la sauvegarde : on attend
+// son retour « En direct » (v15.8). Renvoie false au bout du délai ou si « actif » s'arrête.
+const reinitAttendreDirect = async (actif) => {
+    const fin = Date.now() + REINIT_ATTENTE_DIRECT_MS;
+    while (actif()) {
+        if (v11SyncSummary().live) return true;
+        if (Date.now() >= fin) return false;
+        await new Promise(r => setTimeout(r, 200));
+    }
+    return false;
+};
+
 // Effacement : rien n'est touché tant que le mot de passe, la sauvegarde et les compteurs
 // n'ont pas réussi, et l'app doit être à jour avec le serveur (sinon des fiches y resteraient)
 const reinitialiser = async (bouton) => {
     const choix = reinitChoix();
     const champ = document.getElementById('reinitMotDePasse');
     const session = _appSessionGen;
-    const etat = () => JSON.stringify(reinitTables());
-    const avant = etat();
+    const avant = JSON.parse(JSON.stringify(reinitTables()));
     if (!choix.size || Object.keys(reinitObstacles(choix, reinitTables())).length) return;
     reinitErreur('');
     if (!champ.value) { reinitErreur('Veuillez saisir le mot de passe.'); champ.focus(); return; }
@@ -207,12 +225,20 @@ const reinitialiser = async (bouton) => {
             return;
         }
         if (!actif()) return;
-        if (!v11SyncSummary().live || etat() !== avant) {
-            majReinitialisation();
-            reinitErreur('Rien n’a été effacé : des données viennent de changer. Vérifiez et recommencez.');
+        if (!await reinitAttendreDirect(actif)) {
+            if (actif()) reinitErreur('Rien n’a été effacé : la synchronisation n’est pas revenue «\u00a0En direct\u00a0». Réessayez dans un instant.');
             return;
         }
+        // Seules les parties à effacer comptent : ce qui change ailleurs est conservé tel quel
         const tables = reinitTables();
+        const changees = Object.entries(REINIT_PARTIES)
+            .filter(([cle, p]) => choix.has(cle) && p.tables.some(t => !reinitMemesFiches(avant[t], tables[t])))
+            .map(([, p]) => p.titre);
+        if (changees.length || Object.keys(reinitObstacles(choix, tables)).length) {
+            majReinitialisation();
+            reinitErreur(`Rien n’a été effacé : des données viennent de changer${changees.length ? ` (${changees.join(', ')})` : ''}. Vérifiez et recommencez.`);
+            return;
+        }
         const apres = reinitApres(choix, tables);
         try {
             await reinitCompteurs(choix, reinitNumeros(apres));
