@@ -70,6 +70,11 @@ const creerXlsx = () => ({
             for (const l of lignes) aoa.push(entetes.map(k => l[k]));
             return aoaVersFeuille(aoa, options);
         },
+        // Lecture d'un classeur fait ci-dessus, seulement { header: 1, defval: null }
+        sheet_to_json: (feuille) => {
+            const fin = decodeCell(feuille['!ref'].split(':')[1]);
+            return Array.from({ length: fin.r + 1 }, (_, r) => Array.from({ length: fin.c + 1 }, (_, c) => feuille[encodeCell({ r, c })]?.v ?? null));
+        },
         encode_cell: encodeCell,
         decode_cell: decodeCell,
         encode_col: colonne,

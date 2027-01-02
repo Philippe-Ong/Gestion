@@ -556,6 +556,84 @@ const PARCOURS = {
         await s.attendre(20);
         await envoyer(s);
     },
+    // Un arôme et sa recette dans une seule fenêtre : renommage et dosage enregistrés ensemble,
+    // recette créée pour un arôme qui n'en avait pas, retirée avec toutes ses lignes, puis supprimée avec l'arôme
+    'arome-recette': async (s) => {
+        s.evaluer("navigateTo('parametres')");
+        const recettes = () => s.evaluer("JSON.stringify(DB.get('recettes').map(r => [r.aromeId, r.nom, r.ingredients.length]))");
+        await s.cliquer('[data-click="show-arome-modal"][data-id="a2"]');
+        await s.saisir('#aromeForm [name="nom"]', 'Menthe douce');
+        await s.saisir('#aromeForm .ingredient-row:nth-child(3) [name="ingredientQuantite"]', '6');
+        await s.cliquer('[data-click="save-arome"]');
+        assert.equal(recettes(), '[["a1","Hibiscus",4],["a2","Menthe douce",3],["a3","Pêche",5]]');
+        // Couleur seule : la recette n'est pas réécrite
+        await s.cliquer('[data-click="show-arome-modal"][data-id="a3"]');
+        await s.saisir('#aromeForm [name="couleur"]', '#ffa000');
+        await s.cliquer('[data-click="save-arome"]');
+        // Recette incomplète refusée, puis complétée
+        await s.cliquer('[data-click="show-arome-modal"][data-id="a4"]');
+        await s.saisir('#aromeForm .ingredient-row:nth-child(1) [name="ingredientQuantite"]', '1');
+        await s.cliquer('[data-click="save-arome"]');
+        assert.equal(s.evaluer("DB.get('recettes').length"), 3);
+        for (const [n, q] of [[2, 60], [3, 5], [4, 2]]) await s.saisir(`#aromeForm .ingredient-row:nth-child(${n}) [name="ingredientQuantite"]`, String(q));
+        await s.cliquer('[data-click="save-arome"]');
+        assert.equal(recettes(), '[["a1","Hibiscus",4],["a2","Menthe douce",3],["a3","Pêche",5],["a4","Citron",4]]');
+        await s.cliquer('[data-click="show-arome-modal"][data-id="a4"]');
+        for (let i = 0; i < 4; i++) await s.cliquer('#aromeForm [data-click="retirer-ingredient"]');
+        await s.cliquer('[data-click="save-arome"]');
+        assert.equal(s.evaluer("DB.get('recettes').length"), 3);
+        // Arôme commandé : suppression refusée ; nouvel arôme supprimé avec sa recette
+        await s.cliquer('[data-click="delete-arome"][data-id="a1"]');
+        s.evaluer("DB.setMany({ aromes: [...DB.get('aromes'), { id: 'a9', nom: 'Essai', couleur: '#123456', actif: true }], recettes: [...DB.get('recettes'), { id: 'r9', aromeId: 'a9', nom: 'Essai', ingredients: [{ nom: 'Eau', quantite: 1, unite: 'L' }] }] })");
+        s.evaluer('renderParametres()');
+        await s.cliquer('[data-click="delete-arome"][data-id="a9"]');
+        await s.confirmer();
+        await s.attendre(20);
+        assert.equal(s.evaluer("DB.get('aromes').some(a => a.id === 'a9') || DB.get('recettes').some(r => r.aromeId === 'a9')"), false);
+        await envoyer(s);
+    },
+    // Fiche d'une étiquette enregistrée sans toucher au seuil commun : il n'est pas figé dessus
+    'etiquette-seuil-commun': async (s) => {
+        s.evaluer("DB.set('inventaire', [...DB.get('inventaire'), { id: 'e1', nom: 'Etiquette 25cl Noël', quantite: 100, unite: 'pcs', seuilAlerte: 0, categorie: 'consommable', type: 'emballage' }])");
+        await s.attendre(20);
+        s.evaluer("showInventaireModal('consommable', 'e1')");
+        assert.equal(s.evaluer("document.getElementById('invSeuil').getAttribute('value')"), '100');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        const fiche = () => s.evaluer("JSON.stringify((({ seuilAlerte, sansAlerte }) => ({ seuilAlerte, sansAlerte }))(DB.get('inventaire').find(i => i.id === 'e1')))");
+        assert.equal(fiche(), '{"seuilAlerte":0}');
+        s.evaluer("showInventaireModal('consommable', 'e1')");
+        await s.saisir('#invSeuil', '250');
+        await s.cliquer('[data-click="save-inventaire-item"]');
+        await s.attendre(20);
+        assert.equal(fiche(), '{"seuilAlerte":250}');
+        await envoyer(s);
+    },
+    // Recettes aux anciens noms, inventaire aux noms du classeur : chaque ingrédient est relié
+    // à l'article actuel, un choix est changé à la main, un absent est ajouté à l'inventaire
+    'recettes-noms-inventaire': async (s) => {
+        const noms = { i2: 'Paquet de sucre 1kg', i3: 'Infusion hibiscus', i4: 'Menthe', i5: 'Acide citrique classique', i7: 'Thé noir' };
+        s.evaluer(`DB.set('inventaire', DB.get('inventaire').filter(i => i.id !== 'i8').map(i => ({ ...i, nom: ${JSON.stringify(noms)}[i.id] || i.nom }))
+            .concat({ id: 'i30', nom: 'Menthe du jardin', quantite: 0.5, unite: 'kg', categorie: 'consommable', type: 'ingredient' }))`);
+        await s.attendre(20);
+        await envoyer(s);
+        s.evaluer("navigateTo('parametres')");
+        await s.cliquer('[data-click="recettes-noms"]');
+        const choix = s.evaluer(`[...document.querySelectorAll('.recette-lien')].map(l => [l.querySelector('strong').textContent, l.querySelector('option[selected]')?.textContent || l.querySelector('option').textContent].join(' = '))`);
+        assert.deepEqual([...choix], [
+            'Acide citrique = Acide citrique classique · 2 kg',
+            'Arôme pêche = Absent de l’inventaire',
+            'Hibiscus = Infusion hibiscus · 0,3 kg',
+            'Menthe = Menthe du jardin · 0,5 kg',
+            'Sucre = Paquet de sucre 1kg · 12,5 kg',
+            'Thé noir = Thé noir · 900 g'
+        ]);
+        await s.saisir('[data-ingredient="menthe"]', 'i4');
+        await s.saisir('[data-ingredient="aromepeche"]', 'ajouter');
+        await s.cliquer('[data-click="save-recettes-noms"]');
+        await s.attendre(20);
+        await envoyer(s);
+    },
     // Sans « Remplacer », un nom déjà présent reste intact
     'inventaire-import-ajout': async (s) => {
         s.evaluer("navigateTo('inventaire')");

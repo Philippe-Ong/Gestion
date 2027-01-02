@@ -1,0 +1,616 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/aromes/records/a2",
+   "donnees": {
+    "record": {
+     "id": "a2",
+     "nom": "Menthe douce",
+     "couleur": "#3cb371",
+     "actif": true,
+     "terroirFribourg": false
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r2",
+   "donnees": {
+    "record": {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe douce",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 6,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000020000",
+   "donnees": {
+    "action": "arôme et recette",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l3",
+   "donnees": {
+    "record": {
+     "id": "l3",
+     "numLot": "000095",
+     "arome": "Menthe douce",
+     "format": "50cl",
+     "quantite": 12,
+     "dateProduction": "2026-04-01",
+     "dlv": "2026-06-10",
+     "dlc": "2026-07-01"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l4",
+   "donnees": {
+    "record": {
+     "id": "l4",
+     "numLot": "000090",
+     "arome": "Menthe douce",
+     "format": "1L",
+     "quantite": 5,
+     "dateProduction": "2026-03-01",
+     "dlv": "2026-05-01",
+     "dlc": "2026-06-01"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/lots/records/l8",
+   "donnees": {
+    "record": {
+     "id": "l8",
+     "numLot": "000080",
+     "arome": "Menthe douce",
+     "format": "25cl",
+     "quantite": 10,
+     "dateProduction": "2026-05-01",
+     "dlc": "2026-07-05"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/VENTE-1749000000000-cd34",
+   "donnees": {
+    "record": {
+     "id": "VENTE-1749000000000-cd34",
+     "lotId": "l3",
+     "numLot": "000095",
+     "arome": "Menthe douce",
+     "format": "50cl",
+     "quantity": 4,
+     "productionDate": "2026-04-01",
+     "dateAdded": "2026-06-04T14:00:00.000Z",
+     "type": "vente",
+     "client": "Café du Lac"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/stock/records/_000000060000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000060000:0",
+     "operationId": "_000000060000",
+     "table": "history",
+     "recordId": "VENTE-1749000000000-cd34",
+     "action": "modification",
+     "before": {
+      "id": "VENTE-1749000000000-cd34",
+      "lotId": "l3",
+      "numLot": "000095",
+      "arome": "Menthe",
+      "format": "50cl",
+      "quantity": 4,
+      "productionDate": "2026-04-01",
+      "dateAdded": "2026-06-04T14:00:00.000Z",
+      "type": "vente",
+      "client": "Café du Lac"
+     },
+     "after": {
+      "id": "VENTE-1749000000000-cd34",
+      "lotId": "l3",
+      "numLot": "000095",
+      "arome": "Menthe douce",
+      "format": "50cl",
+      "quantity": 4,
+      "productionDate": "2026-04-01",
+      "dateAdded": "2026-06-04T14:00:00.000Z",
+      "type": "vente",
+      "client": "Café du Lac"
+     },
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/history/records/SORTIE-1749100000000-ef56",
+   "donnees": {
+    "record": {
+     "id": "SORTIE-1749100000000-ef56",
+     "lotId": "l4",
+     "numLot": "000090",
+     "arome": "Menthe douce",
+     "format": "1L",
+     "quantity": 2,
+     "productionDate": "2026-03-01",
+     "dateAdded": "2026-06-05T10:00:00.000Z",
+     "type": "sortie",
+     "motif": "casse"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/stock/records/_000000070000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000070000:0",
+     "operationId": "_000000070000",
+     "table": "history",
+     "recordId": "SORTIE-1749100000000-ef56",
+     "action": "modification",
+     "before": {
+      "id": "SORTIE-1749100000000-ef56",
+      "lotId": "l4",
+      "numLot": "000090",
+      "arome": "Menthe",
+      "format": "1L",
+      "quantity": 2,
+      "productionDate": "2026-03-01",
+      "dateAdded": "2026-06-05T10:00:00.000Z",
+      "type": "sortie",
+      "motif": "casse"
+     },
+     "after": {
+      "id": "SORTIE-1749100000000-ef56",
+      "lotId": "l4",
+      "numLot": "000090",
+      "arome": "Menthe douce",
+      "format": "1L",
+      "quantity": 2,
+      "productionDate": "2026-03-01",
+      "dateAdded": "2026-06-05T10:00:00.000Z",
+      "type": "sortie",
+      "motif": "casse"
+     },
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/aromes/records/a3",
+   "donnees": {
+    "record": {
+     "id": "a3",
+     "nom": "Pêche",
+     "couleur": "#ffa000",
+     "actif": true,
+     "terroirFribourg": true
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000080000",
+   "donnees": {
+    "action": "arôme et recette",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/aromes/records/a4",
+   "donnees": {
+    "record": {
+     "id": "a4",
+     "nom": "Citron",
+     "couleur": "#f0e68c",
+     "actif": false,
+     "terroirFribourg": false
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/_000000090000",
+   "donnees": {
+    "record": {
+     "id": "_000000090000",
+     "aromeId": "a4",
+     "nom": "Citron",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 5,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_0000000a0000",
+   "donnees": {
+    "action": "arôme et recette",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/recettes/records/_000000090000",
+   "donnees": {
+    "record": {
+     "id": "_000000090000",
+     "aromeId": "a4",
+     "nom": "Citron",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 5,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/recettes/records/_000000090000"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_0000000b0000",
+   "donnees": {
+    "action": "arôme et recette",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/aromes/records/a9",
+   "donnees": {
+    "record": {
+     "id": "a9",
+     "nom": "Essai",
+     "couleur": "#123456",
+     "actif": true
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r9",
+   "donnees": {
+    "record": {
+     "id": "r9",
+     "aromeId": "a9",
+     "nom": "Essai",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/aromes/records/a9",
+   "donnees": {
+    "record": {
+     "id": "a9",
+     "nom": "Essai",
+     "couleur": "#123456",
+     "actif": true
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/recettes/records/r9",
+   "donnees": {
+    "record": {
+     "id": "r9",
+     "aromeId": "a9",
+     "nom": "Essai",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/aromes/records/a9"
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/recettes/records/r9"
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_0000000e0000",
+   "donnees": {
+    "action": "suppression d’arôme",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "aromes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "a2",
+     "nom": "Menthe douce",
+     "couleur": "#3cb371",
+     "actif": true,
+     "terroirFribourg": false
+    },
+    {
+     "id": "a3",
+     "nom": "Pêche",
+     "couleur": "#ffa000",
+     "actif": true,
+     "terroirFribourg": true
+    },
+    {
+     "id": "a4",
+     "nom": "Citron",
+     "couleur": "#f0e68c",
+     "actif": false,
+     "terroirFribourg": false
+    }
+   ],
+   "retirees": []
+  },
+  "recettes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe douce",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Sucre",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 6,
+       "unite": "g"
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "lots": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "l3",
+     "numLot": "000095",
+     "arome": "Menthe douce",
+     "format": "50cl",
+     "quantite": 12,
+     "dateProduction": "2026-04-01",
+     "dlv": "2026-06-10",
+     "dlc": "2026-07-01"
+    },
+    {
+     "id": "l4",
+     "numLot": "000090",
+     "arome": "Menthe douce",
+     "format": "1L",
+     "quantite": 5,
+     "dateProduction": "2026-03-01",
+     "dlv": "2026-05-01",
+     "dlc": "2026-06-01"
+    },
+    {
+     "id": "l8",
+     "numLot": "000080",
+     "arome": "Menthe douce",
+     "format": "25cl",
+     "quantite": 10,
+     "dateProduction": "2026-05-01",
+     "dlc": "2026-07-05"
+    }
+   ],
+   "retirees": []
+  },
+  "history": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "VENTE-1749000000000-cd34",
+     "lotId": "l3",
+     "numLot": "000095",
+     "arome": "Menthe douce",
+     "format": "50cl",
+     "quantity": 4,
+     "productionDate": "2026-04-01",
+     "dateAdded": "2026-06-04T14:00:00.000Z",
+     "type": "vente",
+     "client": "Café du Lac"
+    },
+    {
+     "id": "SORTIE-1749100000000-ef56",
+     "lotId": "l4",
+     "numLot": "000090",
+     "arome": "Menthe douce",
+     "format": "1L",
+     "quantity": 2,
+     "productionDate": "2026-03-01",
+     "dateAdded": "2026-06-05T10:00:00.000Z",
+     "type": "sortie",
+     "motif": "casse"
+    }
+   ],
+   "retirees": []
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : Arôme enregistré",
+  "success : Arôme enregistré",
+  "error : Veuillez compléter tous les ingrédients.",
+  "success : Arôme enregistré",
+  "success : Arôme enregistré",
+  "error : Impossible de supprimer cet arôme : il est utilisé dans des commandes. Vous pouvez le désactiver à la place.",
+  "success : Arôme supprimé"
+ ],
+ "erreurs": []
+}

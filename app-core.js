@@ -11,7 +11,7 @@ const CONSTANTS = {
     DLV_WARN_DAYS: 7,          // DLV warning threshold in days (« DLV proche »)
     POINTAGE_OUVERT_MAX_H: 16, // pointage sans départ au-delà de ce délai : départ oublié, « à clôturer »
     BL_ARCHIVAGE_MOIS: 1,      // un BL passe seul dans les archives ce nombre de mois après sa date
-    ETIQUETTE_SEUIL: 250,      // seuil d'alerte d'une étiquette sans seuil choisi (v15.4)
+    ETIQUETTE_SEUIL: 100,      // seuil d'alerte d'une étiquette sans seuil choisi (v15.6)
     SAUVEGARDE_JOURS: 7        // copie automatique et rappel de sauvegarde (v15.5)
 };
 
@@ -540,6 +540,12 @@ const LOTS_COMPTEUR_KEY = 'thecol_v11_lots_compteur';
 const compteurLotsConnu = () => {
     const n = parseInt(localStorage.getItem(LOTS_COMPTEUR_KEY) || '', 10);
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
+};
+const noterCompteurLots = (n) => {
+    try {
+        if (n > 0) localStorage.setItem(LOTS_COMPTEUR_KEY, String(n));
+        else localStorage.removeItem(LOTS_COMPTEUR_KEY);
+    } catch { /* plancher facultatif */ }
 };
 const maxLotNumero = (lots, history, commandes = DB.get('commandes') || [], livraisons = DB.get('livraisons') || [], hygiene = DB.get('hygiene') || [], plancher = compteurLotsConnu()) => {
     let max = plancher;

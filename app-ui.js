@@ -341,7 +341,6 @@ CLICK_HANDLERS['show-employe-modal'] = (el) => showEmployeModal(el.getAttribute(
 CLICK_HANDLERS['delete-employe'] = (el) => deleteEmploye(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-arome-modal'] = (el) => showAromeModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-arome'] = (el) => deleteArome(el.getAttribute('data-id'));
-CLICK_HANDLERS['show-recette-modal'] = (el) => showRecetteModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['delete-recette'] = (el) => deleteRecette(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-client-modal'] = (el) => showClientModal(el.getAttribute('data-id'));
 CLICK_HANDLERS['show-client-details'] = (el) => showClientDetails(el.getAttribute('data-id'));
@@ -350,11 +349,15 @@ CLICK_HANDLERS['examiner-refus-stock'] = el => examinerRefusStock(el.dataset.id)
 CLICK_HANDLERS['delete-client'] = (el) => deleteClient(el.getAttribute('data-id'));
 CLICK_HANDLERS['save-employe'] = (el, e) => saveEmploye(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['save-arome'] = (el, e) => saveArome(e, el.getAttribute('data-id') || '');
-CLICK_HANDLERS['save-recette'] = (el, e) => saveRecette(e, el.getAttribute('data-id') || '');
 CLICK_HANDLERS['ajouter-ingredient'] = (el) => addIngredient(el.form);
 CLICK_HANDLERS['retirer-ingredient'] = (el) => el.closest('.ingredient-row')?.remove();
 CLICK_HANDLERS['save-client'] = (el, e) => saveClient(e, el.getAttribute('data-id') || '');
-CLICK_HANDLERS['sync-recettes-inventaire'] = () => syncRecettesInventaire();
+CLICK_HANDLERS['recettes-noms'] = () => showRecettesNomsModal();
+CLICK_HANDLERS['save-recettes-noms'] = () => saveRecettesNoms();
+CLICK_HANDLERS['recettes-import'] = () => ouvrirImportRecettes();
+CLICK_HANDLERS['recettes-import-save'] = () => saveRecettesImport();
+CLICK_HANDLERS['recettes-export'] = () => exporterRecettesExcel();
+CHANGE_HANDLERS['recettes-import-fichier'] = (el) => lireRecettesExcel(el);
 CLICK_HANDLERS['export-clients-excel'] = () => exportClientsExcel();
 CLICK_HANDLERS['trigger-import-clients'] = () => document.getElementById('importClientsFile').click();
 CLICK_HANDLERS['reset-clients'] = () => resetClients();

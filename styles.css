@@ -659,6 +659,12 @@ select {
 .recette-ingredients legend { font-weight: 600; margin-bottom: 6px; }
 .recette-ingredients p { margin-bottom: 8px; }
 .recette-ingredient-rows { display: grid; gap: 8px; }
+/* Téléphone : la place va au nom de l'article, souvent long */
+@media (max-width: 768px) {
+    .ingredient-row { gap: 6px; }
+    .ingredient-row input { padding-inline: 8px; }
+    .ingredient-row input:not(:first-child) { flex: 0 0 56px; }
+}
 
 input[type="checkbox"] {
     width: 16px;
@@ -4438,7 +4444,7 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 .inv-list { list-style: none; margin: 0; padding: 0; }
 .inv-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 110px 120px auto;
+    grid-template-columns: minmax(0, 1fr) 110px auto;
     align-items: center;
     gap: 6px 14px;
     padding: 12px 14px;
@@ -4480,18 +4486,14 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     color: var(--text);
 }
 .inv-lot-num.is-sans { font-family: inherit; color: var(--text-light); }
-.inv-row-qty,
-.inv-row-prevu {
+.inv-row-qty {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     font-variant-numeric: tabular-nums;
 }
 .inv-row-qty strong { font-size: 15px; color: var(--text); }
-.inv-row-qty span,
-.inv-row-prevu span { font-size: 12px; color: var(--text-light); }
-.inv-row-prevu .is-low { font-weight: 600; color: var(--warning-dark); }
-.inv-row--manque .inv-row-prevu .is-low { color: var(--danger); }
+.inv-row-qty span { font-size: 12px; color: var(--text-light); }
 .inv-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .inv-row-actions .btn { min-height: 32px; }
 
@@ -4518,11 +4520,9 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
 }
 .inv-order-icon svg { width: 16px; height: 16px; }
 .inv-order-row.is-danger .inv-order-icon { background: var(--bg-danger); color: var(--danger-dark); }
-.inv-order-row.is-warning { background: var(--bg-secondary); }
 .inv-order-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .inv-order-name { font-size: 14px; font-weight: 600; color: var(--text); }
 .inv-order-sub { font-size: 12px; color: var(--text-light); }
-.inv-order-row.is-warning .inv-order-sub { font-size: 13px; color: var(--warning-dark); }
 .inv-order-qty { font-size: 15px; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 .inv-order-row.is-danger .inv-order-qty { color: var(--danger); }
 .inv-order-foot { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border-light); }
@@ -4549,7 +4549,6 @@ input[type="checkbox"].switch:checked::after { transform: translateX(18px); }
     .inv-row-main { grid-column: 1; grid-row: 1; }
     .inv-row-actions { grid-column: 2; grid-row: 1; align-self: start; }
     .inv-row-qty { grid-column: 1; grid-row: 2; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; }
-    .inv-row-prevu { grid-column: 2; grid-row: 2; }
 }
 
 /* --- Inventaire : grille des étiquettes, arôme × format (v15.4) --- */
@@ -6626,6 +6625,32 @@ button.cpt-t-row:hover { background: var(--bg-secondary); }
 }
 .cpt-check input { width: auto; }
 
+/* Zone dangereuse des Paramètres (v15.6) */
+.settings-card--danger .settings-card-header { border-bottom: 0; }
+.settings-card--danger h3 { color: var(--danger); }
+.reinit-liste { list-style: none; border-top: 1px solid var(--border-light); }
+.reinit-liste li { border-bottom: 1px solid var(--border-light); }
+.reinit-ligne {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+    cursor: pointer;
+}
+.reinit-ligne input { width: auto; flex-shrink: 0; }
+.reinit-nom { flex: 1; min-width: 0; font-weight: 500; }
+.reinit-ligne .text-muted { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.reinit-ligne:has(input:disabled) { opacity: 0.55; cursor: default; }
+.reinit-note { margin: 0 0 8px 26px; font-size: 13px; color: var(--warning); }
+@media (min-width: 769px) { .reinit-ligne { min-height: 34px; } }
+#reinitBtn:disabled { opacity: 0.45; }
+.reinit-erreur { margin-top: 6px; font-size: 13px; color: var(--danger); }
+#reinitForm .cpt-check { margin-bottom: 14px; }
+
 @container cpt (max-width: 1080px) {
     .cpt-stats-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -7054,7 +7079,6 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
 .filters { background: var(--white); border: 1px solid var(--border); }
 .commande-empty, .empty-state { background: none; border: 0; border-radius: 0; }
 .inv-order-icon { background: none !important; width: auto; }
-.inv-order-row.is-warning { background: none; }
 .hyg-chip { border-radius: 4px; background: var(--white); }
 .hyg-chip[aria-pressed="true"] { border-color: var(--text); background: var(--white); }
 
@@ -7157,9 +7181,21 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .inv-count-ecart:empty { display: none; }
     .inv-count-input { height: 42px; font-size: 16px; }
 }
+.recette-lien { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 10px 0; }
+.recette-lien + .recette-lien { border-top: 1px solid var(--border-light); }
+.recette-lien label { display: flex; flex-direction: column; min-width: 0; margin: 0; font-size: 14px; }
+.recette-lien label span { font-size: 12px; font-weight: 400; }
+.recette-lien select { width: 100%; }
+@media (max-width: 640px) { .recette-lien { grid-template-columns: minmax(0, 1fr); } }
 .inv-import-option { margin-bottom: 12px; }
 .inv-import-titre { margin: 16px 0 8px; font-size: 14px; }
 .inv-import-alerte { color: var(--danger); }
+.recette-import { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
+.recette-import-ligne { padding: 8px 12px; }
+.recette-import-ligne + .recette-import-ligne { border-top: 1px solid var(--border); }
+.recette-import-ligne.is-muted { color: var(--text-light); }
+.recette-import-ligne label > span { margin-left: 6px; }
+.recette-import-ligne > ul { list-style: none; margin: 4px 0 0; padding: 0 0 0 28px; font-size: 14px; }
 .inv-import-table { max-height: 60vh; overflow: auto; }
 .inv-import-table td { vertical-align: middle; }
 .inv-import-table tr.is-muted td { color: var(--text-light); }
@@ -7357,7 +7393,7 @@ h1, h2, h3, .card-title { letter-spacing: -0.01em; }
     .glisse .btn[data-click="show-lot-trace"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='6' r='2'/%3E%3Ccircle cx='19' cy='18' r='2'/%3E%3Cpath d='M7 6h7a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 4h7'/%3E%3C/svg%3E"); }
     .glisse .btn[data-click="sell-lot"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H5v16h4M14 8l4 4-4 4M18 12H9'/%3E%3C/svg%3E"); }
     .glisse .btn[data-click="show-lot-rappel"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6'/%3E%3C/svg%3E"); }
-    .glisse .btn:is([data-click="edit-lot"], [data-click="show-employe-modal"], [data-click="show-arome-modal"], [data-click="show-recette-modal"]) { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'/%3E%3C/svg%3E"); }
+    .glisse .btn:is([data-click="edit-lot"], [data-click="show-employe-modal"], [data-click="show-arome-modal"]) { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'/%3E%3C/svg%3E"); }
     .glisse .btn[data-click="inventaire-lots"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4'/%3E%3C/svg%3E"); }
     .glisse .btn[data-click="inventaire-ajuster"] { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v8M8 8h8M8 18h8'/%3E%3C/svg%3E"); }
     .glisse .btn:is([data-click="prepare-bl-export"], [data-click="modele-telecharger"]) { --icone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M8 11l4 4 4-4M5 19h14'/%3E%3C/svg%3E"); }

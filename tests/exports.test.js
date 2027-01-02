@@ -54,6 +54,7 @@ const EXPORTS = {
     'pointage-mois': (s) => s.evaluer('exportPointagesMois()'),
     'pointage-annee': (s) => s.evaluer('exportPointagesAnnee()'),
     'inventaire-comptable': (s) => s.evaluer('exporterInventaireComptable()'),
+    'recettes': (s) => s.evaluer('exporterRecettesExcel()'),
     'comptabilite': (s) => s.evaluer('exporterComptaExcel(null)'),
     'hygiene-fiches': (s) => s.evaluer('exporterFichesHygiene()'),
     'archives-commandes': (s) => s.evaluer('exportArchivesExcel()'),

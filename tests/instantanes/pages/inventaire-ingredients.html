@@ -62,7 +62,7 @@
 <div class="stock-section-head">
 <h2 class="stock-section-title" id="invCommanderTitle">À commander
 </h2>
-<span class="stock-section-meta">d'après les commandes et les seuils
+<span class="stock-section-meta">d'après les seuils
 </span>
 </div>
 <div class="stock-group inv-order">
@@ -77,10 +77,10 @@
 <span class="inv-order-main">
 <span class="inv-order-name">Menthe
 </span>
-<span class="inv-order-sub">manque 0,3 kg pour la production prévue, seuil 0,2
+<span class="inv-order-sub">manque 0,2 kg, seuil 0,2
 </span>
 </span>
-<strong class="inv-order-qty">0,6 kg
+<strong class="inv-order-qty">0,4 kg
 </strong>
 </li>
 <li class="inv-order-row">
@@ -93,7 +93,7 @@
 <span class="inv-order-main">
 <span class="inv-order-name">Arôme pêche
 </span>
-<span class="inv-order-sub">0,01 L après la production prévue, seuil 0,1
+<span class="inv-order-sub">0,1 L en stock, seuil 0,1
 </span>
 </span>
 <strong class="inv-order-qty">0,1 L
@@ -113,22 +113,6 @@
 </span>
 </span>
 <strong class="inv-order-qty">0,2 kg
-</strong>
-</li>
-<li class="inv-order-row">
-<span class="inv-order-icon">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
-<path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-</svg>
-</span>
-<span class="inv-order-main">
-<span class="inv-order-name">Sucre
-</span>
-<span class="inv-order-sub">8,8 kg après la production prévue, seuil 10
-</span>
-</span>
-<strong class="inv-order-qty">1,2 kg
 </strong>
 </li>
 </ul>
@@ -177,10 +161,6 @@
 <strong>2 kg
 </strong>
 <span>seuil 0,5
-</span>
-</div>
-<div class="inv-row-prevu">
-<span class="text-muted">—
 </span>
 </div>
 <div class="inv-row-actions seulement-bureau">
@@ -261,12 +241,6 @@
 <strong>0,4 kg
 </strong>
 <span>seuil 0,1
-</span>
-</div>
-<div class="inv-row-prevu">
-<span>prévu −0,1
-</span>
-<span>après 0,3
 </span>
 </div>
 <div class="inv-row-actions seulement-bureau">
@@ -355,12 +329,6 @@
 <span>seuil 0,1
 </span>
 </div>
-<div class="inv-row-prevu">
-<span>prévu −0,04
-</span>
-<span class="is-low">après 0,01
-</span>
-</div>
 <div class="inv-row-actions seulement-bureau">
 <button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="i8">Lots
 </button>
@@ -434,10 +402,6 @@
 <div class="inv-row-qty">
 <strong>0 L
 </strong>
-</div>
-<div class="inv-row-prevu">
-<span class="text-muted">—
-</span>
 </div>
 <div class="inv-row-actions seulement-bureau">
 <button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-ajuster" data-id="i1">Ajuster
@@ -523,10 +487,6 @@
 <span>seuil 0,5
 </span>
 </div>
-<div class="inv-row-prevu">
-<span class="text-muted">—
-</span>
-</div>
 <div class="inv-row-actions seulement-bureau">
 <button type="button" class="btn btn-sm btn-secondary" data-click="inventaire-lots" data-id="i3">Lots
 </button>
@@ -583,7 +543,7 @@
 </span>
 <span class="carte-tel-sous">
 </span>
-<span class="carte-tel-etat is-danger">manque 0,3 kg
+<span class="carte-tel-etat is-danger">manque 0,2 kg
 </span>
 <span class="carte-tel-barre is-danger" aria-hidden="true">
 <i style="width:0%">
@@ -593,7 +553,7 @@
 <div class="inv-row inv-row--manque seulement-bureau">
 <div class="inv-row-main">
 <div class="inv-row-name">Menthe
-<span class="badge badge-expire">manque 0,3 kg
+<span class="badge badge-expire">manque 0,2 kg
 </span>
 </div>
 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="i4"> Saisir le prix d’achat
@@ -609,12 +569,6 @@
 <strong>0 kg
 </strong>
 <span>seuil 0,2
-</span>
-</div>
-<div class="inv-row-prevu">
-<span>prévu −0,1
-</span>
-<span class="is-low">après -0,3
 </span>
 </div>
 <div class="inv-row-actions seulement-bureau">
@@ -671,20 +625,14 @@
 </span>
 <span class="carte-tel-valeur">12,5 kg
 </span>
-<span class="carte-tel-sous">
-</span>
-<span class="carte-tel-etat is-alerte">à commander
-</span>
-<span class="carte-tel-barre is-alerte" aria-hidden="true">
+<span class="carte-tel-barre is-ok" aria-hidden="true">
 <i style="width:63%">
 </i>
 </span>
 </button>
-<div class="inv-row inv-row--commander seulement-bureau">
+<div class="inv-row inv-row--ok seulement-bureau">
 <div class="inv-row-main">
 <div class="inv-row-name">Sucre
-<span class="badge badge-bientot">à commander
-</span>
 </div>
 <button type="button" class="btn btn-sm btn-ghost" data-click="inventaire-prix" data-id="i2"> Saisir le prix d’achat
 </button>
@@ -703,12 +651,6 @@
 <strong>12,5 kg
 </strong>
 <span>seuil 10
-</span>
-</div>
-<div class="inv-row-prevu">
-<span>prévu −3,7
-</span>
-<span class="is-low">après 8,8
 </span>
 </div>
 <div class="inv-row-actions seulement-bureau">
@@ -789,12 +731,6 @@
 <strong>900 g
 </strong>
 <span>seuil 200
-</span>
-</div>
-<div class="inv-row-prevu">
-<span>prévu −255,8
-</span>
-<span>après 644,2
 </span>
 </div>
 <div class="inv-row-actions seulement-bureau">

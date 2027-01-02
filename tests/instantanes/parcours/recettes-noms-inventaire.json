@@ -1,0 +1,487 @@
+{
+ "firestore": [
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i2",
+   "donnees": {
+    "record": {
+     "id": "i2",
+     "nom": "Paquet de sucre 1kg",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i3",
+   "donnees": {
+    "record": {
+     "id": "i3",
+     "nom": "Infusion hibiscus",
+     "unite": "kg",
+     "quantite": 0.3,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.3,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ]
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i5",
+   "donnees": {
+    "record": {
+     "id": "i5",
+     "nom": "Acide citrique classique",
+     "unite": "kg",
+     "quantite": 2,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/i30",
+   "donnees": {
+    "record": {
+     "id": "i30",
+     "nom": "Menthe du jardin",
+     "quantite": 0.5,
+     "unite": "kg",
+     "categorie": "consommable",
+     "type": "ingredient"
+    },
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000
+   }
+  },
+  {
+   "type": "update",
+   "chemin": "tables/inventaire/records/i8",
+   "donnees": {
+    "record": {
+     "id": "i8",
+     "nom": "Arôme pêche",
+     "unite": "L",
+     "quantite": 0.05,
+     "seuilAlerte": 0.1,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 90
+    },
+    "_version": 1,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "delete",
+   "chemin": "tables/inventaire/records/i8"
+  },
+  {
+   "type": "set",
+   "chemin": "auditJournals/stock/records/_000000060000:0",
+   "donnees": {
+    "record": {
+     "id": "_000000060000:0",
+     "operationId": "_000000060000",
+     "table": "inventaire",
+     "recordId": "i8",
+     "action": "suppression",
+     "before": {
+      "id": "i8",
+      "nom": "Arôme pêche",
+      "unite": "L",
+      "quantite": 0.05,
+      "seuilAlerte": 0.1,
+      "categorie": "consommable",
+      "type": "ingredient",
+      "prixAchat": 90
+     },
+     "after": null,
+     "date": "2026-06-15T08:30:00.000Z"
+    },
+    "_version": 1781512200000,
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "confirmedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r1",
+   "donnees": {
+    "record": {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Infusion hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r2",
+   "donnees": {
+    "record": {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/recettes/records/r3",
+   "donnees": {
+    "record": {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "tables/inventaire/records/_000000070000",
+   "donnees": {
+    "record": {
+     "id": "_000000070000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Arôme pêche",
+     "quantite": 0,
+     "unite": "mL",
+     "seuilAlerte": 0
+    },
+    "_version": 1781512200000,
+    "updatedAt": {
+     "horodatage": "2026-06-15T08:30:00.000Z"
+    }
+   }
+  },
+  {
+   "type": "set",
+   "chemin": "syncMeta/mouvement-_000000080000",
+   "donnees": {
+    "action": "ingrédients des recettes",
+    "updatedAt": "2026-06-15T08:30:00.000Z",
+    "numero": null
+   }
+  }
+ ],
+ "local": {
+  "recettes": {
+   "ajoutees": [],
+   "modifiees": [
+    {
+     "id": "r1",
+     "aromeId": "a1",
+     "nom": "Hibiscus",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 60,
+       "unite": "g"
+      },
+      {
+       "nom": "Infusion hibiscus",
+       "quantite": 8,
+       "unite": "g"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "aromeId": "a2",
+     "nom": "Menthe",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 50,
+       "unite": "g"
+      },
+      {
+       "nom": "Menthe",
+       "quantite": 5,
+       "unite": "g"
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "aromeId": "a3",
+     "nom": "Pêche",
+     "ingredients": [
+      {
+       "nom": "Eau",
+       "quantite": 1,
+       "unite": "L"
+      },
+      {
+       "nom": "Paquet de sucre 1kg",
+       "quantite": 55,
+       "unite": "g"
+      },
+      {
+       "nom": "Thé noir",
+       "quantite": 6,
+       "unite": "g"
+      },
+      {
+       "nom": "Arôme pêche",
+       "quantite": 1,
+       "unite": "mL"
+      },
+      {
+       "nom": "Acide citrique classique",
+       "quantite": 2,
+       "unite": "g"
+      }
+     ]
+    }
+   ],
+   "retirees": []
+  },
+  "inventaire": {
+   "ajoutees": [
+    {
+     "id": "i30",
+     "nom": "Menthe du jardin",
+     "quantite": 0.5,
+     "unite": "kg",
+     "categorie": "consommable",
+     "type": "ingredient"
+    },
+    {
+     "id": "_000000070000",
+     "categorie": "consommable",
+     "type": "ingredient",
+     "nom": "Arôme pêche",
+     "quantite": 0,
+     "unite": "mL",
+     "seuilAlerte": 0
+    }
+   ],
+   "modifiees": [
+    {
+     "id": "i2",
+     "nom": "Paquet de sucre 1kg",
+     "unite": "kg",
+     "quantite": 12.5,
+     "seuilAlerte": 10,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 1.2,
+     "lots": [
+      {
+       "id": "il1",
+       "numLot": "S-24",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 4.5,
+       "dlc": "2026-12-31",
+       "dateReception": "2026-03-01",
+       "prixUnitaire": 1.1
+      },
+      {
+       "id": "il2",
+       "numLot": "S-25",
+       "fournisseur": "Sucrerie Aarberg",
+       "quantite": 8,
+       "dlc": "2027-03-31",
+       "dateReception": "2026-05-01",
+       "prixUnitaire": 1.25
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "nom": "Infusion hibiscus",
+     "unite": "kg",
+     "quantite": 0.3,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 18,
+     "lots": [
+      {
+       "id": "il3",
+       "numLot": "H-7",
+       "fournisseur": "Herboristerie",
+       "quantite": 0.3,
+       "dlc": "2027-01-15",
+       "dateReception": "2026-02-10",
+       "prixUnitaire": 18
+      }
+     ]
+    },
+    {
+     "id": "i5",
+     "nom": "Acide citrique classique",
+     "unite": "kg",
+     "quantite": 2,
+     "seuilAlerte": 0.5,
+     "categorie": "consommable",
+     "type": "ingredient",
+     "prixAchat": 6
+    }
+   ],
+   "retirees": [
+    "i8"
+   ]
+  }
+ },
+ "file": [],
+ "messages": [
+  "success : 3 ingrédients renommés · 1 article ajouté"
+ ],
+ "erreurs": []
+}

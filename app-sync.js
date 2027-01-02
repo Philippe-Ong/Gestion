@@ -1070,6 +1070,27 @@ const v11StopAllListeners = () => {
     Object.keys(V11._listeners).forEach(v11StopListener);
 };
 
+// Compteur de lots du serveur suivi en direct (une lecture par ouverture) : après une remise
+// à zéro des numéros, les autres appareils oublient leur ancien plancher
+let arreterSuiviCompteurLots = null;
+const suivreCompteurLots = () => {
+    if (arreterSuiviCompteurLots || !window.firebaseReady || !window.firebaseApi) return;
+    const { doc, onSnapshot } = window.firebaseApi;
+    const session = _appSessionGen;
+    arreterSuiviCompteurLots = onSnapshot(doc(window.firebaseDb, V11.SYNC_META_COLLECTION, 'numbering-lots'), { includeMetadataChanges: true }, snap => {
+        if (session !== _appSessionGen || !v11ServerSnapshot(snap) || !snap.exists()) return;
+        const n = snap.data().lastNumber;
+        if (Number.isSafeInteger(n) && n >= 0) noterCompteurLots(n);
+    }, e => {
+        console.warn('[V11] compteur de lots :', e);
+        arreterSuiviCompteurLots = null;
+    });
+};
+const arreterCompteurLots = () => {
+    arreterSuiviCompteurLots?.();
+    arreterSuiviCompteurLots = null;
+};
+
 const firebaseIndisponible = (erreur) => {
     console.error('Vérification de la session impossible :', erreur);
     if (window.firebaseReady) return;
@@ -1089,7 +1110,7 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     } = firestoreSdk;
     const {
         getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
-        setPersistence, browserLocalPersistence
+        setPersistence, browserLocalPersistence, EmailAuthProvider, reauthenticateWithCredential
     } = authSdk;
 
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -1144,6 +1165,8 @@ const configureFirebase = (appSdk, firestoreSdk, authSdk) => {
     window.firebaseAuth = {
         signIn: (password) => signInWithEmailAndPassword(auth, FIREBASE_AUTH_EMAIL, password),
         signOut: () => signOut(auth),
+        // Redemande le mot de passe sans toucher à la session (zone dangereuse des Paramètres)
+        verifierMotDePasse: (password) => reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(FIREBASE_AUTH_EMAIL, password)),
         isAuthenticated: () => !!auth.currentUser
     };
 };

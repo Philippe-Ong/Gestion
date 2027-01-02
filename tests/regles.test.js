@@ -139,6 +139,27 @@ test('comptabilité : solde d’une pièce avec acompte', () => {
     assert.equal(solde.manuel, false);
 });
 
+test('recettes : les anciens noms retrouvent l’article du classeur d’inventaire', () => {
+    const proposer = (nom, stock = {}) => evaluer(`articlePourIngredient({ nom: ${JSON.stringify(nom)}, unite: 'g' }, ${JSON.stringify([
+        'Bâton de cannelle', 'Paquet de sucre 1kg', 'Thé noir', 'Infusion orange sanguine', 'Infusion mûre sauvage', 'Infusion sureau',
+        'Acide citrique classique', 'Acide citrique terroir', 'Herbe de alpes', 'Infusion hibiscus', 'Poire à botzi', 'Fleurs de Pensée',
+        'Coing', 'Verveine citronnée', 'Menthe', 'Romarin'
+    ].map((n, i) => ({ id: `x${i}`, nom: n, unite: 'kg', quantite: 1, categorie: 'consommable', type: 'ingredient' }))
+        .concat(Object.entries(stock).map(([n, quantite]) => ({ id: n, nom: n, unite: 'kg', quantite, categorie: 'consommable', type: 'ingredient' }))))})?.nom || null`);
+    assert.equal(proposer('Sucre'), 'Paquet de sucre 1kg');
+    assert.equal(proposer('Hibiscus'), 'Infusion hibiscus');
+    assert.equal(proposer('Mûres sauvages'), 'Infusion mûre sauvage');
+    assert.equal(proposer('Sureau'), 'Infusion sureau');
+    assert.equal(proposer('Herbes des alpes'), 'Herbe de alpes');
+    assert.equal(proposer('Verveine'), 'Verveine citronnée');
+    assert.equal(proposer('Acide citrique'), 'Acide citrique classique');
+    assert.equal(proposer('Poire à botzi'), 'Poire à botzi');
+    assert.equal(proposer('Citron'), null);
+    // Ancien article encore présent : gardé s'il a du stock, sinon l'article actuel
+    assert.equal(proposer('Sucre', { Sucre: 0 }), 'Paquet de sucre 1kg');
+    assert.equal(proposer('Sucre', { Sucre: 3 }), 'Sucre');
+});
+
 test('inventaire : affichage au dixième, précision complète pour les dosages', () => {
     assert.equal(evaluer('invFmtNombre(12.46)'), '12,5');
     assert.equal(evaluer('invFmtNombre(0.04)'), '0,04');
@@ -198,9 +219,20 @@ test('étiquettes : le nom désigne un seul arôme et un format, ou le bouchon',
     assert.deepEqual(lien('Autocollant rond', { etiquette: 'a3|f25' }), { aromeId: 'a3', formatId: 'f25' });
 });
 
-test('étiquettes : alerte sous 250 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
+test('étiquettes : Noël désigne l’arôme « Orange sanguine et cannelle »', () => {
+    const lien = (...aromes) => app.json(app.evaluer(`etiquetteLien({ id: 'x', nom: 'Etiquette 100cl Noël ', unite: 'pcs' },
+        ${JSON.stringify(aromes.map((nom, i) => ({ id: 'a' + i, nom, actif: true })))}, [{ id: 'f100', nom: '1L', contenanceCl: 100 }])`))?.aromeId ?? null;
+    assert.equal(lien('Hibiscus', 'Orange sanguine et cannelle'), 'a1');
+    assert.equal(lien('Orange sanguine', 'Orange sanguine & cannelle'), 'a1');
+    assert.equal(lien('Orange sanguine canelle', 'Menthe'), 'a0');
+    // Un arôme nommé « Noël » passe avant ; sans aucun des deux, pas de lien
+    assert.equal(lien('Orange sanguine et cannelle', 'Thé de Noël'), 'a1');
+    assert.equal(lien('Hibiscus', 'Cannelle'), null);
+});
+
+test('étiquettes : alerte sous 100 sans seuil choisi, arrêt à 0, manquantes tracées', () => {
     const seuil = (item) => app.evaluer(`invSeuil(${JSON.stringify({ nom: 'Etiquette 25cl poire', unite: 'pcs', ...item })})`);
-    assert.equal(seuil({}), 250);
+    assert.equal(seuil({}), 100);
     assert.equal(seuil({ seuilAlerte: 40 }), 40);
     assert.equal(seuil({ seuilAlerte: 0, sansAlerte: true }), 0);
     assert.equal(seuil({ nom: 'Bouteilles 25cl' }), 0);

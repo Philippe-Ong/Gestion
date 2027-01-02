@@ -16,6 +16,40 @@ const isEtiquette = (item) => {
     return !!item.etiquette || (/^etiquettes?/.test(normalizeName(item.nom)) && normalizeUnit(item.unite) === 'pcs');
 };
 
+// Étiquettes qui portent un autre nom que leur arôme (v15.6, choix de Philippe) : Noël est
+// l'arôme « Orange sanguine et cannelle »
+const ETIQUETTE_SYNONYMES = { noel: [['orange', 'sanguine', 'cannelle'], ['orange', 'sanguine']] };
+
+// Format et mots de parfum écrits dans le nom : « Etiquette 25cl Noël » → 25cl, « Noël »
+const lireNomEtiquette = (nom, formats) => {
+    const taille = /(\d+)\s*(cl|l)\b/i.exec(nom);
+    const cl = taille && Number(taille[1]) * (taille[2].toLowerCase() === 'l' ? 100 : 1);
+    const reste = taille ? nom.replace(taille[0], ' ') : '';
+    return {
+        format: formats.find(f => cl && Number(f.contenanceCl) === cl),
+        parfum: motsEtiquette(reste),
+        libelle: reste.replace(/[ée]tiquettes?/i, ' ').replace(/\s+/g, ' ').trim()
+    };
+};
+
+// Arôme désigné par des mots (« mûres sauvages » → Mûre sauvage) : un seul arôme doit
+// convenir, sinon null. « complets » : tous les mots doivent être dans le nom de l'arôme
+// (« Verveine citron » n'est pas l'arôme « Citron »)
+const aromeParMots = (parfum, aromes, complets = false) => {
+    if (!parfum.length) return null;
+    const inclus = (a, b) => a.every(m => b.includes(m));
+    const nommes = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) })).filter(x => x.mots.length);
+    const prochesDe = (mots) => nommes.filter(x => inclus(mots, x.mots) || (!complets && mots === parfum && inclus(x.mots, mots)));
+    // Le nom écrit d'abord, puis ses synonymes (tous leurs mots dans le nom de l'arôme)
+    const cherches = [parfum, ...(ETIQUETTE_SYNONYMES[parfum.join(' ')] || [])].find(m => prochesDe(m).length) || parfum;
+    const proches = prochesDe(cherches);
+    const exacts = proches.filter(x => x.mots.length === cherches.length);
+    const choix = exacts.length ? exacts : proches;
+    const actifs = choix.filter(x => x.arome.actif !== false);
+    const retenus = choix.length > 1 ? actifs : choix;
+    return retenus.length === 1 ? retenus[0].arome : null;
+};
+
 // Bouteille ou bouchon que l'étiquette habille : { aromeId, formatId }, { bouchon: true }
 // ou null. « Etiquette 25cl mûres sauvages » → Mûre sauvage 25cl : les mots du nom
 // doivent désigner un seul arôme.
@@ -27,19 +61,10 @@ const etiquetteLien = (item, aromes = DB.get('aromes') || [], formats = DB.get('
 
     const mots = motsEtiquette(item.nom);
     if (mots.includes('bouchon')) return { bouchon: true };
-    const taille = /(\d+)\s*(cl|l)\b/i.exec(item.nom);
-    const cl = taille && Number(taille[1]) * (taille[2].toLowerCase() === 'l' ? 100 : 1);
-    const format = formats.find(f => cl && Number(f.contenanceCl) === cl);
-    const parfum = taille ? motsEtiquette(item.nom.replace(taille[0], ' ')) : [];
+    const { format, parfum } = lireNomEtiquette(item.nom, formats);
     if (!format || !parfum.length) return null;
-    const inclus = (a, b) => a.every(m => b.includes(m));
-    const proches = aromes.map(arome => ({ arome, mots: motsEtiquette(arome.nom) }))
-        .filter(x => x.mots.length && (inclus(parfum, x.mots) || inclus(x.mots, parfum)));
-    const exacts = proches.filter(x => x.mots.length === parfum.length);
-    const choix = exacts.length ? exacts : proches;
-    const actifs = choix.filter(x => x.arome.actif !== false);
-    const retenus = choix.length > 1 ? actifs : choix;
-    return retenus.length === 1 ? { aromeId: retenus[0].arome.id, formatId: format.id } : null;
+    const arome = aromeParMots(parfum, aromes);
+    return arome ? { aromeId: arome.id, formatId: format.id } : null;
 };
 
 // Étiquettes de l'inventaire par article vendu (« aromeId|formatId »), et celles de bouchon
@@ -72,7 +97,7 @@ const besoinsEtiquettes = (bouteilles, index = indexEtiquettes()) => {
     return besoins;
 };
 
-// Seuil d'alerte d'un article : 250 pour une étiquette sans seuil choisi (v15.4, choix
+// Seuil d'alerte d'un article : 100 pour une étiquette sans seuil choisi (v15.6, choix
 // de Philippe) ; « sansAlerte » quand il a été remis à 0 sur la fiche
 const invSeuil = (item) => {
     const seuil = Number(item?.seuilAlerte) || 0;
@@ -179,11 +204,6 @@ const etiquettesManquantesLivraison = () => {
 
 // --- Inventaire ---
 
-// Étiquettes des commandes pas encore livrées (à produire ou produites)
-const besoinsEtiquettesCommandes = (index) => besoinsEtiquettes((DB.get('commandes') || [])
-    .filter(c => c.statut === 'en_attente' || c.statut === 'produite')
-    .flatMap(c => getItems(c).filter(i => !i.enPlus)), index);
-
 // Choix « Étiquette de » de la fiche d'un article
 const choixEtiquetteHtml = (item) => {
     const aromes = (DB.get('aromes') || []).filter(a => a.actif !== false || item?.etiquette?.startsWith(`${a.id}|`))
@@ -224,35 +244,51 @@ const appliquerChoixEtiquette = (item, formData) => {
     else delete item.etiquette;
 };
 
+// Lignes de la grille : les arômes reliés, puis les parfums sans arôme dans les Paramètres
+// (« Etiquette 25cl Noël », v15.6), chacun avec ses étiquettes par format
+const etiquettesLignes = (articles, index) => {
+    const lignes = new Map();
+    const ajouter = (cle, nom, couleur, formatId, item) => {
+        if (!lignes.has(cle)) lignes.set(cle, { nom, couleur, items: new Map() });
+        if (!lignes.get(cle).items.has(formatId)) lignes.get(cle).items.set(formatId, item);
+    };
+    (DB.get('aromes') || []).forEach(a => index.bouteilles.forEach((item, cle) => {
+        const [aromeId, formatId] = cle.split('|');
+        if (aromeId === a.id) ajouter(a.id, a.nom, a.couleur, formatId, item);
+    }));
+    const formats = DB.get('formats') || [];
+    articles.filter(i => isEtiquette(i) && !etiquetteLien(i)).forEach(item => {
+        const { format, parfum, libelle } = lireNomEtiquette(item.nom, formats);
+        if (format && parfum.length) ajouter(`nom:${[...parfum].sort().join(' ')}`, invMajuscule(libelle), '', format.id, item);
+    });
+    return [...lignes.values()].sort(invParNom);
+};
+
 // Grille arôme × format des étiquettes de bouteille (à la place d'une ligne par étiquette)
-const etiquettesGrilleHtml = (index, besoin, visible) => {
-    const aromes = DB.get('aromes') || [];
-    const cles = [...index.bouteilles.keys()].map(cle => cle.split('|'));
-    const formats = trierFormatsProduction((DB.get('formats') || []).filter(f => cles.some(([, id]) => id === f.id)));
-    const lignes = aromes.filter(a => cles.some(([id]) => id === a.id))
-        .map(arome => ({ arome, items: formats.map(f => index.bouteilles.get(`${arome.id}|${f.id}`)) }))
-        .filter(l => l.items.some(i => i && visible(i)))
-        .sort((a, b) => String(a.arome.nom).localeCompare(String(b.arome.nom), 'fr'));
+const etiquettesGrilleHtml = (toutes, visible) => {
+    const lignes = toutes.filter(l => [...l.items.values()].some(visible));
     if (!lignes.length) return '';
+    const formats = trierFormatsProduction((DB.get('formats') || []).filter(f => toutes.some(l => l.items.has(f.id))));
     const cellule = (item) => {
         if (!item) return '<td>—</td>';
-        const { stock, etat, texte } = invEtatArticle(item, besoin.get(item.id) || 0);
+        const { stock, etat, texte } = invEtatArticle(item);
         return `<td><button type="button" class="etiq-case etiq-case--${etat}" data-click="fiche-article" data-id="${escapeHtml(item.id)}"
             aria-label="${escapeHtml([invMajuscule(item.nom), invFmtQte(stock, item.unite), texte].filter(Boolean).join(', '))}">
             <strong>${escapeHtml(invFmtNombre(stock))}</strong>${etat === 'manque' ? `<small>${escapeHtml(texte.replace(/ pcs$/, ''))}</small>` : ''}</button></td>`;
     };
     return `<div class="stock-group"><table class="etiq-grille">
         <thead><tr><th scope="col">Arôme</th>${formats.map(f => `<th scope="col">${escapeHtml(f.nom)}</th>`).join('')}</tr></thead>
-        <tbody>${lignes.map(({ arome, items }) => `<tr>
-            <th scope="row"><span class="aroma-tile-dot" style="background:${safeColor(arome.couleur)}"></span>${escapeHtml(arome.nom)}</th>
-            ${items.map(cellule).join('')}</tr>`).join('')}</tbody>
+        <tbody>${lignes.map(({ nom, couleur, items }) => `<tr>
+            <th scope="row"><span class="aroma-tile-dot" style="background:${safeColor(couleur)}"></span>${escapeHtml(nom)}</th>
+            ${formats.map(f => cellule(items.get(f.id))).join('')}</tr>`).join('')}</tbody>
     </table></div>`;
 };
 
-// Section « Étiquettes » : la grille, puis les autres étiquettes (bouchons, dates, non reliées)
-const inventaireEtiquettesHtml = (articles, index, visible, besoin, ecritures) => {
-    const enGrille = new Set([...index.bouteilles.values()].map(i => i.id));
-    const grille = etiquettesGrilleHtml(index, besoin, visible);
+// Section « Étiquettes » : la grille, puis les autres étiquettes (bouchons, dates, sans format)
+const inventaireEtiquettesHtml = (articles, index, visible) => {
+    const lignes = etiquettesLignes(articles, index);
+    const enGrille = new Set(lignes.flatMap(l => [...l.items.values()].map(i => i.id)));
+    const grille = etiquettesGrilleHtml(lignes, visible);
     const autres = articles.filter(i => !enGrille.has(i.id) && visible(i));
     if (!grille && !autres.length) return '';
     return `
@@ -262,6 +298,6 @@ const inventaireEtiquettesHtml = (articles, index, visible, besoin, ecritures) =
                     <span class="stock-section-meta">${escapeHtml(invNombreArticles(articles.length))}</span>
                 </div>
                 ${grille}
-                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(item => invRowHtml(item, besoin.get(item.id) || 0, ecritures)).join('')}</ul></div>` : ''}
+                ${autres.length ? `<div class="stock-group"><ul class="inv-list">${autres.map(invRowHtml).join('')}</ul></div>` : ''}
             </section>`;
 };

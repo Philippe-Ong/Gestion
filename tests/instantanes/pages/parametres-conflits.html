@@ -147,10 +147,29 @@
 </div>
 <div class="settings-card">
 <div class="settings-card-header">
-<h3>Arômes
+<h3>Arômes et recettes
 </h3>
+<div style="display: flex; gap: 8px; align-items: center;">
 <button class="btn btn-sm btn-primary" data-click="show-arome-modal">+ Ajouter
 </button>
+<details class="row-menu">
+<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : toutes les recettes">
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<circle cx="5" cy="12" r="2" />
+<circle cx="12" cy="12" r="2" />
+<circle cx="19" cy="12" r="2" />
+</svg>
+</summary>
+<div class="row-menu-list">
+<button type="button" data-click="recettes-import">Importer un Excel
+</button>
+<button type="button" data-click="recettes-export">Exporter en Excel
+</button>
+<button type="button" data-click="recettes-noms">Noms de l’inventaire
+</button>
+</div>
+</details>
+</div>
 </div>
 <ul class="settings-list">
 <li class="glisse">
@@ -159,6 +178,8 @@
 <span class="color-dot" style="background: #b03060">
 </span>
 <span>Hibiscus
+</span>
+<span class="text-muted">4 ingrédients
 </span>
 </div>
 <div class="settings-item-actions seulement-bureau">
@@ -204,6 +225,8 @@
 </span>
 <span>Menthe
 </span>
+<span class="text-muted">3 ingrédients
+</span>
 </div>
 <div class="settings-item-actions seulement-bureau">
 <button class="btn btn-sm btn-secondary" data-click="show-arome-modal" data-id="a2">Modifier
@@ -247,6 +270,8 @@
 <span class="color-dot" style="background: #ffa07a">
 </span>
 <span>Pêche
+</span>
+<span class="text-muted">5 ingrédients
 </span>
 <span class="badge badge-default">Terroir Fribourg
 </span>
@@ -294,6 +319,8 @@
 </span>
 <span>Citron
 </span>
+<span class="badge badge-bientot">Sans recette
+</span>
 <span class="badge badge-default">Inactif
 </span>
 </div>
@@ -328,158 +355,6 @@
 </summary>
 <div class="row-menu-list">
 <button type="button" class="is-danger" data-click="delete-arome" data-id="a4">Supprimer
-</button>
-</div>
-</details>
-</div>
-</li>
-</ul>
-</div>
-<div class="settings-card">
-<div class="settings-card-header">
-<h3>Recettes
-</h3>
-<div style="display: flex; gap: 8px;">
-<button class="btn btn-sm btn-secondary" data-click="sync-recettes-inventaire">Synchroniser inventaire
-</button>
-<button class="btn btn-sm btn-primary" data-click="show-recette-modal">+ Ajouter
-</button>
-</div>
-</div>
-<ul class="settings-list">
-<li class="glisse">
-<div class="settings-item">
-<div class="settings-item-info">
-<span class="color-dot" style="background: #b03060">
-</span>
-<span>Hibiscus
-</span>
-<span class="text-muted">(4 ingrédients)
-</span>
-</div>
-<div class="settings-item-actions seulement-bureau">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r1">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Hibiscus">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r1">Supprimer
-</button>
-</div>
-</details>
-</div>
-</div>
-<div class="glisse-actions seulement-mobile">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r1">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Hibiscus">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r1">Supprimer
-</button>
-</div>
-</details>
-</div>
-</li>
-<li class="glisse">
-<div class="settings-item">
-<div class="settings-item-info">
-<span class="color-dot" style="background: #3cb371">
-</span>
-<span>Menthe
-</span>
-<span class="text-muted">(3 ingrédients)
-</span>
-</div>
-<div class="settings-item-actions seulement-bureau">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r2">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Menthe">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r2">Supprimer
-</button>
-</div>
-</details>
-</div>
-</div>
-<div class="glisse-actions seulement-mobile">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r2">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Menthe">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r2">Supprimer
-</button>
-</div>
-</details>
-</div>
-</li>
-<li class="glisse">
-<div class="settings-item">
-<div class="settings-item-info">
-<span class="color-dot" style="background: #ffa07a">
-</span>
-<span>Pêche
-</span>
-<span class="text-muted">(5 ingrédients)
-</span>
-</div>
-<div class="settings-item-actions seulement-bureau">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r3">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pêche">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r3">Supprimer
-</button>
-</div>
-</details>
-</div>
-</div>
-<div class="glisse-actions seulement-mobile">
-<button class="btn btn-sm btn-secondary" data-click="show-recette-modal" data-id="r3">Modifier
-</button>
-<details class="row-menu">
-<summary class="btn btn-sm btn-secondary row-menu-btn" aria-label="Autres actions : Pêche">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-<circle cx="5" cy="12" r="2" />
-<circle cx="12" cy="12" r="2" />
-<circle cx="19" cy="12" r="2" />
-</svg>
-</summary>
-<div class="row-menu-list">
-<button type="button" class="is-danger" data-click="delete-recette" data-id="r3">Supprimer
 </button>
 </div>
 </details>
@@ -791,6 +666,14 @@
 <polyline points="16 17 21 12 16 7" />
 <line x1="21" y1="12" x2="9" y2="12" />
 </svg> Déconnexion
+</button>
+</div>
+</div>
+<div class="settings-card settings-card--danger" style="grid-column: 1 / -1;">
+<div class="settings-card-header">
+<h3>Zone dangereuse
+</h3>
+<button type="button" class="btn btn-sm btn-ghost btn-ghost-danger" data-click="reinit-ouvrir">Remettre à zéro…
 </button>
 </div>
 </div>
